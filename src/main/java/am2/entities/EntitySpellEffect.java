@@ -1464,6 +1464,9 @@ public class EntitySpellEffect extends Entity{
 	private boolean canTornadoAffect(Entity entity, EntityLivingBase source){
 		if (entity == null || entity.isDead) return false;
 		if (am2.spell.SpellImmunity.protects(entity)) return false;
+		// Mobs, players and items inside someone else's claim are left alone. Debris is the tornado's own.
+		if ((tornadoPlayerOwned || source instanceof EntityPlayer) && !(entity instanceof net.minecraft.entity.item.EntityFallingBlock)
+				&& am2.spell.ClaimGuard.isForeignClaim(entity, source instanceof EntityPlayer ? (EntityPlayer) source : null)) return false;
 		if (!(entity instanceof EntityPlayer)) return true;
 		EntityPlayer player = (EntityPlayer) entity;
 		if (player.capabilities.isCreativeMode || player.capabilities.disableDamage) return false;

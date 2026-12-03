@@ -1,5 +1,10 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 03/12/2026 (Tornado respeita claims do FTB Chunks)
+
+- O Tornado de jogador não puxa, não fere e não persegue mobs, jogadores e itens dentro de um claim onde quem lançou não pode editar blocos (o dano de destroços arremessados também é barrado). Blocos já eram protegidos. O FTB Chunks é opcional.
+- Compilado; não testado em jogo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 03/12/2026 (versão)
 
 - Reúne como CR-47 o trabalho registrado abaixo desde o plano de evolução: Voo com asas, Portal de Recall, Mão Arcana, Arsenal dos Reis, Oculus novo e correções.

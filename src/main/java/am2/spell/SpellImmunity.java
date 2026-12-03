@@ -150,6 +150,19 @@ public final class SpellImmunity {
 		return false;
 	}
 
+	/** Tornado debris landing on someone inside a claim its owner may not edit. */
+	@SuppressWarnings("unchecked")
+	private static boolean isDebrisIntoClaim(Entity victim, DamageSource source){
+		if (source != DamageSource.fallingBlock && source != DamageSource.anvil) return false;
+		List<EntityFallingBlock> blocks = victim.worldObj.getEntitiesWithinAABB(EntityFallingBlock.class,
+				victim.boundingBox.expand(1.5D, 2.0D, 1.5D));
+		for (EntityFallingBlock block : blocks){
+			java.util.UUID owner = TornadoLanding.ownerOf(block);
+			if (owner != null && ClaimGuard.isForeignClaim(victim, victim.worldObj.func_152378_a(owner))) return true;
+		}
+		return false;
+	}
+
 	private static boolean isSpellEntity(Entity entity){
 		if (entity == null) return false;
 		for (String name : SPELL_ENTITIES)
@@ -177,6 +190,10 @@ public final class SpellImmunity {
 	public static final class Handler {
 		@SubscribeEvent(priority = EventPriority.HIGHEST)
 		public void onAttack(LivingAttackEvent event){
+			if (isDebrisIntoClaim(event.entityLiving, event.source)){
+				event.setCanceled(true);
+				return;
+			}
 			if (protects(event.entityLiving) && (isSpellDamage(event.source) || isTornadoDebris(event.entityLiving, event.source)
 					|| event.source.getSourceOfDamage() instanceof EntityPlayer && handThrownNear(event.entityLiving.worldObj,
 					event.entityLiving.posX, event.entityLiving.posY + 1.0D, event.entityLiving.posZ, 2.5D)))

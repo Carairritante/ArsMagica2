@@ -24,6 +24,14 @@ public final class TornadoLanding {
         return block.getEntityData().hasKey(OWNER_MOST);
     }
 
+    /** The player whose Tornado threw this block, or null for ordinary blocks and NPC casts. */
+    public static UUID ownerOf(EntityFallingBlock block) {
+        NBTTagCompound data = block.getEntityData();
+        if (!data.hasKey(OWNER_MOST)) return null;
+        long most = data.getLong(OWNER_MOST), least = data.getLong(OWNER_LEAST);
+        return most == 0 && least == 0 ? null : new UUID(most, least);
+    }
+
     static void mark(EntityFallingBlock debris, EntityLivingBase caster) {
         // Forge saves entity data across chunk unloads. A zero UUID represents an NPC cast.
         UUID owner = caster instanceof EntityPlayerMP ? caster.getUniqueID() : null;
