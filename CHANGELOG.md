@@ -2,8 +2,8 @@
 
 ## CR-47 — 03/12/2026 (Tornado respeita claims do FTB Chunks)
 
-- O Tornado de jogador não puxa, não fere e não persegue mobs, jogadores e itens dentro de um claim onde quem lançou não pode editar blocos (o dano de destroços arremessados também é barrado). Blocos já eram protegidos. O FTB Chunks é opcional.
-- Compilado; não testado em jogo. Nome CR-47 mantido; identificar pelo SHA-256.
+- O Tornado de jogador não puxa, não fere e não persegue mobs e jogadores dentro de um claim onde quem lançou não pode editar blocos (o dano de destroços arremessados também é barrado). Blocos já eram protegidos. O FTB Chunks é opcional.
+- Testado numa cópia do Forbidden Series 6.8 (um jogador): em claim alheio, animal, monstro e blocos intactos; fora e no próprio claim, o Tornado age. Não testado: outro jogador como alvo, destroços e servidor dedicado. Itens soltos nunca foram alvo do Tornado. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 03/12/2026 (versão)
 
