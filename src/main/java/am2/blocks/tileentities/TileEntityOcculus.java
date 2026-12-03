@@ -3,6 +3,8 @@ package am2.blocks.tileentities;
 import am2.api.math.AMVector3;
 import am2.lore.Story;
 import am2.playerextensions.ExtendedProperties;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
@@ -10,6 +12,7 @@ import net.minecraft.item.ItemWritableBook;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.Constants;
 
@@ -64,6 +67,13 @@ public class TileEntityOcculus extends TileEntity implements IInventory{
 		eyePitch += (pitch - eyePitch) * FOLLOW;
 		open += (wantOpen - open) * 0.15F;
 		awake += (wantAwake - awake) * 0.1F;
+	}
+
+	/** The light drawn around the remastered Oculus reaches past the block: keep drawing it at the screen edge. */
+	@Override
+	@SideOnly(Side.CLIENT)
+	public AxisAlignedBB getRenderBoundingBox(){
+		return AxisAlignedBB.getBoundingBox(xCoord - 1, yCoord, zCoord - 1, xCoord + 2, yCoord + 1.5, zCoord + 2);
 	}
 
 	private static float clamp(float value, float limit){

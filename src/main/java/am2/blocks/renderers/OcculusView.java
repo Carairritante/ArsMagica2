@@ -19,6 +19,12 @@ public final class OcculusView {
 	public float awake;
 	/** Seconds of world time, with partial ticks, for idle motion. */
 	public float time;
+	/** The same seconds with full precision, for the light effects. */
+	public double clock;
+	/** Like {@link #clock}, but running up to 1.8 times faster while a mage is near, without jumps. */
+	public double rush;
+	/** Blocks from the viewer to the block centre. */
+	public float distance;
 	/** Drawn as an item (hand, inventory or dropped), without a world. */
 	public boolean inventory;
 }

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the AM2.5 Oculus 3D Blockbench model (.bbmodel) — V5 Bright Floating Arcane Relic:
+"""OBSOLETE since the "Olho Astrolabio" Oculus (2026-11-28): the game's occulus.bbmodel and
+effect textures now come from Prototipos/OcculusAstrolabio (v4_base_dourada.py and efeitos.py).
+Running this script would undo that model, so it refuses unless --modelo-antigo is given.
+
+Generate the AM2.5 Oculus 3D Blockbench model (.bbmodel) — V5 Bright Floating Arcane Relic:
 100% pure Ars Magica 2 aesthetic (ZERO dark/eldritch Thaumcraft look!):
   - Bright, clean carved stone pedestal matching the classic AM2 Oculus lightness (#9E9EA8 -> #D4D4DE)
   - NO dark claws grabbing the eye! Instead, an open luminous sapphire-cobalt arcane cradle dish
@@ -18,6 +22,7 @@ Run: python ArsMagica2/tools/generate_occulus.py
 import base64
 import io
 import json
+import sys
 import math
 import uuid
 from pathlib import Path
@@ -916,6 +921,9 @@ def build_preview_sheet(model, atlas, glow_sprite, rune_circle, orbit_runes, out
 
 
 def main():
+    if '--modelo-antigo' not in sys.argv[1:]:
+        raise SystemExit('Obsolete: this would overwrite the current Oculus model. '
+                         'Pass --modelo-antigo to run anyway.')
     atlas = build_atlas()
     glow_sprite = build_glow_sprite()
     rune_circle = build_rune_circle()
