@@ -1,5 +1,182 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-46 — 03/12/2026 (Aura do Outro Mundo: poções e fogos pela rede ME)
+
+- O ritual não achava no terminal ME as poções (dano diferente de 0) nem foguetes e estrelas com NBT: a busca aproximada do AE2 só cobre a faixa de dano de itens que se desgastam. Agora a lista da rede é percorrida; foguetes e estrelas valem com qualquer NBT, como no altar. Os demais itens com NBT (nomeados, encantados) continuam poupados.
+- Com pouca energia a rede não entrega mais só parte do pedido, e o que ela recusar de volta cai no terminal em vez de sumir.
+- Conferido por testes automáticos; não testado em jogo. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 03/12/2026 (câmera do encolhido não entra no chão)
+
+- Com o Futura3D, a visão do modelo baixava a câmera e o AM2 baixava de novo: encolhido, a câmera ficava 0,63 bloco abaixo dos pés (0,83 agachado). Enquanto o jogador local está encolhido, o AM2 fica com a câmera (0,42; agachado 0,34).
+- O ajuste de câmera do encolhimento e da inversão estava preso ao balanço da câmera (método ofuscado errado, `blt.g` em vez de `blt.h`): com View Bobbing desligado não rodava. Corrigido.
+
+## CR-46 — 03/12/2026 (raio do mod não vira bruxa)
+
+- Raios criados pelo Ars Magica (Storm, afinidade Raio, chefe e rituais) não atingem mais aldeões: com o Et Futurum, aldeão atingido por raio vira bruxa, e vários raios juntos criavam uma bruxa por raio (5 raios, 5 bruxas no teste), travando o servidor. O raio natural segue igual.
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 5: rede ME do Applied Energistics 2)
+
+- Com o AE2 instalado, agachar e clicar com a magia num bloco de uma rede ME (cabo, terminal, interface, drive...) liga o Arsenal à rede no lugar de um baú: as espadas são lidas de tudo o que a rede guarda (só leitura: nada é extraído, injetado nem gasta energia). A rede precisa estar ligada e a segurança dela precisa deixar o jogador extrair; sem energia, sem permissão ou com o bloco quebrado a magia avisa e não conjura. A lista não é memorizada: é lida de novo ao começar e ao disparar.
+- Tudo o que cita tipos do AE2 fica em `AE2ArsenalCompat` (dependência opcional, como o `AE2OtherworldCompat`); sem o AE2, ou com uma API diferente, só os baús funcionam. Opção `Arsenal_ME_Network` (false: só baús).
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 4b: salto, sons e sem círculo de afinidade)
+
+- O Arsenal deixa de mostrar o círculo e a atmosfera de conjuração por afinidade que as outras magias têm: só os portões dele.
+- Salto: ao canalizar, em pé no chão e com o céu livre (pelo menos 8 blocos), o conjurador sobe até 22 blocos com a asa Arcana, paira até a chuva cair e desce devagar, sem dano de queda (cancelar também faz descer). O jogo do próprio conjurador move o jogador (pacote `ARSENAL_LIFT`); o servidor decide, evita o chute por flutuar e o dano de queda. Não vale no criativo, voando ou montado. Opção `Arsenal_Lift_Height` (0 desliga).
+- Sons próprios do Arsenal (feitos com earshot, sem ElevenLabs): portões, coro da canalização que sobe de tom, disparo, oito rajadas, descida da gigante, estrondo final e uma camada extra para a Infinita. Opção cliente `Arsenal_Sounds`.
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 4: a última espada e a gigante)
+
+- Depois da chuva a última espada de cada portão sobe para uma tempestade e uma espada gigante cai sobre o ponto mirado: dourada (só visual) ou, com a Espada do Infinito da Avaritia no baú, a própria Infinita desenhada pelo ícone. A Infinita fica fora da chuva e, no impacto, aplica o golpe do próprio item (`hitEntity`) a quem está num raio de 30 blocos e pode ser atingido; chefes morrem salvo `Arsenal_Spare_Bosses`.
+- A gigante dourada (sem a Infinita) também causa dano: um último golpe tão forte quanto a chuva, num raio de 22 blocos, metade atravessando a armadura. Opções `Arsenal_Giant_Damage_Percent` e `Arsenal_Giant_Radius`.
+- Opções `Arsenal_Infinity_Radius` e `Arsenal_Spare_Bosses`.
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 3: dano)
+
+- Ao soltar o botão depois dos 8 s, a chuva causa dano em 8 ondas em quem está no campo (14 a 116 blocos à frente, 66 de cada lado): cada alvo leva o ataque de todos os tipos de espada somados, no mínimo 500, sem teto, e metade de cada onda atravessa armadura, Proteção e Resistência. O golpe de cada espada dispara uma vez por alvo, numa cópia.
+- Poupados: o conjurador, criativo, time, animais domados, invocações, Custom NPCs, PvP desligado e o que mods de proteção proíbem. O dano devolvido não chega ao conjurador, e ninguém é empurrado.
+- Opções `Arsenal_Damage_Multiplier`, `_Min_Damage`, `_Max_Damage`, `_Piercing_Percent`, `_Max_Targets`, `_Spare_Tamed` e `_Powers`.
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 2: portões e chuva)
+
+- Visual do Arsenal dos Reis: câmera à frente do conjurador durante os 8 s, parede de até 440 portões que se abre do centro para as bordas, e aos 8 s a chuva de até 1.320 espadas com os ícones dos itens do baú. Calculado a partir de uma semente: nenhuma espada é entidade; quem está num raio de 220 blocos vê. Opções `Arsenal_Quality` e `Arsenal_Camera`.
+- Depois do disparo, o botão ainda apertado não começa outro canal.
+- Os 8 s são o mínimo: passados eles, os portões esperam abertos e a magia só dispara quando o botão é solto (antes dos 8 s, cancela sem cobrar).
+- Ainda sem som e sem dano.
+
+## CR-46 — 01/12/2026 (Arsenal dos Reis, etapa 1)
+
+- Nova magia Golden, o Arsenal dos Reis (componente 103): descoberta, receita, ligação a um baú (agachado, botão direito), canalização de 8 s com barra, custo próprio (20.000 de mana, 700 de burnout, qualquer forma), recarga de 5 min (15 com a Espada do Infinito) e opções `Arsenal_*` no config. Nesta etapa ainda não há portões, chuva nem dano.
+- Só se lança canalizando o item de magia; livro de magias, runas e zonas recusam.
+- Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 01/12/2026 (magias de Projétil: duração e Teleguiado)
+
+- Com o Playground, a magia de Projétil não envelhecia: não expirava e o Teleguiado nunca ativava. A contagem saiu de `onUpdate`, onde a modificação do Playground a pegava.
+- Teleguiado refeito (misturava graus e radianos): vira até 60 graus por tick a 0,4 bloco por tick.
+- Agora expira em 5 s; sem "Alvo Não Sólido" atravessa a água. Magia devolvida pela Mão Arcana recomeça quiques e perfurações.
+- Conferido em servidor dedicado com Playground CR3 e CR4. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 01/12/2026 (Mão Arcana, fase 6A: magias em voo)
+
+- Apara magias de Projétil de outros conjuradores, o míssil do Playground e a pedra de chefe; devolve como suas. Custo 25 + um quarto da mana; no máximo 6 s na mão.
+- Magias de teleporte, que levam itens ou derrubam o jogo só se apagam (`Telekinesis_Spells_Not_Returned`).
+- Foice e braço de chefe não são agarrados nem levados pelo portal de Recall.
+- Servidor e jogadores precisam do mesmo jar. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 01/12/2026 (Mão Arcana, fase 5: projéteis)
+
+- Com a mão vazia e o botão segurado, apara projéteis do jogo vindos da frente (flecha, bolas de fogo, caveira do Wither, bola de neve, ovo, poção, TNT acesa); segura parados e devolve como seus. Soltos, apagam. `Telekinesis_Projectiles=false` desliga.
+- Custom NPCs não levam dano nem fogo pelo que a mão devolve.
+- Corrigido: engasgadas curtas faziam a mão soltar o que segurava.
+- Nova entidade: servidor e jogadores precisam do mesmo jar. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 01/12/2026 (Mão Arcana, fase 4: impacto, efeitos, sons e Compêndio)
+
+- O que é arremessado machuca quem acerta; criaturas também se machucam ao bater. O modificador Dano soma ao impacto. Custom NPCs não levam dano; PvP e times valem.
+- Rastro no voo, onda, poeira do bloco atingido, faíscas e tremor no impacto; anel ao agarrar.
+- Seis sons próprios (`arsmagica2:tk.*`), com zumbido contínuo enquanto segura.
+- Página de Telecinese no Compêndio (pt_BR e en_US) com a Mão Arcana.
+- Novo pacote e sons: servidor e jogadores precisam do mesmo jar. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 01/12/2026 (Mão Arcana, fase 3: blocos)
+
+- A Mão Arcana arranca blocos cheios e simples, segura, coloca onde cair e arremessa (o bloco quebra onde bate). Soltar perto de onde saiu devolve ao lugar.
+- Não pega blocos com dados, líquidos, inquebráveis ou mais duros que `Telekinesis_Max_Block_Hardness` (10). `Telekinesis_Blocks=false` desliga. Respeita proteção de spawn e os eventos de quebrar e colocar.
+- Quem segura sai, o servidor fecha ou o chunk descarrega: o bloco volta ao lugar.
+- Itens ao lado do ponto mirado têm preferência sobre o bloco.
+- Corrigido: clarão roxo no olho ao agarrar com a Mão Arcana.
+- Nova entidade e textos: servidor e jogadores precisam do mesmo jar. Nome CR-46 mantido; identificar pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Mão Arcana, fase 2: jogadores, mão na tela e aura)
+
+- Na primeira pessoa o braço aparece no lugar do feitiço da Mão Arcana, com aura; estende ao canalizar, sente o peso e empurra no arremesso. Na terceira pessoa quem segura levanta os braços.
+- A aura sai da mão, corre até o alvo e envolve o alvo no formato do corpo, com espirais e anéis.
+- Agarra jogadores (`Telekinesis_Players`: `pvp` padrão, `consent`, `off`): no máximo 4 s, escape com 6 pulos, 6 s de imunidade, queda sem dano quando solto, dano moderado no impacto quando arremessado. Criativo, Distorção Astral, Reflexo de Magia e proteção de terreno impedem.
+- Aviso na tela de quem está preso. Novo pacote: servidor e jogadores precisam do mesmo jar.
+- A Mão Arcana não mostra o círculo de canalização das outras magias (01/12).
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Telecinese: Mão Arcana, fase 1)
+
+- Canal + Telecinese agarra o que está na mira: uma criatura ou um punhado de itens e experiência, que flutua seguindo a mira, com peso (os grandes atrasam e gastam mais mana). A rodinha aproxima ou afasta; o botão de ataque arremessa; soltar larga com o embalo. Mirando em nada, puxa itens como antes. Outras formas não mudaram.
+- Alcance 16 blocos (+6 por Range, até 40); Velocidade adicionada arremessa mais forte.
+- Não agarra jogadores (próxima fase), Custom NPCs, chefes, veículos, montarias com alguém, animais domados por outro, o que mods de proteção não deixam atacar, nem criaturas maiores que `Telekinesis_Max_Size` (volume 8). `Telekinesis_Hand=false` volta ao antigo.
+- Um feixe curvo liga a mão ao alvo, na cor da magia; outros jogadores veem.
+- Corrigido: a distância da Telecinese ajustada pela rodinha chegava ao servidor como zero.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Voo: batidas das asas)
+
+- As asas remam: dobram no punho e juntam as penas ao subir, abrem inteiras ao descer (todas as seis).
+- Pular no ar e decolar dão uma batida forte na hora, com som; ao pousar a asa balança e se ajeita (mais forte numa descida rápida). Os outros jogadores veem.
+- O aviso das batidas vai pela rede: servidor e jogadores precisam do mesmo jar.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Voo de lado)
+
+- Voando só com A ou D, o corpo fica quase em pé e inclina cerca de 30° para o lado; a asa de fora sobe e empurra com batidas fortes, a de dentro baixa e recolhe um pouco; a câmera inclina uns 6°.
+- De lado a velocidade é de cerca de 11 b/s (antes 18), com arranque rápido. Com W junto continua a 18 b/s, e a inclinação aparece nas diagonais.
+- Vale para as seis asas e para os outros jogadores. `Flight_Camera_Roll` 0 tira a inclinação da câmera.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Voo: cabeça, embalo, câmera e rasante)
+
+- Voando deitado ou mergulhando, a cabeça olha para onde o jogador olha.
+- Embalo: o mergulho acumula velocidade (até o teto) e ela continua depois, sumindo aos poucos no voo reto e sendo trocada por altura ao subir. Vale no voo livre; no planar a velocidade do mergulho também dura mais.
+- Em 3ª pessoa a câmera recua com a velocidade (até 2 blocos) e se aproxima na freada (`Flight_Camera_Distance`, 0 desliga).
+- Rasante no chão: voando rápido e baixo, saem pedaços do bloco, uma nuvem de poeira na cor dele, neve na neve e o som de passos do bloco. `NoGFX` desliga.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Voo: asa de Terra em blocos)
+
+- Cavernas, desertos, mesas, montanhas e colinas agora dão a asa de Terra (antes, a arcana).
+- A asa é feita de 52 blocos só visuais com a textura do chão onde o Voo foi ligado (grama com a cor do bioma, areia, pedra, argila, folhas...); nenhum bloco sai do mundo. Líquidos e blocos que não são cubos dão pedra; ligada no alto, usa o bloco do bioma (pedra em caverna).
+- Os blocos saem do chão e se encaixam (2 s), batem mais devagar (2,7 s), reagem a pairar, frear, mergulhar e curvar, e desmoronam quando o Voo acaba. Veios alaranjados, runas e lascas caindo; `NoGFX` tira só a magia.
+- `Flight_Wing_Biomes` aceita `terra`.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Voo: correções de multiplayer)
+
+- Corrigido: quem desligava o Voo longe de outro jogador continuava aparecendo com asas para ele ao voltar.
+- Corrigido: relogar ou trocar de dimensão voando derrubava o jogador (o Minecraft zera o voo no modo sobrevivência); agora continua voando, parado no ar.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 30/11/2026 (Portal de Recall, fases 1 a 3)
+
+- Recall e Fenda (Rift) no mesmo estágio abrem um portal de 2 × 3 blocos até a marca: com Self, à frente do conjurador; com Toque ou Projétil, sobre o bloco acertado. Em outra entidade o Recall continua instantâneo; separadas, as duas magias não mudaram.
+- Leva 1 s para abrir e dura 10 s (cada Duração soma 5 s, até 30 s). Um por jogador; fecha se o dono morrer ou sair. Não é salvo no mundo.
+- O dono atravessa andando; os outros jogadores, agachados (`Portal_Others`: sneak, free, team, none). Mobs, itens e montarias não passam.
+- Outra dimensão com a mesma exigência do Recall (Cross-Dimensional Intervention, ou Ender + Nether), com as mesmas travas para cada viajante (Distorção Astral, mundo dos sonhos do Witchery, montaria).
+- Foto do destino: ao lançar Mark, o jogo fotografa a sua vista (sem HUD, mão nem efeitos de conjuração) e o portal mostra essa imagem ao dono, como uma janela. Fica só no computador, em `am2portal`, uma por mundo ou servidor. Os outros jogadores, e quem não tem foto, veem o redemoinho; com `NoGFX` não há foto.
+- O portal normal tem 10 × 12 blocos; cada Radius o aumenta (13 × 16, 17 × 20 e 22 × 26, até três). Lançar agachado abre o pequeno, de 2 × 3. Sem espaço, abre no maior tamanho que couber (até 2 × 3). Os grandes têm a base afundada, dá para atravessar voando e levam até 2,5 s para abrir.
+- Mana: a magia de portal custa 1000 de base, com qualquer forma; Radius e Duração multiplicam esse valor e componentes extras (como as Intervenções) somam o próprio custo. Magias já criadas passam a custar o novo valor.
+- A foto passa a ser tirada com campo de visão de pelo menos 95° (pisca uma vez ao lançar Mark) e se curva como uma lente nas beiradas, sem esticar.
+- Borda roxa fina; com a foto, sem redemoinho nem brilho sobre a imagem, que vai até a borda.
+- Itens, orbes de experiência, flechas e outros projéteis e mobs atravessam o portal, também para outra dimensão. Não passam Custom NPCs, chefes, veículos, montaria com alguém em cima, baú da fenda, boneco de treino e o que for maior que o portal. Projéteis saem um pouco acima do chão. Cada tipo pode ser desligado (`Portal_Items`, `Portal_Projectiles`, `Portal_Mobs`). Até 20 por tick; ao ir para outra dimensão, a guia de um animal cai no lado de origem.
+- Travessia com imersão: o jogador sai virado para a direção em que olhava ao lançar Mark (marque de novo para marcas antigas), mantém a velocidade com que entrou (inclusive voando) e, no lugar da tela de carregamento, vê a foto do destino sumindo aos poucos (sem foto, um véu na cor do portal; com `NoGFX`, nada). Flechas, itens e mobs saem com o movimento virado do mesmo jeito.
+- Corrigido: perto de terreno (comum no Nether), o portal grande pulava para cima de um bloco na tela depois de 3 s e parecia sumir, mas continuava teleportando no lugar original.
+- Sons próprios do portal (abrir, zumbido enquanto aberto, atravessar e fechar), feitos em código com o banco do earshot, sem ElevenLabs.
+- Os brilhos do portal agora esmaecem de verdade (antes cada faixa saía numa cor só).
+- Faíscas na cor do portal sugadas para ele, ondulação na superfície onde algo atravessa e um tremor curto de câmera quando um portal grande abre perto (nada disso com `NoGFX`; poucas faíscas com efeitos baixos).
+- Compêndio (PT e EN): o portal está explicado em Retornar, com um aviso em Armazenamento em Fenda.
+
+## CR-46 — 29/11/2026 (Custom NPCs imunes às magias)
+
+- Magias do Ars Magica, de qualquer nível, não afetam Custom NPCs (CustomNPC+): sem componentes, dano, efeitos, empurrões, explosões nem raios de magia. Vale também para Whirlwind, Blood Vortex, gravidade, nota musical e poça de poção do AM2 Playground.
+- Opção `Spells_Ignore_Custom_NPCs` (padrão ligada; quem decide é o servidor).
+- Blocos que uma magia deixa no mundo (fogo, lava) continuam agindo como blocos comuns.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
+## CR-46 — 28/11/2026 (Occulus "Olho Astrolábio")
+
+- Occulus remasterizado trocado: olho safira com íris âmbar e pálpebras, sobre uma base dourada com quatro cristais.
+- Em volta, desenhado por código: círculo de runas no chão, disco no prato, coluna de luz, anel inclinado, oito runas flutuando e brilhos. Ficam mais fortes e rápidos com um mago por perto; somem além de 32 blocos, no inventário e com `NoGFX`.
+- Na mão, o Occulus remasterizado fica enquadrado como um bloco comum (antes aparecia cortado à direita); na primeira pessoa fica um pouco mais alto e girado, com o olho voltado para quem segura.
+- Só visual: bloco, GUI e estilo `Classic_Models` não mudaram. O gerador antigo `tools/generate_occulus.py` ficou obsoleto.
+- Nome CR-46 mantido; identificar esta compilação pelo SHA-256.
+
 ## CR-46 — 27/11/2026 (Plano de evolução)
 
 - Servidor: aprender habilidades, o cofre de voz, os rituais e os disfarces passam a ser conferidos no servidor, sem confiar no que o cliente envia.

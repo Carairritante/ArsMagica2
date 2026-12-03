@@ -3,6 +3,14 @@ Ars Magica 2.5
 
 ## AM2.5 1.6.11-LE-CR-46
 
+Em teste (identificar pelo SHA-256):
+
+- **Voo** de liga/desliga com física própria e **asas por bioma**.
+- **Portal de Recall**, **Mão Arcana** (Telecinese refeita) e a magia Golden **Arsenal dos Reis** (baú ou rede ME).
+- **Oculus** novo.
+- Ritual da Aura do Outro Mundo: pega poções e fogos de artifício da rede ME.
+- Correções: raio do mod não cria bruxas, câmera do jogador encolhido, magias de Projétil.
+
 - **Roda radial do Livro de Feitiços**: segure Alt esquerdo para escolher a magia.
 - **Cinemáticas** do primeiro livro, da Fusão com o Mundo, do ritual difícil e da primeira vitória sobre cada Guardião, agora dentro do próprio AM2.5.
 - **Modelos 3D novos** para o Oculus, a Mesa de Inscrição e o Livro Arcano; `Classic_Models` traz de volta os originais.
