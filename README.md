@@ -14,6 +14,7 @@ Ars Magica 2.5
 
 - **Oculus** novo.
 - Ritual da Aura do Outro Mundo: pega poções e fogos de artifício da rede ME.
+- Tornado de jogador respeita claims do FTB Chunks (opcional): não fere nem puxa mobs e jogadores em claim alheio; blocos já eram protegidos.
 - Magias do mod não afetam Custom NPCs (opção no config).
 - Correções: raio do mod não cria bruxas, câmera do jogador encolhido e magias de Projétil.
 
