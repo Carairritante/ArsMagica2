@@ -1173,7 +1173,7 @@ public class AMEventHandler{
 			}
 		}
 
-		if (player.isPotionActive(BuffList.flight.id) || player.isPotionActive(BuffList.levitation.id) || player.capabilities.isCreativeMode){
+		if (player.isPotionActive(BuffList.flight.id) || player.isPotionActive(BuffList.levitation.id) || player.capabilities.isCreativeMode || am2.spell.flight.FlightToggle.isOn(player)){
 			extendedProperties.hadFlight = true;
 			if (player.isPotionActive(BuffList.levitation)){
 				if (player.capabilities.isFlying){

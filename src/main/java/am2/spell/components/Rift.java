@@ -11,6 +11,7 @@ import am2.blocks.BlocksCommonProxy;
 import am2.entities.EntityRiftStorage;
 import am2.items.ItemsCommonProxy;
 import am2.spell.SpellUtils;
+import am2.spell.portal.RecallPortal;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
@@ -44,6 +45,11 @@ public class Rift implements ISpellComponent, IRitualInteraction{
 
 				return true;
 			}
+		}
+
+		// with Recall in the same stage the rift is the portal itself: no storage
+		if (RecallPortal.isPortalSpell(stack, caster)){
+			return false;
 		}
 
 		if (world.isRemote){

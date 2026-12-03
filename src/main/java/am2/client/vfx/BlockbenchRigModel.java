@@ -97,6 +97,11 @@ public final class BlockbenchRigModel {
 		boolean hasRot;
 		CubeData[] cubes;
 		BoneNode[] children;
+		/** Faces of this bone's cubes grouped by texture: x y z u v nx ny nz per vertex, 4 vertices per face. */
+		float[][] baked;
+		int[] bakedTex;
+		/** One display list per texture group (0 = not compiled yet). */
+		int[] lists;
 	}
 
 	private static final class KeyframePoint {
@@ -331,10 +336,8 @@ public final class BlockbenchRigModel {
 		}
 
 		try {
-			if (node.translucent == translucentPass) {
-				for (int c = 0; c < node.cubes.length; c++) {
-					drawCube(node.cubes[c], r, g, b, alpha, mc, tess, boundTex);
-				}
+			if (node.translucent == translucentPass && node.cubes.length > 0) {
+				drawBaked(node, r, g, b, alpha, mc, tess, boundTex);
 			}
 			for (int i = 0; i < node.children.length; i++) {
 				renderBoneRecursive(node.children[i], clip, animTime, overrides, translucentPass, node.emissive, r, g, b, alpha, mc, tess, boundTex);
@@ -351,6 +354,187 @@ public final class BlockbenchRigModel {
 		if (hasTransform) {
 			GL11.glPopMatrix();
 		}
+	}
+
+	/** One draw per texture for all faces of the bone; same vertices as {@link #drawCube}. */
+	private void drawBaked(BoneNode node, float r, float g, float b, float alpha, Minecraft mc, Tessellator tess, int[] boundTex) {
+		if (node.baked == null) bake(node);
+		for (int k = 0; k < node.baked.length; k++) {
+			int texIndex = node.bakedTex[k];
+			ResourceLocation loc = textures[texIndex];
+			if (loc == null) continue;
+			if (boundTex[0] != texIndex) {
+				mc.renderEngine.bindTexture(loc);
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+				boundTex[0] = texIndex;
+			}
+			// The faces never change: compile them once into a display list (no colour, so the
+			// current glColor applies) and only call it afterwards.
+			if (node.lists[k] == 0) {
+				int list = net.minecraft.client.renderer.GLAllocation.generateDisplayLists(1);
+				GL11.glNewList(list, GL11.GL_COMPILE);
+				float[] v = node.baked[k];
+				tess.startDrawingQuads();
+				tess.disableColor();
+				for (int i = 0; i < v.length; i += 8) {
+					tess.setNormal(v[i + 5], v[i + 6], v[i + 7]);
+					tess.addVertexWithUV(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4]);
+				}
+				tess.draw();
+				GL11.glEndList();
+				node.lists[k] = list;
+			}
+			GL11.glColor4f(r, g, b, alpha);
+			GL11.glCallList(node.lists[k]);
+		}
+	}
+
+	/** Bakes the bone's faces (in bone space, cube rotations included), grouped by texture. */
+	private void bake(BoneNode node) {
+		Map<Integer, List<float[]>> groups = new java.util.TreeMap<Integer, List<float[]>>();
+		for (CubeData cube : node.cubes) {
+			float x0 = cube.x0, y0 = cube.y0, z0 = cube.z0, x1 = cube.x1, y1 = cube.y1, z1 = cube.z1;
+			for (FaceQuad face : cube.faces) {
+				if (face.texIndex < 0 || face.texIndex >= textures.length) continue;
+				float u0 = face.u0, v0 = face.v0, u1 = face.u1, v1 = face.v1;
+				float[][] q;
+				float[] n;
+				switch (face.dir) {
+					case FACE_NORTH: n = new float[]{0, 0, -1}; q = new float[][]{{x1, y1, z0, u0, v0}, {x0, y1, z0, u1, v0}, {x0, y0, z0, u1, v1}, {x1, y0, z0, u0, v1}}; break;
+					case FACE_SOUTH: n = new float[]{0, 0, 1}; q = new float[][]{{x0, y1, z1, u0, v0}, {x1, y1, z1, u1, v0}, {x1, y0, z1, u1, v1}, {x0, y0, z1, u0, v1}}; break;
+					case FACE_EAST: n = new float[]{1, 0, 0}; q = new float[][]{{x1, y1, z1, u0, v0}, {x1, y1, z0, u1, v0}, {x1, y0, z0, u1, v1}, {x1, y0, z1, u0, v1}}; break;
+					case FACE_WEST: n = new float[]{-1, 0, 0}; q = new float[][]{{x0, y1, z0, u0, v0}, {x0, y1, z1, u1, v0}, {x0, y0, z1, u1, v1}, {x0, y0, z0, u0, v1}}; break;
+					case FACE_UP: n = new float[]{0, 1, 0}; q = new float[][]{{x0, y1, z0, u0, v0}, {x1, y1, z0, u1, v0}, {x1, y1, z1, u1, v1}, {x0, y1, z1, u0, v1}}; break;
+					default: n = new float[]{0, -1, 0}; q = new float[][]{{x0, y0, z1, u0, v0}, {x1, y0, z1, u1, v0}, {x1, y0, z0, u1, v1}, {x0, y0, z0, u0, v1}}; break;
+				}
+				if (cube.hasRot) {
+					// Same as glTranslate(o) glRotate(z) glRotate(y) glRotate(x) glTranslate(-o).
+					n = rotateZYX(n, cube.rx, cube.ry, cube.rz);
+					for (float[] c : q) {
+						float[] p = rotateZYX(new float[]{c[0] - cube.ox, c[1] - cube.oy, c[2] - cube.oz}, cube.rx, cube.ry, cube.rz);
+						c[0] = p[0] + cube.ox; c[1] = p[1] + cube.oy; c[2] = p[2] + cube.oz;
+					}
+				}
+				List<float[]> list = groups.get(face.texIndex);
+				if (list == null) groups.put(face.texIndex, list = new ArrayList<float[]>());
+				for (float[] c : q) list.add(new float[]{c[0], c[1], c[2], c[3], c[4], n[0], n[1], n[2]});
+			}
+		}
+		float[][] baked = new float[groups.size()][];
+		int[] tex = new int[groups.size()];
+		int k = 0;
+		for (Map.Entry<Integer, List<float[]>> e : groups.entrySet()) {
+			float[] v = new float[e.getValue().size() * 8];
+			int i = 0;
+			for (float[] c : e.getValue()) { System.arraycopy(c, 0, v, i, 8); i += 8; }
+			baked[k] = v;
+			tex[k++] = e.getKey();
+		}
+		node.bakedTex = tex;
+		node.lists = new int[baked.length];
+		node.baked = baked;
+	}
+
+	/** v rotated as by glRotate(rz, z) glRotate(ry, y) glRotate(rx, x) (x applied first). */
+	private static float[] rotateZYX(float[] v, float rx, float ry, float rz) {
+		double x = v[0], y = v[1], z = v[2];
+		double a = Math.toRadians(rx), c = Math.cos(a), s = Math.sin(a);
+		double y1 = y * c - z * s, z1 = y * s + z * c; y = y1; z = z1;
+		a = Math.toRadians(ry); c = Math.cos(a); s = Math.sin(a);
+		double x1 = x * c + z * s; z1 = -x * s + z * c; x = x1; z = z1;
+		a = Math.toRadians(rz); c = Math.cos(a); s = Math.sin(a);
+		x1 = x * c - y * s; y1 = x * s + y * c; x = x1; y = y1;
+		return new float[]{(float)x, (float)y, (float)z};
+	}
+
+	// ------------------------------------------------------------------ bone matrices (for effects)
+
+	/**
+	 * Where every bone ended up, in model pixels: row-major 4x4 matrices taking a point of the bone
+	 * (in pixels, as in the .bbmodel) to the model's space, with the same order as rendering
+	 * (T(origin + position) Rz Ry Rx S T(-origin)). Hidden bones (scale 0) are left out.
+	 */
+	public void computeBoneMatrices(String animName, float animTimeSec, Map<String, BoneOverride> overrides, Map<String, double[]> out) {
+		out.clear();
+		AnimationClip clip = animName != null ? animations.get(animName.toLowerCase(Locale.ROOT)) : null;
+		float evalTime = animTimeSec;
+		if (clip != null && clip.length > 1e-4f) {
+			evalTime = clip.loop ? (animTimeSec % clip.length) : Math.max(0.0f, Math.min(clip.length, animTimeSec));
+		}
+		double[] identity = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+		EvalPose pose = new EvalPose();
+		for (BoneNode root : rootBones) matrixRecursive(root, clip, evalTime, overrides, identity, pose, out);
+	}
+
+	private void matrixRecursive(BoneNode node, AnimationClip clip, float animTime, Map<String, BoneOverride> overrides,
+			double[] parent, EvalPose pose, Map<String, double[]> out) {
+		evalPose(clip, node.lowerName, animTime, pose);
+		double px = pose.px, py = pose.py, pz = pose.pz;
+		double rx = node.rx + pose.rx, ry = node.ry + pose.ry, rz = node.rz + pose.rz;
+		double sx = pose.sx, sy = pose.sy, sz = pose.sz;
+		BoneOverride ov = overrides != null ? overrides.get(node.lowerName) : null;
+		if (ov != null) {
+			px += ov.dx; py += ov.dy; pz += ov.dz;
+			rx += ov.drx; ry += ov.dry; rz += ov.drz;
+			sx *= ov.sx; sy *= ov.sy; sz *= ov.sz;
+		}
+		if (sx <= 0.001 || sy <= 0.001 || sz <= 0.001) return;
+		double ox = node.ox / BLOCK_SCALE, oy = node.oy / BLOCK_SCALE, oz = node.oz / BLOCK_SCALE;
+		double[] m = multiply(parent, translation(ox + px, oy + py, oz + pz));
+		m = multiply(m, rotation(2, rz));
+		m = multiply(m, rotation(1, ry));
+		m = multiply(m, rotation(0, rx));
+		m = multiply(m, new double[]{sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, 0, 0, 0, 1});
+		m = multiply(m, translation(-ox, -oy, -oz));
+		out.put(node.lowerName, m);
+		for (BoneNode child : node.children) matrixRecursive(child, clip, animTime, overrides, m, pose, out);
+	}
+
+	private static double[] translation(double x, double y, double z) {
+		return new double[]{1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1};
+	}
+
+	/** Row-major rotation about axis 0 (x), 1 (y) or 2 (z), in degrees, as glRotatef. */
+	private static double[] rotation(int axis, double degrees) {
+		double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a);
+		if (axis == 0) return new double[]{1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1};
+		if (axis == 1) return new double[]{c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1};
+		return new double[]{c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+	}
+
+	private static double[] multiply(double[] a, double[] b) {
+		double[] r = new double[16];
+		for (int i = 0; i < 4; i++)
+			for (int j = 0; j < 4; j++) {
+				double v = 0;
+				for (int k = 0; k < 4; k++) v += a[i * 4 + k] * b[k * 4 + j];
+				r[i * 4 + j] = v;
+			}
+		return r;
+	}
+
+	/** Point (pixels) through a matrix from {@link #computeBoneMatrices}. */
+	public static double[] transform(double[] m, double x, double y, double z) {
+		return new double[]{m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]};
+	}
+
+	/** Bones and animations only (no textures, no GL): for tests and tools. */
+	public static BlockbenchRigModel parseWithoutTextures(java.io.Reader reader) {
+		JsonObject root = new JsonParser().parse(reader).getAsJsonObject();
+		BlockbenchRigModel model = new BlockbenchRigModel(null, "math");
+		float resW = 256.0f, resH = 256.0f;
+		if (root.has("resolution") && root.get("resolution").isJsonObject()) {
+			JsonObject resObj = root.getAsJsonObject("resolution");
+			resW = getFloat(resObj, "width", 256.0f);
+			resH = getFloat(resObj, "height", 256.0f);
+		}
+		Map<String, CubeData> cubeMap = parseCubes(root, resW, resH);
+		model.parseOutliner(root, cubeMap);
+		model.parseAnimations(root);
+		return model;
 	}
 
 	private void drawCube(CubeData cube, float r, float g, float b, float alpha, Minecraft mc, Tessellator tess, int[] boundTex) {

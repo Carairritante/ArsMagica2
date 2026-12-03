@@ -307,7 +307,7 @@ public class EntityThrownRock extends EntityLiving{
 				impactZ = movingobjectposition.entityHit.posZ;
 			}
 			AMNetHandler.INSTANCE.sendStarImpactToClients(impactX, impactY, impactZ, worldObj, this.getSpellStack(), count);
-			List<EntityLivingBase> ents = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(impactRadius, impactRadius, impactRadius));
+			List<EntityLivingBase> ents = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(impactRadius, impactRadius, impactRadius)));
 			DamageSource starDamageSource = throwingEntity != null ? DamageSources.causeEntityMagicDamage(throwingEntity) : DamageSource.magic;
 			for (EntityLivingBase e : ents){
 				if (e == throwingEntity) continue;

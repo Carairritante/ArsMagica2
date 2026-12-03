@@ -556,5 +556,139 @@
 	  "sounds": [
 	    "spell/summon/scary"
 	  ]
+	},
+	"flight.wind": {
+	  "category": "player",
+	  "sounds": [
+	    "flight/vento"
+	  ]
+	},
+	"flight.flap": {
+	  "category": "player",
+	  "sounds": [
+	    "flight/batida1",
+	    "flight/batida2",
+	    "flight/batida3"
+	  ]
+	},
+	"flight.brake": {
+	  "category": "player",
+	  "sounds": [
+	    "flight/freada"
+	  ]
+	},
+	"flight.land": {
+	  "category": "player",
+	  "sounds": [
+	    "flight/pouso"
+	  ]
+	},
+	"flight.takeoff": {
+	  "category": "player",
+	  "sounds": [
+	    "flight/decolagem"
+	  ]
+	},
+	"portal.open": {
+	  "category": "ambient",
+	  "sounds": [
+	    "portal/abrir"
+	  ]
+	},
+	"portal.hum": {
+	  "category": "ambient",
+	  "sounds": [
+	    "portal/zumbido"
+	  ]
+	},
+	"portal.cross": {
+	  "category": "player",
+	  "sounds": [
+	    "portal/atravessar"
+	  ]
+	},
+	"portal.close": {
+	  "category": "ambient",
+	  "sounds": [
+	    "portal/fechar"
+	  ]
+	},
+	"tk.grab": {
+		"category": "player",
+		"sounds": [
+			"telecinese/agarrar"
+		]
+	},
+	"tk.hum": {
+		"category": "player",
+		"sounds": [
+			"telecinese/zumbido"
+		]
+	},
+	"tk.throw": {
+		"category": "player",
+		"sounds": [
+			"telecinese/arremesso"
+		]
+	},
+	"tk.impact": {
+		"category": "player",
+		"sounds": [
+			"telecinese/impacto"
+		]
+	},
+	"tk.release": {
+		"category": "player",
+		"sounds": [
+			"telecinese/soltar"
+		]
+	},
+	"tk.break": {
+		"category": "player",
+		"sounds": [
+			"telecinese/romper"
+		]
+	},
+	"arsenal.charge": {
+		"category": "player",
+		"sounds": [
+			"arsenal/carga"
+		]
+	},
+	"arsenal.gates": {
+		"category": "player",
+		"sounds": [
+			"arsenal/portoes"
+		]
+	},
+	"arsenal.release": {
+		"category": "player",
+		"sounds": [
+			"arsenal/disparo"
+		]
+	},
+	"arsenal.volley": {
+		"category": "player",
+		"sounds": [
+			"arsenal/rajada"
+		]
+	},
+	"arsenal.giant": {
+		"category": "player",
+		"sounds": [
+			"arsenal/descida"
+		]
+	},
+	"arsenal.boom": {
+		"category": "player",
+		"sounds": [
+			"arsenal/estrondo"
+		]
+	},
+	"arsenal.infinity": {
+		"category": "player",
+		"sounds": [
+			"arsenal/infinita"
+		]
 	}
 }

@@ -558,7 +558,30 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	//=======================================================================================
 	// Setters
 	//=======================================================================================
+	/** Where the caster was looking when marking, for leaving the Recall portal facing that view. */
+	private boolean markHasView;
+	private float markYaw, markPitch;
+
+	public boolean getMarkHasView(){
+		return markHasView;
+	}
+
+	public float getMarkYaw(){
+		return markYaw;
+	}
+
+	public float getMarkPitch(){
+		return markPitch;
+	}
+
+	public void setMarkView(float yaw, float pitch){
+		markHasView = true;
+		markYaw = yaw;
+		markPitch = pitch;
+	}
+
 	public void setMarkLocation(double x, double y, double z, int dimension){
+		markHasView = false;
 		setMarkX(x);
 		setMarkY(y);
 		setMarkZ(z);
@@ -1086,6 +1109,10 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 			compound.setDouble("marklocationy", this.getMarkY());
 			compound.setDouble("marklocationz", this.getMarkZ());
 			compound.setInteger("markdimension", this.getMarkDimension());
+			if (markHasView){
+				compound.setFloat("markyaw", markYaw);
+				compound.setFloat("markpitch", markPitch);
+			}
 		}
 
 		int c = 0;
@@ -1158,6 +1185,9 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 			setMarkY(compound.getDouble("marklocationy"));
 			setMarkZ(compound.getDouble("marklocationz"));
 			setMarkDimension(compound.getInteger("markdimension"));
+			markHasView = compound.hasKey("markyaw");
+			markYaw = compound.getFloat("markyaw");
+			markPitch = compound.getFloat("markpitch");
 			this.setMarkSet(true);
 		}
 
@@ -1494,7 +1524,8 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 		if (ticksSinceLastRegen >= ticksToRegen){
 			//mana regeneration
 			float actualMaxMana = getMaxMana();
-			if (getCurrentMana() < actualMaxMana){
+			// AM2.5: while flying on the paid Flight spell, mana does not regenerate (burnout still drops).
+			if (getCurrentMana() < actualMaxMana && !am2.spell.flight.FlightToggle.pausesManaRegen(entity)){
 				if (entity instanceof EntityPlayer && ((EntityPlayer)entity).capabilities.isCreativeMode){
 					setCurrentMana(actualMaxMana);
 				}else{

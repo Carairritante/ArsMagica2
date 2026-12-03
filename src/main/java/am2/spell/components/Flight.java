@@ -9,14 +9,14 @@ import am2.api.spell.component.interfaces.ISpellComponent;
 import am2.api.spell.enums.Affinity;
 import am2.api.spell.enums.SpellModifiers;
 import am2.blocks.BlocksCommonProxy;
-import am2.buffs.BuffEffectFlight;
-import am2.buffs.BuffList;
+import am2.spell.flight.FlightToggle;
 import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleOrbitEntity;
 import am2.spell.SpellUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -33,28 +33,27 @@ public class Flight implements ISpellComponent, IRitualInteraction{
 
 	@Override
 	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
-		if (target instanceof EntityLivingBase){
-			int duration = SpellUtils.instance.getModifiedInt_Mul(BuffList.default_buff_duration, stack, caster, target, world, 0, SpellModifiers.DURATION);
-			duration = SpellUtils.instance.modifyDurationBasedOnArmor(caster, duration);
+		// AM2.5: Flight toggles a state (am2.spell.flight.FlightToggle) instead of applying the
+		// potion. Only players can fly; Duration and Buff Power no longer change anything.
+		if (!(target instanceof EntityPlayer)) return false;
+		if (world.isRemote) return true;
 
-			int x = (int)Math.floor(target.posX);
-			int y = (int)Math.floor(target.posY);
-			int z = (int)Math.floor(target.posZ);
-			if (RitualShapeHelper.instance.checkForRitual(this, world, x, y, z) != null){
-				duration += (3600 * (SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) + 1));
-				RitualShapeHelper.instance.consumeRitualReagents(this, world, x, y, z);
-			}
-
-			if (!world.isRemote)
-				((EntityLivingBase)target).addPotionEffect(new BuffEffectFlight(duration, SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0)));
-			return true;
+		int ritualTicks = 0;
+		int x = (int)Math.floor(target.posX);
+		int y = (int)Math.floor(target.posY);
+		int z = (int)Math.floor(target.posZ);
+		if (RitualShapeHelper.instance.checkForRitual(this, world, x, y, z) != null){
+			// Hourglass ritual: this much flight with no mana cost and normal regeneration.
+			ritualTicks = 3600 * (SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) + 1);
+			RitualShapeHelper.instance.consumeRitualReagents(this, world, x, y, z);
 		}
-		return false;
+		return FlightToggle.cast(stack, caster, (EntityPlayer)target, ritualTicks);
 	}
 
 	@Override
 	public float manaCost(EntityLivingBase caster){
-		return 80;
+		// Turning one's own Flight off is free (no mana, no burnout).
+		return FlightToggle.isOn(caster) ? 0 : 80;
 	}
 
 	@Override

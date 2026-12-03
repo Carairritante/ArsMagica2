@@ -42,6 +42,8 @@ public class EntitySpellProjectile extends Entity{
 	private int ticksExisted;
 	private boolean casterCast;
 	private int originalBounceCount; //used for resetting bounces
+	/** Bounces and pierces it was cast with: a spell sent back by the Arcane Hand starts with them again. */
+	private int castBounces, castPierces;
 
 	private final double friction_coefficient = AMCore.config.getFrictionCoefficient();
 
@@ -157,7 +159,7 @@ public class EntitySpellProjectile extends Entity{
 	}
 
 	private void findHomingTarget(){
-		List<EntityLivingBase> entities = this.worldObj.getEntitiesWithinAABB(
+		List<EntityLivingBase> entities = am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(
 				EntityLivingBase.class,
 				AxisAlignedBB.getBoundingBox(
 						this.posX - 10,
@@ -165,7 +167,7 @@ public class EntitySpellProjectile extends Entity{
 						this.posZ - 10,
 						this.posX + 10,
 						this.posY + 10,
-						this.posZ + 10));
+						this.posZ + 10)));
 
 		EntityLivingBase closest = null;
 		double curShortestDistance = 900;
@@ -194,6 +196,30 @@ public class EntitySpellProjectile extends Entity{
 			}
 			this.dataWatcher.updateObject(DW_SHOOTER, caster.getEntityId());
 		}
+	}
+
+	/** Who cast it, or null for a spell with no one behind it. */
+	public EntityLivingBase thrownBy(){
+		return dataWatcher.getWatchableObjectInt(DW_SHOOTER) == -999 ? null : getShootingEntity();
+	}
+
+	public String iconName(){
+		return dataWatcher.getWatchableObjectString(DW_ICON_NAME);
+	}
+
+	/**
+	 * Sent back by the Arcane Hand: it is the thrower's spell now and starts over, flying along the look with a
+	 * full life, its bounces and pierces, and nobody hit or hunted yet.
+	 */
+	public void returnedBy(EntityLivingBase thrower, double[] look, double speed){
+		setShootingEntity(thrower);
+		ticksExisted = 0;
+		entityHits.clear();
+		blockhits.clear();
+		setBounces(castBounces);
+		setNumPierces(castPierces);
+		dataWatcher.updateObject(DW_HOMING_TARGET, -1);
+		setSpellProjectileHeading(look[0], look[1], look[2], speed, 0);
 	}
 
 	public void setTargetWater(){
@@ -231,42 +257,25 @@ public class EntitySpellProjectile extends Entity{
 		return this.dataWatcher.getWatchableObjectInt(DW_GLYPH_CAST) == 999 ? true : false;
 	}
 
+	/** Turns the spell toward the entity, at most maxYaw degrees in this tick, at the homing pace. */
 	public void moveTowards(Entity entity, float maxYaw, float maxPitch){
-		double deltaX = entity.posX - this.posX;
-		double deltaZ = entity.posZ - this.posZ;
-		double deltaY;
-
-		if (entity instanceof EntityLivingBase){
-			EntityLivingBase entitylivingbase = (EntityLivingBase)entity;
-			deltaY = entitylivingbase.posY + (double)entitylivingbase.getEyeHeight() - (this.posY + (double)this.getEyeHeight());
-		}else{
-			deltaY = (entity.boundingBox.minY + entity.boundingBox.maxY) / 2.0D - (this.posY + (double)this.getEyeHeight());
-		}
-
-		double hypotenuse = (double)MathHelper.sqrt_double(deltaX * deltaX + deltaZ * deltaZ);
-		float f2 = (float)(Math.atan2(deltaZ, deltaX));// * 180.0D / Math.PI) - 90.0F;
-		float f3 = (float)(Math.atan2(deltaY, hypotenuse));// * 180.0D / Math.PI);
-
-		this.rotationPitch = this.updateRotation(this.rotationPitch, f3, maxPitch);
-		this.rotationYaw = this.updateRotation(this.rotationYaw, f2, maxYaw);
-
-		this.motionX = Math.cos(rotationYaw) * 0.4;
-		this.motionZ = Math.sin(rotationYaw) * 0.4;
-		this.motionY = Math.sin(this.rotationPitch);
+		double aimY = entity instanceof EntityLivingBase ? entity.posY + ((EntityLivingBase)entity).getEyeHeight()
+				: (entity.boundingBox.minY + entity.boundingBox.maxY) / 2.0D;
+		double[] motion = SpellHoming.steer(new double[]{motionX, motionY, motionZ},
+				new double[]{entity.posX - posX, aimY - (posY + getEyeHeight()), entity.posZ - posZ},
+				Math.toRadians(maxYaw), SpellHoming.SPEED);
+		motionX = motion[0];
+		motionY = motion[1];
+		motionZ = motion[2];
 	}
 
-	private float updateRotation(float p_70663_1_, float p_70663_2_, float p_70663_3_){
-		float f3 = MathHelper.wrapAngleTo180_float(p_70663_2_ - p_70663_1_);
-
-		if (f3 > p_70663_3_){
-			f3 = p_70663_3_;
-		}
-
-		if (f3 < -p_70663_3_){
-			f3 = -p_70663_3_;
-		}
-
-		return p_70663_1_ + f3;
+	/**
+	 * Kept out of onUpdate on purpose: the Playground swaps the first constant 1 of that method for
+	 * targetWater(), meant for the block ray trace. With the counting there, a spell never aged: it did not
+	 * expire and homing never started.
+	 */
+	private void age(){
+		ticksExisted++;
 	}
 
 
@@ -276,7 +285,7 @@ public class EntitySpellProjectile extends Entity{
 		if (!worldObj.isRemote && (getShootingEntity() == null || getShootingEntity().isDead)){
 			setDead();
 		}else{
-			ticksExisted++;
+			age();
 			int maxTicksToLive = maxTicksToExist > -1 ? maxTicksToExist : 100;
 			if (ticksExisted >= maxTicksToLive && !worldObj.isRemote){
 				setDead();
@@ -480,6 +489,7 @@ public class EntitySpellProjectile extends Entity{
 	}
 
 	public void setBounces(int bounces){
+		if (ticksExisted == 0) castBounces = bounces;
 		this.dataWatcher.updateObject(DW_BOUNCE_COUNTER, bounces);
 	}
 
@@ -558,6 +568,7 @@ public class EntitySpellProjectile extends Entity{
 	}
 
 	public void setNumPierces(int pierces){
+		if (ticksExisted == 0) castPierces = pierces;
 		this.dataWatcher.updateObject(DW_PIERCE_COUNT, pierces);
 	}
 
@@ -583,7 +594,7 @@ public class EntitySpellProjectile extends Entity{
 		return this.dataWatcher.getWatchableObjectInt(DW_COLOR);
 	}
 
-	private void setColor(int color){
+	public void setColor(int color){
 		this.dataWatcher.updateObject(DW_COLOR, color);
 	}
 

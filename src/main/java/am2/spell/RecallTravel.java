@@ -33,6 +33,10 @@ public final class RecallTravel {
         final EntityPlayerMP player;
         final ItemStack stack;
         boolean confirmed;
+        /** Walked through a Recall portal: sound on arrival, facing and the client's arrival packet. */
+        boolean portal;
+        float yaw, pitch;
+        byte[] arrival;
         final EntityLivingBase caster;
         final World source;
         final int dimension;
@@ -80,6 +84,29 @@ public final class RecallTravel {
         synchronized (PENDING) {
             if (!PENDING.containsKey(player) && PENDING.size() >= LIMIT) return false;
             PENDING.put(player, new Request(stack, player, caster, dimension, x, y, z));
+        }
+        return true;
+    }
+    /** Whether the traveller may be sent to that dimension at all; tells the caster why not. */
+    public static boolean canReach(EntityLivingBase traveller, int dimension, EntityLivingBase caster) {
+        if (!DimensionManager.isDimensionRegistered(dimension)) { message(caster, "am2.recall.invalidDestination"); return false; }
+        return allowsMarkedTravel(traveller, dimension, caster);
+    }
+    /**
+     * A trip to another dimension that the traveller chose by walking into a portal: the same checks as
+     * the spell, with the traveller as its own caster (their mana shield does not resist their own steps).
+     */
+    public static boolean walkThrough(EntityPlayerMP traveller, int dimension, double x, double y, double z,
+            float yaw, float pitch, byte[] arrival) {
+        if (!queue(null, traveller, traveller, dimension, x, y, z)) return false;
+        synchronized (PENDING) {
+            Request request = PENDING.get(traveller);
+            if (request == null) return false;
+            request.confirmed = true;
+            request.portal = true;
+            request.yaw = yaw;
+            request.pitch = pitch;
+            request.arrival = arrival;
         }
         return true;
     }
@@ -136,8 +163,15 @@ public final class RecallTravel {
             if (source != destination && (isDreamWorld(source.provider) || isDreamWorld(destination.provider))) {
                 message(r.caster, "am2.recall.dreamBoundary"); return;
             }
+            // sent first, so that the picture covers the change of world
+            if (r.arrival != null)
+                am2.network.AMNetHandler.INSTANCE.sendPacketToClientPlayer(p, am2.network.AMPacketIDs.PORTAL_ARRIVAL, r.arrival);
             committed = transfer(p, destination, r.x, r.y, r.z);
             if (!committed) message(r.caster, "am2.recall.invalidDestination");
+            else if (r.portal) {
+                p.playerNetServerHandler.setPlayerLocation(r.x, r.y, r.z, r.yaw, r.pitch);
+                destination.playSoundEffect(r.x, r.y, r.z, "arsmagica2:portal.cross", 1.0F, 1.0F);
+            }
         } catch (Exception failure) {
             LogHelper.error("Recall dimension transfer failed: %s", failure.toString());
             message(r.caster, "am2.recall.invalidDestination");

@@ -43,6 +43,57 @@ public class AMConfig extends Configuration{
 
 	private final String KEY_UseSpecialRenderers = "Use_Special_Renderers";
 	private final String KEY_ClassicModels = "Classic_Models";
+	private final String KEY_FlightFullBarSecondsMin = "Flight_Full_Bar_Seconds_Min";
+	private final String KEY_FlightFullBarSecondsMax = "Flight_Full_Bar_Seconds_Max";
+	private final String KEY_FlightReceivedSeconds = "Flight_Received_Seconds";
+	// New key names on purpose: configs already written with the old 12 / 8.5 cap keep their file values otherwise.
+	private final String KEY_FlightMaxHorizontalSpeed = "Flight_Top_Speed_Horizontal";
+	private final String KEY_FlightMaxVerticalSpeed = "Flight_Top_Speed_Vertical";
+	private final String KEY_FlightCruiseSpeed = "Flight_Cruise_Speed";
+	private final String KEY_FlightWings = "Flight_Wings";
+	private final String KEY_FlightPhysics = "Flight_Physics";
+	private final String KEY_FlightPose = "Flight_Pose";
+	private final String KEY_FlightCameraRoll = "Flight_Camera_Roll";
+	private final String KEY_FlightWingBiomes = "Flight_Wing_Biomes";
+	private final String KEY_SpellsIgnoreCustomNpcs = "Spells_Ignore_Custom_NPCs";
+	private final String KEY_FlightCameraFov = "Flight_Camera_FOV";
+	private final String KEY_FlightCameraDistance = "Flight_Camera_Distance";
+	private final String KEY_PortalOthers = "Portal_Others";
+	private final String KEY_TelekinesisHand = "Telekinesis_Hand";
+	private final String KEY_TelekinesisMaxSize = "Telekinesis_Max_Size";
+	private final String KEY_TelekinesisPlayers = "Telekinesis_Players";
+	private final String KEY_TelekinesisBlocks = "Telekinesis_Blocks";
+	private final String KEY_TelekinesisProjectiles = "Telekinesis_Projectiles";
+	private final String KEY_TelekinesisSpells = "Telekinesis_Spells";
+	private final String KEY_TelekinesisSpellsNotReturned = "Telekinesis_Spells_Not_Returned";
+	private final String KEY_TelekinesisMaxBlockHardness = "Telekinesis_Max_Block_Hardness";
+	private final String KEY_ArsenalEnabled = "Arsenal_Enabled";
+	private final String KEY_ArsenalManaCost = "Arsenal_Mana_Cost";
+	private final String KEY_ArsenalBurnout = "Arsenal_Burnout";
+	private final String KEY_ArsenalCooldown = "Arsenal_Cooldown_Seconds";
+	private final String KEY_ArsenalCooldownInfinity = "Arsenal_Cooldown_With_Infinity_Seconds";
+	private final String KEY_ArsenalMaxTypes = "Arsenal_Max_Types";
+	private final String KEY_ArsenalExtraWeapons = "Arsenal_Extra_Weapons";
+	private final String KEY_ArsenalBlockedWeapons = "Arsenal_Blocked_Weapons";
+	private final String KEY_ArsenalDamageMultiplier = "Arsenal_Damage_Multiplier";
+	private final String KEY_ArsenalMinDamage = "Arsenal_Min_Damage";
+	private final String KEY_ArsenalMaxDamage = "Arsenal_Max_Damage";
+	private final String KEY_ArsenalPiercing = "Arsenal_Piercing_Percent";
+	private final String KEY_ArsenalMaxTargets = "Arsenal_Max_Targets";
+	private final String KEY_ArsenalSpareTamed = "Arsenal_Spare_Tamed";
+	private final String KEY_ArsenalPowers = "Arsenal_Powers";
+	private final String KEY_ArsenalInfinityRadius = "Arsenal_Infinity_Radius";
+	private final String KEY_ArsenalGiantRadius = "Arsenal_Giant_Radius";
+	private final String KEY_ArsenalGiantDamage = "Arsenal_Giant_Damage_Percent";
+	private final String KEY_ArsenalSpareBosses = "Arsenal_Spare_Bosses";
+	private final String KEY_ArsenalQuality = "Arsenal_Quality";
+	private final String KEY_ArsenalCamera = "Arsenal_Camera";
+	private final String KEY_ArsenalLiftHeight = "Arsenal_Lift_Height";
+	private final String KEY_ArsenalSounds = "Arsenal_Sounds";
+	private final String KEY_ArsenalNetwork = "Arsenal_ME_Network";
+	private final String KEY_PortalItems = "Portal_Items";
+	private final String KEY_PortalProjectiles = "Portal_Projectiles";
+	private final String KEY_PortalMobs = "Portal_Mobs";
 	private final String KEY_SpawnHugeTrees = "SpawnHugeTrees";
 	private final String KEY_LowResParticles = "Low_Res_Particles";
 	private final String KEY_FrictionCoefficient = "FrictionCoefficient";
@@ -211,6 +262,41 @@ public class AMConfig extends Configuration{
 	private float DamageMultiplier;
 	private boolean UseSpecialRenderers;
 	private boolean ClassicModels;
+	private double FlightFullBarSecondsMin;
+	private double FlightFullBarSecondsMax;
+	private int FlightReceivedSeconds;
+	private double FlightMaxHorizontalSpeed;
+	private double FlightMaxVerticalSpeed;
+	private double FlightCruiseSpeed;
+	private boolean FlightWings;
+	private boolean FlightPhysics;
+	private boolean FlightPose;
+	private double FlightCameraRoll;
+	private String[] FlightWingBiomes;
+	private boolean SpellsIgnoreCustomNpcs;
+	private String PortalOthers;
+	private boolean PortalItems, PortalProjectiles, PortalMobs;
+	private double FlightCameraFov;
+	private double FlightCameraDistance;
+	private boolean TelekinesisHand;
+	private double TelekinesisMaxSize;
+	private String TelekinesisPlayers;
+	private boolean TelekinesisBlocks;
+	private boolean TelekinesisProjectiles;
+	private boolean TelekinesisSpells;
+	private String TelekinesisSpellsNotReturned;
+	private double TelekinesisMaxBlockHardness;
+	private boolean ArsenalEnabled;
+	private double ArsenalManaCost, ArsenalBurnout;
+	private int ArsenalCooldown, ArsenalCooldownInfinity, ArsenalMaxTypes;
+	private String ArsenalExtraWeapons, ArsenalBlockedWeapons;
+	private int ArsenalQuality, ArsenalMaxTargets;
+	private double ArsenalDamageMultiplier, ArsenalMinDamage, ArsenalMaxDamage, ArsenalPiercing;
+	private boolean ArsenalSpareTamed, ArsenalPowers, ArsenalSpareBosses;
+	private double ArsenalInfinityRadius, ArsenalGiantRadius, ArsenalGiantDamage;
+	private boolean ArsenalCamera;
+	private int ArsenalLiftHeight;
+	private boolean ArsenalSounds, ArsenalNetwork;
 	private boolean SpawnHugeTrees;
 	private boolean useDimWhitelist;
 	private boolean DisplayManaInInventory;
@@ -350,6 +436,56 @@ public class AMConfig extends Configuration{
 
 		UseSpecialRenderers = get(CATEGORY_GENERAL, KEY_UseSpecialRenderers, true, "Render spell effects on equipped scrolls rather than the scroll itself (only applies to the in-game one, the one on your hotbar remains unchanged)").getBoolean(true);
 		ClassicModels = get(CATEGORY_GENERAL, KEY_ClassicModels, false, "Client only: draw the Oculus, the Inscription Table and the Arcane Guardian Spellbook with the original AM2 models instead of the remastered ones.").getBoolean(false);
+		FlightFullBarSecondsMin = Math.max(30, get(CATEGORY_GENERAL, KEY_FlightFullBarSecondsMin, 300.0, "Flight spell: seconds a full mana bar lasts in the air at magic level 0 (the spell takes a share of the bar per second; regeneration waits while flying).").getDouble(300.0));
+		FlightFullBarSecondsMax = Math.max(FlightFullBarSecondsMin, get(CATEGORY_GENERAL, KEY_FlightFullBarSecondsMax, 600.0, "Flight spell: seconds a full mana bar lasts in the air at magic level 99.").getDouble(600.0));
+		FlightReceivedSeconds = Math.max(1, get(CATEGORY_GENERAL, KEY_FlightReceivedSeconds, 120, "Flight spell: longest time Flight given by another caster lasts, whatever buffs apply. It can be renewed once it ends.").getInt(120));
+		FlightMaxHorizontalSpeed = Math.max(1.0, get(CATEGORY_GENERAL, KEY_FlightMaxHorizontalSpeed, 28.0, "Highest horizontal speed (blocks per second) while AM2 Flight is active (gliding and diving reach it), whatever gives the acceleration. Vanilla flight is about 10.9, a modern elytra about 30.").getDouble(28.0));
+		FlightMaxVerticalSpeed = Math.max(1.0, get(CATEGORY_GENERAL, KEY_FlightMaxVerticalSpeed, 28.0, "Highest vertical speed (blocks per second) while AM2 Flight is active (diving reaches it).").getDouble(28.0));
+		FlightCruiseSpeed = Math.max(1.0, Math.min(FlightMaxHorizontalSpeed, get(CATEGORY_GENERAL, KEY_FlightCruiseSpeed, 18.0, "Cruise speed of AM2 Flight (blocks per second) when flying freely.").getDouble(18.0)));
+		FlightPhysics = get(CATEGORY_GENERAL, KEY_FlightPhysics, true, "Flight moves where you look with inertia (Free) and glides while sprinting forward (Glide). False: vanilla creative-style flight. The server's value is used.").getBoolean(true);
+		FlightPose = get(CATEGORY_GENERAL, KEY_FlightPose, true, "Client only: players flying with AM2 wings lie along the flight like an elytra and bank into turns.").getBoolean(true);
+		FlightCameraRoll = Math.max(0.0, Math.min(15.0, get(CATEGORY_GENERAL, KEY_FlightCameraRoll, 10.0, "Client only: degrees the camera tilts at most while banking into turns with AM2 wings. 0 turns it off.").getDouble(10.0)));
+		FlightCameraFov = Math.max(0.0, Math.min(0.3, get(CATEGORY_GENERAL, KEY_FlightCameraFov, 0.10, "Client only: how much wider the view gets at top flight speed with AM2 wings (0.10 = 10%). 0 turns it off.").getDouble(0.10)));
+		TelekinesisHand = get(CATEGORY_GENERAL, KEY_TelekinesisHand, true, "Channel + Telekinesis grabs, holds and throws creatures and items. False: it only pulls items, as before.").getBoolean(true);
+		TelekinesisMaxSize = Math.max(0.0, Math.min(200.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxSize, 8.0, "Biggest creature the Telekinesis hand grabs, as body volume in blocks (width x width x height): a cow is about 1.1, an iron golem 5.7, a ghast 64.").getDouble(8.0)));
+		TelekinesisPlayers = get(CATEGORY_GENERAL, KEY_TelekinesisPlayers, "pvp", "Players the Telekinesis hand may grab. pvp: with PvP on and outside the caster's team. consent: only who is crouching. off: nobody.").getString();
+		TelekinesisProjectiles = get(CATEGORY_GENERAL, KEY_TelekinesisProjectiles, true, "Whether the Telekinesis hand catches projectiles (arrows, fireballs, wither skulls, snowballs, eggs, splash potions, lit TNT) and throws them back.").getBoolean(true);
+		TelekinesisSpells = get(CATEGORY_GENERAL, KEY_TelekinesisSpells, true, "Whether the Telekinesis hand also catches spells in flight (Projectile shape and Playground missiles) of other casters. Needs Telekinesis_Projectiles.").getBoolean(true);
+		TelekinesisSpellsNotReturned = get(CATEGORY_GENERAL, KEY_TelekinesisSpellsNotReturned, "Recall,Blink,Transplace,Mark,DivineIntervention,EnderIntervention,Appropriation,Banish,RandomTeleport,CrossDimensionalIntervention,NetherIntervention,StealArmor,DropBaubles,CrashToDesktop,Debug", "Spell components (class names, comma separated): a caught spell with one of them can only be put out, not thrown back.").getString();
+		TelekinesisBlocks = get(CATEGORY_GENERAL, KEY_TelekinesisBlocks, true, "Whether the Telekinesis hand lifts and throws plain blocks (full cubes without contents).").getBoolean(true);
+		TelekinesisMaxBlockHardness = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxBlockHardness, 10.0, "Hardest block the Telekinesis hand lifts: stone is 1.5, iron block 5, obsidian 50. Unbreakable blocks are never lifted.").getDouble(10.0)));
+		ArsenalEnabled = get(CATEGORY_GENERAL, KEY_ArsenalEnabled, true, "Arsenal of Kings (Golden spell): hold the spell for 8 seconds and gates in the sky throw copies of the swords kept in a linked chest. False turns it off.").getBoolean(true);
+		ArsenalManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_ArsenalManaCost, 20000.0, "Arsenal of Kings: mana of the component, before shape, modifiers, burnout and affinity change it as for any spell.").getDouble(20000.0)));
+		ArsenalBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurnout, 700.0, "Arsenal of Kings: burnout of the component.").getDouble(700.0)));
+		ArsenalCooldown = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldown, 300, "Arsenal of Kings: seconds before the same player can channel it again (creative players never wait).").getInt(300));
+		ArsenalCooldownInfinity = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldownInfinity, 900, "Arsenal of Kings: the same wait when the Avaritia Infinity Sword was among the swords.").getInt(900));
+		ArsenalMaxTypes = Math.max(1, Math.min(64, get(CATEGORY_GENERAL, KEY_ArsenalMaxTypes, 64, "Arsenal of Kings: most kinds of sword thrown in one cast (the strongest are kept).").getInt(64)));
+		ArsenalExtraWeapons = get(CATEGORY_GENERAL, KEY_ArsenalExtraWeapons, "", "Arsenal of Kings: items that count as swords although they are not (Tinkers weapons, for instance). Comma separated: mod:item, mod:item@meta or mod:*.").getString();
+		ArsenalBlockedWeapons = get(CATEGORY_GENERAL, KEY_ArsenalBlockedWeapons, "", "Arsenal of Kings: swords it never copies. Comma separated: mod:item, mod:item@meta or mod:*.").getString();
+		ArsenalQuality = Math.max(0, Math.min(2, get(CATEGORY_GENERAL, KEY_ArsenalQuality, 2, "Client only: how much the Arsenal of Kings draws. 2: 440 gates, 300 decoration gates and 3 volleys per gate (the approved preview); 1: 300, 120 and 2; 0: 160, none and 1. Lower it if the frame rate drops.").getInt(2)));
+		ArsenalDamageMultiplier = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_ArsenalDamageMultiplier, 1.0, "Arsenal of Kings: multiplies what each target takes (the attack of every kind of sword together, once each).").getDouble(1.0)));
+		ArsenalMinDamage = Math.max(0.0, Math.min(1.0E9, get(CATEGORY_GENERAL, KEY_ArsenalMinDamage, 500.0, "Arsenal of Kings: the least each target takes in all, whatever the swords, in eight waves.").getDouble(500.0)));
+		ArsenalMaxDamage = Math.max(0.0, Math.min(1.0E9, get(CATEGORY_GENERAL, KEY_ArsenalMaxDamage, 0.0, "Arsenal of Kings: the most each target takes in all. 0: no maximum.").getDouble(0.0)));
+		ArsenalPiercing = Math.max(0.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalPiercing, 50.0, "Arsenal of Kings: percent of every wave that goes through armour, Protection and Resistance (the rest is reduced as usual).").getDouble(50.0)));
+		ArsenalMaxTargets = Math.max(1, Math.min(1000, get(CATEGORY_GENERAL, KEY_ArsenalMaxTargets, 150, "Arsenal of Kings: most creatures one rain hits, the closest to where the caster aimed.").getInt(150)));
+		ArsenalSpareTamed = get(CATEGORY_GENERAL, KEY_ArsenalSpareTamed, true, "Arsenal of Kings: spare tamed animals of anyone.").getBoolean(true);
+		ArsenalPowers = get(CATEGORY_GENERAL, KEY_ArsenalPowers, true, "Arsenal of Kings: let each kind of sword do what its own hit does to the target (poison, slowness, lightning...), once per target. Swords that give trouble go in Arsenal_Blocked_Weapons.").getBoolean(true);
+		ArsenalInfinityRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalInfinityRadius, 30.0, "Arsenal of Kings: blocks around the aimed point that the giant Infinity Sword reaches (sideways).").getDouble(30.0)));
+		ArsenalSpareBosses = get(CATEGORY_GENERAL, KEY_ArsenalSpareBosses, false, "Arsenal of Kings: the giant Infinity Sword leaves bosses alone (by default it kills them, as the sword does in melee).").getBoolean(false);
+		ArsenalGiantRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantRadius, 22.0, "Arsenal of Kings: blocks around the aimed point that the golden giant sword (the one that falls when there is no Infinity Sword) reaches.").getDouble(22.0)));
+		ArsenalGiantDamage = Math.max(0.0, Math.min(10000.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantDamage, 100.0, "Arsenal of Kings: the last blow of the golden giant, as a percent of everything the rain deals to a target (half of it through armour). 0: the golden giant does no damage.").getDouble(100.0)));
+		ArsenalCamera = get(CATEGORY_GENERAL, KEY_ArsenalCamera, true, "Client only: while you channel the Arsenal of Kings the camera goes in front of you, looking back at the wall of gates, and returns when it fires.").getBoolean(true);
+		ArsenalLiftHeight = Math.max(0, Math.min(60, get(CATEGORY_GENERAL, KEY_ArsenalLiftHeight, 22, "Arsenal of Kings: blocks the caster rises with the Arcane wing while channeling, if the sky above is free (hovers, then comes down slowly without fall damage). 0 turns the jump off.").getInt(22)));
+		ArsenalSounds = get(CATEGORY_GENERAL, KEY_ArsenalSounds, true, "Client only: the sounds of the Arsenal of Kings (the charge, the gates, the volleys, the giant sword and the final blow). False keeps it silent; the game's own volume sliders set how loud they are.").getBoolean(true);
+		ArsenalNetwork = get(CATEGORY_GENERAL, KEY_ArsenalNetwork, true, "Arsenal of Kings: lets the spell be linked to a block of an Applied Energistics 2 network instead of a chest (crouch and right-click it). The swords are read from what the whole network stores, only read, never taken. Needs the Extract permission of the network's security. False: chests only.").getBoolean(true);
+		FlightCameraDistance = Math.max(0.0, Math.min(6.0, get(CATEGORY_GENERAL, KEY_FlightCameraDistance, 2.0, "Client only: blocks the third person camera falls back at top flight speed with AM2 wings; it closes in on a hard brake. 0 turns it off.").getDouble(2.0)));
+		FlightWingBiomes = get(CATEGORY_GENERAL, KEY_FlightWingBiomes, "", "Flight wings: comma-separated biome=wing pairs that override the wing chosen by the biome (wings: arcana, fogo, gelo, natureza, ar, terra), e.g. \"Desert=ar,Swampland=gelo\". The server's value is used.").getString().split(",");
+		SpellsIgnoreCustomNpcs = get(CATEGORY_GENERAL, KEY_SpellsIgnoreCustomNpcs, true, "Custom NPCs (CustomNPC+) are untouched by every Ars Magica spell, of any tier and from addons: damage, effects, pushes, lightning and explosions. The server's value is used.").getBoolean(true);
+		PortalOthers = get(CATEGORY_GENERAL, KEY_PortalOthers, "sneak", "Recall portal (Recall and Rift in one spell): how players other than its owner go through. sneak = only while sneaking, free = just walking, team = only the owner's scoreboard team, none = nobody. The server's value is used.").getString();
+		PortalItems = get(CATEGORY_GENERAL, KEY_PortalItems, true, "Recall portal: dropped items and experience orbs go through. The server's value is used.").getBoolean(true);
+		PortalProjectiles = get(CATEGORY_GENERAL, KEY_PortalProjectiles, true, "Recall portal: arrows and other projectiles go through. The server's value is used.").getBoolean(true);
+		PortalMobs = get(CATEGORY_GENERAL, KEY_PortalMobs, true, "Recall portal: mobs and animals go through (never bosses or Custom NPCs). The server's value is used.").getBoolean(true);
+		FlightWings = get(CATEGORY_GENERAL, KEY_FlightWings, true, "Client only: draw wings on players with AM2 Flight. Flight works the same without them.").getBoolean(true);
 		enableGlobalTime = get(CATEGORY_GENERAL, KEY_GlobalTime, true, "Enable time manipulation spells working globally. If false, only the local parts retain functionality (similar to time-in-a-bottle).").getBoolean(true);
 		SpawnHugeTrees =  get(CATEGORY_GENERAL, KEY_SpawnHugeTrees, false, "Spawn big witchwood trees. If disabled, will only spawn normal witchwood trees. May cause minor lag on chunkloading.").getBoolean(false);
 
@@ -626,6 +762,207 @@ public class AMConfig extends Configuration{
 
 	public boolean classicModels(){
 		return ClassicModels;
+	}
+
+	public double getFlightFullBarSecondsMin(){
+		return FlightFullBarSecondsMin;
+	}
+
+	public double getFlightFullBarSecondsMax(){
+		return FlightFullBarSecondsMax;
+	}
+
+	public int getFlightReceivedSeconds(){
+		return FlightReceivedSeconds;
+	}
+
+	public double getFlightMaxHorizontalSpeed(){
+		return FlightMaxHorizontalSpeed;
+	}
+
+	public double getFlightMaxVerticalSpeed(){
+		return FlightMaxVerticalSpeed;
+	}
+
+	public double getFlightCruiseSpeed(){
+		return FlightCruiseSpeed;
+	}
+
+	public boolean flightWings(){
+		return FlightWings;
+	}
+
+	public boolean flightPhysics(){
+		return FlightPhysics;
+	}
+
+	public boolean flightPose(){
+		return FlightPose;
+	}
+
+	public boolean spellsIgnoreCustomNpcs(){
+		return SpellsIgnoreCustomNpcs;
+	}
+
+	public String getPortalOthers(){
+		return PortalOthers;
+	}
+
+	public boolean portalCarriesItems(){
+		return PortalItems;
+	}
+
+	public boolean portalCarriesProjectiles(){
+		return PortalProjectiles;
+	}
+
+	public boolean portalCarriesMobs(){
+		return PortalMobs;
+	}
+
+	public String[] flightWingBiomes(){
+		return FlightWingBiomes;
+	}
+
+	public double flightCameraRoll(){
+		return FlightCameraRoll;
+	}
+
+	public double arsenalGiantRadius(){
+		return ArsenalGiantRadius;
+	}
+
+	public double arsenalGiantDamagePercent(){
+		return ArsenalGiantDamage;
+	}
+
+	public double arsenalInfinityRadius(){
+		return ArsenalInfinityRadius;
+	}
+
+	public boolean arsenalSpareBosses(){
+		return ArsenalSpareBosses;
+	}
+
+	public double arsenalDamageMultiplier(){
+		return ArsenalDamageMultiplier;
+	}
+
+	public double arsenalMinDamage(){
+		return ArsenalMinDamage;
+	}
+
+	/** 0: no maximum. */
+	public double arsenalMaxDamage(){
+		return ArsenalMaxDamage;
+	}
+
+	public double arsenalPiercingPercent(){
+		return ArsenalPiercing;
+	}
+
+	public int arsenalMaxTargets(){
+		return ArsenalMaxTargets;
+	}
+
+	public boolean arsenalSpareTamed(){
+		return ArsenalSpareTamed;
+	}
+
+	public boolean arsenalPowers(){
+		return ArsenalPowers;
+	}
+
+	public int arsenalQuality(){
+		return ArsenalQuality;
+	}
+
+	public boolean arsenalCamera(){
+		return ArsenalCamera;
+	}
+
+	public int arsenalLiftHeight(){
+		return ArsenalLiftHeight;
+	}
+
+	public boolean arsenalSounds(){
+		return ArsenalSounds;
+	}
+
+	public boolean arsenalNetwork(){
+		return ArsenalNetwork;
+	}
+
+	public boolean arsenalEnabled(){
+		return ArsenalEnabled;
+	}
+
+	public double arsenalManaCost(){
+		return ArsenalManaCost;
+	}
+
+	public double arsenalBurnout(){
+		return ArsenalBurnout;
+	}
+
+	public int arsenalCooldownSeconds(){
+		return ArsenalCooldown;
+	}
+
+	public int arsenalCooldownInfinitySeconds(){
+		return ArsenalCooldownInfinity;
+	}
+
+	public int arsenalMaxTypes(){
+		return ArsenalMaxTypes;
+	}
+
+	public String arsenalExtraWeapons(){
+		return ArsenalExtraWeapons;
+	}
+
+	public String arsenalBlockedWeapons(){
+		return ArsenalBlockedWeapons;
+	}
+
+	public boolean telekinesisHand(){
+		return TelekinesisHand;
+	}
+
+	public boolean telekinesisSpells(){
+		return TelekinesisSpells;
+	}
+
+	public String telekinesisSpellsNotReturned(){
+		return TelekinesisSpellsNotReturned;
+	}
+
+	public boolean telekinesisProjectiles(){
+		return TelekinesisProjectiles;
+	}
+
+	public boolean telekinesisBlocks(){
+		return TelekinesisBlocks;
+	}
+
+	public double telekinesisMaxBlockHardness(){
+		return TelekinesisMaxBlockHardness;
+	}
+
+	public String telekinesisPlayers(){
+		return TelekinesisPlayers;
+	}
+
+	public double telekinesisMaxSize(){
+		return TelekinesisMaxSize;
+	}
+
+	public double flightCameraDistance(){
+		return FlightCameraDistance;
+	}
+
+	public double flightCameraFov(){
+		return FlightCameraFov;
 	}
 
 	public boolean useSpecialRenderers(){

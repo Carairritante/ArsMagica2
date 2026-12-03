@@ -1,0 +1,666 @@
+package am2.spell.telekinesis;
+
+import am2.AMCore;
+import am2.api.spell.component.interfaces.ISpellComponent;
+import am2.api.spell.component.interfaces.ISpellModifier;
+import am2.api.spell.component.interfaces.ISpellShape;
+import am2.api.spell.enums.SpellModifiers;
+import am2.entities.EntityHeldBlock;
+import am2.entities.EntityHeldProjectile;
+import am2.network.AMDataWriter;
+import am2.network.AMNetHandler;
+import am2.network.AMPacketIDs;
+import am2.playerextensions.ExtendedProperties;
+import am2.spell.SpellUtils;
+import am2.spell.components.Telekinesis;
+import am2.spell.modifiers.Colour;
+import am2.spell.portal.PortalCargo;
+import am2.spell.shapes.Channel;
+import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IEntityOwnable;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Arcane Hand: Channel + Telekinesis grabs what the caster aims at (a creature, a player, a block, a
+ * projectile, or a handful of items and experience), holds it in the air following the aim, and throws it. An
+ * empty hand also catches projectiles coming at the caster. While nothing can be grabbed the spell keeps
+ * pulling items as before. Server side; the clients draw it from the TK_HAND packet. The rules for players are
+ * in {@link HeldPlayers}, those for blocks in {@link BlockGrab}, for projectiles in {@link Projectiles}.
+ */
+public final class ArcaneHand {
+	/** TK_ACTION: the caster throws or turns the wheel; a held player struggles. */
+	public static final byte THROW = 0, WHEEL = 1, STRUGGLE = 2;
+	public static final int DEFAULT_COLOR = 0xCC4CB3;
+
+	private static final class Hold {
+		EntityPlayerMP caster;
+		World world;
+		final List<Entity> targets = new ArrayList<Entity>();
+		double distance, range;
+		int color, velocityModifiers;
+		/** Extra impact damage from Damage modifiers. */
+		float damageBonus;
+		long refreshed, started;
+		/** Velocity given on the last tick, what it leaves with when let go. */
+		double[] swing = new double[3];
+		/** Where the hand last wanted the thing aimed at. */
+		double[] lastGoal;
+		/** A held player's escape, and for how long their game has not followed. */
+		int struggles, straySoft, strayHard;
+		long struggled;
+	}
+
+	private static final Map<UUID, Hold> HOLDS = new HashMap<UUID, Hold>();
+	/** World time before which a caster does not grab again, and the last warning. */
+	private static final Map<UUID, Long> WAIT = new HashMap<UUID, Long>(), WARNED = new HashMap<UUID, Long>();
+	/** Each caster's current press of the spell. */
+	private static final Map<UUID, Press> PRESSES = new HashMap<UUID, Press>();
+
+	private static final class Press {
+		long started, heard;
+		/** The button was let go since: the next call is a new press. */
+		boolean over;
+		EntityPlayerMP caster;
+		ItemStack spell;
+	}
+
+	private ArcaneHand(){}
+
+	/** Channel + Telekinesis on the same stage. */
+	public static boolean isHandSpell(ItemStack stack){
+		if (stack == null || !stack.hasTagCompound()) return false;
+		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
+		if (!(shape instanceof Channel)) return false;
+		for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0))
+			if (component instanceof Telekinesis) return true;
+		return false;
+	}
+
+	/**
+	 * One channel tick of the spell.
+	 *
+	 * @return true when the hand is busy (holding, or just threw), so the item pull must not run
+	 */
+	public static boolean channel(ItemStack stack, EntityPlayerMP caster){
+		if (!AMCore.config.telekinesisHand()) return false;
+		UUID id = caster.getUniqueID();
+		long now = caster.worldObj.getTotalWorldTime();
+		Press press = PRESSES.get(id);
+		// a lagging game goes silent without letting go: a new press is one that started counting again
+		if (press == null || press.over || HandRules.silent(now - press.heard, true)){
+			PRESSES.put(id, press = new Press());
+			press.started = now;
+			// pressing again starts over: no waiting after the last throw
+			if (!HOLDS.containsKey(id)) WAIT.remove(id);
+		}
+		press.heard = now;
+		press.caster = caster;
+		press.spell = stack;
+		Hold hold = HOLDS.get(id);
+		if (hold != null){
+			hold.refreshed = now;
+			return true;
+		}
+		Long wait = WAIT.get(id);
+		if (wait != null && now < wait && wait - now <= HandRules.AFTER_THROW) return true;
+		// pressed as something comes in: that is caught first, whatever lies under the aim
+		if (catchComing(caster, stack)) return true;
+		double range = HandRules.range(SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0));
+		Entity aimed = aim(caster, range);
+		if (aimed != null && !mayGrab(caster, aimed)){
+			warn(caster, now, aimed instanceof EntityPlayer ? "am2.telekinesis.playerProtected" : "am2.telekinesis.cantGrab");
+			return false;
+		}
+		if (aimed == null && now - press.started < HandRules.PRESS_TICKS) aimed = aimBlock(caster, range, now);
+		if (aimed == null) return false;
+		if (Projectiles.catchable(aimed, caster)) return catchOne(caster, stack, aimed, -1);
+		start(caster, stack, aimed, -1);
+		return true;
+	}
+
+	/**
+	 * The hand closes on something.
+	 *
+	 * @param near how far from the eyes to hold it, or -1 to hold it where it is
+	 */
+	private static void start(EntityPlayerMP caster, ItemStack stack, Entity aimed, double near){
+		UUID id = caster.getUniqueID();
+		long now = caster.worldObj.getTotalWorldTime();
+		double range = HandRules.range(SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0));
+		Hold hold = new Hold();
+		hold.caster = caster;
+		hold.world = caster.worldObj;
+		hold.range = range;
+		hold.color = color(stack);
+		hold.velocityModifiers = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
+		hold.damageBonus = SpellUtils.instance.countModifiers(SpellModifiers.DAMAGE, stack, 0) == 0 ? 0
+				: (float)SpellUtils.instance.getModifiedDouble_Add(0, stack, caster, aimed, caster.worldObj, 0, SpellModifiers.DAMAGE);
+		hold.refreshed = hold.started = now;
+		hold.targets.add(aimed);
+		if (isCargo(aimed)) gather(caster, aimed, hold.targets);
+		double[] centre = centre(aimed);
+		double dx = centre[0] - caster.posX, dy = centre[1] - (caster.posY + caster.getEyeHeight()), dz = centre[2] - caster.posZ;
+		hold.distance = HandRules.wheel(near > 0 ? near : Math.sqrt(dx * dx + dy * dy + dz * dz), 0, range);
+		if (aimed instanceof EntityHeldProjectile) ((EntityHeldProjectile)aimed).point(look(caster));
+		HOLDS.put(id, hold);
+		show(hold, true);
+		caster.worldObj.playSoundAtEntity(caster, "arsmagica2:tk.grab", 0.8F, (float)(1.15D - 0.06D * Math.min(6.0D, volume(aimed))));
+		double[] grabbed = centre(aimed);
+		Impacts.fx(caster.worldObj, Impacts.GRAB, grabbed[0], grabbed[1], grabbed[2], 1.0D, aimed.getEntityId(), hold.color, null, 0);
+	}
+
+	/**
+	 * Empty hands that are held out catch what is coming at their casters. Runs before the world moves, so a
+	 * projectile is stopped before the tick in which it would hit.
+	 */
+	static void parry(){
+		if (PRESSES.isEmpty()) return;
+		for (Press press : new ArrayList<Press>(PRESSES.values())){
+			EntityPlayerMP caster = press.caster;
+			if (caster == null || caster.isDead || caster.getHealth() <= 0) continue;
+			if (!caster.isUsingItem()) press.over = true;
+			if (HOLDS.containsKey(caster.getUniqueID())) continue;
+			if (press.over || HandRules.silent(caster.worldObj.getTotalWorldTime() - press.heard, true) || !AMCore.config.telekinesisHand()) continue;
+			catchComing(caster, press.spell);
+		}
+	}
+
+	/** The caster's game let go of the use button. */
+	static void released(EntityPlayer caster){
+		Press press = PRESSES.get(caster.getUniqueID());
+		if (press != null) press.over = true;
+	}
+
+	/** Catches the projectile coming at the caster, if one is and there is mana for it. */
+	private static boolean catchComing(EntityPlayerMP caster, ItemStack stack){
+		if (!AMCore.config.telekinesisProjectiles()) return false;
+		Entity coming = incoming(caster);
+		return coming != null && catchOne(caster, stack, coming, HandRules.CATCH_HOLD);
+	}
+
+	/** Takes one projectile into the hand if there is mana for it. */
+	private static boolean catchOne(EntityPlayerMP caster, ItemStack stack, Entity projectile, double near){
+		ExtendedProperties props = ExtendedProperties.For(caster);
+		boolean free = caster.capabilities.isCreativeMode;
+		float cost = Projectiles.cost(projectile, caster);
+		if (!free && props.getCurrentMana() < cost) return false;
+		EntityHeldProjectile caught = Projectiles.take(projectile);
+		if (caught == null) return false;
+		if (!free) props.deductMana(cost);
+		start(caster, stack, caught, near);
+		return true;
+	}
+
+	/** The nearest projectile about to enter the catching cone, with nothing solid between it and the caster. */
+	private static Entity incoming(EntityPlayerMP caster){
+		double[] eye = {caster.posX, caster.posY + caster.getEyeHeight(), caster.posZ}, look = look(caster);
+		double r = HandRules.CATCH_RANGE + 10.0D;
+		Entity best = null;
+		double nearest = Double.MAX_VALUE;
+		for (Object o : caster.worldObj.getEntitiesWithinAABBExcludingEntity(caster, AxisAlignedBB.getBoundingBox(eye[0] - r, eye[1] - r,
+				eye[2] - r, eye[0] + r, eye[1] + r, eye[2] + r))){
+			Entity entity = (Entity)o;
+			if (!Projectiles.catchable(entity, caster)) continue;
+			double[] at = centre(entity), motion = {entity.motionX, entity.motionY, entity.motionZ};
+			if (!HandRules.incoming(eye, look, at, motion)) continue;
+			double distance = (at[0] - eye[0]) * (at[0] - eye[0]) + (at[1] - eye[1]) * (at[1] - eye[1]) + (at[2] - eye[2]) * (at[2] - eye[2]);
+			if (distance >= nearest) continue;
+			if (caster.worldObj.rayTraceBlocks(Vec3.createVectorHelper(eye[0], eye[1], eye[2]), Vec3.createVectorHelper(at[0], at[1], at[2])) != null) continue;
+			nearest = distance;
+			best = entity;
+		}
+		return best;
+	}
+
+	private static void warn(EntityPlayerMP caster, long now, String key){
+		Long warned = WARNED.get(caster.getUniqueID());
+		if (warned != null && now - warned < 40 && now >= warned) return;
+		WARNED.put(caster.getUniqueID(), now);
+		caster.addChatMessage(new ChatComponentTranslation(key));
+	}
+
+	/**
+	 * Nothing alive or loose is aimed at, but a block is: items lying right by it are taken, else the block
+	 * itself is lifted out of the world.
+	 */
+	private static Entity aimBlock(EntityPlayerMP caster, double range, long now){
+		World world = caster.worldObj;
+		double[] look = look(caster);
+		Vec3 eye = Vec3.createVectorHelper(caster.posX, caster.posY + caster.getEyeHeight(), caster.posZ);
+		Vec3 far = Vec3.createVectorHelper(eye.xCoord + look[0] * range, eye.yCoord + look[1] * range, eye.zCoord + look[2] * range);
+		// grass, flowers and other things without a body are looked through
+		MovingObjectPosition hit = world.func_147447_a(eye, far, false, true, false);
+		if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return null;
+		double r = HandRules.ITEM_PREFERENCE;
+		Entity loose = null;
+		double nearest = r * r;
+		for (Object o : world.getEntitiesWithinAABBExcludingEntity(caster, AxisAlignedBB.getBoundingBox(hit.hitVec.xCoord - r,
+				hit.hitVec.yCoord - r, hit.hitVec.zCoord - r, hit.hitVec.xCoord + r, hit.hitVec.yCoord + r, hit.hitVec.zCoord + r))){
+			Entity entity = (Entity)o;
+			if (entity.isDead || !isCargo(entity) || isHeld(entity)) continue;
+			double distance = entity.getDistanceSq(hit.hitVec.xCoord, hit.hitVec.yCoord, hit.hitVec.zCoord);
+			if (distance < nearest){
+				nearest = distance;
+				loose = entity;
+			}
+		}
+		if (loose != null) return loose;
+		if (!AMCore.config.telekinesisBlocks()) return null;
+		int x = hit.blockX, y = hit.blockY, z = hit.blockZ;
+		if (!BlockGrab.mayLift(caster, x, y, z, hit.sideHit)){
+			warn(caster, now, "am2.telekinesis.cantGrabBlock");
+			return null;
+		}
+		Block block = world.getBlock(x, y, z);
+		int meta = world.getBlockMetadata(x, y, z);
+		EntityHeldBlock lifted = new EntityHeldBlock(world, x, y, z, block, meta, block.getBlockHardness(world, x, y, z), caster);
+		if (!world.setBlockToAir(x, y, z)) return null;
+		if (!world.spawnEntityInWorld(lifted)){
+			world.setBlock(x, y, z, block, meta, 3);
+			return null;
+		}
+		return lifted;
+	}
+
+	/** Throw or wheel asked by the caster's own game, or a struggle by a held player's. */
+	public static void action(EntityPlayerMP caster, byte action, int notches){
+		if (action == STRUGGLE){
+			struggle(caster);
+			return;
+		}
+		Hold hold = HOLDS.get(caster.getUniqueID());
+		if (hold == null) return;
+		if (action == WHEEL){
+			hold.distance = HandRules.wheel(hold.distance, notches, hold.range);
+			show(hold, true);
+		}else if (action == THROW){
+			// a throw needs the thing to have been held for a moment, so one click cannot grab and throw
+			if (caster.worldObj.getTotalWorldTime() - hold.started < 2) return;
+			double[] look = look(caster);
+			for (Entity target : hold.targets){
+				if (target.isDead) continue;
+				double[] v = HandRules.throwVelocity(look, hold.swing, volume(target), hold.velocityModifiers);
+				if (target instanceof EntityPlayerMP){
+					HandRules.cap(v, HandRules.PLAYER_THROW_MAX);
+					// told first: their game must stop following before the velocity arrives
+					HeldPlayers.thrown((EntityPlayerMP)target, caster, v, hold.damageBonus, hold.color);
+				}
+				if (target instanceof EntityHeldProjectile){
+					// it flies and hits as the projectile it is
+					((EntityHeldProjectile)target).throwAt(caster, look, hold.velocityModifiers, hold.color);
+					continue;
+				}
+				if (target instanceof EntityHeldBlock) ((EntityHeldBlock)target).thrown(v);
+				else push(target, v);
+				// items and experience only fly: there is nothing to hit with
+				if (!isCargo(target)) Impacts.launch(target, caster, v, hold.damageBonus, hold.color);
+			}
+			WAIT.put(caster.getUniqueID(), caster.worldObj.getTotalWorldTime() + HandRules.AFTER_THROW);
+			end(caster.getUniqueID(), hold);
+		}
+	}
+
+	/** One server tick: holds move, or are let go. */
+	static void tick(){
+		for (Iterator<Map.Entry<UUID, Hold>> it = HOLDS.entrySet().iterator(); it.hasNext(); ){
+			Map.Entry<UUID, Hold> entry = it.next();
+			Hold hold = entry.getValue();
+			if (!keep(hold)){
+				letGo(hold);
+				it.remove();
+				show(hold, false);
+				continue;
+			}
+			move(hold);
+		}
+	}
+
+	/** A held player presses jump: enough presses open the hand. */
+	private static void struggle(EntityPlayerMP held){
+		for (Iterator<Hold> it = HOLDS.values().iterator(); it.hasNext(); ){
+			Hold hold = it.next();
+			if (!hold.targets.contains(held)) continue;
+			long now = hold.world.getTotalWorldTime();
+			if (hold.struggles > 0 && now - hold.struggled < HandRules.STRUGGLE_GAP && now >= hold.struggled) return;
+			hold.struggled = now;
+			if (++hold.struggles < HandRules.STRUGGLES){
+				tellHeld(hold, held);
+				return;
+			}
+			hold.targets.remove(held);
+			HeldPlayers.release(held);
+			if (hold.targets.isEmpty()){
+				it.remove();
+				// the channel goes on: it waits before grabbing again
+				WAIT.put(hold.caster.getUniqueID(), now + HandRules.AFTER_THROW);
+				show(hold, false);
+			}
+			held.worldObj.playSoundAtEntity(held, "arsmagica2:tk.break", 0.9F, 1.0F);
+			return;
+		}
+	}
+
+	private static boolean keep(Hold hold){
+		EntityPlayerMP caster = hold.caster;
+		if (caster.isDead || caster.getHealth() <= 0 || caster.worldObj != hold.world) return false;
+		if (HandRules.silent(hold.world.getTotalWorldTime() - hold.refreshed, caster.isUsingItem())) return false;
+		for (Iterator<Entity> it = hold.targets.iterator(); it.hasNext(); ){
+			Entity target = it.next();
+			// unloaded with its chunk: the saved block looks after itself
+			if (target instanceof EntityHeldBlock && !((EntityHeldBlock)target).inWorld()
+					|| target instanceof EntityHeldProjectile && !((EntityHeldProjectile)target).inWorld()){
+				it.remove();
+				continue;
+			}
+			boolean gone = target.isDead || target.worldObj != hold.world || target.ridingEntity != null
+					|| target.getDistanceToEntity(caster) > hold.range * 1.5D + 4
+					// a caught spell does not stay for good
+					|| target instanceof EntityHeldProjectile && ((EntityHeldProjectile)target).shot().magic()
+					&& hold.world.getTotalWorldTime() - hold.started >= HandRules.SPELL_HOLD_TICKS;
+			if (target instanceof EntityPlayerMP){
+				EntityPlayerMP held = (EntityPlayerMP)target;
+				if (gone || !HeldPlayers.stillHoldable(held, hold.world.getTotalWorldTime() - hold.started)
+						|| hold.strayHard > HandRules.STRAY_HARD_TICKS){
+					HeldPlayers.release(held);
+					if (held.worldObj == hold.world) push(held, capped(hold.swing, HandRules.PLAYER_THROW_MAX));
+					WAIT.put(caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
+					it.remove();
+				}
+			}else if (gone){
+				if (target instanceof EntityHeldProjectile) ((EntityHeldProjectile)target).fizzle();
+				if (target instanceof EntityHeldBlock && !target.isDead && target.worldObj == hold.world)
+					((EntityHeldBlock)target).release(hold.swing);
+				it.remove();
+			}
+		}
+		if (hold.targets.isEmpty()) return false;
+		float cost = 0;
+		for (Entity target : hold.targets)
+			cost += HandRules.weightCost(volume(target), isCargo(target)) * (target instanceof EntityPlayer ? HandRules.PLAYER_COST : 1.0F);
+		if (cost > 0 && !caster.capabilities.isCreativeMode){
+			ExtendedProperties props = ExtendedProperties.For(caster);
+			if (props.getCurrentMana() < cost) return false;
+			props.deductMana(cost);
+		}
+		return true;
+	}
+
+	private static void move(Hold hold){
+		double[] eye = {hold.caster.posX, hold.caster.posY + hold.caster.getEyeHeight(), hold.caster.posZ};
+		double[] goal = HandRules.goal(eye, look(hold.caster), hold.distance);
+		int index = 0;
+		for (Entity target : hold.targets){
+			double[] spread = HandRules.spread(index++);
+			double[] wanted = {goal[0] + spread[0], goal[1] + spread[1], goal[2] + spread[2]};
+			if (index == 1) hold.lastGoal = wanted;
+			if (target instanceof EntityHeldProjectile) ((EntityHeldProjectile)target).point(look(hold.caster));
+			if (target instanceof EntityPlayerMP){
+				movePlayer(hold, (EntityPlayerMP)target, wanted);
+				continue;
+			}
+			double[] v = HandRules.pull(centre(target), wanted, new double[]{target.motionX, target.motionY, target.motionZ}, volume(target));
+			if (index == 1) hold.swing = v;
+			// items fall before they move; this tick's fall is made up for
+			push(target, new double[]{v[0], v[1] + (target instanceof EntityItem || target instanceof EntityXPOrb ? 0.04D : 0), v[2]});
+			target.fallDistance = 0;
+			if (target instanceof EntityLiving){
+				EntityLiving living = (EntityLiving)target;
+				living.getNavigator().clearPathEntity();
+				living.moveForward = living.moveStrafing = 0;
+			}
+		}
+		if (hold.world.getTotalWorldTime() % 20 == 0) show(hold, true);
+	}
+
+	/**
+	 * A held player moves in their own game; here they are told where, and pushed only when far behind. The
+	 * swing for a throw or a let go comes from how they trail the goal.
+	 */
+	private static void movePlayer(Hold hold, EntityPlayerMP held, double[] wanted){
+		HeldPlayers.support(held);
+		double[] centre = centre(held);
+		double dx = wanted[0] - centre[0], dy = wanted[1] - centre[1], dz = wanted[2] - centre[2];
+		double stray = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		hold.swing = HandRules.pull(centre, wanted, hold.swing, volume(held));
+		hold.straySoft = stray > HandRules.STRAY_SOFT ? hold.straySoft + 1 : 0;
+		hold.strayHard = stray > HandRules.STRAY_HARD ? hold.strayHard + 1 : 0;
+		if (hold.straySoft > HandRules.STRAY_SOFT_TICKS && hold.straySoft % 4 == 0) push(held, capped(hold.swing, 1.0D));
+		if ((hold.world.getTotalWorldTime() - hold.started) % 2 == 0) tellHeld(hold, held);
+	}
+
+	private static void tellHeld(Hold hold, EntityPlayerMP held){
+		HeldPlayers.tell(held, hold.caster, hold.lastGoal != null ? hold.lastGoal : centre(held), hold.struggles,
+				HandRules.PLAYER_MAX_TICKS - (hold.world.getTotalWorldTime() - hold.started), hold.color);
+	}
+
+	private static double[] capped(double[] v, double max){
+		double[] copy = {v[0], v[1], v[2]};
+		HandRules.cap(copy, max);
+		return copy;
+	}
+
+	private static void push(Entity target, double[] v){
+		target.motionX = v[0];
+		target.motionY = v[1];
+		target.motionZ = v[2];
+		target.velocityChanged = true;
+		target.isAirBorne = true;
+		if (target instanceof EntityItem) ((EntityItem)target).delayBeforeCanPickup = Math.max(((EntityItem)target).delayBeforeCanPickup, 10);
+		if (target instanceof EntityXPOrb) ((EntityXPOrb)target).field_70532_c = Math.max(((EntityXPOrb)target).field_70532_c, 10);
+	}
+
+	/** Let go: things keep the swing they had, so a quick turn of the aim tosses them. */
+	private static void letGo(Hold hold){
+		double[] swing = {hold.swing[0], hold.swing[1], hold.swing[2]};
+		HandRules.cap(swing, HandRules.LET_GO_MAX);
+		if (!hold.targets.isEmpty() && !hold.caster.isDead)
+			hold.world.playSoundAtEntity(hold.caster, "arsmagica2:tk.release", 0.6F, 1.0F);
+		for (Entity target : hold.targets){
+			if (target instanceof EntityPlayerMP){
+				// told first: their game must stop following before the velocity arrives
+				HeldPlayers.release((EntityPlayerMP)target);
+				if (!target.isDead && target.worldObj == hold.world) push(target, capped(swing, HandRules.PLAYER_THROW_MAX));
+				continue;
+			}
+			if (target.isDead || target.worldObj != hold.world) continue;
+			if (target instanceof EntityHeldProjectile){
+				((EntityHeldProjectile)target).fizzle();
+				continue;
+			}
+			if (target instanceof EntityHeldBlock) ((EntityHeldBlock)target).release(swing);
+			else push(target, new double[]{swing[0], swing[1], swing[2]});
+			// flung by a quick turn of the aim, it hits like a throw
+			if (!isCargo(target) && Math.sqrt(swing[0] * swing[0] + swing[1] * swing[1] + swing[2] * swing[2]) >= HandRules.BLOCK_FLUNG_SPEED)
+				Impacts.launch(target, hold.caster, swing, hold.damageBonus, hold.color);
+		}
+	}
+
+	private static void end(UUID caster, Hold hold){
+		HOLDS.remove(caster);
+		show(hold, false);
+	}
+
+	/** A player left: nothing stays held by them, and nobody holds them. */
+	static void forget(EntityPlayer caster){
+		for (Hold other : HOLDS.values()) other.targets.remove(caster);
+		HeldPlayers.forget(caster);
+		Hold hold = HOLDS.remove(caster.getUniqueID());
+		if (hold != null){
+			// their blocks go back where they were
+			for (Iterator<Entity> it = hold.targets.iterator(); it.hasNext(); ){
+				Entity target = it.next();
+				if (!(target instanceof EntityHeldBlock)) continue;
+				((EntityHeldBlock)target).goHome();
+				it.remove();
+			}
+			letGo(hold);
+			show(hold, false);
+		}
+		WAIT.remove(caster.getUniqueID());
+		WARNED.remove(caster.getUniqueID());
+		PRESSES.remove(caster.getUniqueID());
+	}
+
+	static void forget(World world){
+		for (Iterator<Hold> it = HOLDS.values().iterator(); it.hasNext(); )
+			if (it.next().world == world) it.remove();
+	}
+
+	/** What a caster currently holds (tests). */
+	public static List<Entity> held(EntityPlayer caster){
+		Hold hold = HOLDS.get(caster.getUniqueID());
+		return hold == null ? new ArrayList<Entity>() : new ArrayList<Entity>(hold.targets);
+	}
+
+	// ------------------------------------------------------------------ targets
+
+	private static boolean isCargo(Entity entity){
+		return entity instanceof EntityItem || entity instanceof EntityXPOrb;
+	}
+
+	/** The nearest grabbable-looking thing on the line of sight, not behind blocks. */
+	static Entity aim(EntityPlayerMP caster, double range){
+		World world = caster.worldObj;
+		double[] look = look(caster);
+		double ex = caster.posX, ey = caster.posY + caster.getEyeHeight(), ez = caster.posZ;
+		Vec3 eye = Vec3.createVectorHelper(ex, ey, ez);
+		Vec3 far = Vec3.createVectorHelper(ex + look[0] * range, ey + look[1] * range, ez + look[2] * range);
+		// the ray trace changes the vectors it is given
+		MovingObjectPosition block = world.rayTraceBlocks(Vec3.createVectorHelper(ex, ey, ez),
+				Vec3.createVectorHelper(far.xCoord, far.yCoord, far.zCoord));
+		double reach = block == null ? range : Math.min(range, block.hitVec.distanceTo(eye) + 0.3D);
+		Entity best = null;
+		double nearest = reach;
+		AxisAlignedBB area = AxisAlignedBB.getBoundingBox(Math.min(ex, far.xCoord), Math.min(ey, far.yCoord), Math.min(ez, far.zCoord),
+				Math.max(ex, far.xCoord), Math.max(ey, far.yCoord), Math.max(ez, far.zCoord)).expand(2, 2, 2);
+		for (Object o : world.getEntitiesWithinAABBExcludingEntity(caster, area)){
+			Entity entity = (Entity)o;
+			boolean projectile = Projectiles.catchable(entity, caster);
+			if (entity.isDead || !(entity instanceof EntityLivingBase || isCargo(entity) || projectile)) continue;
+			double margin = projectile ? 0.6D : isCargo(entity) ? 0.4D : 0.15D + entity.getCollisionBorderSize();
+			AxisAlignedBB box = entity.boundingBox.expand(margin, margin, margin);
+			MovingObjectPosition hit = box.calculateIntercept(eye, far);
+			double distance = box.isVecInside(eye) ? 0 : hit == null ? -1 : hit.hitVec.distanceTo(eye);
+			if (distance >= 0 && distance < nearest){
+				nearest = distance;
+				best = entity;
+			}
+		}
+		return best;
+	}
+
+	/** Whether the hand may take this now. */
+	public static boolean mayGrab(EntityPlayerMP caster, Entity target){
+		if (target == null || target.isDead) return false;
+		if (isCargo(target) || Projectiles.catchable(target, caster)) return true;
+		if (target instanceof EntityPlayer) return !isHeld(target) && HeldPlayers.mayGrab(caster, (EntityPlayer)target);
+		// the same creatures a portal carries: no Custom NPCs, bosses, vehicles or training dummies
+		if (PortalCargo.kind(target) != PortalCargo.Kind.MOB) return false;
+		if (target.ridingEntity != null || target.riddenByEntity != null) return false;
+		if (volume(target) > AMCore.config.telekinesisMaxSize()) return false;
+		String owner = owner(target);
+		if (owner != null && owner.length() > 0 && !owner.equals(caster.getUniqueID().toString())) return false;
+		if (isHeld(target)) return false;
+		// protection mods answer to attacks: whoever may not be hit may not be grabbed
+		return !MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(caster, target));
+	}
+
+	/** Whether any hand holds it. */
+	public static boolean isHeld(Entity target){
+		for (Hold hold : HOLDS.values())
+			if (hold.targets.contains(target)) return true;
+		return false;
+	}
+
+	private static String owner(Entity target){
+		if (target instanceof IEntityOwnable) return ((IEntityOwnable)target).func_152113_b();
+		if (target instanceof EntityHorse && ((EntityHorse)target).isTame()) return ((EntityHorse)target).func_152119_ch();
+		return null;
+	}
+
+	/** The other items and experience lying by the one aimed at. */
+	private static void gather(EntityPlayerMP caster, Entity first, List<Entity> into){
+		double r = HandRules.CLUSTER_RADIUS;
+		for (Object o : caster.worldObj.getEntitiesWithinAABBExcludingEntity(first, first.boundingBox.expand(r, r, r))){
+			if (into.size() >= HandRules.CLUSTER_MAX) return;
+			Entity entity = (Entity)o;
+			if (!entity.isDead && isCargo(entity) && !isHeld(entity)) into.add(entity);
+		}
+	}
+
+	private static double volume(Entity entity){
+		if (entity instanceof EntityHeldBlock) return ((EntityHeldBlock)entity).weight();
+		if (entity instanceof EntityHeldProjectile) return ((EntityHeldProjectile)entity).shot() == HandRules.Shot.TNT ? 0.9D : 0.1D;
+		return HandRules.volume(entity.width, entity.height);
+	}
+
+	private static double[] centre(Entity entity){
+		AxisAlignedBB b = entity.boundingBox;
+		return new double[]{(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2};
+	}
+
+	private static double[] look(EntityLivingBase caster){
+		double yaw = Math.toRadians(caster.rotationYawHead), pitch = Math.toRadians(caster.rotationPitch);
+		double flat = Math.cos(pitch);
+		return new double[]{-Math.sin(yaw) * flat, -Math.sin(pitch), Math.cos(yaw) * flat};
+	}
+
+	// ------------------------------------------------------------------ what the clients draw
+
+	/** TK_HAND: caster, holding or not, distance, colour and the ids held; to the caster and those who see them. */
+	private static void show(Hold hold, boolean holding){
+		EntityPlayerMP caster = hold.caster;
+		AMDataWriter writer = new AMDataWriter();
+		writer.add(caster.getEntityId());
+		writer.add(holding);
+		writer.add((float)hold.distance);
+		writer.add(hold.color);
+		int count = holding ? Math.min(HandRules.CLUSTER_MAX, hold.targets.size()) : 0;
+		writer.add(count);
+		for (int i = 0; i < count; i++) writer.add(hold.targets.get(i).getEntityId());
+		byte[] data = writer.generate();
+		if (caster.playerNetServerHandler != null) AMNetHandler.INSTANCE.sendPacketToClientPlayer(caster, AMPacketIDs.TK_HAND, data);
+		if (!(hold.world instanceof WorldServer)) return;
+		for (EntityPlayer viewer : ((WorldServer)hold.world).getEntityTracker().getTrackingPlayers(caster))
+			if (viewer instanceof EntityPlayerMP && viewer != caster && ((EntityPlayerMP)viewer).playerNetServerHandler != null)
+				AMNetHandler.INSTANCE.sendPacketToClientPlayer((EntityPlayerMP)viewer, AMPacketIDs.TK_HAND, data);
+	}
+
+	/** The colour of the spell's hand. */
+	public static int color(ItemStack stack){
+		int color = DEFAULT_COLOR;
+		if (SpellUtils.instance.modifierIsPresent(SpellModifiers.COLOR, stack, 0)){
+			int ordinal = 0;
+			for (ISpellModifier modifier : SpellUtils.instance.getModifiersForStage(stack, 0)){
+				if (modifier instanceof Colour){
+					byte[] meta = SpellUtils.instance.getModifierMetadataFromStack(stack, modifier, 0, ordinal++);
+					color = (int)modifier.getModifier(SpellModifiers.COLOR, null, null, null, meta);
+				}
+			}
+		}
+		return color;
+	}
+}

@@ -173,6 +173,8 @@ public class SpellHelper{
 	}
 
 	private boolean canApplyToEntity(ItemStack stack, EntityLivingBase caster, World world, Entity target){
+		// Custom NPCs are untouched by spells (checked here, not in applyStageToEntity, which addons transform).
+		if (SpellImmunity.protects(target)) return false;
 		if (SpellUtils.instance.getModifiedInt_Add(SpellModifiers.KEYSTONE_REC, stack, caster, target, world, 0) != 0 && target instanceof EntityPlayer && caster instanceof EntityPlayer) {
 			long casterKey = -1;
 			long targetKey = -1;
@@ -395,6 +397,8 @@ public class SpellHelper{
 
 		if (target.worldObj.isRemote)
 			return true;
+
+		if (SpellImmunity.protects(target)) return false;
 
 		EntityPlayer dmgSrcPlayer = null;
 

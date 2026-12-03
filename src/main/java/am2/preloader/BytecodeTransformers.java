@@ -25,8 +25,12 @@ public class BytecodeTransformers implements IClassTransformer{
         if (bytes == null) return null;
         if ("net.minecraft.entity.item.EntityFallingBlock".equals(transformedName))
             return TornadoLandingTransformer.transform(bytes);
-        if ("com.akashic.futura.client.ThirdPersonRenderer".equals(transformedName))
+        if ("com.akashic.futura.client.ThirdPersonRenderer".equals(transformedName)
+                || "com.akashic.futura.client.ViewCamera".equals(transformedName))
             return FuturaShrinkTransformer.transform(bytes);
+        // the prefix comes first: asking the helper about every class would load it while transforming itself
+        if (transformedName.startsWith("airburn.am2playground.") && SpellImmunityTransformer.isTarget(transformedName))
+            return SpellImmunityTransformer.transform(bytes);
         if (transformedName.equals("airburn.am2playground.spell.components.NetherIntervention")
                 || transformedName.equals("airburn.am2playground.spell.components.CrossDimensionalIntervention"))
             bytes = RecallInterventionTransformer.transform(transformedName, bytes);
@@ -232,12 +236,13 @@ public class BytecodeTransformers implements IClassTransformer{
 		
 		String method1_desc = "(FI)V";
 		// search for this function call:
-		// EntityRenderer.orientCamera = blt.g
-		// MCP mapping: blt/g (F)V net/minecraft/client/renderer/EntityRenderer/func_78475_f (F)V
+		// EntityRenderer.orientCamera = blt.h
+		// MCP mapping: blt/h (F)V net/minecraft/client/renderer/EntityRenderer/func_78467_g (F)V
+		// (blt.g is setupViewBobbing: aiming there tied the shrink and flip shifts to the View Bobbing option)
 
 		obf_deobf_pair method1_searchinstruction_function = new obf_deobf_pair();
 		method1_searchinstruction_function.setVal("orientCamera", false);
-		method1_searchinstruction_function.setVal("g", true);
+		method1_searchinstruction_function.setVal("h", true);
 
 		String method1_searchinstruction_desc = "(F)V";
 		// we are also searching for gluPerspective, description (FFFF)V, but this is a GL function call and is not obfuscated.

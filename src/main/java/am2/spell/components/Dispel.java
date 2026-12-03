@@ -57,6 +57,8 @@ public class Dispel implements ISpellComponent{
 			}
 		}
 
+		boolean flightRemoved = am2.spell.flight.FlightToggle.dispel(target);
+
 		List<Integer> effectsToRemove = new ArrayList<Integer>();
 
 		Iterator iter = ((EntityLivingBase)target).getActivePotionEffects().iterator();
@@ -83,7 +85,7 @@ public class Dispel implements ISpellComponent{
 		}
 
 		if (effectsToRemove.size() == 0 && ExtendedProperties.For((EntityLivingBase)target).getNumSummons() == 0){
-			return false;
+			return flightRemoved;
 		}
 
 		if (!world.isRemote){

@@ -99,6 +99,16 @@ public class CommonProxy{
 		BuffList.postInit();
 
 		MinecraftForge.EVENT_BUS.register(new AMEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.spell.SpellImmunity.Handler());
+		am2.spell.arsenal.ArsenalEvents arsenalEvents = new am2.spell.arsenal.ArsenalEvents();
+		MinecraftForge.EVENT_BUS.register(arsenalEvents);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arsenalEvents);
+		am2.spell.telekinesis.ArcaneHandEvents handEvents = new am2.spell.telekinesis.ArcaneHandEvents();
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(handEvents);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(handEvents);
+		am2.spell.portal.RecallPortalEvents portalEvents = new am2.spell.portal.RecallPortalEvents();
+		MinecraftForge.EVENT_BUS.register(portalEvents);
+		FMLCommonHandler.instance().bus().register(portalEvents);
         am2.shield.ManaShieldWard ward = new am2.shield.ManaShieldWard();
         MinecraftForge.EVENT_BUS.register(ward);
         am2.spell.RecallTravel recallTravel = new am2.spell.RecallTravel();
@@ -224,6 +234,18 @@ public class CommonProxy{
 	public void openArcaneStrikerGui(EntityPlayer player, am2.blocks.tileentities.TileEntityArcaneStriker tile) {}
 
 	public void openAstralCompassGui(EntityPlayer player) {}
+
+	/** Client takes the picture of a freshly marked place; dedicated servers never do. */
+	public void photographMark(net.minecraft.entity.EntityLivingBase caster) {}
+
+	/** Client: whether this caster's Arcane Hand is holding something. */
+	public boolean arcaneHandHolding(net.minecraft.entity.Entity caster) { return false; }
+
+	/** Client: whether this caster has the Arcane Hand spell in hand. */
+	public boolean arcaneHandSpell(net.minecraft.entity.Entity caster) { return false; }
+
+	/** Client plays the surroundings of a Recall portal. */
+	public void portalTick(am2.entities.EntityRecallPortal portal) {}
 
 	public void addQueuedRetrogen(int dimensionID, ChunkCoordIntPair pair){
 		ArrayList<ChunkCoordIntPair> chunks;

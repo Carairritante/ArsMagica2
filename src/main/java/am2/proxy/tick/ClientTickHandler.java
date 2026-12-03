@@ -259,7 +259,10 @@ public class ClientTickHandler{
 
 			ItemStack stack = Minecraft.getMinecraft().thePlayer.getCurrentEquippedItem();
 
-			if (checkForTKMove(stack)){
+			if (checkForTKMove(stack) && am2.client.telekinesis.HandClient.isHandSpell(stack)){
+				// the Arcane Hand keeps its own holding distance, on the server
+				am2.client.telekinesis.HandClient.wheel(this.mouseWheelValue > 0 ? 1 : -1);
+			}else if (checkForTKMove(stack)){
 				ExtendedProperties props = ExtendedProperties.For(Minecraft.getMinecraft().thePlayer);
 				if (this.mouseWheelValue > 0 && props.TK_Distance < 10){
 					props.TK_Distance += 0.5f;

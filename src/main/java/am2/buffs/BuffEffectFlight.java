@@ -28,7 +28,8 @@ public class BuffEffectFlight extends BuffEffect{
 	@Override
 	public void stopEffect(EntityLivingBase entityliving){
 		if (entityliving instanceof EntityPlayerMP){
-			if (!((EntityPlayer)entityliving).capabilities.isCreativeMode){
+			// The toggled Flight spell keeps the player flying when the potion runs out.
+			if (!((EntityPlayer)entityliving).capabilities.isCreativeMode && !am2.spell.flight.FlightToggle.isOn(entityliving)){
 				((EntityPlayer)entityliving).capabilities.allowFlying = false;
 				((EntityPlayer)entityliving).capabilities.isFlying = false;
 				((EntityPlayer)entityliving).fallDistance = 0f;

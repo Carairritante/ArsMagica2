@@ -188,7 +188,7 @@ public class TileEntityKeystoneRecepticle extends TileEntityAMPower implements I
 						this.key = 0;
 						if (!worldObj.isRemote){
 							EntityLightningBolt elb = new EntityLightningBolt(worldObj, xCoord, yCoord, zCoord);
-							worldObj.spawnEntityInWorld(elb);
+							worldObj.spawnEntityInWorld(am2.spell.SpellImmunity.spellBolt(elb));
 						}
 						doTeleport(player);
 					}

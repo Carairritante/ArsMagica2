@@ -54,6 +54,14 @@ public class AMPacketProcessorServer{
 			bbis.readFully(remaining);
 
 			switch (packetID){
+			case AMPacketIDs.TK_ACTION: {
+				AMDataReader hand = new AMDataReader(remaining, false);
+				am2.spell.telekinesis.ArcaneHand.action(player, hand.getByte(), hand.getInt());
+				break;
+			}
+			case AMPacketIDs.WING_BEAT:
+				am2.spell.flight.WingSync.jumped(player);
+				break;
 			case AMPacketIDs.RITUAL_ARCHITECT:
 				if (remaining.length >= 24 && remaining.length <= 512) {
 					java.io.DataInputStream request = new java.io.DataInputStream(new java.io.ByteArrayInputStream(remaining));
@@ -118,7 +126,7 @@ public class AMPacketProcessorServer{
 				handleCasterUpdate(remaining, (EntityPlayerMP)player);
 				break;
 			case AMPacketIDs.TK_DISTANCE_SYNC:
-				ExtendedProperties.For((EntityPlayerMP)player).TK_Distance = new AMDataReader(remaining).getFloat();
+				ExtendedProperties.For((EntityPlayerMP)player).TK_Distance = new AMDataReader(remaining, false).getFloat();
 				break;
 			case AMPacketIDs.SAVE_KEYSTONE_COMBO:
 				handleSaveKeystoneCombo(remaining, (EntityPlayerMP)player);

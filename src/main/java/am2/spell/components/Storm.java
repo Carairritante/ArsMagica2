@@ -72,11 +72,13 @@ public class Storm implements ISpellComponent{
 					posY--;
 				}
 
-				EntityLightningBolt bolt = new EntityLightningBolt(world, randPosX, posY, randPosZ);
-				world.addWeatherEffect(bolt);
+				if (!am2.spell.SpellImmunity.isNear(world, randPosX, posY, randPosZ, 4.0D)){
+					EntityLightningBolt bolt = new EntityLightningBolt(world, randPosX, posY, randPosZ);
+					world.addWeatherEffect(am2.spell.SpellImmunity.spellBolt(bolt));
+				}
 			}else if (random < 80){
 				@SuppressWarnings("unchecked")
-				List<Entity> entities = world.getEntitiesWithinAABB(IMob.class, caster.boundingBox.expand(xzradius, 10D, xzradius));
+				List<Entity> entities = am2.spell.SpellImmunity.filter(world.getEntitiesWithinAABB(IMob.class, caster.boundingBox.expand(xzradius, 10D, xzradius)));
 				if (entities.size() <= 0){
 					return;
 				}
@@ -85,8 +87,10 @@ public class Storm implements ISpellComponent{
 					if (caster instanceof EntityPlayer){
 						target.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)caster), 1);
 					}
-					EntityLightningBolt bolt = new EntityLightningBolt(world, target.posX, target.posY, target.posZ);
-					world.addWeatherEffect(bolt);
+					if (!am2.spell.SpellImmunity.isNear(world, target.posX, target.posY, target.posZ, 4.0D)){
+						EntityLightningBolt bolt = new EntityLightningBolt(world, target.posX, target.posY, target.posZ);
+						world.addWeatherEffect(am2.spell.SpellImmunity.spellBolt(bolt));
+					}
 				}
 			}
 		}else{

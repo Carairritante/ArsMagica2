@@ -49,6 +49,7 @@ public class EntityManager implements IEntityManager{
 	public String SpellProjectileID = "SpellProjectile";
 	public String DarklingID = "MobDarkling";
 	public String RiftStorageID = "RiftStorage";
+	public String RecallPortalID = "RecallPortal";
 	public String WhirlwindID = "Whirlwind";
 	public String ShockwaveID = "Shockwave";
 	public String HellCowID = "HellCow";
@@ -58,6 +59,8 @@ public class EntityManager implements IEntityManager{
 	public String ShadowHelperID = "ShadowHelper";
 	public String TrueSoulboundItemID = "TrueSoulboundItem";
 	public String ArcaneTargetDummyID = "ArcaneTargetDummy";
+	public String HeldBlockID = "ArcaneHandBlock";
+	public String HeldProjectileID = "ArcaneHandProjectile";
 
 	public String NatureGuardianMobID = "BossNatureGuardian";
 	public String ArcaneGuardianMobID = "BossArcaneGuardian";
@@ -115,6 +118,7 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(EntityMageVillager.class, MageVillagerMobID, 100, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityDarkling.class, DarklingID, 99, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityRiftStorage.class, RiftStorageID, 98, AMCore.instance, updateDistance, updateFrequency, false);
+		EntityRegistry.registerModEntity(EntityRecallPortal.class, RecallPortalID, 102, AMCore.instance, 96, updateFrequency, false);
 		EntityRegistry.registerModEntity(EntityNatureGuardian.class, NatureGuardianMobID, 97, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityArcaneGuardian.class, ArcaneGuardianMobID, 95, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
@@ -137,6 +141,8 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(EntityShadowHelper.class, ShadowHelperID, 78, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityTrueSoulboundItem.class, TrueSoulboundItemID, 77, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityArcaneTargetDummy.class, ArcaneTargetDummyID, 76, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
+		EntityRegistry.registerModEntity(EntityHeldBlock.class, HeldBlockID, 127, AMCore.instance, 96, 1, updateVelocity);
+		EntityRegistry.registerModEntity(EntityHeldProjectile.class, HeldProjectileID, 128, AMCore.instance, 96, 1, updateVelocity);
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -154,6 +160,9 @@ public class EntityManager implements IEntityManager{
 		RenderingRegistry.registerEntityRenderingHandler(EntityDarkMage.class, new RenderMage());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMageVillager.class, new RenderMageWizard());
 		RenderingRegistry.registerEntityRenderingHandler(EntityRiftStorage.class, new RenderRiftStorage());
+		RenderingRegistry.registerEntityRenderingHandler(EntityRecallPortal.class, new RenderRecallPortal());
+		RenderingRegistry.registerEntityRenderingHandler(EntityHeldBlock.class, new am2.entities.renderers.RenderHeldBlock());
+		RenderingRegistry.registerEntityRenderingHandler(EntityHeldProjectile.class, new am2.entities.renderers.RenderHeldProjectile());
 		RenderingRegistry.registerEntityRenderingHandler(EntityManaCreeper.class, new RenderManaCreeper());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySpellProjectile.class, new RenderSpellProjectile());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySpellEffect.class, new RenderSpellEffect());

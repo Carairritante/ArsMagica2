@@ -9,12 +9,14 @@ import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleApproachPoint;
 import am2.playerextensions.ExtendedProperties;
+import am2.spell.telekinesis.ArcaneHand;
 import am2.utility.MathUtilities;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
@@ -33,6 +35,9 @@ public class Telekinesis implements ISpellComponent{
 
 	@Override
 	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
+		// Channel + Telekinesis is the Arcane Hand: it grabs what is aimed at, else pulls items as always.
+		if (!world.isRemote && caster instanceof EntityPlayerMP && ArcaneHand.isHandSpell(stack)
+				&& ArcaneHand.channel(stack, (EntityPlayerMP)caster)) return true;
 		return doTK_Extrapolated(stack, world, target.posX, target.posY, target.posZ, caster);
 	}
 
@@ -96,6 +101,8 @@ public class Telekinesis implements ISpellComponent{
 
 	@Override
 	public void spawnParticles(World world, double x, double y, double z, EntityLivingBase caster, Entity target, Random rand, int colorModifier){
+		// holding something, the tether is drawn instead
+		if (AMCore.proxy.arcaneHandHolding(caster)) return;
 
 		if (caster instanceof EntityPlayer){
 			double range = ExtendedProperties.For(caster).TK_Distance;
@@ -107,6 +114,9 @@ public class Telekinesis implements ISpellComponent{
 			}
 		}
 
+
+		// right at the caster's eyes one spark fills the view: not with the Arcane Hand
+		if (caster != null && AMCore.proxy.arcaneHandSpell(caster) && caster.getDistanceSq(x, y, z) < 6.25D) return;
 
 		AMParticle effect = (AMParticle)AMCore.instance.proxy.particleManager.spawn(world, "arcane", x - 0.5 + rand.nextDouble(), y - 0.5 + rand.nextDouble(), z - 0.5 + rand.nextDouble());
 		if (effect != null){

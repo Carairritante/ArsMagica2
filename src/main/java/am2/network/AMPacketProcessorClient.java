@@ -183,6 +183,43 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			case AMPacketIDs.CAPABILITY_CHANGE:
 				handleCapabilityChange(remaining);
 				break;
+			case AMPacketIDs.FLIGHT_STATE: {
+				AMDataReader flight = new AMDataReader(remaining, false);
+				am2.spell.flight.FlightClient.onState(flight.getInt(), flight.getBoolean(), flight.getFloat(), flight.getFloat(), flight.getBoolean(), flight.getFloat());
+				break;
+			}
+			case AMPacketIDs.WING_STATE: {
+				AMDataReader wing = new AMDataReader(remaining, false);
+				am2.spell.flight.WingClient.onState(wing.getInt(), wing.getBoolean(), wing.getByte(), wing.getBoolean(),
+						new int[]{wing.getInt(), wing.getInt(), wing.getInt(), wing.getInt(), wing.getInt()});
+				break;
+			}
+			case AMPacketIDs.WING_BEAT: {
+				AMDataReader beat = new AMDataReader(remaining, false);
+				am2.spell.flight.WingClient.beat(beat.getInt(), beat.getByte());
+				break;
+			}
+			case AMPacketIDs.TK_HAND:
+				am2.client.telekinesis.HandClient.onState(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.ARSENAL_SHOW:
+				am2.client.arsenal.ArsenalRenderer.onPacket(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.ARSENAL:
+				am2.client.arsenal.ArsenalClient.onPacket(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.ARSENAL_LIFT:
+				am2.client.arsenal.ArsenalLiftClient.onPacket(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.TK_FX:
+				am2.client.telekinesis.HandClient.onEffect(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.TK_HELD:
+				am2.client.telekinesis.HeldClient.onState(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.PORTAL_ARRIVAL:
+				am2.client.portal.PortalTransition.onArrival(new AMDataReader(remaining, false));
+				break;
 			case AMPacketIDs.CRAFTING_ALTAR_DATA:
 				handleCraftingAltarData(remaining);
 				break;
@@ -365,6 +402,10 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			break;
 		case 2: //isflying
 			Minecraft.getMinecraft().thePlayer.capabilities.isFlying = flag;
+			break;
+		case 3: //goes on flying after a login or a dimension change, without the take-off beat
+			Minecraft.getMinecraft().thePlayer.capabilities.isFlying = flag;
+			if (flag) am2.spell.flight.FlightClient.resume(0, 0, 0);
 			break;
 		}
 	}

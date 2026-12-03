@@ -290,7 +290,7 @@ public class EntitySpellEffect extends Entity{
 			ticksToEffect = maxTicksToEffect;
 			float radius = this.dataWatcher.getWatchableObjectFloat(WATCHER_RADIUS);
 			if (!worldObj.isRemote){
-				List<Entity> possibleTargets = worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius));
+				List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
 				for (Entity e : possibleTargets){
 					if (e instanceof EntityDragonPart && ((EntityDragonPart)e).entityDragonObj instanceof EntityLivingBase)
 						e = (EntityLivingBase)((EntityDragonPart)e).entityDragonObj;
@@ -349,7 +349,7 @@ public class EntitySpellEffect extends Entity{
 
 			//TODO: SoundHelper.instance.loopSound(worldObj, (float)posX, (float)posY, (float)posZ, "arsmagica2:spell.loop.fire", 1.0f);
 		}else{
-			List<Entity> possibleTargets = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius));
+			List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
 			for (Entity e : possibleTargets){
 				if (e != dummycaster){
 					if (e instanceof EntityDragonPart && ((EntityDragonPart)e).entityDragonObj instanceof EntityLivingBase)
@@ -419,7 +419,7 @@ public class EntitySpellEffect extends Entity{
 
 			//TODO: SoundHelper.instance.loopSound(worldObj, (float)posX, (float)posY, (float)posZ, "arsmagica2:spell.loop.air", 1.0f);
 		}else{
-			List<Entity> possibleTargets = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius));
+			List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
 			for (Entity e : possibleTargets){
 				if (e != dummycaster){
 					if (e instanceof EntityDragonPart && ((EntityDragonPart)e).entityDragonObj instanceof EntityLivingBase)
@@ -532,7 +532,7 @@ public class EntitySpellEffect extends Entity{
 			if (ticksToEffect <= 0){
 				ticksToEffect = maxTicksToEffect_wall;
 				float radius = this.dataWatcher.getWatchableObjectFloat(WATCHER_RADIUS);
-				List<Entity> possibleTargets = worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius));
+				List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
 				ItemStack newStack = SpellUtils.instance.popStackStage(spellStack);
 				for (Entity e : possibleTargets){
 					if (e == this || e == dummycaster || e.getEntityId() == casterEntityID) continue;
@@ -872,7 +872,12 @@ public class EntitySpellEffect extends Entity{
 		try {
 			if (count <= 1){
 				// Single target cast: standard vanilla explosion with consolidated drops at center
-				this.worldObj.newExplosion(dummycaster != null ? dummycaster : this, this.posX, this.posY, this.posZ, finalPower, false, false);
+				am2.spell.SpellImmunity.beginExplosion();
+				try {
+					this.worldObj.newExplosion(dummycaster != null ? dummycaster : this, this.posX, this.posY, this.posZ, finalPower, false, false);
+				} finally {
+					am2.spell.SpellImmunity.endExplosion();
+				}
 			}else{
 				// Multi-block AoE cast: break all targeted blocks across the entire area!
 				int miningPower = 0;
@@ -902,7 +907,12 @@ public class EntitySpellEffect extends Entity{
 				}
 
 				// Single centralized explosion for entity damage, knockback and central crater
-				this.worldObj.newExplosion(dummycaster != null ? dummycaster : this, this.posX, this.posY, this.posZ, Math.min(8.0f, finalPower), false, false);
+				am2.spell.SpellImmunity.beginExplosion();
+				try {
+					this.worldObj.newExplosion(dummycaster != null ? dummycaster : this, this.posX, this.posY, this.posZ, Math.min(8.0f, finalPower), false, false);
+				} finally {
+					am2.spell.SpellImmunity.endExplosion();
+				}
 			}
 		} finally {
 			SpellDropConsolidator.endBatch(this.worldObj);
@@ -1014,7 +1024,7 @@ public class EntitySpellEffect extends Entity{
 				this.posX + radius, this.posY + 16.0, this.posZ + radius
 		);
 		@SuppressWarnings("unchecked")
-		List<EntityLivingBase> targets = this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, bb);
+		List<EntityLivingBase> targets = am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, bb));
 		EntityLivingBase sourceCaster = (dummycaster != null) ? dummycaster : null;
 
 		for (EntityLivingBase target : targets){
@@ -1184,7 +1194,7 @@ public class EntitySpellEffect extends Entity{
 		);
 
 		@SuppressWarnings("unchecked")
-		List<Entity> rawEntities = this.worldObj.getEntitiesWithinAABB(IMob.class, scanBox);
+		List<Entity> rawEntities = am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(IMob.class, scanBox));
 		List<EntityLivingBase> candidates = new ArrayList<EntityLivingBase>();
 
 		for (Entity ent : rawEntities){
@@ -1453,6 +1463,7 @@ public class EntitySpellEffect extends Entity{
 
 	private boolean canTornadoAffect(Entity entity, EntityLivingBase source){
 		if (entity == null || entity.isDead) return false;
+		if (am2.spell.SpellImmunity.protects(entity)) return false;
 		if (!(entity instanceof EntityPlayer)) return true;
 		EntityPlayer player = (EntityPlayer) entity;
 		if (player.capabilities.isCreativeMode || player.capabilities.disableDamage) return false;
@@ -1545,7 +1556,7 @@ public class EntitySpellEffect extends Entity{
 					this.posX + seekRange, Math.min(256.0, this.posY + 32.0), this.posZ + seekRange
 			);
 			@SuppressWarnings("unchecked")
-			List<Entity> candidates = this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, seekBox);
+			List<Entity> candidates = am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, seekBox));
 			EntityLivingBase nearest = null;
 			double bestDistSq = Double.MAX_VALUE;
 			for (Entity ent : candidates){
@@ -1604,7 +1615,7 @@ public class EntitySpellEffect extends Entity{
 		);
 		@SuppressWarnings("unchecked")
 		List<Entity> affected = new ArrayList<Entity>();
-		affected.addAll(this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, vortexBox));
+		affected.addAll(am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, vortexBox)));
 		affected.addAll(this.worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityFallingBlock.class, vortexBox));
 		boolean endingFling = (this.ticksExisted >= this.getTicksToExist() - 3);
 		int dmgInterval = this.tornadoTier >= 5 ? 5 : (this.tornadoTier == 4 ? 7 : (this.tornadoTier == 3 ? 8 : 9));

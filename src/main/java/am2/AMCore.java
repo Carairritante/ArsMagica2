@@ -106,6 +106,7 @@ public class AMCore{
 		// Both physical sides run this path. ClientProxy replaces handler initialization,
 		// so an integrated server must not depend on CommonProxy's dedicated-only setup.
 		am2.ritual.RitualArchitectServer.register();
+		am2.spell.flight.FlightToggle.register();
 		proxy.InitializeAndRegisterHandlers();
 		proxy.preinit();
 		am2.cinematics.AMCinematics.preInit(event);

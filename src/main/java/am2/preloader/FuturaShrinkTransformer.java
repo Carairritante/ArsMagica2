@@ -12,6 +12,7 @@ public final class FuturaShrinkTransformer implements Opcodes {
         if (bytes == null) return null;
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, 0);
+        if (node.name.equals("com/akashic/futura/client/ViewCamera")) return viewCamera(node, bytes);
         if (!node.name.equals("com/akashic/futura/client/ThirdPersonRenderer")) return bytes;
         for (Object raw : node.methods) {
             MethodNode method = (MethodNode)raw;
@@ -40,6 +41,35 @@ public final class FuturaShrinkTransformer implements Opcodes {
             return writer.toByteArray();
         }
         LogHelper.warn("Core: Optional Futura3D placement signature differs; shrink adapter was not applied.");
+        return bytes;
+    }
+
+    /**
+     * Futura3D lowers the first-person view to its model's eyes, which AM2 already shrank, and AM2 lowers the shrunk
+     * camera too: together it ends under the floor. While the local player is shrunk its target becomes NaN, which is
+     * how Futura itself says "leave the view alone".
+     */
+    private static byte[] viewCamera(ClassNode node, byte[] bytes) {
+        for (Object raw : node.methods) {
+            MethodNode method = (MethodNode)raw;
+            if (!method.name.equals("target") || !method.desc.equals("(F)F")) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray())
+                if (instruction instanceof MethodInsnNode && ((MethodInsnNode)instruction).name.equals("futuraViewTarget")) return bytes;
+            int patched = 0;
+            // a call before each return, no new jumps: the stack frames stay as they are
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction.getOpcode() != FRETURN) continue;
+                method.instructions.insertBefore(instruction,
+                        new MethodInsnNode(INVOKESTATIC, "am2/utility/RenderUtilities", "futuraViewTarget", "(F)F", false));
+                patched++;
+            }
+            if (patched == 0) break;
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            LogHelper.info("Core: Optional Futura3D first-person view yields to AM2 shrink (" + patched + " exits).");
+            return writer.toByteArray();
+        }
+        LogHelper.warn("Core: Optional Futura3D view camera signature differs; shrunk camera adapter was not applied.");
         return bytes;
     }
 }

@@ -38,7 +38,7 @@ public class Repel implements ISpellComponent{
 			if (target instanceof EntityLivingBase)
 				source = (EntityLivingBase)target;
 
-			List<Entity> ents = world.getEntitiesWithinAABB(Entity.class, source.boundingBox.expand(2, 2, 2));
+			List<Entity> ents = am2.spell.SpellImmunity.filter(world.getEntitiesWithinAABB(Entity.class, source.boundingBox.expand(2, 2, 2)));
 
 			for (Entity e : ents){
 				performRepel(world, caster, e);

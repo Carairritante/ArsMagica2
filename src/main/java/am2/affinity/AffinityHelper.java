@@ -357,7 +357,7 @@ public class AffinityHelper{
 			if (attackerLightningDepth > 0.75f && !ent.worldObj.isRemote && ((EntityPlayer)event.source.getSourceOfDamage()).getCurrentEquippedItem() == null){
 				EntityLightningBolt elb = new EntityLightningBolt(ent.worldObj, ent.posX, ent.posY, ent.posZ);
 				elb.setPosition(ent.posX, ent.posY, ent.posZ);
-				ent.worldObj.addWeatherEffect(elb);
+				ent.worldObj.addWeatherEffect(am2.spell.SpellImmunity.spellBolt(elb));
 			}
 		}
 

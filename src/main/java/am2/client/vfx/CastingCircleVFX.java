@@ -170,7 +170,9 @@ public class CastingCircleVFX {
                     if (held.hasTagCompound() && held.stackTagCompound.hasKey("spell_to_cast", 10))
                         spell = ItemStack.loadItemStackFromNBT(held.stackTagCompound.getCompoundTag("spell_to_cast"));
                 } else if (held.getItem() instanceof ItemSpellBase) spell = held;
-                if (safeDefinition(spell)) {
+                // The Arcane Hand shows the hand and its aura, and the Arsenal of Kings its own gates in the sky,
+                // instead of the affinity circle and atmosphere every other channeled spell gets.
+                if (safeDefinition(spell) && !isArcaneHand(spell) && !isArsenal(spell)) {
                     state.spell = spell;
                     state.lunar = getLunarCount(spell); state.solar = getSolarCount(spell);
                     state.affinity = safeAffinity(spell);
@@ -210,6 +212,15 @@ public class CastingCircleVFX {
         int elapsed = Math.max(player.getItemInUseDuration(), player.ticksExisted - state.startedTick);
         CastingAtmosphereVFX.reportCasting(player, state.tier, elapsed);
         return true;
+    }
+
+    private static boolean isArcaneHand(ItemStack spell) {
+        return AMCore.config.telekinesisHand()
+                && am2.spell.telekinesis.ArcaneHand.isHandSpell(SpellUtils.instance.constructSpellStack(spell));
+    }
+
+    private static boolean isArsenal(ItemStack spell) {
+        return am2.spell.arsenal.ArsenalChannel.isArsenal(spell);
     }
 
     private static boolean safeDefinition(ItemStack spell) {

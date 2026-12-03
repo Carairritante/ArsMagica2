@@ -122,7 +122,7 @@ public class EntityAILightningRod extends AIAnimation{
 					hasBolted = true;
 					EntityLightningBolt bolt = new EntityLightningBolt(guardian.worldObj, target.posX, target.posY, target.posZ);
 					bolt.setPosition(target.posX, target.posY, target.posZ);
-					guardian.worldObj.addWeatherEffect(bolt);
+					guardian.worldObj.addWeatherEffect(am2.spell.SpellImmunity.spellBolt(bolt));
 				}
 			}
 		}

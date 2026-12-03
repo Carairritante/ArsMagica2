@@ -30,6 +30,9 @@ public class Mark implements ISpellComponent, IRitualInteraction{
 			return true;
 		}
 		ExtendedProperties.For(caster).setMarkLocation(impactX, impactY, impactZ, caster.worldObj.provider.dimensionId);
+		ExtendedProperties.For(caster).setMarkView(caster.rotationYaw, caster.rotationPitch);
+		// the caster's view of the marked place, shown later inside the Recall portal
+		if (world.isRemote) AMCore.proxy.photographMark(caster);
 		return true;
 	}
 
@@ -45,6 +48,8 @@ public class Mark implements ISpellComponent, IRitualInteraction{
 			}
 		}else{*/
 		ExtendedProperties.For(caster).setMarkLocation(target.posX, target.posY, target.posZ, caster.worldObj.provider.dimensionId);
+		ExtendedProperties.For(caster).setMarkView(caster.rotationYaw, caster.rotationPitch);
+		if (world.isRemote) AMCore.proxy.photographMark(caster);
 		/*if (caster instanceof EntityPlayer && world.isRemote){
 			((EntityPlayer)caster).addChatMessage("Mark Set");
 		}*/

@@ -219,6 +219,9 @@ public class GuiSkillTrees extends GuiScreen{
 			if (isGolden){
 				text.add("\u00a76\u2605 " + StatCollector.translateToLocal("am2.gui.goldenSkill"));
 				String skillKey = SkillManager.instance.getSkillName(hoveredItem.registeredItem);
+				if ("Arsenal".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
+					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenArsenalReq"));
+				}
 				if ("Tornado".equalsIgnoreCase(skillKey)){
 					if (state != LearnStates.LEARNED){
 						text.add("\u00a7e\u00a7o" + StatCollector.translateToLocal("am2.gui.goldenTornadoHint"));

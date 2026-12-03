@@ -75,4 +75,23 @@ public class AMPacketIDs{
 	public static final byte VOICE_VAULT_ACTION = 85;
 	public static final byte VOICE_CAST_FX = 86;
 	public static final byte COMPENDIUM_BOOK_STATE = 87;
+	public static final byte FLIGHT_STATE = 88;
+	public static final byte WING_STATE = 89;
+	/** Server to the traveller: arriving through the Recall portal. */
+	public static final byte PORTAL_ARRIVAL = 90;
+	/** Flight wings: a jump beat (client to server), and the beats of others to show (server to client). */
+	public static final byte WING_BEAT = 91;
+	/** Arcane Hand: what a caster holds (server to client), and throw or wheel (client to server). */
+	public static final byte TK_HAND = 92;
+	public static final byte TK_ACTION = 93;
+	/** To a player held by the Arcane Hand: where the hand wants them and how the escape goes. */
+	public static final byte TK_HELD = 94;
+	/** Something the Arcane Hand threw or hit: what to show around it. */
+	public static final byte TK_FX = 95;
+	/** Arsenal of Kings, to the caster: the channel began, was refused, cancelled or completed. */
+	public static final byte ARSENAL = 96;
+	/** Arsenal of Kings, to everyone near: a show begins, completes or stops (they draw it themselves). */
+	public static final byte ARSENAL_SHOW = 97;
+	/** Arsenal of Kings, to the caster: rise to a height, come down, or end (its game moves its own player). */
+	public static final byte ARSENAL_LIFT = 98;
 }

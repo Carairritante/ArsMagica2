@@ -114,6 +114,19 @@ public class ClientProxy extends CommonProxy{
 		((net.minecraft.client.resources.IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(SpellPartSearch.INSTANCE);
 		MinecraftForge.EVENT_BUS.post(new RegisterSkillTreeIcons(SpellIconManager.instance));
 		MinecraftForge.EVENT_BUS.register(new AMClientEventHandler());
+		am2.client.portal.PortalPhoto portalPhoto = new am2.client.portal.PortalPhoto();
+		MinecraftForge.EVENT_BUS.register(portalPhoto);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(portalPhoto);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new am2.client.portal.PortalTransition());
+		am2.client.arsenal.ArsenalRenderer arsenalShow = new am2.client.arsenal.ArsenalRenderer();
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arsenalShow);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(arsenalShow);
+		am2.client.arsenal.ArsenalClient arsenalScreen = new am2.client.arsenal.ArsenalClient();
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arsenalScreen);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(arsenalScreen);
+		am2.client.telekinesis.HandClient hand = new am2.client.telekinesis.HandClient();
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(hand);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(hand);
 
 		MinecraftForge.EVENT_BUS.register(new am2.soulbound.TrueSoulboundClientHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.armor.ArmorClientEventHandler());
@@ -165,6 +178,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.arcaneCompendium, new am2.items.renderers.CompendiumBookRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.astralCompass, new am2.items.renderers.AstralCompassRenderer());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(BlocksCommonProxy.arcaneStriker), new am2.items.renderers.ArcaneStrikerItemRenderer());
+		MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(BlocksCommonProxy.occulus), new am2.blocks.renderers.OcculusItemRenderer());
 
 		MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(BlocksCommonProxy.caster), CustomItemRenderer.instance);
 
@@ -449,6 +463,27 @@ public class ClientProxy extends CommonProxy{
 				meta,
 				0
 		));
+	}
+
+	@Override
+	public void portalTick(am2.entities.EntityRecallPortal portal){
+		am2.client.portal.PortalClientFx.tick(portal);
+	}
+
+	@Override
+	public boolean arcaneHandHolding(net.minecraft.entity.Entity caster){
+		return am2.client.telekinesis.HandClient.holds(caster);
+	}
+
+	@Override
+	public boolean arcaneHandSpell(net.minecraft.entity.Entity caster){
+		return caster instanceof net.minecraft.entity.player.EntityPlayer && am2.AMCore.config.telekinesisHand()
+				&& am2.client.telekinesis.HandClient.isHandSpell(((net.minecraft.entity.player.EntityPlayer)caster).getHeldItem());
+	}
+
+	@Override
+	public void photographMark(net.minecraft.entity.EntityLivingBase caster){
+		am2.client.portal.PortalPhoto.request(caster);
 	}
 }
 

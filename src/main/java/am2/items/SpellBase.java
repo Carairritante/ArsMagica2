@@ -146,10 +146,21 @@ public class SpellBase extends ItemSpellBase{
 		if (!stack.hasDisplayName()){
 			if (!world.isRemote)
 				FMLNetworkHandler.openGui(caster, AMCore.instance, ArsMagicaGuiIdList.GUI_SPELL_CUSTOMIZATION, world, (int)caster.posX, (int)caster.posY, (int)caster.posZ);
+		}else if (am2.spell.arsenal.ArsenalChannel.isArsenal(stack)){
+			// the Arsenal of Kings: the client holds the item at once, the server answers whether it may go on
+			if (world.isRemote) caster.setItemInUse(stack, getMaxItemUseDuration(stack));
+			else if (caster instanceof net.minecraft.entity.player.EntityPlayerMP)
+				am2.spell.arsenal.ArsenalChannel.begin((net.minecraft.entity.player.EntityPlayerMP)caster, stack, getMaxItemUseDuration(stack));
 		}else{
 			caster.setItemInUse(stack, getMaxItemUseDuration(stack));
 		}
 		return stack;
+	}
+
+	/** Crouching, a click on a chest links the Arsenal of Kings to it. */
+	@Override
+	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ){
+		return am2.spell.arsenal.ArsenalChannel.link(player, stack, world, x, y, z);
 	}
 
 	@Override
@@ -159,6 +170,11 @@ public class SpellBase extends ItemSpellBase{
 
 	@Override
 	public void onPlayerStoppedUsing(ItemStack stack, World world, EntityPlayer player, int ticksUsed){
+		if (am2.spell.arsenal.ArsenalChannel.isArsenal(stack)){
+			// ticksUsed is the time left, not the time used
+			am2.spell.arsenal.ArsenalChannel.stopped(stack, player, ticksUsed, getMaxItemUseDuration(stack));
+			return;
+		}
 		ItemStack classicStack = SpellUtils.instance.constructSpellStack(stack);
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(classicStack, 0);
 		if (shape != null){
@@ -172,6 +188,10 @@ public class SpellBase extends ItemSpellBase{
 
 	@Override
 	public void onUsingTick(ItemStack stack, EntityPlayer caster, int count){
+		if (am2.spell.arsenal.ArsenalChannel.isArsenal(stack)){
+			am2.spell.arsenal.ArsenalChannel.tick(stack, caster, count, getMaxItemUseDuration(stack));
+			return;
+		}
 		SpellHelper.instance.applyStackStageOnUsing(stack, caster, caster, caster.posX, caster.posY, caster.posZ, caster.worldObj, true, true, count - 1);
 		super.onUsingTick(stack, caster, count);
 	}

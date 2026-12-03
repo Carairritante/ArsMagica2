@@ -19,6 +19,11 @@ public final class TornadoLanding {
     private static final String OWNER_LEAST = "AM2TornadoOwnerLeast";
     private TornadoLanding() {}
 
+    /** A block thrown by a Tornado. */
+    public static boolean isDebris(EntityFallingBlock block) {
+        return block.getEntityData().hasKey(OWNER_MOST);
+    }
+
     static void mark(EntityFallingBlock debris, EntityLivingBase caster) {
         // Forge saves entity data across chunk unloads. A zero UUID represents an NPC cast.
         UUID owner = caster instanceof EntityPlayerMP ? caster.getUniqueID() : null;

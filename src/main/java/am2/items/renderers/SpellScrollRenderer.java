@@ -77,6 +77,10 @@ public class SpellScrollRenderer implements IItemRenderer{
 
 		if (mc.thePlayer != null && mc.thePlayer.isPotionActive(Potion.invisibility.id)) return;
 
+		// the Arcane Hand draws the arm itself, with its aura
+		if (type == ItemRenderType.EQUIPPED_FIRST_PERSON && data.length > 1 && data[1] == mc.thePlayer
+				&& am2.client.telekinesis.HandFirstPerson.render(item)) return;
+
 		ItemStack scrollStack = null;
 		if (item.getItem() instanceof ItemSpellBase){
 			scrollStack = item;

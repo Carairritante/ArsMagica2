@@ -13,6 +13,7 @@ import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleExpandingCollapsingRingAtPoint;
 import am2.playerextensions.ExtendedProperties;
+import am2.spell.portal.RecallPortal;
 import am2.soulbound.TrueSoulboundRitual;
 import am2.utility.DimensionUtilities;
 import am2.utility.EntityUtilities;
@@ -36,6 +37,9 @@ public class Recall implements ISpellComponent, IRitualInteraction{
 	public boolean applyEffectBlock(ItemStack stack, World world, int blockx,
 									int blocky, int blockz, int blockFace, double impactX,
 									double impactY, double impactZ, EntityLivingBase caster){
+		if (RecallPortal.isPortalSpell(stack, caster) && TrueSoulboundRitual.resolveRitualCenter(world, blockx, blocky, blockz) == null){
+			return world.isRemote || RecallPortal.openOnBlock(stack, (EntityPlayer)caster, world, blockx, blocky, blockz, blockFace);
+		}
 		return TrueSoulboundRitual.tryExecute(world, blockx, blocky, blockz, caster);
 	}
 
@@ -81,6 +85,9 @@ public class Recall implements ISpellComponent, IRitualInteraction{
 			if (caster instanceof EntityPlayer && !world.isRemote)
 				((EntityPlayer)caster).addChatMessage(new ChatComponentText(StatCollector.translateToLocal("am2.tooltip.diffDimMark")));
 			return false;
+		}
+		if (target == caster && RecallPortal.isPortalSpell(stack, caster)){
+			return world.isRemote || RecallPortal.openInFront(stack, (EntityPlayer)caster, world);
 		}
         if (casterProperties.getMarkDimension() != target.dimension) {
             return am2.spell.RecallTravel.queue(stack, (EntityLivingBase)target, caster,

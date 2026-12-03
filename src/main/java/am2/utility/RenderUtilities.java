@@ -100,6 +100,14 @@ public class RenderUtilities{
         if (props != null) PlayerModelScale.apply(matrix, props.getShrinkPct());
     }
 
+    /** Futura3D's first-person view target (FuturaShrinkTransformer): none while the local player is shrunk. */
+    public static float futuraViewTarget(float target) {
+        EntityLivingBase player = Minecraft.getMinecraft().thePlayer;
+        if (player == null) return target;
+        ExtendedProperties props = ExtendedProperties.For(player);
+        return props != null && props.getShrinkPct() > 0f ? Float.NaN : target;
+    }
+
 	public static void setupShrinkRender(EntityLivingBase entity){
 		if (entity == null)
 			return;

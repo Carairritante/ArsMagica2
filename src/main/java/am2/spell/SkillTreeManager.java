@@ -212,6 +212,9 @@ public class SkillTreeManager implements ISkillTreeManager{
 		ISkillTreeEntry tornadoSkill = SkillManager.instance.getSkill("Tornado");
 		RegisterPart(tornadoSkill, 120, 45, SkillTrees.Offense, SkillPointTypes.SILVER);
 		markGoldenSkill(tornadoSkill);
+		ISkillTreeEntry arsenalSkill = SkillManager.instance.getSkill("Arsenal");
+		RegisterPart(arsenalSkill, 120, 90, SkillTrees.Offense, SkillPointTypes.SILVER);
+		markGoldenSkill(arsenalSkill);
 
 		//defense tree
 		defenseTree.clear();

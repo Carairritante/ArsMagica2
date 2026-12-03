@@ -885,7 +885,7 @@ public class TileEntityCraftingAltar extends TileEntityAMPower implements IMulti
 		}
 		if (random.nextBoolean()){
 			// lightning strike
-			worldObj.addWeatherEffect(new EntityLightningBolt(worldObj, player.posX, player.posY, player.posZ));
+			worldObj.addWeatherEffect(am2.spell.SpellImmunity.spellBolt(new EntityLightningBolt(worldObj, player.posX, player.posY, player.posZ)));
 		}
 		if (random.nextBoolean()){
 			// damage

@@ -1,0 +1,56 @@
+package am2.spell.arsenal;
+
+import am2.network.AMDataWriter;
+import am2.network.AMNetHandler;
+import am2.network.AMPacketIDs;
+import net.minecraft.entity.player.EntityPlayerMP;
+
+/** What the server tells the caster's screen (ARSENAL packet). */
+final class ArsenalPackets {
+	/** The channel began: ticks it takes, swords and whether the infinite one is among them. */
+	static final byte START = 0;
+	/** The server did not accept the channel. */
+	static final byte REFUSED = 1;
+	/** Let go too soon. */
+	static final byte CANCEL = 2;
+	/** Completed. */
+	static final byte FIRED = 3;
+
+	/** ARSENAL_SHOW kinds, for everyone near. */
+	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2;
+	/** Blocks around the caster whose players see the show. */
+	private static final double SHOW_RANGE = 220.0D;
+
+	private ArsenalPackets(){}
+
+	/** The gates open: everyone near gets the seed, the place and the swords and draws the show themselves. */
+	static void showStart(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at){
+		AMDataWriter writer = new AMDataWriter().add(SHOW_START).add(caster.getEntityId()).add(caster.worldObj.rand.nextLong())
+				.add(caster.worldObj.provider.dimensionId).add(at.x).add(at.y).add(at.z).add(at.yaw)
+				.add(arsenal.swords.size());
+		for (ArsenalSwords.Sword sword : arsenal.swords)
+			writer.add(net.minecraft.item.Item.getIdFromItem(sword.stack.getItem())).add(sword.meta);
+		writer.add(arsenal.infinite).add((float)at.aimDist).add((float)Math.max(1.0D, Math.min(100.0D, arsenal.infinite ? am2.AMCore.config.arsenalInfinityRadius() : am2.AMCore.config.arsenalGiantRadius())));
+		broadcast(caster, writer.generate());
+	}
+
+	static void showFire(EntityPlayerMP caster){
+		broadcast(caster, new AMDataWriter().add(SHOW_FIRE).add(caster.getEntityId()).generate());
+	}
+
+	static void showStop(EntityPlayerMP caster){
+		broadcast(caster, new AMDataWriter().add(SHOW_STOP).add(caster.getEntityId()).generate());
+	}
+
+	private static void broadcast(EntityPlayerMP caster, byte[] data){
+		if (caster.playerNetServerHandler == null) return;
+		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(caster.worldObj.provider.dimensionId, caster.posX, caster.posY, caster.posZ, SHOW_RANGE,
+				AMPacketIDs.ARSENAL_SHOW, data);
+	}
+
+	static void send(EntityPlayerMP player, byte kind, int ticks, int swords, boolean infinite){
+		if (player.playerNetServerHandler == null) return;
+		AMNetHandler.INSTANCE.sendPacketToClientPlayer(player, AMPacketIDs.ARSENAL,
+				new AMDataWriter().add(kind).add(ticks).add(swords).add(infinite).generate());
+	}
+}

@@ -66,6 +66,8 @@ public class SpellUtils implements ISpellUtils{
 	private static final String Global_Spell_Meta = "spellMetadata";
 
 	private static final String BaseManaCostIdentifier = "BMC_";
+	/** The portal price a cached spell cost was computed with. */
+	private static final String PortalCostIdentifier = "BMC_Portal";
 	private static final String BaseBurnoutIdentifier = "BB_";
 
 	private static final String BaseReagentsIdentifier = "BRR";
@@ -477,6 +479,7 @@ public class SpellUtils implements ISpellUtils{
 				stageManaCost += component.manaCost(caster);
 				stageBurnout += component.burnout(caster);
 			}
+			float partsManaCost = stageManaCost;
 
 			HashMap<ISpellModifier, Integer> modifierWithQuantity = new HashMap<ISpellModifier, Integer>();
 			for (ISpellModifier modifier : modifiers){
@@ -494,7 +497,13 @@ public class SpellUtils implements ISpellUtils{
 				stageManaCost *= modifier.getManaCostMultiplier(stack, i, modifierWithQuantity.get(modifier), caster);
 			}
 
-			manaCost += (stageManaCost * shape.manaCostMultiplier(stack));
+			// Recall with Rift opens a portal, which has its own base price whatever the shape
+			// the Arsenal of Kings has its own price, whatever the shape and the modifiers
+			manaCost += am2.spell.components.Arsenal.isArsenalStage(components)
+					? partsManaCost
+					: am2.spell.portal.RecallPortal.isPortalStage(shape, components)
+					? am2.spell.portal.RecallPortal.stageCost(components, caster, partsManaCost, stageManaCost)
+					: stageManaCost * shape.manaCostMultiplier(stack);
 			burnout += stageBurnout;
 		}
 
@@ -531,12 +540,17 @@ public class SpellUtils implements ISpellUtils{
 		}
 
 		stack.stackTagCompound.setIntArray(BaseReagentsIdentifier, reagentList);
+		if (am2.spell.portal.RecallPortal.hasPortalStage(stack))
+			stack.stackTagCompound.setInteger(PortalCostIdentifier, am2.spell.portal.PortalRules.BASE_MANA);
 		writeModVersionToStack(stack);
 	}
 
 	private boolean spellRequirementsPresent(ItemStack stack, EntityLivingBase caster){
 		if (!stack.hasTagCompound()) return false;
 		if (isOldVersionSpell(stack)) return false;
+		// a portal spell priced before the portal had its own price is priced again
+		if (am2.spell.portal.RecallPortal.hasPortalStage(stack)
+				&& stack.stackTagCompound.getInteger(PortalCostIdentifier) != am2.spell.portal.PortalRules.BASE_MANA) return false;
 		return stack.stackTagCompound.hasKey(BaseManaCostIdentifier) && stack.stackTagCompound.hasKey(BaseBurnoutIdentifier) && stack.stackTagCompound.hasKey(BaseReagentsIdentifier);
 	}
 	//==============================================================================
