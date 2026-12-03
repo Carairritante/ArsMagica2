@@ -1,15 +1,25 @@
 Ars Magica 2.5
 ==========
 
-## AM2.5 1.6.11-LE-CR-46
+## AM2.5 1.6.11-LE-CR-47
 
-Em teste (identificar pelo SHA-256):
+### Quatro magias novas ou refeitas
 
-- **Voo** de liga/desliga com física própria e **asas por bioma**.
-- **Portal de Recall**, **Mão Arcana** (Telecinese refeita) e a magia Golden **Arsenal dos Reis** (baú ou rede ME).
+- **Voo**: agora liga e desliga, com física própria e **asas conforme o bioma** (Arcana, Gelo, Natureza, Fogo, Ar e Terra). Gasta mana enquanto voa e pode ser lançado em outros jogadores.
+- **Portal de Recall**: junte **Retornar** e **Fenda** no mesmo estágio para abrir um portal até a marca, que mostra a vista do destino. Jogadores, mobs e itens atravessam.
+- **Mão Arcana** (Telecinese refeita): use **Canal + Telecinese** para agarrar, segurar e arremessar criaturas, jogadores, blocos e projéteis.
+- **Arsenal dos Reis** (magia Golden nova): agache e clique num baú ou numa rede ME com as suas espadas, canalize por pelo menos 8 segundos e solte para fazer chover espadas. Elas não são gastas.
+
+### Também nesta versão
+
 - **Oculus** novo.
 - Ritual da Aura do Outro Mundo: pega poções e fogos de artifício da rede ME.
-- Correções: raio do mod não cria bruxas, câmera do jogador encolhido, magias de Projétil.
+- Magias do mod não afetam Custom NPCs (opção no config).
+- Correções: raio do mod não cria bruxas, câmera do jogador encolhido e magias de Projétil.
+
+Servidor e jogadores precisam do mesmo JAR. O [changelog](CHANGELOG.md) detalha cada mudança.
+
+### CR-46
 
 - **Roda radial do Livro de Feitiços**: segure Alt esquerdo para escolher a magia.
 - **Cinemáticas** do primeiro livro, da Fusão com o Mundo, do ritual difícil e da primeira vitória sobre cada Guardião, agora dentro do próprio AM2.5.

@@ -1,5 +1,9 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 03/12/2026 (versão)
+
+- Reúne como CR-47 o trabalho registrado abaixo desde o plano de evolução: Voo com asas, Portal de Recall, Mão Arcana, Arsenal dos Reis, Oculus novo e correções.
+
 ## CR-46 — 03/12/2026 (Aura do Outro Mundo: poções e fogos pela rede ME)
 
 - O ritual não achava no terminal ME as poções (dano diferente de 0) nem foguetes e estrelas com NBT: a busca aproximada do AE2 só cobre a faixa de dano de itens que se desgastam. Agora a lista da rede é percorrida; foguetes e estrelas valem com qualquer NBT, como no altar. Os demais itens com NBT (nomeados, encantados) continuam poupados.
