@@ -29,6 +29,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemFirework;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -53,6 +54,7 @@ public class AE2OtherworldCompatTest {
 
 	private static final Item TEST_GEM = new Item();
 	private static final ItemPotion TEST_POTION = new ItemPotion();
+	private static final Item TEST_ROCKET = new ItemFirework();
 
 	@Test
 	public void nonTerminalPartsAreRejected() {
@@ -172,6 +174,33 @@ public class AE2OtherworldCompatTest {
 		assertNotNull(potExtracted);
 		assertEquals(16389, potExtracted.getItemDamage());
 		assertEquals(2L, network.getCount(TEST_POTION, 16389));
+	}
+
+	@Test
+	public void potionsAndTaggedFireworksAreFoundWithoutFuzzySearch() {
+		FakeNetwork network = new FakeNetwork(50.0D);
+		ItemStack potion = new ItemStack(TEST_POTION, 2, 8194);
+		ItemStack rocket = new ItemStack(TEST_ROCKET, 3, 0);
+		NBTTagCompound flight = new NBTTagCompound();
+		flight.setByte("Flight", (byte) 1);
+		rocket.setTagCompound(new NBTTagCompound());
+		rocket.getTagCompound().setTag("Fireworks", flight);
+		network.addItem(potion);
+		network.addItem(rocket);
+
+		StubPartHostTile host = new StubPartHostTile();
+		host.parts.put(ForgeDirection.WEST, createTerminalPart(true, true, true, network));
+
+		ItemStack drink = AE2OtherworldCompat.queryOrExtract(
+				host, new ItemStack(TEST_POTION, 1, 8194), 1, true, network.storageHelper);
+		assertNotNull(drink);
+		assertEquals(8194, drink.getItemDamage());
+
+		ItemStack launched = AE2OtherworldCompat.queryOrExtract(
+				host, new ItemStack(TEST_ROCKET, 1, 0), 2, true, network.storageHelper);
+		assertNotNull(launched);
+		assertTrue("the rocket keeps its own NBT", launched.hasTagCompound());
+		assertEquals(1L, network.getCount(TEST_ROCKET, 0));
 	}
 
 	private static IPart createTerminalPart(final boolean powered, final boolean active, final boolean nodeActive, final FakeNetwork network) {
@@ -394,14 +423,14 @@ public class AE2OtherworldCompatTest {
 								return (e != null && e.count > 0) ? wrapAEStack(e.template, e.count) : null;
 							}
 							if ("findFuzzy".equals(name)) {
-								IAEItemStack target = (IAEItemStack) args[0];
+								return new ArrayList<IAEItemStack>();
+							}
+							if ("iterator".equals(name)) {
 								List<IAEItemStack> out = new ArrayList<IAEItemStack>();
 								for (StoredEntry e : entries) {
-									if (e.count > 0 && e.template.getItem() == target.getItemStack().getItem()) {
-										out.add(wrapAEStack(e.template, e.count));
-									}
+									if (e.count > 0) out.add(wrapAEStack(e.template, e.count));
 								}
-								return out;
+								return out.iterator();
 							}
 							return defaultValue(method.getReturnType());
 						}

@@ -3,7 +3,6 @@ package am2.interop;
 import am2.AMCore;
 import appeng.api.AEApi;
 import appeng.api.config.Actionable;
-import appeng.api.config.FuzzyMode;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.implementations.IPowerChannelState;
 import appeng.api.networking.IGrid;
@@ -19,12 +18,13 @@ import appeng.api.storage.IStorageHelper;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IItemList;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemFirework;
+import net.minecraft.item.ItemFireworkCharge;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
-
-import java.util.Collection;
 
 /**
  * Optional Applied Energistics 2 bridge for Otherworld Aura rituals.
@@ -123,19 +123,20 @@ public final class AE2OtherworldCompat {
 			IAEItemStack request = match.copy();
 			request.setStackSize(quantity);
 			BaseActionSource source = new MachineSource(actionHost);
+			// The whole lot or nothing: with too little power AE2 would hand over only part of it.
+			IAEItemStack simulated = monitor.extractItems(request, Actionable.SIMULATE, source);
+			if (simulated == null || simulated.getStackSize() < quantity) {
+				continue;
+			}
+			if (energy.extractAEPower(quantity, Actionable.SIMULATE, PowerMultiplier.CONFIG) < quantity - 1.0e-6D) {
+				continue;
+			}
 			if (!extract) {
-				IAEItemStack simulated = monitor.extractItems(request, Actionable.SIMULATE, source);
-				if (simulated == null || simulated.getStackSize() < quantity) {
-					continue;
-				}
-				double simPower = energy.extractAEPower(quantity, Actionable.SIMULATE, PowerMultiplier.CONFIG);
-				if (simPower >= quantity - 1.0e-6D) {
-					ItemStack preview = match.getItemStack();
-					if (preview != null) {
-						ItemStack out = preview.copy();
-						out.stackSize = quantity;
-						return out;
-					}
+				ItemStack preview = match.getItemStack();
+				if (preview != null) {
+					ItemStack out = preview.copy();
+					out.stackSize = quantity;
+					return out;
 				}
 				continue;
 			}
@@ -151,7 +152,15 @@ public final class AE2OtherworldCompat {
 			}
 			// Never drop or lose partial extractions when quantity > 1
 			if (extracted != null && extracted.getStackSize() > 0) {
-				monitor.injectItems(extracted, Actionable.MODULATE, source);
+				IAEItemStack refused = monitor.injectItems(extracted, Actionable.MODULATE, source);
+				// an extract-only storage bus takes nothing back: leave it at the terminal
+				if (refused != null && refused.getStackSize() > 0 && te.getWorldObj() != null) {
+					ItemStack drop = refused.getItemStack();
+					if (drop != null) {
+						te.getWorldObj().spawnEntityInWorld(
+								new EntityItem(te.getWorldObj(), te.xCoord + 0.5D, te.yCoord + 1.0D, te.zCoord + 0.5D, drop));
+					}
+				}
 			}
 		}
 		return null;
@@ -168,19 +177,15 @@ public final class AE2OtherworldCompat {
 			return null;
 		}
 
-		boolean isWildcard = search.getItemDamage() == AMCore.ANY_META;
-		boolean isPotion = search.getItem() instanceof ItemPotion;
-		if (!isWildcard && !isPotion) {
-			IAEItemStack exact = storageList.findPrecise(aeSearch);
-			return matchesSearch(exact, search, quantity) ? exact : null;
+		IAEItemStack exact = storageList.findPrecise(aeSearch);
+		if (matchesSearch(exact, search, quantity)) {
+			return exact;
 		}
-
-		Collection<IAEItemStack> fuzzy = storageList.findFuzzy(aeSearch, FuzzyMode.IGNORE_ALL);
-		if (fuzzy != null) {
-			for (IAEItemStack cand : fuzzy) {
-				if (matchesSearch(cand, search, quantity)) {
-					return cand;
-				}
+		// Not findFuzzy: AE2 only looks around the damage range of damageable items, so it never returns a potion
+		// (damage 8194, say) or a rocket that carries its own NBT.
+		for (IAEItemStack cand : storageList) {
+			if (cand != null && cand.getItem() == search.getItem() && matchesSearch(cand, search, quantity)) {
+				return cand;
 			}
 		}
 		return null;
@@ -204,6 +209,10 @@ public final class AE2OtherworldCompat {
 
 		if (search.hasTagCompound()) {
 			return ItemStack.areItemStackTagsEqual(candStack, search);
+		}
+		// Rockets and stars always carry NBT, and the altar takes any of them.
+		if (search.getItem() instanceof ItemFirework || search.getItem() instanceof ItemFireworkCharge) {
+			return true;
 		}
 		return !candStack.hasTagCompound() || candStack.stackTagCompound.hasNoTags();
 	}
