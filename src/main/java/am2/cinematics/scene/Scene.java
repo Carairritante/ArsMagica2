@@ -364,21 +364,12 @@ public final class Scene {
     }
 
     /**
-     * As pausas do ritual. Uma cena editada que não declare nenhuma ainda pede os
-     * três minigames, espalhados por ela.
+     * As pausas do ritual. Os minigames estão desligados: o ritual não para em
+     * nenhum momento, mesmo que a cena (ou uma cena editada) declare pausas.
+     * Cliente e servidor consultam este método.
      */
     public List<Gate> ritualGates() {
-        if (!gates.isEmpty()) return gates;
-        List<Gate> spread = new ArrayList<Gate>();
-        double[] at = { 0.12, 0.4, 0.75 };
-        int previous = 0;
-        for (int i = 0; i < at.length; i++) {
-            int t = (int) (duration * at[i]);
-            if (t <= previous || t >= duration) continue;
-            spread.add(new Gate(t, Minigame.Type.values()[i]));
-            previous = t;
-        }
-        return spread;
+        return Collections.<Gate>emptyList();
     }
 
     private static String altarName(JsonObject root) {

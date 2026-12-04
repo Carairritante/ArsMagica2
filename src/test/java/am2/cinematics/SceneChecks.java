@@ -320,7 +320,8 @@ public final class SceneChecks {
 
     /** As três pausas caem em momentos calmos, com o que o minigame mostra já em cena. */
     private static void checkGates(Scene scene) {
-        require(scene.gates.size() == 3 && scene.ritualGates() == scene.gates, "o ritual tem três pausas");
+        require(scene.gates.size() == 3, "a cena guarda as três pausas");
+        require(scene.ritualGates().isEmpty(), "minigames desligados: o ritual não para");
         Minigame.Type[] order = { Minigame.Type.CANDLES, Minigame.Type.LIGHTNING, Minigame.Type.PULSE };
         Scene.Sample camera = new Scene.Sample();
         Scene.ActorKey key = new Scene.ActorKey();
@@ -348,8 +349,8 @@ public final class SceneChecks {
                 }
             }
         }
-        require(Scene.parse(scene("{'t':0,'pos':[0,1,0],'look':[0,1,5]}")).ritualGates().size() == 3,
-                "uma cena sem pausas ainda pede os minigames");
+        require(Scene.parse(scene("{'t':0,'pos':[0,1,0],'look':[0,1,5]}")).ritualGates().isEmpty(),
+                "uma cena sem pausas não pede minigames");
     }
 
     /** A rejeição: curta, sem pausas, sem câmera dentro do corpo e devolvendo a pose. */

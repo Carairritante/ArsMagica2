@@ -79,11 +79,12 @@ final class RitualRun implements SessionController {
     @Override
     public Step tick(int age) {
         // Depois da vitória só falta a cena: o jogador já pode estar livre no cliente dele.
+        // Sem pausas, o cliente pode terminar antes de um servidor lento: afastar-se não conta.
         if (!won) {
             if (outcome != Outcome.NONE) return Step.STOP;
             EntityPlayerMP player = CinematicServer.find(caster);
-            if (player == null || !player.isEntityAlive() || player.dimension != dimension
-                    || player.getDistanceSq(x + 0.5, y + 1, z + 0.5) > REACH * REACH) {
+            if (player == null || !player.isEntityAlive() || !gates.isEmpty() && (player.dimension != dimension
+                    || player.getDistanceSq(x + 0.5, y + 1, z + 0.5) > REACH * REACH)) {
                 outcome = Outcome.FAIL;
                 return Step.STOP;
             }
@@ -161,7 +162,7 @@ final class RitualRun implements SessionController {
 
     @Override
     public void closed(boolean completed) {
-        // Sem pausas (cena minúscula), chegar ao fim basta.
+        // Sem pausas, chegar ao fim basta.
         if (won || completed && gates.isEmpty()) {
             ritual.succeed(this);
         } else if (outcome == Outcome.FAIL) {

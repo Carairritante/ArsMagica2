@@ -1,5 +1,12 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 04/12/2026 (ritual de World Fusion sem minigames)
+
+- Os três minigames (velas, raios e pulso) saíram do ritual de World Fusion por causa de problemas: a cena corre direto e, ao terminar, funde o jogador e entrega a recompensa. Requisitos, reagentes e recompensa não mudaram.
+- Só há falha se o conjurador morrer ou sair do jogo durante a cena. Afastar-se do altar não conta mais.
+- O código dos minigames continua no mod, desligado, para uma revisão futura.
+- Compilação e testes automáticos; não testado em jogo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 03/12/2026 (Tornado respeita claims do FTB Chunks)
 
 - O Tornado de jogador não puxa, não fere e não persegue mobs e jogadores dentro de um claim onde quem lançou não pode editar blocos (o dano de destroços arremessados também é barrado). Blocos já eram protegidos. O FTB Chunks é opcional.
