@@ -49,6 +49,8 @@ public final class Phasing {
 	private static final int LINGER = 8;
 	/** Claim answers of the current update, by chunk: claims are per chunk and the tube asks a lot. */
 	private static final Map<Long, Boolean> CLAIMS = new HashMap<Long, Boolean>();
+	/** Lowest layer of the world of the current update. */
+	private static int floorY;
 	/** Ticks between closing a position and resending the real block, so the closing animation can finish. */
 	private static final int RESYNC_DELAY = 15;
 
@@ -117,9 +119,19 @@ public final class Phasing {
 		return boxes;
 	}
 
+	/** The world's lowest layer: 0, or below it with AkashicBellow. Found by name, the mod is optional. */
+	private static int lowestLayer(World world){
+		try{
+			return (Integer)Class.forName("com.akashiic.bellow.api.BellowAPI").getMethod("getMinY", World.class).invoke(null, world);
+		}catch (Throwable absent){
+			return 0;
+		}
+	}
+
 	private static boolean passable(EntityPlayerMP player, int x, int y, int z, double floorTop){
 		World world = player.worldObj;
-		if (y < 1 || y > 255 || !world.blockExists(x, y, z)) return false;
+		// the lowest layer stays: under it is the void
+		if (y <= floorY || y > 255 || !world.blockExists(x, y, z)) return false;
 		Block block = world.getBlock(x, y, z);
 		if (block.getMaterial() == Material.air || block.getBlockHardness(world, x, y, z) < 0
 				|| block.hasTileEntity(world.getBlockMetadata(x, y, z))) return false;
@@ -201,6 +213,7 @@ public final class Phasing {
 		double speed = measureSpeed(state);
 		boolean flying = flying(player);
 		CLAIMS.clear();
+		floorY = lowestLayer(player.worldObj);
 		Set<ChunkPosition> next;
 		if (flying){
 			next = openAhead(state, speed);
