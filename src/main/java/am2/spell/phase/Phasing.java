@@ -9,7 +9,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import am2.buffs.BuffList;
 import am2.spell.ClaimGuard;
+import am2.spell.flight.FlightPhysics;
+import am2.spell.flight.FlightToggle;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
@@ -35,6 +38,16 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 public final class Phasing {
 	public static final int DURATION_TICKS = 400;
 	private static final double OPEN_RADIUS = 2.3D, KEEP_RADIUS = 3.0D, STEP = 0.6D;
+	/**
+	 * Flying with the wings the way opens far ahead, enough to cover a server's latency at full speed: a tube
+	 * along the camera and along the motion. A position stays open a few ticks after leaving the tube.
+	 */
+	private static final double AHEAD_MIN = 6.0D, AHEAD_PER_SPEED = 12.0D, AHEAD_MAX = 22.0D, TUBE_RADIUS = 2.2D;
+	private static final int LINGER = 8;
+	/** Heading this far down (share of the direction) is a dive, which goes through the floor too. */
+	private static final double DIVING = -0.3D;
+	/** Claim answers of the current update, by chunk: claims are per chunk and the tube asks a lot. */
+	private static final Map<Long, Boolean> CLAIMS = new HashMap<Long, Boolean>();
 	/** Ticks between closing a position and resending the real block, so the closing animation can finish. */
 	private static final int RESYNC_DELAY = 15;
 
@@ -46,6 +59,9 @@ public final class Phasing {
 		int dimension, ticksLeft = DURATION_TICKS;
 		Set<ChunkPosition> open = new HashSet<ChunkPosition>();
 		double freeX, freeY, freeZ;
+		double lastX, lastY, lastZ, speedX, speedY, speedZ;
+		boolean unsent;
+		final Map<ChunkPosition, Integer> lingering = new HashMap<ChunkPosition, Integer>();
 	}
 
 	private static final class Resync {
@@ -73,6 +89,9 @@ public final class Phasing {
 		state.freeX = player.posX;
 		state.freeY = player.boundingBox.minY;
 		state.freeZ = player.posZ;
+		state.lastX = player.posX;
+		state.lastY = player.posY;
+		state.lastZ = player.posZ;
 		STATES.put(player.getUniqueID(), state);
 		update(state);
 		return true;
@@ -104,16 +123,114 @@ public final class Phasing {
 		if (block.getMaterial() == Material.air || block.getBlockHardness(world, x, y, z) < 0
 				|| block.hasTileEntity(world.getBlockMetadata(x, y, z))) return false;
 		AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-		// whatever tops out within step height of the feet is floor, and the floor stays
+		// whatever tops out within step height of the feet is floor, and the floor stays (except in a dive)
 		if (box == null || box.maxY <= feet + STEP) return false;
 		MinecraftServer server = MinecraftServer.getServer();
 		return server != null && world.canMineBlock(player, x, y, z) && !server.isBlockProtected(world, x, y, z, player)
-				&& !ClaimGuard.isForeignClaim(world, x, y, z, player);
+				&& !claimed(player, x, y, z);
+	}
+
+	private static boolean claimed(EntityPlayerMP player, int x, int y, int z){
+		Long chunk = (long)(x >> 4) << 32 | (z >> 4) & 0xFFFFFFFFL;
+		Boolean known = CLAIMS.get(chunk);
+		if (known == null) CLAIMS.put(chunk, known = ClaimGuard.isForeignClaim(player.worldObj, x, y, z, player));
+		return known;
+	}
+
+	/** In the air on AM2's wings. */
+	private static boolean flying(EntityPlayerMP player){
+		return player.capabilities.isFlying && (FlightToggle.isOn(player) || player.isPotionActive(BuffList.flight.id));
+	}
+
+	/** Movement packets arrive unevenly on a server, so the speed is smoothed. Blocks per tick. */
+	private static double measureSpeed(State state){
+		EntityPlayerMP player = state.player;
+		double dx = player.posX - state.lastX, dy = player.posY - state.lastY, dz = player.posZ - state.lastZ;
+		state.lastX = player.posX;
+		state.lastY = player.posY;
+		state.lastZ = player.posZ;
+		if (dx * dx + dy * dy + dz * dz > 64.0D) dx = dy = dz = 0; // a teleport
+		state.speedX = (state.speedX + dx) / 2;
+		state.speedY = (state.speedY + dy) / 2;
+		state.speedZ = (state.speedZ + dz) / 2;
+		return Math.sqrt(state.speedX * state.speedX + state.speedY * state.speedY + state.speedZ * state.speedZ);
+	}
+
+	private static void tube(EntityPlayerMP player, double[] direction, double length, Set<ChunkPosition> seen, Set<ChunkPosition> wanted){
+		double feet = player.boundingBox.minY;
+		double floor = direction[1] < DIVING ? Double.NEGATIVE_INFINITY : feet;
+		for (double along = 0; along <= length; along += 1.0D){
+			double cx = player.posX + direction[0] * along, cy = feet + 0.9D + direction[1] * along, cz = player.posZ + direction[2] * along;
+			for (int x = MathHelper.floor_double(cx - TUBE_RADIUS); x <= MathHelper.floor_double(cx + TUBE_RADIUS); x++)
+				for (int y = MathHelper.floor_double(cy - TUBE_RADIUS); y <= MathHelper.floor_double(cy + TUBE_RADIUS); y++)
+					for (int z = MathHelper.floor_double(cz - TUBE_RADIUS); z <= MathHelper.floor_double(cz + TUBE_RADIUS); z++){
+						double dx = x + 0.5D - cx, dy = y + 0.5D - cy, dz = z + 0.5D - cz;
+						if (dx * dx + dy * dy + dz * dz > TUBE_RADIUS * TUBE_RADIUS) continue;
+						ChunkPosition at = new ChunkPosition(x, y, z);
+						if (seen.add(at) && passable(player, x, y, z, floor)) wanted.add(at);
+					}
+		}
+	}
+
+	private static Set<ChunkPosition> openAhead(State state, double speed){
+		EntityPlayerMP player = state.player;
+		double length = Math.min(AHEAD_MAX, AHEAD_MIN + speed * AHEAD_PER_SPEED);
+		Set<ChunkPosition> wanted = new HashSet<ChunkPosition>();
+		// the dive tube goes first, so a block both tubes reach is judged with the floor open
+		double[][] ways = {FlightPhysics.look(player.rotationYaw, player.rotationPitch),
+				speed > 0.15D ? new double[]{state.speedX / speed, state.speedY / speed, state.speedZ / speed} : null};
+		if (ways[1] != null && ways[1][1] < ways[0][1]){
+			double[] first = ways[1];
+			ways[1] = ways[0];
+			ways[0] = first;
+		}
+		Set<ChunkPosition> seen = new HashSet<ChunkPosition>();
+		for (double[] way : ways)
+			if (way != null) tube(player, way, length, seen, wanted);
+
+		for (ChunkPosition at : state.open)
+			if (!state.lingering.containsKey(at)) state.lingering.put(at, LINGER);
+		for (Iterator<Map.Entry<ChunkPosition, Integer>> it = state.lingering.entrySet().iterator(); it.hasNext(); ){
+			Map.Entry<ChunkPosition, Integer> entry = it.next();
+			if (wanted.contains(entry.getKey())) continue;
+			if (entry.getValue() <= 1) it.remove();
+			else entry.setValue(entry.getValue() - 1);
+		}
+		for (ChunkPosition at : wanted) state.lingering.put(at, LINGER);
+		return new HashSet<ChunkPosition>(state.lingering.keySet());
 	}
 
 	private static void update(State state){
 		EntityPlayerMP player = state.player;
 		double feet = player.boundingBox.minY;
+		double speed = measureSpeed(state);
+		boolean flying = flying(player);
+		CLAIMS.clear();
+		Set<ChunkPosition> next;
+		if (flying){
+			next = openAhead(state, speed);
+		}else{
+			state.lingering.clear();
+			next = openAround(state, feet);
+		}
+		state.unsent |= !next.equals(state.open);
+		for (ChunkPosition at : state.open)
+			if (!next.contains(at)) RESYNCS.add(new Resync(player.worldObj, at));
+		state.open = next;
+		// the flight tube changes every tick and is long: every other tick is enough
+		if (state.unsent && (!flying || state.ticksLeft % 2 == 0) || state.ticksLeft % 20 == 0){
+			PhaseSync.send(player, next);
+			state.unsent = false;
+		}
+		if (!stuck(player)){
+			state.freeX = player.posX;
+			state.freeY = feet;
+			state.freeZ = player.posZ;
+		}
+	}
+
+	private static Set<ChunkPosition> openAround(State state, double feet){
+		EntityPlayerMP player = state.player;
 		int base = MathHelper.floor_double(feet + 0.001D);
 		Set<ChunkPosition> next = new HashSet<ChunkPosition>();
 		for (ChunkPosition at : state.open)
@@ -127,16 +244,7 @@ public final class Phasing {
 					if (!next.contains(at) && passable(player, x, y, z, feet)) next.add(at);
 				}
 			}
-		boolean changed = !next.equals(state.open);
-		for (ChunkPosition at : state.open)
-			if (!next.contains(at)) RESYNCS.add(new Resync(player.worldObj, at));
-		state.open = next;
-		if (changed || state.ticksLeft % 20 == 0) PhaseSync.send(player, next);
-		if (!stuck(player)){
-			state.freeX = player.posX;
-			state.freeY = feet;
-			state.freeZ = player.posZ;
-		}
+		return next;
 	}
 
 	private static double distanceSq(Entity player, int x, int z){

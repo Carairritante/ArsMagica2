@@ -100,6 +100,15 @@ public final class FlightClient {
 	private static volatile long noticeUntil;
 	private static final long NOTICE_MS = 3000L;
 
+	/** Speed potion factor of this tick, applied to the cruise and to both caps. */
+	private double boost = 1.0D;
+	private static String loggedLimits;
+
+	static int speedLevel(EntityPlayer player){
+		net.minecraft.potion.PotionEffect effect = player.getActivePotionEffect(net.minecraft.potion.Potion.moveSpeed);
+		return effect == null ? 0 : effect.getAmplifier() + 1;
+	}
+
 	/** FLIGHT_STATE packet from the server. */
 	public static void onState(int entityId, boolean on, float maxHorizontal, float maxVertical, boolean physicsOn, float cruiseSpeed){
 		physics = physicsOn;
@@ -117,6 +126,12 @@ public final class FlightClient {
 		}
 		if (maxHorizontal > 0) capHorizontal = maxHorizontal;
 		if (maxVertical > 0) capVertical = maxVertical;
+		// the server decides these: written down so a slow flight on a server can be explained from the log
+		String limits = "horizontal " + maxHorizontal + ", vertical " + maxVertical + ", cruise " + cruiseSpeed + ", physics " + physicsOn;
+		if (!limits.equals(loggedLimits)){
+			loggedLimits = limits;
+			am2.LogHelper.info("AM2.5 Flight limits from the server: %s", limits);
+		}
 	}
 
 	private static boolean limited(EntityPlayer player){
@@ -191,7 +206,8 @@ public final class FlightClient {
 		net.minecraft.util.MovementInput input = mc.thePlayer.movementInput;
 		double forward = Math.signum(input.moveForward), strafe = Math.signum(input.moveStrafe);
 		double vertical = (input.jump ? 1 : 0) - (input.sneak ? 1 : 0);
-		double cap = capHorizontal / 20.0D;
+		boost = FlightRules.speedFactor(speedLevel(player));
+		double cap = capHorizontal * boost / 20.0D;
 		double speedNow = Math.sqrt(velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2]);
 		// S while diving or gliding pulls up instead of turning back; it ends slow, hovering.
 		if (forward < 0 && !pullingUp && (gliding || velocity[1] < -0.45D) && speedNow > FlightPhysics.PULL_UP_END) pullingUp = true;
@@ -231,7 +247,8 @@ public final class FlightClient {
 		if (pullingUp){
 			velocity = FlightPhysics.pullUp(velocity, player.rotationYaw);
 		}else if (gliding){
-			velocity = FlightPhysics.glide(velocity, player.rotationYaw, player.rotationPitch, strafe, cap);
+			velocity = FlightPhysics.glide(velocity, player.rotationYaw, player.rotationPitch, strafe, cap,
+					Math.min(FlightPhysics.CRUISE * boost, cap));
 		}else{
 			FlightPhysics.Input in = this.input;
 			in.yaw = player.rotationYaw;
@@ -240,7 +257,7 @@ public final class FlightClient {
 			in.strafe = strafe;
 			in.vertical = vertical;
 			in.time = flightTicks / 20.0D;
-			in.cruise = Math.min(cruise / 20.0D, cap);
+			in.cruise = Math.min(cruise * boost / 20.0D, cap);
 			in.max = cap;
 			in.groundBelow = groundBelow(player);
 			in.flap = jumpEdge && flapCooldown == 0 && flightTicks > 2;
@@ -310,8 +327,8 @@ public final class FlightClient {
 			return;
 		}
 
-		double allowH = FlightRules.allowedStep(sumExceptCurrent(horizontal), capHorizontal);
-		double allowV = FlightRules.allowedStep(sumExceptCurrent(vertical), capVertical);
+		double allowH = FlightRules.allowedStep(sumExceptCurrent(horizontal), capHorizontal * boost);
+		double allowV = FlightRules.allowedStep(sumExceptCurrent(vertical), capVertical * boost);
 		double nx = player.posX, ny = player.posY, nz = player.posZ;
 		boolean moved = false;
 		if (h > allowH){
@@ -333,13 +350,13 @@ public final class FlightClient {
 		if (moved) player.setPosition(nx, ny, nz);
 
 		// Keep the next tick's velocity inside the cap too, so the limiter rarely has to pull back.
-		double perTickH = capHorizontal / 20.0D;
+		double perTickH = capHorizontal * boost / 20.0D;
 		double motionH = Math.sqrt(player.motionX * player.motionX + player.motionZ * player.motionZ);
 		if (motionH > perTickH){
 			player.motionX *= perTickH / motionH;
 			player.motionZ *= perTickH / motionH;
 		}
-		double perTickV = capVertical / 20.0D;
+		double perTickV = capVertical * boost / 20.0D;
 		if (Math.abs(player.motionY) > perTickV) player.motionY = Math.signum(player.motionY) * perTickV;
 
 		horizontal[slot] = h;

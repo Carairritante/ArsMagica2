@@ -39,6 +39,17 @@ public final class FlightRules {
 		return Math.max(0.0D, capPerSecond - previous);
 	}
 
+	/** Highest level of the Speed potion that still makes AM2 flight faster. */
+	public static final int SPEED_LEVELS = 4;
+
+	/**
+	 * Flight speed relative to the configured one, by Speed level (0 without the potion): a little below it
+	 * without Speed, above it from Speed II (III and IV: 8% and 14% faster).
+	 */
+	public static double speedFactor(int speedLevel){
+		return 0.9D + 0.06D * Math.max(0, Math.min(SPEED_LEVELS, speedLevel));
+	}
+
 	/** Server check: distance covered over {@code seconds} of real time is above the tolerated cap. */
 	public static boolean tooFast(double distance, double seconds, double capPerSecond, double tolerance){
 		if (seconds <= 0.25D) return false;

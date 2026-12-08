@@ -309,8 +309,11 @@ public final class FlightToggle {
 
 		double dx = player.posX - w.getDouble("x"), dz = player.posZ - w.getDouble("z");
 		double dy = Math.abs(player.posY - w.getDouble("y"));
-		boolean fast = FlightRules.tooFast(Math.sqrt(dx * dx + dz * dz), seconds, AMCore.config.getFlightMaxHorizontalSpeed(), SERVER_TOLERANCE)
-				|| FlightRules.tooFast(dy, seconds, AMCore.config.getFlightMaxVerticalSpeed(), SERVER_TOLERANCE);
+		// never stricter than the configured cap, so a Speed potion running out inside the window is not punished
+		net.minecraft.potion.PotionEffect speed = player.getActivePotionEffect(net.minecraft.potion.Potion.moveSpeed);
+		double boost = Math.max(1.0D, FlightRules.speedFactor(speed == null ? 0 : speed.getAmplifier() + 1));
+		boolean fast = FlightRules.tooFast(Math.sqrt(dx * dx + dz * dz), seconds, AMCore.config.getFlightMaxHorizontalSpeed() * boost, SERVER_TOLERANCE)
+				|| FlightRules.tooFast(dy, seconds, AMCore.config.getFlightMaxVerticalSpeed() * boost, SERVER_TOLERANCE);
 		int strikes = fast ? w.getInteger("strikes") + 1 : 0;
 		if (strikes >= SERVER_STRIKES){
 			player.setPositionAndUpdate(w.getDouble("x"), w.getDouble("y"), w.getDouble("z"));

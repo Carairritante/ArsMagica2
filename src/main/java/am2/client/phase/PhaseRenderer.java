@@ -29,12 +29,16 @@ import org.lwjgl.opengl.GL12;
  * from the server always wins: it replaces what was remembered for that position.
  */
 public class PhaseRenderer {
-	private static final float SPEED = 0.125F;
+	private static final float SPEED = 0.125F, FLIGHT_SPEED = 0.34F;
+	/** Opening this far from the caster only happens flying: the blocks have to get out of the way at once. */
+	private static final double FAR_SQ = 4.0D * 4.0D;
+	/** Copies farther than this from the camera are not drawn. */
+	private static final double DRAW_SQ = 16.0D * 16.0D;
 
 	private static final class Piece {
 		Block block;
 		int meta;
-		float progress, previous, pushX, pushZ, lift;
+		float progress, previous, pushX, pushZ, lift, speed = SPEED;
 		boolean wanted;
 	}
 
@@ -86,7 +90,7 @@ public class PhaseRenderer {
 				world.setBlock(at.chunkPosX, at.chunkPosY, at.chunkPosZ, Blocks.air, 0, 2);
 			}
 			piece.previous = piece.progress;
-			piece.progress = MathHelper.clamp_float(piece.progress + (piece.wanted ? SPEED : -SPEED), 0F, 1F);
+			piece.progress = MathHelper.clamp_float(piece.progress + (piece.wanted ? piece.speed : -piece.speed), 0F, 1F);
 			if (!piece.wanted && piece.progress <= 0F && piece.previous <= 0F){
 				if (piece.block != null) world.setBlock(at.chunkPosX, at.chunkPosY, at.chunkPosZ, piece.block, piece.meta, 2);
 				it.remove();
@@ -97,6 +101,7 @@ public class PhaseRenderer {
 	private Piece create(ChunkPosition at, Entity caster){
 		Piece piece = new Piece();
 		if (caster != null){
+			if (caster.getDistanceSq(at.chunkPosX + 0.5D, at.chunkPosY + 0.5D, at.chunkPosZ + 0.5D) > FAR_SQ) piece.speed = FLIGHT_SPEED;
 			// part the way sideways, like curtains, relative to where the caster is looking
 			double rightX = -Math.cos(Math.toRadians(caster.rotationYaw)), rightZ = -Math.sin(Math.toRadians(caster.rotationYaw));
 			double side = (at.chunkPosX + 0.5D - caster.posX) * rightX + (at.chunkPosZ + 0.5D - caster.posZ) * rightZ;
@@ -122,7 +127,8 @@ public class PhaseRenderer {
 		for (Map.Entry<ChunkPosition, Piece> entry : pieces.entrySet()){
 			ChunkPosition at = entry.getKey();
 			Piece piece = entry.getValue();
-			if (piece.block == null) continue;
+			if (piece.block == null || mc.renderViewEntity == null || mc.renderViewEntity.getDistanceSq(
+					at.chunkPosX + 0.5D, at.chunkPosY + 0.5D, at.chunkPosZ + 0.5D) > DRAW_SQ) continue;
 			float p = piece.previous + (piece.progress - piece.previous) * event.partialTicks;
 			float eased = p * p * (3F - 2F * p);
 			int light = world.getLightBrightnessForSkyBlocks(at.chunkPosX, at.chunkPosY, at.chunkPosZ, 0);

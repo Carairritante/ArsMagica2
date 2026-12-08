@@ -211,13 +211,18 @@ public final class FlightPhysics {
 	 * @param max top speed in blocks per tick
 	 */
 	public static double[] glide(double[] v, float yaw, float pitch, double strafe, double max){
+		return glide(v, yaw, pitch, strafe, max, CRUISE);
+	}
+
+	/** Gliding that settles at {@code cruise} when level (blocks per tick). */
+	public static double[] glide(double[] v, float yaw, float pitch, double strafe, double max, double cruise){
 		double[] look = look(yaw, pitch), left = left(yaw);
 		double speed = Math.max(GLIDE_MIN, length(v));
 		// Energy exchange: diving speeds up, climbing slows down.
 		speed += look[1] < -0.55D ? -look[1] * 0.070D : -look[1] * 0.035D;
 		// Level, it settles at the free-flight cruise (gliding is not slower than flying); speed built by
 		// diving is kept much longer.
-		speed += (CRUISE - speed) * (speed > CRUISE ? GLIDE_EASE_ABOVE : GLIDE_EASE_BELOW);
+		speed += (cruise - speed) * (speed > cruise ? GLIDE_EASE_ABOVE : GLIDE_EASE_BELOW);
 		speed = Math.max(GLIDE_MIN, Math.min(max, speed));
 
 		double[] desired = {look[0], look[1], look[2]};
