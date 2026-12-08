@@ -287,37 +287,6 @@ public class AMClientEventHandler{
 		if (ExtendedProperties.For(event.entityPlayer).getFlipRotation() > 0){
 			GL11.glPopMatrix();
 		}
-
-		if (event.entityPlayer == AMCore.proxy.getLocalPlayer()){
-			if (AMCore.proxy.getLocalPlayer().isPotionActive(BuffList.trueSight.id)){
-				if (AMGuiHelper.instance.playerRunesAlpha < 1)
-					AMGuiHelper.instance.playerRunesAlpha += 0.01f;
-			}else{
-				if (AMGuiHelper.instance.playerRunesAlpha > 0)
-					AMGuiHelper.instance.playerRunesAlpha -= 0.01f;
-			}
-
-
-			if (AMGuiHelper.instance.playerRunesAlpha > 0){
-				int runeCombo = EntityUtilities.getRuneCombo(event.entityPlayer);
-				int numRunes = 0;
-				for (int i = 0; i <= 16; ++i){
-					int bit = 1 << i;
-					if ((runeCombo & bit) == bit){
-						numRunes++;
-					}
-				}
-				double step = 0.25f;
-				double xOffset = -(numRunes / 2.0f) * step + ((numRunes % 2 == 0) ? step / 2f : 0);
-				for (int i = 0; i <= 16; ++i){
-					int bit = 1 << i;
-					if ((runeCombo & bit) == bit){
-						RenderUtilities.DrawIconInWorldAtOffset(ItemsCommonProxy.rune.getIconFromDamage(i), xOffset, 0.5f, 0, 0.25f, 0.25f);
-						xOffset += step;
-					}
-				}
-			}
-		}
 	}
 
 	@SubscribeEvent
