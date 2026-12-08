@@ -208,6 +208,7 @@ public final class Phasing {
 			state.lingering.clear();
 			next = openAround(state, feet, state.wasFlying);
 		}
+		state.unsent |= flying != state.wasFlying; // the bubble follows the flight even with nothing to open
 		state.wasFlying = flying;
 		state.unsent |= !next.equals(state.open);
 		for (ChunkPosition at : state.open)

@@ -102,6 +102,12 @@ public final class WingClient {
 	private static Boolean ownFlying;
 
 	private static final Map<Integer, Wing> WINGS = new HashMap<Integer, Wing>();
+
+	/** The wing this entity is wearing, the arcane one when none is known. */
+	public static WingKind kindOf(int entityId){
+		Wing wing = WINGS.get(entityId);
+		return wing == null ? WingKind.ARCANE : wing.kind;
+	}
 	private static final java.util.EnumMap<WingKind, BlockbenchRigModel> MODELS = new java.util.EnumMap<WingKind, BlockbenchRigModel>(WingKind.class);
 	private static final java.util.EnumSet<WingKind> LOAD_TRIED = java.util.EnumSet.noneOf(WingKind.class);
 	private static final Map<String, BlockbenchRigModel.BoneOverride> OVERRIDES = new HashMap<String, BlockbenchRigModel.BoneOverride>();

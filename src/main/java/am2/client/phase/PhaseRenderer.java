@@ -77,7 +77,7 @@ public class PhaseRenderer {
 				Piece piece = pieces.get(position);
 				if (piece == null){
 					if (world.getBlock(at[i], at[i + 1], at[i + 2]).getMaterial() == Material.air) continue;
-					piece = create(position, caster, PhaseSync.FLYING.contains(open.getKey()));
+					piece = create(position, caster, PhaseSync.FLYING.containsKey(open.getKey()));
 					pieces.put(position, piece);
 				}
 				piece.wanted = true;
@@ -174,10 +174,26 @@ public class PhaseRenderer {
 	@SubscribeEvent
 	public void onRenderWorld(RenderWorldLastEvent event){
 		Minecraft mc = Minecraft.getMinecraft();
-		if (pieces.isEmpty() || mc.theWorld != world) return;
+		if (world == null || mc.theWorld != world) return;
+		if (!pieces.isEmpty()) drawPieces(mc, event.partialTicks);
+		drawBubbles(mc, event.partialTicks);
+	}
+
+	private void drawBubbles(Minecraft mc, float partialTicks){
+		long stale = System.currentTimeMillis() - 4000L; // the server repeats it every second
+		for (Map.Entry<Integer, Long> flying : PhaseSync.FLYING.entrySet()){
+			Entity caster = world.getEntityByID(flying.getKey());
+			if (flying.getValue() < stale || caster == null || caster.isDead || caster.isInvisible()) continue;
+			// the local player: gone the moment they stop flying, and not drawn over the first person view
+			if (caster == mc.thePlayer && (!mc.thePlayer.capabilities.isFlying || mc.gameSettings.thirdPersonView == 0)) continue;
+			PhaseBubble.draw(caster, partialTicks);
+		}
+	}
+
+	private void drawPieces(Minecraft mc, float partialTicks){
 		mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT);
-		mc.entityRenderer.enableLightmap(event.partialTicks);
+		mc.entityRenderer.enableLightmap(partialTicks);
 		RenderHelper.enableStandardItemLighting();
 		GL11.glEnable(GL12.GL_RESCALE_NORMAL);
 		GL11.glColor4f(1F, 1F, 1F, 1F);
@@ -186,7 +202,7 @@ public class PhaseRenderer {
 			Piece piece = entry.getValue();
 			if (piece.block == null || mc.renderViewEntity == null || mc.renderViewEntity.getDistanceSq(
 					at.chunkPosX + 0.5D, at.chunkPosY + 0.5D, at.chunkPosZ + 0.5D) > DRAW_SQ) continue;
-			float p = piece.previous + (piece.progress - piece.previous) * event.partialTicks;
+			float p = piece.previous + (piece.progress - piece.previous) * partialTicks;
 			float eased = p * p * (3F - 2F * p);
 			int light = world.getLightBrightnessForSkyBlocks(at.chunkPosX, at.chunkPosY, at.chunkPosZ, 0);
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
@@ -201,7 +217,7 @@ public class PhaseRenderer {
 			GL11.glPopMatrix();
 		}
 		RenderHelper.disableStandardItemLighting();
-		mc.entityRenderer.disableLightmap(event.partialTicks);
+		mc.entityRenderer.disableLightmap(partialTicks);
 		GL11.glPopAttrib();
 	}
 }

@@ -1,6 +1,5 @@
 package am2.spell.phase;
 
-import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,8 +18,8 @@ import net.minecraft.world.ChunkPosition;
 public final class PhaseSync {
 	/** Client side store, written by the network thread: caster entity id to x,y,z triples. */
 	public static final Map<Integer, int[]> OPEN = new ConcurrentHashMap<Integer, int[]>();
-	/** Client side too: the casters whose opening is a flight one. */
-	public static final Set<Integer> FLYING = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
+	/** Client side too: the casters whose opening is a flight one, and when the server last said so (millis). */
+	public static final Map<Integer, Long> FLYING = new ConcurrentHashMap<Integer, Long>();
 	private static SimpleNetworkWrapper channel;
 
 	private PhaseSync(){
@@ -71,7 +70,7 @@ public final class PhaseSync {
 	public static final class Handler implements IMessageHandler<Message, IMessage> {
 		@Override
 		public IMessage onMessage(Message message, MessageContext context){
-			if (message.flying) FLYING.add(message.entityId);
+			if (message.flying) FLYING.put(message.entityId, System.currentTimeMillis());
 			else FLYING.remove(message.entityId);
 			if (message.positions.length == 0) OPEN.remove(message.entityId);
 			else OPEN.put(message.entityId, message.positions);
