@@ -506,7 +506,7 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 	private void handleManaShieldHit(byte[] data){
 		AMDataReader rdr = new AMDataReader(data, false);
 		int entityId = rdr.getInt();
-		// Mana Shield has no visual overlay or hit particles.
+		am2.client.shield.ManaShieldRenderer.onPacket(entityId, rdr.getByte(), rdr.getFloat(), rdr.getFloat(), rdr.getFloat());
 	}
 
 	private void handleLightningImpact(byte[] data){

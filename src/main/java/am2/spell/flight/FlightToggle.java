@@ -110,7 +110,7 @@ public final class FlightToggle {
 	// ------------------------------------------------------------------ casting
 
 	/** Shapes that repeat or fire on their own only turn Flight on, never off (no flicker). */
-	private static boolean isRepeatingShape(ItemStack stack){
+	public static boolean isRepeatingShape(ItemStack stack){
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
 		return shape instanceof Zone || shape instanceof Wall || shape instanceof Wave
 				|| shape instanceof Channel || shape instanceof Beam || shape instanceof Rune

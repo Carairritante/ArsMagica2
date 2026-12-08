@@ -1,5 +1,16 @@
 package am2.shield;
 
+import am2.network.AMDataWriter;
+import am2.network.AMNetHandler;
+import am2.network.AMPacketIDs;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.Explosion;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 import am2.buffs.BuffEffectManaShield;
 import am2.buffs.BuffList;
 import am2.playerextensions.ExtendedProperties;
@@ -49,11 +60,18 @@ public final class ManaShieldWard {
         protected ArrayDeque<EntityLivingBase> initialValue() { return new ArrayDeque<EntityLivingBase>(); }
     };
     private static Field badEffectField;
+    /** Stands for "on until switched off": the mirrored potion shows it as endless. */
+    private static final int TOGGLED_TICKS = 32767, MIRROR_SLACK = 600;
+    private static final int BROKEN_TICKS = 100, GUARD_TICKS = 10, TOGGLE_COOLDOWN = 10;
+    /** What the clients are told, in the MANA_SHIELD_HIT packet. */
+    public static final byte HIT_SIDE = 0, HIT_AROUND = 1, HIT_SHATTER = 2, NOTICE_ON = 3, NOTICE_OFF = 4, NOTICE_BACK = 5;
 
     private static final class State {
         int lastTick = Integer.MIN_VALUE;
         long numericDeathTick = Long.MIN_VALUE;
-        boolean leaving;
+        boolean leaving, breaking;
+        long guardUntil = Long.MIN_VALUE, lastShown = Long.MIN_VALUE / 2, fireFreeUntil = Long.MIN_VALUE;
+        float guardAmount;
         final Map<String, Long> resisted = new HashMap<String, Long>();
     }
     private static final class DamageFrame {
@@ -79,7 +97,40 @@ public final class ManaShieldWard {
     public static boolean active(EntityLivingBase target) {
         if (!server(target) || INTERNAL.get() > 0 || HEALTH_COSTS.get().contains(target)
                 || !target.getEntityData().hasKey(KEY, 10)) return false;
-        return data(target).getInteger("remaining") > 0 && !state(target).leaving;
+        return data(target).getInteger("remaining") > 0 && data(target).getInteger("broken") <= 0
+                && !state(target).leaving;
+    }
+    /**
+     * The Mana Shield component. A player casting on themselves switches a shield that lasts until switched off;
+     * on anyone else it is a timed one. False when nothing changed, which leaves the cast free.
+     */
+    public static boolean cast(ItemStack stack, EntityLivingBase caster, EntityLivingBase target, int duration,
+            int amplifier, int ritualTicks) {
+        if (!server(target)) return false;
+        boolean toggled = data(target).getInteger("remaining") > 0 && data(target).getBoolean("toggled");
+        if (caster != target || !(target instanceof EntityPlayer)) {
+            if (toggled) return false;
+            activate(target, duration + ritualTicks, amplifier);
+            return true;
+        }
+        long now = target.worldObj.getTotalWorldTime();
+        if (ritualTicks <= 0 && data(target).hasKey("lastToggle")
+                && now - data(target).getLong("lastToggle") < TOGGLE_COOLDOWN) return false;
+        if (toggled && ritualTicks <= 0) {
+            // shapes that repeat or fire on their own only turn it on, never off
+            if (am2.spell.flight.FlightToggle.isRepeatingShape(stack)) return false;
+            end(target);
+            mirror(target);
+            tell(target, NOTICE_OFF);
+        } else {
+            activate(target, TOGGLED_TICKS, amplifier);
+            data(target).setBoolean("toggled", true);
+            // the hourglass ritual halves the price for a while
+            data(target).setInteger("ritual", data(target).getInteger("ritual") + ritualTicks);
+            if (!toggled) tell(target, NOTICE_ON);
+        }
+        data(target).setLong("lastToggle", now);
+        return true;
     }
     public static void activate(EntityLivingBase target, int duration, int amplifier) {
         if (!server(target) || duration <= 0) return;
@@ -95,8 +146,10 @@ public final class ManaShieldWard {
     private static void end(EntityLivingBase target) {
         // Keep a tombstone: an old visible potion must not resurrect a dispelled ward.
         NBTTagCompound tag = data(target); tag.setInteger("remaining", 0);
+        tag.setBoolean("toggled", false); tag.setInteger("broken", 0); tag.setInteger("ritual", 0);
         target.getEntityData().setTag(KEY, tag);
         state(target).resisted.clear();
+        state(target).breaking = false;
     }
     private static void mirror(EntityLivingBase target) {
         NBTTagCompound tag = data(target);
@@ -104,7 +157,7 @@ public final class ManaShieldWard {
         PotionEffect existing = target.getActivePotionEffect(BuffList.manaShield);
         if (duration <= 0 && existing == null) return;
         if (duration > 0 && existing != null && existing.getAmplifier() == amp
-                && Math.abs(existing.getDuration() - duration) <= 2) return;
+                && Math.abs(existing.getDuration() - duration) <= (tag.getBoolean("toggled") ? MIRROR_SLACK : 2)) return;
         INTERNAL.set(INTERNAL.get() + 1);
         try {
             target.removePotionEffect(BuffList.manaShield.id);
@@ -123,13 +176,152 @@ public final class ManaShieldWard {
         if (state.lastTick == target.ticksExisted || state.leaving) return;
         state.lastTick = target.ticksExisted;
         NBTTagCompound tag = data(target);
-        tag.setInteger("remaining", Math.max(0, tag.getInteger("remaining") - 1));
+        if (!tag.getBoolean("toggled")) tag.setInteger("remaining", Math.max(0, tag.getInteger("remaining") - 1));
+        if (tag.getInteger("ritual") > 0) tag.setInteger("ritual", tag.getInteger("ritual") - 1);
         if (target.isDead) end(target);
+        recover(target, state, tag);
         // Some mods remove potion entries through a raw map rather than the public API.
         if (tag.getInteger("remaining") > 0 && target.getActivePotionEffect(BuffList.manaShield) == null
                 && !resist(target, ManaShieldRules.Action.DISPEL)) end(target);
         mirror(target);
     }
+    /** Breaks a shield that could not pay for a hit, and brings a broken one back. */
+    private static void recover(EntityLivingBase target, State state, NBTTagCompound tag) {
+        if (state.breaking) {
+            state.breaking = false;
+            if (tag.getInteger("remaining") <= 0) return;
+            tag.setInteger("broken", BROKEN_TICKS);
+            send(target, HIT_SHATTER, 0, 0, 0);
+            target.worldObj.playSoundAtEntity(target, "dig.glass", 1.0F, 0.6F);
+            return;
+        }
+        int broken = tag.getInteger("broken");
+        if (broken <= 0) return;
+        if (broken == 1) {
+            // it does not come back empty only to break on the next hit
+            ExtendedProperties properties = ExtendedProperties.For(target);
+            if (properties == null || properties.getCurrentMana() < properties.getMaxMana() * 0.05F) {
+                tag.setInteger("broken", 20);
+                return;
+            }
+            tell(target, NOTICE_BACK);
+        }
+        tag.setInteger("broken", broken - 1);
+    }
+
+    // ------------------------------------------------------------------ stopping a hit before it happens
+
+    @SubscribeEvent(priority = EventPriority.LOW) public void attacked(LivingAttackEvent event) {
+        if (!blockable(event.entityLiving, event.source)) return;
+        if (block(event.entityLiving, event.source, scaled(event.entityLiving, event.source, event.ammount), null))
+            event.setCanceled(true);
+    }
+
+    /** Explosions push whoever they list whatever the damage hook says, so a blocked one leaves the list. */
+    @SubscribeEvent(priority = EventPriority.LOW) public void detonate(ExplosionEvent.Detonate event) {
+        if (event.world.isRemote) return;
+        Explosion explosion = event.explosion;
+        float size = explosion.explosionSize; // vanilla has already doubled it here
+        Vec3 centre = Vec3.createVectorHelper(explosion.explosionX, explosion.explosionY, explosion.explosionZ);
+        DamageSource source = DamageSource.setExplosionSource(explosion);
+        for (Iterator<Entity> it = event.getAffectedEntities().iterator(); it.hasNext(); ) {
+            Entity entity = it.next();
+            if (!(entity instanceof EntityLivingBase)) continue;
+            EntityLivingBase target = (EntityLivingBase)entity;
+            double distance = target.getDistance(centre.xCoord, centre.yCoord, centre.zCoord) / size;
+            if (distance > 1.0D || !blockable(target, source)) continue;
+            double exposure = (1.0D - distance) * event.world.getBlockDensity(centre, target.boundingBox);
+            float damage = (int)((exposure * exposure + exposure) / 2.0D * 8.0D * size + 1.0D);
+            if (block(target, source, scaled(target, source, damage), centre)) it.remove();
+        }
+    }
+
+    private static boolean blockable(EntityLivingBase target, DamageSource source) {
+        if (!active(target) || target.getHealth() <= 0 || target.isEntityInvulnerable()) return false;
+        // not attacks: the health hook still pays for these
+        if (source == DamageSource.outOfWorld || source == DamageSource.starve || source == DamageSource.drown
+                || source == DamageSource.inWall) return false;
+        if (target instanceof EntityPlayer && ((EntityPlayer)target).capabilities.disableDamage
+                && !source.canHarmInCreative()) return false;
+        return !source.isFireDamage() || !(target.isImmuneToFire() || target.isPotionActive(Potion.fireResistance));
+    }
+    private static float scaled(EntityLivingBase target, DamageSource source, float amount) {
+        if (!(target instanceof EntityPlayer) || !source.isDifficultyScaled()) return amount;
+        EnumDifficulty difficulty = target.worldObj.difficultySetting;
+        if (difficulty == EnumDifficulty.PEACEFUL) return 0;
+        if (difficulty == EnumDifficulty.EASY) return amount / 2.0F + 1.0F;
+        return difficulty == EnumDifficulty.HARD ? amount * 1.5F : amount;
+    }
+    /** What armour and protection would have left of the hit, so blocking early costs about what it did. */
+    private static float afterArmour(EntityLivingBase target, DamageSource source, float amount) {
+        if (!source.isUnblockable()) amount *= (25 - Math.min(20, target.getTotalArmorValue())) / 25.0F;
+        if (!source.isDamageAbsolute()) {
+            int protection = EnchantmentHelper.getEnchantmentModifierDamage(target.getLastActiveItems(), source);
+            amount *= (25 - Math.max(0, Math.min(20, protection))) / 25.0F;
+        }
+        return amount;
+    }
+    /**
+     * Stops a whole hit. As with vanilla's invulnerability frames, only what a hit exceeds a recent one by is
+     * charged. False when the mana does not cover it: the shield breaks and the health hook pays what it can.
+     */
+    private static boolean block(EntityLivingBase target, DamageSource source, float amount, Vec3 from) {
+        State state = state(target);
+        if (state.breaking || !(amount > 0)) return false;
+        long now = target.worldObj.getTotalWorldTime();
+        float covered = now < state.guardUntil ? state.guardAmount : 0;
+        if (amount > covered) {
+            ExtendedProperties properties = ExtendedProperties.For(target);
+            if (properties == null) return false;
+            double rate = ManaShieldRules.manaPerDamage(data(target).getInteger("amplifier"));
+            if (data(target).getInteger("ritual") > 0) rate *= 0.5D;
+            double price = afterArmour(target, source, amount) * rate * (amount - covered) / amount;
+            if (!(properties.getCurrentMana() >= price)) {
+                state.breaking = true;
+                return false;
+            }
+            if (price > 0) { properties.deductMana((float)price); properties.forceSync(); }
+            state.guardUntil = now + GUARD_TICKS;
+            state.guardAmount = amount;
+        } else if (now - state.lastShown < 4) {
+            return true;
+        }
+        state.lastShown = now;
+        show(target, source, from);
+        return true;
+    }
+    /** Tells the clients which side to raise the hexagons on. */
+    private static void show(EntityLivingBase target, DamageSource source, Vec3 from) {
+        if (from == null) {
+            Entity attacker = source.getSourceOfDamage() != null ? source.getSourceOfDamage() : source.getEntity();
+            if (attacker != null && attacker != target)
+                from = Vec3.createVectorHelper(attacker.posX, attacker.boundingBox.minY + attacker.height / 2, attacker.posZ);
+        }
+        double x = 0, y = source == DamageSource.fall ? -1 : 0, z = 0;
+        if (from != null) {
+            x = from.xCoord - target.posX;
+            y = from.yCoord - (target.boundingBox.minY + target.height / 2);
+            z = from.zCoord - target.posZ;
+        }
+        double length = Math.sqrt(x * x + y * y + z * z);
+        if (length > 0.01D) send(target, HIT_SIDE, (float)(x / length), (float)(y / length), (float)(z / length));
+        else send(target, HIT_AROUND, 0, 0, 0);
+        target.worldObj.playSoundAtEntity(target, "dig.glass", length > 0.01D ? 0.6F : 0.25F,
+                1.6F + target.getRNG().nextFloat() * 0.3F);
+    }
+    private static byte[] message(EntityLivingBase target, byte kind, float x, float y, float z) {
+        return new AMDataWriter().add(target.getEntityId()).add(kind).add(x).add(y).add(z).generate();
+    }
+    private static void send(EntityLivingBase target, byte kind, float x, float y, float z) {
+        AMNetHandler.INSTANCE.sendPacketToAllClientsNear(target.dimension, target.posX, target.posY, target.posZ, 64,
+                AMPacketIDs.MANA_SHIELD_HIT, message(target, kind, x, y, z));
+    }
+    private static void tell(EntityLivingBase target, byte notice) {
+        if (target instanceof EntityPlayerMP && ((EntityPlayerMP)target).playerNetServerHandler != null)
+            AMNetHandler.INSTANCE.sendPacketToClientPlayer((EntityPlayerMP)target, AMPacketIDs.MANA_SHIELD_HIT,
+                    message(target, notice, 0, 0, 0));
+    }
+
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         State state = STATES.get(event.player);
         if (state != null) state.leaving = true;
@@ -344,8 +536,15 @@ public final class ManaShieldWard {
         if (!preventTheft(target)) player.openGui(mod, gui, targetWorld, targetId, y, z);
     }
     public static boolean preventFire(Object object, int seconds) {
-        return seconds > 0 && object instanceof EntityLivingBase && !voluntary((EntityLivingBase)object)
-            && resist((EntityLivingBase)object, ManaShieldRules.Action.STATUS);
+        if (seconds <= 0 || !(object instanceof EntityLivingBase) || voluntary((EntityLivingBase)object)) return false;
+        EntityLivingBase target = (EntityLivingBase)object;
+        if (!active(target)) return false;
+        // standing in fire asks every tick: one payment holds it off for a second
+        long now = target.worldObj.getTotalWorldTime();
+        if (now < state(target).fireFreeUntil) return true;
+        if (!resist(target, ManaShieldRules.Action.STATUS)) return false;
+        state(target).fireFreeUntil = now + 20;
+        return true;
     }
     /** Preserve the view's read semantics while intercepting hostile iterator/collection removal. */
     @SuppressWarnings({"rawtypes", "unchecked"})

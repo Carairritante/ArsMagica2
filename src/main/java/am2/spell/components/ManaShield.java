@@ -47,14 +47,16 @@ public class ManaShield implements ISpellComponent, IRitualInteraction{
 			int x = (int)Math.floor(target.posX);
 			int y = (int)Math.floor(target.posY);
 			int z = (int)Math.floor(target.posZ);
+			int ritualTicks = 0;
 			if (RitualShapeHelper.instance.checkForRitual(this, world, x, y, z) != null){
-				duration += (3600 * (SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) + 1));
+				ritualTicks = (3600 * (SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) + 1));
 				RitualShapeHelper.instance.consumeRitualReagents(this, world, x, y, z);
 			}
 
-			if (!world.isRemote)
-				am2.shield.ManaShieldWard.activate((EntityLivingBase)target, duration, Math.max(0, SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) - 1));
-			return true;
+			if (world.isRemote) return true;
+			// AM2.5: on yourself it switches a state; Duration only matters for a shield given to others.
+			return am2.shield.ManaShieldWard.cast(stack, caster, (EntityLivingBase)target, duration,
+					Math.max(0, SpellUtils.instance.countModifiers(SpellModifiers.BUFF_POWER, stack, 0) - 1), ritualTicks);
 		}
 		return false;
 	}

@@ -1700,3 +1700,7 @@ am2.telekinesis.held=Held by %s's Arcane Hand
 am2.telekinesis.heldUnknown=Held by an Arcane Hand
 am2.telekinesis.escape=Tap %s to break free
 death.attack.arcanehand=%1$s was thrown to death by %2$s's Arcane Hand
+am2.shield.hud.on=Mana Shield on
+am2.shield.hud.off=Mana Shield off
+am2.shield.hud.broken=Your Mana Shield shattered!
+am2.shield.hud.back=Your Mana Shield is back

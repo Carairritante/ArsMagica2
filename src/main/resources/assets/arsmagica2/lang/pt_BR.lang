@@ -1363,3 +1363,7 @@ am2.telekinesis.held=Preso pela Mão Arcana de %s
 am2.telekinesis.heldUnknown=Preso por uma Mão Arcana
 am2.telekinesis.escape=Aperte %s várias vezes para escapar
 death.attack.arcanehand=%1$s morreu arremessado pela Mão Arcana de %2$s
+am2.shield.hud.on=Escudo de Mana ligado
+am2.shield.hud.off=Escudo de Mana desligado
+am2.shield.hud.broken=Seu Escudo de Mana estilhaçou!
+am2.shield.hud.back=Seu Escudo de Mana voltou
