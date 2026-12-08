@@ -40,6 +40,8 @@ public class BytecodeTransformers implements IClassTransformer{
                 || transformedName.equals("electroblob.wizardry.spell.Telekinesis")
                 || transformedName.equals("api.player.server.ServerPlayerAPI"))
             bytes = ManaShieldTransformer.transform(transformedName, bytes);
+        if ("net.minecraft.world.World".equals(transformedName))
+            bytes = PhaseCollisionTransformer.transform(bytes);
 		if ("mglucas0123.utils.GenericDungeon".equals(transformedName)
             || "electroblob.wizardry.WizardryWorldGenerator".equals(transformedName)
             || "thaumcraft.common.lib.world.WorldGenMound".equals(transformedName)

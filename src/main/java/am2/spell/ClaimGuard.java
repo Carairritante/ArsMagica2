@@ -41,6 +41,20 @@ public final class ClaimGuard {
 		}
 	}
 
+	/** Same question for a block position. False when FTB Chunks is absent. */
+	public static boolean isForeignClaim(World world, int x, int y, int z, EntityPlayer actor){
+		if (world == null || world.isRemote) return false;
+		Api found = api();
+		if (found == null) return false;
+		try {
+			return found.isForeign(world, x, y, z, actor instanceof EntityPlayerMP ? (EntityPlayerMP)actor : null);
+		} catch (Exception e){
+			api = null;
+			FMLLog.warning("[AM2] FTB Chunks claim query failed, claim protection disabled: %s", e);
+			return false;
+		}
+	}
+
 	private static Api api(){
 		if (!looked){
 			looked = true;

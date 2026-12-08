@@ -254,6 +254,8 @@ public class AMCore{
 		serverCommandManager.registerCommand(new TakeSkillPoints());
 		serverCommandManager.registerCommand(new ClearKnownSpellParts());
 		serverCommandManager.registerCommand(new Explosions());
+		am2.spell.phase.Phasing.reset();
+		serverCommandManager.registerCommand(new am2.commands.PhaseCommand());
 		serverCommandManager.registerCommand(new DumpNBT());
 		serverCommandManager.registerCommand(new Respec());
 		serverCommandManager.registerCommand(new UnlockCompendiumEntry());
