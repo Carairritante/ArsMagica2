@@ -20,6 +20,12 @@ public class ObeliskFuelHelper implements IObeliskFuelHelper{
 		validFuels.put(stack.copy(), burnTime);
 	}
 
+	/** How many times faster than usual the Obelisk turns this fuel into Etherium. */
+	public float getFuelRate(ItemStack stack){
+		return stack != null && stack.getItem() == am2.items.ItemsCommonProxy.itemOre
+				&& stack.getItemDamage() == am2.items.ItemOre.META_PURIFIEDVINTEUM ? 3f : 1f;
+	}
+
 	@Override
 	public int getFuelBurnTime(ItemStack stack){
 		if (stack == null)

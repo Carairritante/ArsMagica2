@@ -193,6 +193,23 @@ public class PowerNodeRegistry{
 		return requested;
 	}
 
+	/** The path a request of this type draws from: the first whose far end still has power. Changes nothing. */
+	public java.util.LinkedList<AMVector3> getSupplyPath(IPowerNode consumer, PowerTypes type){
+		PowerNodeEntry data = getPowerNodeData(consumer);
+		java.util.ArrayList<java.util.LinkedList<AMVector3>> paths = data == null ? null : data.getNodePaths().get(type);
+		if (paths == null) return null;
+		net.minecraft.world.World world = ((TileEntity)consumer).getWorldObj();
+		for (java.util.LinkedList<AMVector3> path : paths){
+			if (path.isEmpty()) continue;
+			AMVector3 end = path.getLast();
+			if (!world.blockExists((int)end.x, (int)end.y, (int)end.z)) continue;
+			TileEntity te = world.getTileEntity((int)end.x, (int)end.y, (int)end.z);
+			if (te instanceof IPowerNode && ((IPowerNode)te).canProvidePower(type) && getPower((IPowerNode)te, type) > 0)
+				return path;
+		}
+		return null;
+	}
+
 	public float consumePower(IPowerNode consumer, PowerTypes type, float amount){
 		PowerNodeEntry data = getPowerNodeData(consumer);
 

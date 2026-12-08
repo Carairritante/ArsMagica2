@@ -43,6 +43,8 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 	public float lastOffsetY = 0;
 
 	public int burnTimeRemaining = 0;
+	/** Rate of the fuel now burning, see ObeliskFuelHelper.getFuelRate. */
+	private float burnRate = 1f;
 	public int maxBurnTime = 1;
 
 	private static final byte PK_BURNTIME_CHANGE = 1;
@@ -200,7 +202,8 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 			}
 
 			float powerAmt = PowerNodeRegistry.For(worldObj).getPower(this, PowerTypes.NEUTRAL);
-			float powerAdded = inventory[0] != null ? ObeliskFuelHelper.instance.getFuelBurnTime(inventory[0]) * (powerBase * powerMultiplier) : 0;
+			float powerAdded = inventory[0] != null ? ObeliskFuelHelper.instance.getFuelBurnTime(inventory[0])
+					* ObeliskFuelHelper.instance.getFuelRate(inventory[0]) * (powerBase * powerMultiplier) : 0;
 
 			float chargeThreshold = Math.max(this.getCapacity() - powerAdded, this.getCapacity() * 0.75f);
 
@@ -208,6 +211,7 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 				burnTimeRemaining = ObeliskFuelHelper.instance.getFuelBurnTime(inventory[0]);
 				if (burnTimeRemaining > 0){
 					setMaxBurnTime(burnTimeRemaining);
+					burnRate = ObeliskFuelHelper.instance.getFuelRate(inventory[0]);
 
 					if (this.inventory[0].getItem().hasContainerItem(this.inventory[0]))
 						this.inventory[0] = new ItemStack(this.inventory[0].getItem().getContainerItem());
@@ -219,10 +223,12 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 			}
 
 			if (burnTimeRemaining > 0){
-				burnTimeRemaining--;
-				PowerNodeRegistry.For(worldObj).insertPower(this, PowerTypes.NEUTRAL, powerBase * powerMultiplier);
-
-				if (burnTimeRemaining % 20 == 0)
+				// a full obelisk keeps the rest of its fuel for later instead of burning it away
+				if (worldObj.isRemote || powerAmt < getCapacity()){
+					burnTimeRemaining--;
+					PowerNodeRegistry.For(worldObj).insertPower(this, PowerTypes.NEUTRAL, powerBase * powerMultiplier * burnRate);
+				}
+				if (surroundingCheckTicks % 20 == 0 || burnTimeRemaining == 0)
 					sendCookUpdateToClients();
 			}
 		}else{
@@ -256,6 +262,7 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 		super.writeToNBT(nbttagcompound);
 		nbttagcompound.setInteger("burnTimeRemaining", burnTimeRemaining);
 		nbttagcompound.setInteger("maxBurnTime", maxBurnTime);
+		nbttagcompound.setFloat("burnRate", burnRate);
 
 		if (inventory != null){
 			NBTTagList nbttaglist = new NBTTagList();
@@ -278,6 +285,7 @@ public class TileEntityObelisk extends TileEntityAMPower implements IMultiblockS
 		super.readFromNBT(nbttagcompound);
 		burnTimeRemaining = nbttagcompound.getInteger("burnTimeRemaining");
 		setMaxBurnTime(nbttagcompound.getInteger("maxBurnTime"));
+		burnRate = nbttagcompound.hasKey("burnRate") ? nbttagcompound.getFloat("burnRate") : 1f;
 
 		if (nbttagcompound.hasKey("BurnInventory")){
 			NBTTagList nbttaglist = nbttagcompound.getTagList("BurnInventory", Constants.NBT.TAG_COMPOUND);

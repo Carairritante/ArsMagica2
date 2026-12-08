@@ -1688,7 +1688,7 @@
     <structure id="obelisk_structure">
       <name>Obelisk</name>
       <controller>TileEntityObelisk</controller>
-      <desc>The Obelisk is somewhat of a magical furnace.  It can generate Etherium by burning #5Vinteum Dust#0 or #5Liquid Etherium#0 out of a bucket.  The Obelisk generates #5Neutral Etherium#0.
+      <desc>The Obelisk is somewhat of a magical furnace.  It can generate Etherium by burning #5Vinteum Dust#0 or #5Liquid Etherium#0 out of a bucket. #5Purified Vinteum Dust#0 gives six times as much, three times as fast.  The Obelisk generates #5Neutral Etherium#0.
 			!d
 			The structure depicted here does not have to be built all at once; it can be built in sections.  The #9Wizard's Chalk Circle#0 is a standalone upgrade that when completed, will increase the output of the Obelisk's burn capabilities.  The #9Pillars#0 are another upgrade, and will further increase the output of the Obelisk.  
 			!d

@@ -637,8 +637,9 @@ public class TileEntityCraftingAltar extends TileEntityAMPower implements IMulti
 				setPowerRequests();
 				pickPowerType(stack);
 				if (this.currentMainPowerTypes != PowerTypes.NONE && PowerNodeRegistry.For(this.worldObj).checkPower(this, this.currentMainPowerTypes, 100)){
-					currentConsumedPower += PowerNodeRegistry.For(worldObj).consumePower(this, this.currentMainPowerTypes, Math.min(100, stack.stackSize - currentConsumedPower));
+					currentConsumedPower += PowerNodeRegistry.For(worldObj).consumePower(this, this.currentMainPowerTypes, Math.min(getChargeRate(), stack.stackSize - currentConsumedPower));
 				}
+				if (!worldObj.isRemote && ticksExisted % FLOW_EVERY == 0) sendFlow(stack.stackSize);
 				if (currentConsumedPower >= stack.stackSize){
 					PowerNodeRegistry.For(this.worldObj).setPower(this, this.currentMainPowerTypes, 0);
 					if (!worldObj.isRemote)
@@ -1303,6 +1304,31 @@ public class TileEntityCraftingAltar extends TileEntityAMPower implements IMulti
 	@Override
 	public int getChargeRate(){
 		return 250;
+	}
+
+	/** While crafting it draws every other tick instead of every second: 2500 Etherium a second. */
+	@Override
+	public int getRequestInterval(){
+		return isCrafting ? 1 : super.getRequestInterval();
+	}
+
+	private static final int FLOW_EVERY = 10, FLOW_POINTS = 32;
+
+	/** Tells nearby players how much has arrived and which conduits it is coming through. */
+	private void sendFlow(int needed){
+		java.util.LinkedList<am2.api.math.AMVector3> path = currentMainPowerTypes == PowerTypes.NONE ? null
+				: PowerNodeRegistry.For(worldObj).getSupplyPath(this, currentMainPowerTypes);
+		int points = path == null ? 0 : Math.min(FLOW_POINTS, path.size());
+		AMDataWriter writer = new AMDataWriter().add(xCoord).add(yCoord).add(zCoord)
+				.add((byte)(path == null ? PowerTypes.NONE.ID() : currentMainPowerTypes.ID()))
+				.add((float)currentConsumedPower).add((float)needed).add((byte)points);
+		// the far end, where the power is, always goes along
+		for (int i = 0; i < points; i++){
+			am2.api.math.AMVector3 node = i == points - 1 ? path.getLast() : path.get(i);
+			writer.add((int)node.x).add((int)node.y).add((int)node.z);
+		}
+		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(worldObj.provider.dimensionId, xCoord, yCoord, zCoord, 48,
+				am2.network.AMPacketIDs.ETHERIUM_FLOW, writer.generate());
 	}
 
 	@Override

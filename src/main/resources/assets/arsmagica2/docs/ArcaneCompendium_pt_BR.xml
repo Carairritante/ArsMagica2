@@ -1650,7 +1650,7 @@
     <structure id="obelisk_structure">
       <name>Obelisco</name>
       <controller>TileEntityObelisk</controller>
-      <desc>O obelisco funciona como uma fornalha mágica. Gera Etherium queimando #5Pó de Vinteum#0 ou #5Etherium Líquido#0 de um balde. Produz #5Etherium Neutro#0. !d A estrutura mostrada pode ser construída em etapas. O #9Círculo de Giz de Mago#0 é um aprimoramento independente que aumenta a produção durante a queima. Os #9Pilares#0 são outro aprimoramento e ampliam ainda mais a produção. !d Se faltar espaço, nenhum deles é obrigatório para o obelisco funcionar.</desc>
+      <desc>O obelisco funciona como uma fornalha mágica. Gera Etherium queimando #5Pó de Vinteum#0 ou #5Etherium Líquido#0 de um balde. O #5Pó de Vinteum Purificado#0 rende seis vezes mais, três vezes mais rápido. Produz #5Etherium Neutro#0. !d A estrutura mostrada pode ser construída em etapas. O #9Círculo de Giz de Mago#0 é um aprimoramento independente que aumenta a produção durante a queima. Os #9Pilares#0 são outro aprimoramento e ampliam ainda mais a produção. !d Se faltar espaço, nenhum deles é obrigatório para o obelisco funcionar.</desc>
       <relatedEntries>obelisk,crystal_wrench,spell_staff_magitech,magitechGoggles,rituals_overview</relatedEntries>
     </structure>
     <structure id="blackaurem_structure">

@@ -153,6 +153,9 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			case AMPacketIDs.EXPLOSION_IMPACT:
 				handleExplosionImpact(remaining);
 				break;
+			case AMPacketIDs.ETHERIUM_FLOW:
+				am2.client.EtheriumFlowRenderer.onPacket(new AMDataReader(remaining, false));
+				break;
 			case AMPacketIDs.MANA_SHIELD_HIT:
 				handleManaShieldHit(remaining);
 				break;

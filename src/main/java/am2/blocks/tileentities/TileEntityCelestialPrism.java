@@ -137,7 +137,7 @@ public class TileEntityCelestialPrism extends TileEntityObelisk implements IMult
 		}
 
 		if (onlyChargeAtNight == isNight()){
-			PowerNodeRegistry.For(this.worldObj).insertPower(this, PowerTypes.LIGHT, 0.25f * powerMultiplier);
+			PowerNodeRegistry.For(this.worldObj).insertPower(this, PowerTypes.LIGHT, 1.25f * powerMultiplier);
 			if (worldObj.isRemote){
 
 				if (particleCounter++ % 180 == 0){

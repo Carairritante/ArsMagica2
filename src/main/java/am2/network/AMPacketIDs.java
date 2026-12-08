@@ -94,4 +94,6 @@ public class AMPacketIDs{
 	public static final byte ARSENAL_SHOW = 97;
 	/** Arsenal of Kings, to the caster: rise to a height, come down, or end (its game moves its own player). */
 	public static final byte ARSENAL_LIFT = 98;
+	/** Etherium arriving at a crafting altar. */
+	public static final byte ETHERIUM_FLOW = 99;
 }

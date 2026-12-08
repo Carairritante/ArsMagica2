@@ -153,6 +153,7 @@ public class ClientProxy extends CommonProxy{
 		am2.client.phase.PhaseRenderer phaseRenderer = new am2.client.phase.PhaseRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(phaseRenderer);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(phaseRenderer);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.EtheriumFlowRenderer());
 		am2.client.TrueSightRenderer trueSight = new am2.client.TrueSightRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(trueSight);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(trueSight);
