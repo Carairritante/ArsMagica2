@@ -2,10 +2,13 @@ package am2.client.shield;
 
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import am2.shield.ManaShieldWard;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
@@ -15,8 +18,8 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Raises the Mana Shield's hexagons where a blocked hit came from, as told by the server, and shows when the
- * shield is switched or comes back. The drawing itself is in {@link ShieldHexagons}.
+ * Raises the Mana Shield's hexagons where a blocked hit came from, or around the whole body for fire and
+ * blasts, as told by the server, and shows when the shield is switched or comes back. The drawing itself is in {@link ShieldHexagons}.
  */
 public class ManaShieldRenderer {
 	private static final int MAX_PER_ENTITY = 16;
@@ -30,7 +33,15 @@ public class ManaShieldRenderer {
 		boolean faint, shatter;
 	}
 
+	/** How long the whole-body shell stays after the last word from the server. */
+	private static final long FULL_HOLD = 1000L, FULL_FADE = 300L;
+
+	private static final class Shell {
+		long born, until;
+	}
+
 	private static final List<Effect> EFFECTS = new CopyOnWriteArrayList<Effect>();
+	private static final Map<Integer, Shell> SHELLS = new ConcurrentHashMap<Integer, Shell>();
 	private static String notice;
 	private static long noticeUntil;
 
@@ -41,6 +52,7 @@ public class ManaShieldRenderer {
 		}else if (kind == ManaShieldWard.HIT_AROUND){
 			for (double[] side : AROUND) add(entityId, side[0], side[1], side[2], true);
 		}else if (kind == ManaShieldWard.HIT_SHATTER){
+			SHELLS.remove(entityId);
 			for (Effect effect : EFFECTS)
 				if (effect.entity == entityId) EFFECTS.remove(effect);
 			Effect effect = new Effect();
@@ -49,6 +61,15 @@ public class ManaShieldRenderer {
 			effect.born = Minecraft.getSystemTime();
 			EFFECTS.add(effect);
 			if (isSelf(entityId)) show("am2.shield.hud.broken");
+		}else if (kind == ManaShieldWard.HIT_FULL){
+			long now = Minecraft.getSystemTime();
+			Shell shell = SHELLS.get(entityId);
+			if (shell == null || shell.until < now){
+				shell = new Shell();
+				shell.born = now;
+				SHELLS.put(entityId, shell);
+			}
+			shell.until = now + FULL_HOLD;
 		}else if (isSelf(entityId)){
 			show(kind == ManaShieldWard.NOTICE_ON ? "am2.shield.hud.on"
 					: kind == ManaShieldWard.NOTICE_OFF ? "am2.shield.hud.off" : "am2.shield.hud.back");
@@ -89,10 +110,30 @@ public class ManaShieldRenderer {
 		EFFECTS.add(effect);
 	}
 
+	/**
+	 * The client sets its own entities alight in lava and fire. Putting them out at the end of the tick, before
+	 * anything is drawn, keeps flames off a shielded body and off the first person view.
+	 */
+	@SubscribeEvent
+	public void onClientTick(TickEvent.ClientTickEvent event){
+		if (event.phase != TickEvent.Phase.END || SHELLS.isEmpty()) return;
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc.theWorld == null){
+			SHELLS.clear();
+			return;
+		}
+		long now = Minecraft.getSystemTime();
+		for (Map.Entry<Integer, Shell> entry : SHELLS.entrySet()){
+			Entity entity = mc.theWorld.getEntityByID(entry.getKey());
+			if (entity == null || entry.getValue().until < now) SHELLS.remove(entry.getKey());
+			else entity.extinguish();
+		}
+	}
+
 	@SubscribeEvent
 	public void onRenderWorld(RenderWorldLastEvent event){
 		Minecraft mc = Minecraft.getMinecraft();
-		if (mc.theWorld == null || EFFECTS.isEmpty()) return;
+		if (mc.theWorld == null || EFFECTS.isEmpty() && SHELLS.isEmpty()) return;
 		long now = Minecraft.getSystemTime();
 		float pt = event.partialTicks;
 		for (Iterator<Effect> it = EFFECTS.iterator(); it.hasNext(); ){
@@ -108,14 +149,30 @@ public class ManaShieldRenderer {
 			double radius = first ? 1.7D : Math.max(1.1D, entity.width * 0.5D + 0.8D);
 			float alpha = (first ? 0.35F : 1F) * (effect.faint ? 0.35F : 1F);
 			GL11.glPushMatrix();
-			GL11.glTranslated(entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * pt - RenderManager.renderPosX,
-					entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * pt - entity.yOffset + entity.height / 2
-							- RenderManager.renderPosY,
-					entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * pt - RenderManager.renderPosZ);
+			toCentre(entity, pt);
 			if (effect.shatter) ShieldHexagons.shatter(radius, age, alpha);
 			else ShieldHexagons.panel(effect.x, effect.y, effect.z, radius, age, alpha);
 			GL11.glPopMatrix();
 		}
+		for (Map.Entry<Integer, Shell> entry : SHELLS.entrySet()){
+			Entity entity = mc.theWorld.getEntityByID(entry.getKey());
+			Shell shell = entry.getValue();
+			if (entity == null || shell.until <= now) continue;
+			boolean first = entity == mc.thePlayer && mc.gameSettings.thirdPersonView == 0;
+			float alpha = (first ? 0.2F : 0.6F) * Math.min(1F, (shell.until - now) / (float)FULL_FADE);
+			GL11.glPushMatrix();
+			toCentre(entity, pt);
+			ShieldHexagons.shell(Math.max(0.85D, entity.width * 0.5D + 0.6D), Math.max(1.2D, entity.height * 0.5D + 0.35D),
+					(now - shell.born) / 1000.0D, alpha);
+			GL11.glPopMatrix();
+		}
+	}
+
+	private static void toCentre(Entity entity, float pt){
+		GL11.glTranslated(entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * pt - RenderManager.renderPosX,
+				entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * pt - entity.yOffset + entity.height / 2
+						- RenderManager.renderPosY,
+				entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * pt - RenderManager.renderPosZ);
 	}
 
 	@SubscribeEvent

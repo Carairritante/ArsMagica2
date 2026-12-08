@@ -64,13 +64,15 @@ public final class ManaShieldWard {
     private static final int TOGGLED_TICKS = 32767, MIRROR_SLACK = 600;
     private static final int BROKEN_TICKS = 100, GUARD_TICKS = 10, TOGGLE_COOLDOWN = 10;
     /** What the clients are told, in the MANA_SHIELD_HIT packet. */
-    public static final byte HIT_SIDE = 0, HIT_AROUND = 1, HIT_SHATTER = 2, NOTICE_ON = 3, NOTICE_OFF = 4, NOTICE_BACK = 5;
+    public static final byte HIT_SIDE = 0, HIT_AROUND = 1, HIT_SHATTER = 2, NOTICE_ON = 3, NOTICE_OFF = 4, NOTICE_BACK = 5, HIT_FULL = 6;
+    private static final int FULL_EVERY = 8;
 
     private static final class State {
         int lastTick = Integer.MIN_VALUE;
         long numericDeathTick = Long.MIN_VALUE;
         boolean leaving, breaking;
         long guardUntil = Long.MIN_VALUE, lastShown = Long.MIN_VALUE / 2, fireFreeUntil = Long.MIN_VALUE;
+        long lastFull = Long.MIN_VALUE / 2;
         float guardAmount;
         final Map<String, Long> resisted = new HashMap<String, Long>();
     }
@@ -172,6 +174,7 @@ public final class ManaShieldWard {
             if (old != null) activate(target, old.getDuration(), old.getAmplifier());
         }
         if (!target.getEntityData().hasKey(KEY, 10)) return;
+        wrapFire(target);
         State state = state(target);
         if (state.lastTick == target.ticksExisted || state.leaving) return;
         state.lastTick = target.ticksExisted;
@@ -184,6 +187,27 @@ public final class ManaShieldWard {
         if (tag.getInteger("remaining") > 0 && target.getActivePotionEffect(BuffList.manaShield) == null
                 && !resist(target, ManaShieldRules.Action.DISPEL)) end(target);
         mirror(target);
+    }
+    /**
+     * Flames go to the shield, not to the body. Runs every call: walking through fire raises the fire counter
+     * directly, without setFire. The damage of the fire or lava itself is still blocked and charged.
+     */
+    private static void wrapFire(EntityLivingBase target) {
+        if (!active(target) || target.isImmuneToFire()) return;
+        if (!target.isBurning() && !target.handleLavaMovement()
+                && !target.worldObj.func_147470_e(target.boundingBox.contract(0.001D, 0.001D, 0.001D))) return;
+        ExtendedProperties properties = ExtendedProperties.For(target);
+        if (properties == null || !(properties.getCurrentMana() > 0)) return;
+        target.extinguish();
+        full(target);
+    }
+    /** Raises (or keeps up) the shell around the whole body. */
+    private static void full(EntityLivingBase target) {
+        State state = state(target);
+        long now = target.worldObj.getTotalWorldTime();
+        if (now - state.lastFull < FULL_EVERY) return;
+        state.lastFull = now;
+        send(target, HIT_FULL, 0, 0, 0);
     }
     /** Breaks a shield that could not pay for a hit, and brings a broken one back. */
     private static void recover(EntityLivingBase target, State state, NBTTagCompound tag) {
@@ -292,6 +316,13 @@ public final class ManaShieldWard {
     }
     /** Tells the clients which side to raise the hexagons on. */
     private static void show(EntityLivingBase target, DamageSource source, Vec3 from) {
+        // blasts and flames come from everywhere at once
+        if (source.isExplosion() || source.isFireDamage() && !source.isProjectile()) {
+            full(target);
+            target.worldObj.playSoundAtEntity(target, "dig.glass", source.isExplosion() ? 0.8F : 0.25F,
+                    1.6F + target.getRNG().nextFloat() * 0.3F);
+            return;
+        }
         if (from == null) {
             Entity attacker = source.getSourceOfDamage() != null ? source.getSourceOfDamage() : source.getEntity();
             if (attacker != null && attacker != target)

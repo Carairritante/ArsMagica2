@@ -153,7 +153,9 @@ public class ClientProxy extends CommonProxy{
 		am2.client.phase.PhaseRenderer phaseRenderer = new am2.client.phase.PhaseRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(phaseRenderer);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(phaseRenderer);
-		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.shield.ManaShieldRenderer());
+		am2.client.shield.ManaShieldRenderer shieldRenderer = new am2.client.shield.ManaShieldRenderer();
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shieldRenderer);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(shieldRenderer);
 
 		entities.registerRenderInformation();
 		blocks.registerRenderInformation();

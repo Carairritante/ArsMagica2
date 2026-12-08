@@ -138,6 +138,62 @@ public final class ShieldHexagons {
 		GL11.glPopAttrib();
 	}
 
+	/**
+	 * The whole-body shell: a honeycomb wrapped on an upright ellipsoid, centred like the panels.
+	 * halfWidth/halfHeight in blocks; age: seconds since it rose; alpha: overall opacity 0..1.
+	 */
+	public static void shell(double halfWidth, double halfHeight, double age, float alpha){
+		if (age < 0.0D || alpha <= 0.001F) return;
+		double pop = Math.min(1.0D, age / 0.15D);
+		double grow = 0.8D + 0.2D * (1.0D - (1.0D - pop) * (1.0D - pop));
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_LIGHTING_BIT
+				| GL11.GL_CURRENT_BIT);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+		GL11.glDepthMask(false);
+
+		Tessellator tess = Tessellator.instance;
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		tess.startDrawing(GL11.GL_TRIANGLES);
+		addShell(tess, halfWidth * grow, halfHeight * grow, age, alpha * (float)pop, false);
+		tess.draw();
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+		tess.startDrawing(GL11.GL_TRIANGLES);
+		addShell(tess, halfWidth * grow, halfHeight * grow, age, alpha * (float)pop * 0.45F, true);
+		tess.draw();
+
+		GL11.glDepthMask(true);
+		GL11.glPopAttrib();
+	}
+
+	private static void addShell(Tessellator tess, double a, double b, double age, float alpha, boolean highlightOnly){
+		// nine rows of hexagons, every other one shifted by half a cell, plus one at each pole
+		for (int row = -5; row <= 5; row++){
+			double lat = Math.abs(row) == 5 ? Math.signum(row) * Math.PI / 2 : row * Math.toRadians(16.5D);
+			double cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+			int count = Math.abs(row) == 5 ? 1 : (int)Math.round(Math.PI * 2 * a * cosLat / (HEX_RADIUS * 1.75D));
+			for (int i = 0; i < count; i++){
+				double lon = Math.PI * 2 * (i + 0.5D * (row & 1)) / count;
+				double cosLon = Math.cos(lon), sinLon = Math.sin(lon);
+				double nx = cosLat * cosLon / a, ny = sinLat / b, nz = cosLat * sinLon / a;
+				double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+				nx /= length;
+				ny /= length;
+				nz /= length;
+				double ux = -sinLon, uz = cosLon;
+				float shimmer = 0.72F + 0.28F * (float)Math.sin(age * 5.0D + row * 0.9D + lon * 2.0D);
+				addHexagon(tess, a * cosLat * cosLon, b * sinLat, a * cosLat * sinLon, ux, 0.0D, uz,
+						ny * uz, nz * ux - nx * uz, -ny * ux, HEX_RADIUS * 0.93D, BORDER_WIDTH * 0.8D, alpha * shimmer,
+						highlightOnly);
+			}
+		}
+	}
+
 	/** The shield breaking: hexagon shards all around flying outwards and fading. age 0..SHATTER_LIFE. */
 	public static void shatter(double radius, double age, float alpha){
 		if (age < 0.0D || age >= SHATTER_LIFE || alpha <= 0.001F) return;
