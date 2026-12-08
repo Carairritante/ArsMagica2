@@ -37,7 +37,12 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
  */
 public final class Phasing {
 	public static final int DURATION_TICKS = 400;
-	private static final double OPEN_RADIUS = 2.3D, KEEP_RADIUS = 3.0D, STEP = 0.6D;
+	private static final double OPEN_RADIUS = 2.3D, KEEP_RADIUS = 3.0D;
+	/**
+	 * Blocks topping out this far above the feet are floor and stay. Walking it is the step height; in the air
+	 * nothing steps up, so anything above the feet would catch the legs.
+	 */
+	private static final double STEP = 0.6D, FLIGHT_STEP = 0.05D;
 	/**
 	 * Flying with the wings the way opens far ahead, enough to cover a server's latency at full speed: a tube
 	 * along the camera and along the motion. A position stays open a few ticks after leaving the tube.
@@ -116,15 +121,15 @@ public final class Phasing {
 		return boxes;
 	}
 
-	private static boolean passable(EntityPlayerMP player, int x, int y, int z, double feet){
+	private static boolean passable(EntityPlayerMP player, int x, int y, int z, double floorTop){
 		World world = player.worldObj;
 		if (y < 1 || y > 255 || !world.blockExists(x, y, z)) return false;
 		Block block = world.getBlock(x, y, z);
 		if (block.getMaterial() == Material.air || block.getBlockHardness(world, x, y, z) < 0
 				|| block.hasTileEntity(world.getBlockMetadata(x, y, z))) return false;
 		AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-		// whatever tops out within step height of the feet is floor, and the floor stays (except in a dive)
-		if (box == null || box.maxY <= feet + STEP) return false;
+		// the floor stays (a dive passes no floor at all)
+		if (box == null || box.maxY <= floorTop) return false;
 		MinecraftServer server = MinecraftServer.getServer();
 		return server != null && world.canMineBlock(player, x, y, z) && !server.isBlockProtected(world, x, y, z, player)
 				&& !claimed(player, x, y, z);
@@ -158,7 +163,7 @@ public final class Phasing {
 
 	private static void tube(EntityPlayerMP player, double[] direction, double length, Set<ChunkPosition> seen, Set<ChunkPosition> wanted){
 		double feet = player.boundingBox.minY;
-		double floor = direction[1] < DIVING ? Double.NEGATIVE_INFINITY : feet;
+		double floor = direction[1] < DIVING ? Double.NEGATIVE_INFINITY : feet + FLIGHT_STEP;
 		for (double along = 0; along <= length; along += 1.0D){
 			double cx = player.posX + direction[0] * along, cy = feet + 0.9D + direction[1] * along, cz = player.posZ + direction[2] * along;
 			for (int x = MathHelper.floor_double(cx - TUBE_RADIUS); x <= MathHelper.floor_double(cx + TUBE_RADIUS); x++)
@@ -241,7 +246,7 @@ public final class Phasing {
 				if (distanceSq(player, x, z) > OPEN_RADIUS * OPEN_RADIUS) continue;
 				for (int y = base; y <= base + 2; y++){
 					ChunkPosition at = new ChunkPosition(x, y, z);
-					if (!next.contains(at) && passable(player, x, y, z, feet)) next.add(at);
+					if (!next.contains(at) && passable(player, x, y, z, feet + STEP)) next.add(at);
 				}
 			}
 		return next;
