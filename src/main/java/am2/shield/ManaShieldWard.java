@@ -276,13 +276,17 @@ public final class ManaShieldWard {
         if (difficulty == EnumDifficulty.EASY) return amount / 2.0F + 1.0F;
         return difficulty == EnumDifficulty.HARD ? amount * 1.5F : amount;
     }
-    /** What armour and protection would have left of the hit, so blocking early costs about what it did. */
+    /** What armour, protection, Resistance and Magic Shield would have left of the hit, so blocking early costs about what it did. */
     private static float afterArmour(EntityLivingBase target, DamageSource source, float amount) {
         if (!source.isUnblockable()) amount *= (25 - Math.min(20, target.getTotalArmorValue())) / 25.0F;
         if (!source.isDamageAbsolute()) {
             int protection = EnchantmentHelper.getEnchantmentModifierDamage(target.getLastActiveItems(), source);
             amount *= (25 - Math.max(0, Math.min(20, protection))) / 25.0F;
+            PotionEffect resistance = target.getActivePotionEffect(Potion.resistance);
+            if (resistance != null) amount *= Math.max(0, 25 - (resistance.getAmplifier() + 1) * 5) / 25.0F;
         }
+        PotionEffect magicShield = target.getActivePotionEffect(BuffList.magicShield);
+        if (magicShield != null) amount *= 0.5F / (magicShield.getAmplifier() + 1);
         return amount;
     }
     /**
