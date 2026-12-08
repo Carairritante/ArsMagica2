@@ -38,19 +38,15 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 public final class Phasing {
 	public static final int DURATION_TICKS = 400;
 	private static final double OPEN_RADIUS = 2.3D, KEEP_RADIUS = 3.0D;
+	/** Walking, blocks topping out within step height of the feet are floor and stay. */
+	static final double STEP = 0.6D;
 	/**
-	 * Blocks topping out this far above the feet are floor and stay. Walking it is the step height; in the air
-	 * nothing steps up, so anything above the feet would catch the legs.
+	 * Flying with the wings there is no floor: a bubble around the player opens in every direction, and the way
+	 * opens far ahead, enough to cover a server's latency at full speed, in a tube along the camera and along the
+	 * motion. A position stays open a few ticks after leaving them. Ending the flight brings the floor back.
 	 */
-	private static final double STEP = 0.6D, FLIGHT_STEP = 0.05D;
-	/**
-	 * Flying with the wings the way opens far ahead, enough to cover a server's latency at full speed: a tube
-	 * along the camera and along the motion. A position stays open a few ticks after leaving the tube.
-	 */
-	private static final double AHEAD_MIN = 6.0D, AHEAD_PER_SPEED = 12.0D, AHEAD_MAX = 22.0D, TUBE_RADIUS = 2.2D;
+	private static final double AHEAD_MIN = 6.0D, AHEAD_PER_SPEED = 12.0D, AHEAD_MAX = 22.0D, TUBE_RADIUS = 2.2D, BUBBLE_RADIUS = 3.5D;
 	private static final int LINGER = 8;
-	/** Heading this far down (share of the direction) is a dive, which goes through the floor too. */
-	private static final double DIVING = -0.3D;
 	/** Claim answers of the current update, by chunk: claims are per chunk and the tube asks a lot. */
 	private static final Map<Long, Boolean> CLAIMS = new HashMap<Long, Boolean>();
 	/** Ticks between closing a position and resending the real block, so the closing animation can finish. */
@@ -65,7 +61,7 @@ public final class Phasing {
 		Set<ChunkPosition> open = new HashSet<ChunkPosition>();
 		double freeX, freeY, freeZ;
 		double lastX, lastY, lastZ, speedX, speedY, speedZ;
-		boolean unsent;
+		boolean unsent, wasFlying;
 		final Map<ChunkPosition, Integer> lingering = new HashMap<ChunkPosition, Integer>();
 	}
 
@@ -128,7 +124,7 @@ public final class Phasing {
 		if (block.getMaterial() == Material.air || block.getBlockHardness(world, x, y, z) < 0
 				|| block.hasTileEntity(world.getBlockMetadata(x, y, z))) return false;
 		AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-		// the floor stays (a dive passes no floor at all)
+		// the floor stays (flying passes no floor at all)
 		if (box == null || box.maxY <= floorTop) return false;
 		MinecraftServer server = MinecraftServer.getServer();
 		return server != null && world.canMineBlock(player, x, y, z) && !server.isBlockProtected(world, x, y, z, player)
@@ -161,18 +157,18 @@ public final class Phasing {
 		return Math.sqrt(state.speedX * state.speedX + state.speedY * state.speedY + state.speedZ * state.speedZ);
 	}
 
-	private static void tube(EntityPlayerMP player, double[] direction, double length, Set<ChunkPosition> seen, Set<ChunkPosition> wanted){
+	private static void tube(EntityPlayerMP player, double[] direction, double length, double radius,
+			Set<ChunkPosition> seen, Set<ChunkPosition> wanted){
 		double feet = player.boundingBox.minY;
-		double floor = direction[1] < DIVING ? Double.NEGATIVE_INFINITY : feet + FLIGHT_STEP;
 		for (double along = 0; along <= length; along += 1.0D){
 			double cx = player.posX + direction[0] * along, cy = feet + 0.9D + direction[1] * along, cz = player.posZ + direction[2] * along;
-			for (int x = MathHelper.floor_double(cx - TUBE_RADIUS); x <= MathHelper.floor_double(cx + TUBE_RADIUS); x++)
-				for (int y = MathHelper.floor_double(cy - TUBE_RADIUS); y <= MathHelper.floor_double(cy + TUBE_RADIUS); y++)
-					for (int z = MathHelper.floor_double(cz - TUBE_RADIUS); z <= MathHelper.floor_double(cz + TUBE_RADIUS); z++){
+			for (int x = MathHelper.floor_double(cx - radius); x <= MathHelper.floor_double(cx + radius); x++)
+				for (int y = MathHelper.floor_double(cy - radius); y <= MathHelper.floor_double(cy + radius); y++)
+					for (int z = MathHelper.floor_double(cz - radius); z <= MathHelper.floor_double(cz + radius); z++){
 						double dx = x + 0.5D - cx, dy = y + 0.5D - cy, dz = z + 0.5D - cz;
-						if (dx * dx + dy * dy + dz * dz > TUBE_RADIUS * TUBE_RADIUS) continue;
+						if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
 						ChunkPosition at = new ChunkPosition(x, y, z);
-						if (seen.add(at) && passable(player, x, y, z, floor)) wanted.add(at);
+						if (seen.add(at) && passable(player, x, y, z, Double.NEGATIVE_INFINITY)) wanted.add(at);
 					}
 		}
 	}
@@ -181,17 +177,11 @@ public final class Phasing {
 		EntityPlayerMP player = state.player;
 		double length = Math.min(AHEAD_MAX, AHEAD_MIN + speed * AHEAD_PER_SPEED);
 		Set<ChunkPosition> wanted = new HashSet<ChunkPosition>();
-		// the dive tube goes first, so a block both tubes reach is judged with the floor open
-		double[][] ways = {FlightPhysics.look(player.rotationYaw, player.rotationPitch),
-				speed > 0.15D ? new double[]{state.speedX / speed, state.speedY / speed, state.speedZ / speed} : null};
-		if (ways[1] != null && ways[1][1] < ways[0][1]){
-			double[] first = ways[1];
-			ways[1] = ways[0];
-			ways[0] = first;
-		}
 		Set<ChunkPosition> seen = new HashSet<ChunkPosition>();
-		for (double[] way : ways)
-			if (way != null) tube(player, way, length, seen, wanted);
+		tube(player, new double[3], 0, BUBBLE_RADIUS, seen, wanted);
+		tube(player, FlightPhysics.look(player.rotationYaw, player.rotationPitch), length, TUBE_RADIUS, seen, wanted);
+		if (speed > 0.15D)
+			tube(player, new double[]{state.speedX / speed, state.speedY / speed, state.speedZ / speed}, length, TUBE_RADIUS, seen, wanted);
 
 		for (ChunkPosition at : state.open)
 			if (!state.lingering.containsKey(at)) state.lingering.put(at, LINGER);
@@ -216,15 +206,16 @@ public final class Phasing {
 			next = openAhead(state, speed);
 		}else{
 			state.lingering.clear();
-			next = openAround(state, feet);
+			next = openAround(state, feet, state.wasFlying);
 		}
+		state.wasFlying = flying;
 		state.unsent |= !next.equals(state.open);
 		for (ChunkPosition at : state.open)
 			if (!next.contains(at)) RESYNCS.add(new Resync(player.worldObj, at));
 		state.open = next;
 		// the flight tube changes every tick and is long: every other tick is enough
 		if (state.unsent && (!flying || state.ticksLeft % 2 == 0) || state.ticksLeft % 20 == 0){
-			PhaseSync.send(player, next);
+			PhaseSync.send(player, next, flying);
 			state.unsent = false;
 		}
 		if (!stuck(player)){
@@ -234,13 +225,15 @@ public final class Phasing {
 		}
 	}
 
-	private static Set<ChunkPosition> openAround(State state, double feet){
+	/** @param landing the flight has just ended: what is floor from here closes at once */
+	private static Set<ChunkPosition> openAround(State state, double feet, boolean landing){
 		EntityPlayerMP player = state.player;
 		int base = MathHelper.floor_double(feet + 0.001D);
 		Set<ChunkPosition> next = new HashSet<ChunkPosition>();
 		for (ChunkPosition at : state.open)
 			if (distanceSq(player, at.chunkPosX, at.chunkPosZ) <= KEEP_RADIUS * KEEP_RADIUS
-					&& at.chunkPosY >= base - 1 && at.chunkPosY <= base + 2) next.add(at);
+					&& at.chunkPosY >= base - 1 && at.chunkPosY <= base + 2
+					&& !(landing && at.chunkPosY + 1 <= feet + STEP)) next.add(at);
 		for (int x = MathHelper.floor_double(player.posX - OPEN_RADIUS); x <= MathHelper.floor_double(player.posX + OPEN_RADIUS); x++)
 			for (int z = MathHelper.floor_double(player.posZ - OPEN_RADIUS); z <= MathHelper.floor_double(player.posZ + OPEN_RADIUS); z++){
 				if (distanceSq(player, x, z) > OPEN_RADIUS * OPEN_RADIUS) continue;
@@ -271,7 +264,7 @@ public final class Phasing {
 		}
 		for (ChunkPosition at : state.open) RESYNCS.add(new Resync(player.worldObj, at));
 		state.open = new HashSet<ChunkPosition>();
-		PhaseSync.send(player, state.open);
+		PhaseSync.send(player, state.open, false);
 	}
 
 	@SubscribeEvent

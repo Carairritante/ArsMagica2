@@ -1,9 +1,12 @@
 package am2.client.phase;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 
+import am2.spell.flight.FlightPhysics;
 import am2.spell.phase.PhaseSync;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -16,6 +19,7 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkPosition;
@@ -30,8 +34,6 @@ import org.lwjgl.opengl.GL12;
  */
 public class PhaseRenderer {
 	private static final float SPEED = 0.125F, FLIGHT_SPEED = 0.34F;
-	/** Opening this far from the caster only happens flying: the blocks have to get out of the way at once. */
-	private static final double FAR_SQ = 4.0D * 4.0D;
 	/** Copies farther than this from the camera are not drawn. */
 	private static final double DRAW_SQ = 16.0D * 16.0D;
 
@@ -44,6 +46,9 @@ public class PhaseRenderer {
 
 	private final Map<ChunkPosition, Piece> pieces = new HashMap<ChunkPosition, Piece>();
 	private final RenderBlocks renderBlocks = new RenderBlocks();
+	/** Floor put back here by the local player's landing, ahead of the server's answer. */
+	private final Set<ChunkPosition> landed = new HashSet<ChunkPosition>();
+	private boolean wasFlying;
 	private World world;
 
 	@SubscribeEvent
@@ -54,20 +59,25 @@ public class PhaseRenderer {
 			// the old world is gone together with its hidden blocks
 			pieces.clear();
 			PhaseSync.OPEN.clear();
+			PhaseSync.FLYING.clear();
+			landed.clear();
 			world = mc.theWorld;
 		}
 		if (world == null || mc.isGamePaused()) return;
 
+		EntityPlayer self = mc.thePlayer;
+		if (self != null) land(self);
 		for (Piece piece : pieces.values()) piece.wanted = false;
 		for (Map.Entry<Integer, int[]> open : PhaseSync.OPEN.entrySet()){
 			Entity caster = world.getEntityByID(open.getKey());
 			int[] at = open.getValue();
 			for (int i = 0; i + 2 < at.length; i += 3){
 				ChunkPosition position = new ChunkPosition(at[i], at[i + 1], at[i + 2]);
+				if (caster == self && landed.contains(position)) continue;
 				Piece piece = pieces.get(position);
 				if (piece == null){
 					if (world.getBlock(at[i], at[i + 1], at[i + 2]).getMaterial() == Material.air) continue;
-					piece = create(position, caster);
+					piece = create(position, caster, PhaseSync.FLYING.contains(open.getKey()));
 					pieces.put(position, piece);
 				}
 				piece.wanted = true;
@@ -98,10 +108,57 @@ public class PhaseRenderer {
 		}
 	}
 
-	private Piece create(ChunkPosition at, Entity caster){
+	/**
+	 * The moment the local player stops flying the floor has to be solid again: waiting for the server and the
+	 * closing animation would drop them into the ground.
+	 */
+	private void land(EntityPlayer self){
+		boolean flying = self.capabilities.isFlying;
+		if (flying || !PhaseSync.OPEN.containsKey(self.getEntityId())) landed.clear();
+		if (!flying && wasFlying){
+			double floorTop = self.boundingBox.minY + 0.6D;
+			for (Iterator<Map.Entry<ChunkPosition, Piece>> it = pieces.entrySet().iterator(); it.hasNext(); ){
+				Map.Entry<ChunkPosition, Piece> entry = it.next();
+				ChunkPosition at = entry.getKey();
+				Piece piece = entry.getValue();
+				if (at.chunkPosY + 1 > floorTop) continue;
+				if (piece.block != null && world.getBlock(at.chunkPosX, at.chunkPosY, at.chunkPosZ).getMaterial() == Material.air)
+					world.setBlock(at.chunkPosX, at.chunkPosY, at.chunkPosZ, piece.block, piece.meta, 2);
+				landed.add(at);
+				it.remove();
+			}
+		}
+		wasFlying = flying;
+	}
+
+	/** Flying, the blocks part outwards from the line of flight, leaving a round tunnel. */
+	private static void partRound(Piece piece, ChunkPosition at, Entity caster){
+		double[] way = FlightPhysics.look(caster.rotationYaw, caster.rotationPitch);
+		double x = at.chunkPosX + 0.5D - caster.posX, y = at.chunkPosY + 0.5D - (caster.boundingBox.minY + 0.9D),
+				z = at.chunkPosZ + 0.5D - caster.posZ;
+		double along = x * way[0] + y * way[1] + z * way[2];
+		x -= way[0] * along;
+		y -= way[1] * along;
+		z -= way[2] * along;
+		double length = Math.sqrt(x * x + y * y + z * z);
+		if (length < 0.2D){
+			// dead ahead: any side will do
+			x = FlightPhysics.left(caster.rotationYaw)[0];
+			y = 0;
+			z = FlightPhysics.left(caster.rotationYaw)[2];
+			length = 1;
+		}
+		piece.pushX = (float)(x / length * 1.4D);
+		piece.lift = (float)(y / length * 1.4D);
+		piece.pushZ = (float)(z / length * 1.4D);
+		piece.speed = FLIGHT_SPEED;
+	}
+
+	private Piece create(ChunkPosition at, Entity caster, boolean flying){
 		Piece piece = new Piece();
-		if (caster != null){
-			if (caster.getDistanceSq(at.chunkPosX + 0.5D, at.chunkPosY + 0.5D, at.chunkPosZ + 0.5D) > FAR_SQ) piece.speed = FLIGHT_SPEED;
+		if (caster != null && flying){
+			partRound(piece, at, caster);
+		}else if (caster != null){
 			// part the way sideways, like curtains, relative to where the caster is looking
 			double rightX = -Math.cos(Math.toRadians(caster.rotationYaw)), rightZ = -Math.sin(Math.toRadians(caster.rotationYaw));
 			double side = (at.chunkPosX + 0.5D - caster.posX) * rightX + (at.chunkPosZ + 0.5D - caster.posZ) * rightZ;
