@@ -204,4 +204,23 @@ public class ArsenalRulesTest {
 		assertEquals(6, ArsenalRules.strongest(power, weakestFirst, 64).size());
 		assertEquals(0, ArsenalRules.strongest(power, weakestFirst, 0).size());
 	}
+
+	@Test
+	public void elementComesFromWholeWords(){
+		assertEquals(ArsenalRules.FIRE, ArsenalRules.elementByName("mod:flamingSword"));
+		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByName("mod:ice_sword"));
+		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByName("mod:FrostBlade"));
+		assertEquals(ArsenalRules.LIGHTNING, ArsenalRules.elementByName("mod:swordThunder"));
+		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByName("OreSpawn:Slice"));
+		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByName("minecraft:iron_sword"));
+	}
+
+	@Test
+	public void elementOfABladeColour(){
+		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByColour(60, 230, 210));
+		assertEquals(ArsenalRules.FIRE, ArsenalRules.elementByColour(220, 70, 40));
+		assertEquals(ArsenalRules.LIGHTNING, ArsenalRules.elementByColour(240, 210, 60));
+		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByColour(180, 180, 185));
+		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByColour(125, 94, 50));
+	}
 }

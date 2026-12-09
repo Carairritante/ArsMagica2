@@ -33,8 +33,8 @@ public final class ArsenalScene {
 	public static final double FLY_HEIGHT = 22.0D, HALF_WIDTH = 80.0D, LOW = 7.0D, HIGH = 60.0D;
 	/** The field the swords fall in: sideways and ahead. */
 	public static final double FIELD_SIDE = 66.0D, FIELD_NEAR = 14.0D, FIELD_FAR = 116.0D;
-	/** How long a sword left in the ground stays. */
-	public static final double STUCK = 3.6D;
+	/** How long a sword left in the ground stays, and how much of the end of that it spends coming apart into dust. */
+	public static final double STUCK = 4.8D, DUST = 1.1D;
 
 	/** Gates, decoration gates and volleys per gate, for quality 0, 1 and 2. */
 	private static final int[] GATES = {160, 300, 440}, FAKES = {0, 120, 300}, SHOTS = {1, 2, 3};
@@ -294,6 +294,11 @@ public final class ArsenalScene {
 	public static double giantTip(double t){
 		double u = Math.min(1.0D, Math.max(0.0D, (t - GIANT_FROM) / (IMPACT - GIANT_FROM)));
 		return GIANT_START * (1 - (0.50D * u + 0.50D * u * u * u)) - 9.0D * u * u * u * u;
+	}
+
+	/** How long this one stays in the ground: all of {@link #STUCK}, unless the show ends sooner. */
+	public static double stay(Shot shot){
+		return Math.min(STUCK, END - shot.arrive);
 	}
 
 	/** The flash that runs from the middle of the wall to its edges when the channel completes. */

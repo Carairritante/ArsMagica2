@@ -176,4 +176,34 @@ public final class ArsenalRules {
 		Collections.sort(sorted, Collections.reverseOrder(weakestFirst));
 		return new ArrayList<T>(sorted.subList(0, Math.min(Math.max(0, limit), sorted.size())));
 	}
+
+	/** What a sword of the rain strikes with (only how it looks). */
+	public static final int PLAIN = 0, FIRE = 1, ICE = 2, LIGHTNING = 3;
+
+	/** The element a sword's registry name speaks of, word by word: "OreSpawn:Slice" is not ice. */
+	public static int elementByName(String name){
+		String own = name.substring(name.indexOf(':') + 1);
+		for (String word : own.split("[^A-Za-z]+|(?<=[a-z])(?=[A-Z])")){
+			String w = word.toLowerCase(java.util.Locale.ROOT);
+			if (w.matches("(fire|fiery|flam|blaz|inferno|magma|ember|phoenix).*|lava|solar|sun")) return FIRE;
+			if (w.matches("(frost|froz|freez|glaci).*|ice|icy|snow")) return ICE;
+			if (w.matches("(thunder|lightning|electr|tempest).*|storm|shock|volt")) return LIGHTNING;
+		}
+		return PLAIN;
+	}
+
+	/** The element a blade of this colour suggests: red and orange burn, blue freezes, yellow and violet strike. */
+	public static int elementByColour(double red, double green, double blue){
+		double most = Math.max(red, Math.max(green, blue)), least = Math.min(red, Math.min(green, blue));
+		// greys and dark browns say nothing
+		if (most < 140.0D || most - least < most * 0.3D) return PLAIN;
+		double hue;
+		if (most == red) hue = 60.0D * (green - blue) / (most - least);
+		else if (most == green) hue = 60.0D * (blue - red) / (most - least) + 120.0D;
+		else hue = 60.0D * (red - green) / (most - least) + 240.0D;
+		if (hue < 0) hue += 360.0D;
+		if (hue < 40.0D || hue >= 330.0D) return FIRE;
+		if (hue < 70.0D || hue >= 255.0D) return LIGHTNING;
+		return hue >= 165.0D ? ICE : PLAIN;
+	}
 }

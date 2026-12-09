@@ -5,6 +5,7 @@ import am2.client.arsenal.ArsenalScene.Fake;
 import am2.client.arsenal.ArsenalScene.Gate;
 import am2.client.arsenal.ArsenalScene.Shot;
 import am2.network.AMDataReader;
+import am2.spell.arsenal.ArsenalRules;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,8 @@ public final class ArsenalRenderer {
 		final Layer[][] layers;
 		/** The colour each sword's impact glows with, taken from its icon. */
 		final double[][] tint;
+		/** The element each sword strikes with ({@link am2.spell.arsenal.ArsenalRules}). */
+		int[] element;
 		int ticks, fireTick = -1, idle;
 		boolean fired;
 		/** When it was told to stop, on the clock that never waits ({@link #anim}). */
@@ -139,17 +142,19 @@ public final class ArsenalRenderer {
 			int count = data.getInt();
 			int[] ids = new int[count], metas = new int[count];
 			NBTTagCompound[] looks = new NBTTagCompound[count];
+			int[] elements = new int[count];
 			for (int i = 0; i < count; i++){
 				ids[i] = data.getInt();
 				metas[i] = data.getInt();
 				if (data.getBoolean()) looks[i] = data.getNBTTagCompound();
+				elements[i] = data.getByte();
 			}
 			boolean infinite = data.getBoolean();
 			float aimDist = data.getFloat(), radius = data.getFloat();
 			Show running = find(caster);
 			// the button held after the cast asks for another: the show that is raining goes on
 			if (running != null && running.fired && running.time(0) < ArsenalScene.END) return;
-			start(caster, seed, dimension, x, y, z, yaw, ids, metas, looks, infinite, aimDist, radius);
+			start(caster, seed, dimension, x, y, z, yaw, ids, metas, looks, elements, infinite, aimDist, radius);
 		}else{
 			Show show = find(caster);
 			if (show == null) return;
@@ -180,7 +185,7 @@ public final class ArsenalRenderer {
 		if (isLocal(show)) ArsenalCamera.end(Minecraft.getMinecraft());
 	}
 
-	private static void start(int caster, long seed, int dimension, double x, double y, double z, float yaw, int[] ids, int[] metas, NBTTagCompound[] looks, boolean infinite, float aimDist,
+	private static void start(int caster, long seed, int dimension, double x, double y, double z, float yaw, int[] ids, int[] metas, NBTTagCompound[] looks, int[] elements, boolean infinite, float aimDist,
 			float radius){
 		Show old = find(caster);
 		if (old != null) SHOWS.remove(old);
@@ -192,8 +197,11 @@ public final class ArsenalRenderer {
 			// a weapon drawn from its NBT has no icon of its own: take the colour of the head, the second layer
 			IIcon blade = looks[i] != null ? layers[i][Math.min(1, layers[i].length - 1)].icon : null;
 			tint[i] = averageColour(layers[i], Item.getItemById(ids[i]), metas[i], blade);
+			// a sword that says nothing about its element takes it from the colour of its blade
+			if (elements[i] == ArsenalRules.PLAIN && tint[i] != GOLD) elements[i] = ArsenalRules.elementByColour(tint[i][0], tint[i][1], tint[i][2]);
 		}
 		Show show = new Show(caster, dimension, x, y, z, yaw, new ArsenalScene(seed, ids.length, AMCore.config.arsenalQuality()), layers, tint);
+		show.element = elements;
 		show.infinite = infinite;
 		show.aimDist = aimDist;
 		show.radius = radius;
@@ -422,6 +430,7 @@ public final class ArsenalRenderer {
 				GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
 				GL11.glPolygonOffset(-1.0F, -2.0F);
 				lights(mc, view, show, t, fade);
+				ArsenalImpacts.lights(mc, view, show, t, fade);
 				ArsenalFinale.lights(mc, view, show, t, fade);
 				GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 			}
@@ -501,10 +510,10 @@ public final class ArsenalRenderer {
 					double lx = gate.x + shot.dx * done, ly = gate.y + shot.dy * done, lz = gate.z + shot.dz * done;
 					sword(tess, view, layers, fromBlocks, show.wx(lx, lz), show.oy + ly, show.wz(lx, lz), wx(show, shot.dx, shot.dz), shot.dy, wz(show, shot.dx, shot.dz),
 							ArsenalScene.LENGTH, 1.12F, (float)fade);
-				}else if (shot.ground && passed < ArsenalScene.STUCK){
+				}else if (shot.ground && passed < ArsenalScene.stay(shot)){
 					double lx = shot.tx + shot.dx * 1.3D, ly = shot.ty + shot.dy * 1.3D, lz = shot.tz + shot.dz * 1.3D;
 					float dim = (float)(1.15D - 0.53D * ArsenalScene.smooth(passed / 1.2D));
-					float alpha = (float)(1.0D - ArsenalScene.smooth((passed - (ArsenalScene.STUCK - 0.6D)) / 0.6D));
+					float alpha = (float)(1.0D - ArsenalScene.smooth((passed - (ArsenalScene.stay(shot) - ArsenalScene.DUST)) / (ArsenalScene.DUST * 0.8D)));
 					sword(tess, view, layers, fromBlocks, show.wx(lx, lz), show.oy + ly, show.wz(lx, lz), wx(show, shot.dx, shot.dz), shot.dy, wz(show, shot.dx, shot.dz),
 							ArsenalScene.LENGTH, dim, alpha * (float)fade);
 				}

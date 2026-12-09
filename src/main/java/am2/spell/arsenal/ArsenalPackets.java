@@ -32,6 +32,8 @@ final class ArsenalPackets {
 			net.minecraft.nbt.NBTTagCompound look = am2.interop.ArsenalWeaponCompat.look(sword.stack);
 			writer.add(net.minecraft.item.Item.getIdFromItem(sword.stack.getItem())).add(sword.meta).add(look != null);
 			if (look != null) writer.add(look);
+			boolean burns = net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(net.minecraft.enchantment.Enchantment.fireAspect.effectId, sword.stack) > 0;
+			writer.add((byte)(burns ? ArsenalRules.FIRE : ArsenalRules.elementByName(sword.name)));
 		}
 		writer.add(arsenal.infinite).add((float)at.aimDist).add((float)Math.max(1.0D, Math.min(100.0D, arsenal.infinite ? am2.AMCore.config.arsenalInfinityRadius() : am2.AMCore.config.arsenalGiantRadius())));
 		broadcast(caster, writer.generate());
