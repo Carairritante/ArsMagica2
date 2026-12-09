@@ -177,6 +177,13 @@ public final class ArsenalRules {
 		return new ArrayList<T>(sorted.subList(0, Math.min(Math.max(0, limit), sorted.size())));
 	}
 
+	/** Blows of the focused Arsenal on its boss, and the ticks between them: more than the second a boss may ignore. */
+	public static final int FOCUS_BLOWS = 6, FOCUS_GAP = 21;
+
+	public static int focusTick(int k){
+		return WAVE_FIRST + k * FOCUS_GAP;
+	}
+
 	/** A chained creature that is this far from where it was held is pulled back (a step of walking is not). */
 	public static boolean strayed(double dx, double dy, double dz){
 		return dx * dx + dz * dz > 0.6D * 0.6D || dy > 0.6D;

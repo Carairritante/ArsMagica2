@@ -206,6 +206,13 @@ public class ArsenalRulesTest {
 	}
 
 	@Test
+	public void focusedBlowsSurviveASecondOfImmunity(){
+		assertTrue(ArsenalRules.FOCUS_GAP > 20);
+		// the last one leaves the giant free to land
+		assertTrue(ArsenalRules.IMPACT_TICK - ArsenalRules.focusTick(ArsenalRules.FOCUS_BLOWS - 1) > 20);
+	}
+
+	@Test
 	public void chainsLetSettleButNotLeave(){
 		assertFalse(ArsenalRules.strayed(0.2D, 0.0D, 0.2D));
 		assertFalse(ArsenalRules.strayed(0.0D, -5.0D, 0.0D));

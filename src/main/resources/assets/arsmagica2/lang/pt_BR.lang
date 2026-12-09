@@ -1148,6 +1148,7 @@ am2.arsenal.linked=Arsenal ligado: %s tipos de espada.
 am2.arsenal.linkedInfinity=Arsenal ligado: %s tipos de espada, com a Espada do Infinito entre elas (será a última).
 am2.arsenal.linkedNetwork=Arsenal ligado à rede ME: %s tipos de espada guardados nela agora.
 am2.arsenal.linkedNetworkInfinity=Arsenal ligado à rede ME: %s tipos de espada guardados nela agora, com a Espada do Infinito entre elas (será a última).
+am2.arsenal.focus=Arsenal focado em %s: todos os portões nele, os outros ficam fora da chuva.
 am2.arsenal.cancelled=O Arsenal dos Reis foi cancelado.
 am2.arsenal.fired=O Arsenal dos Reis está pronto: %s tipos de espada.
 am2.arsenal.firedInfinity=O Arsenal dos Reis está pronto: %s tipos de espada, com a Espada do Infinito entre elas.

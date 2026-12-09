@@ -40,7 +40,7 @@ final class ArsenalSounds {
 		if (world == null || !AMCore.config.arsenalSounds()) return;
 		State state = show.sounds;
 		double t = show.time(0);
-		double aimX = show.wx(0.0D, show.aimDist), aimZ = show.wz(0.0D, show.aimDist), aimY = show.oy + show.aimGround;
+		double aimX = show.wx(show.aimSide, show.aimDist), aimZ = show.wz(show.aimSide, show.aimDist), aimY = show.oy + show.aimGround;
 		if (!state.gates){
 			state.gates = true;
 			world.playSound(show.ox, show.oy + 1.0D, show.oz, GATES, 3.0F, 1.0F, false);

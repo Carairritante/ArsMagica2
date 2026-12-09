@@ -81,6 +81,9 @@ public final class ArsenalRenderer {
 		/** The creatures the golden chains hold, since which tick and for how many. */
 		int[] chained;
 		int chainFrom, chainTicks;
+		/** The boss every gate is turned on, or -1; with it the aimed point may be off to a side. */
+		int focus = -1;
+		double aimSide;
 		int ticks, fireTick = -1, idle;
 		boolean fired;
 		/** When it was told to stop, on the clock that never waits ({@link #anim}). */
@@ -161,7 +164,12 @@ public final class ArsenalRenderer {
 		}else{
 			Show show = find(caster);
 			if (show == null) return;
-			if (kind == 3){
+			if (kind == 4){
+				show.focus = data.getInt();
+				show.aimSide = data.getFloat();
+				show.aimDist = data.getFloat();
+				if (Minecraft.getMinecraft().theWorld != null) gather(Minecraft.getMinecraft().theWorld, show);
+			}else if (kind == 3){
 				show.chainTicks = data.getInt();
 				int[] chained = new int[data.getInt()];
 				for (int i = 0; i < chained.length; i++) chained[i] = data.getInt();
@@ -311,6 +319,10 @@ public final class ArsenalRenderer {
 
 	/** The creatures in the field, now, for the volleys to aim at. */
 	private static void gather(World world, Show show){
+		if (show.focus >= 0){
+			gatherFocus(world, show);
+			return;
+		}
 		double[] found = new double[96];
 		int n = 0;
 		for (Object each : world.loadedEntityList){
@@ -327,6 +339,21 @@ public final class ArsenalRenderer {
 		double[] copy = new double[n];
 		System.arraycopy(found, 0, copy, 0, n);
 		show.targets = copy;
+	}
+
+	/** Places all over the boss, so the swords cover it. A boss that is gone keeps the last ones. */
+	private static void gatherFocus(World world, Show show){
+		Entity boss = world.getEntityByID(show.focus);
+		if (boss == null || boss.isDead) return;
+		double[] found = new double[24 * 3];
+		for (int i = 0; i < 24; i++){
+			double x = boss.posX + boss.width * 0.8D * ((i * 0.618D) % 1.0D - 0.5D) - show.ox;
+			double z = boss.posZ + boss.width * 0.8D * ((i * 0.755D) % 1.0D - 0.5D) - show.oz;
+			found[i * 3] = x * show.rx + z * show.rz;
+			found[i * 3 + 1] = boss.boundingBox.minY + boss.height * (0.2D + 0.75D * ((i * 0.57D) % 1.0D)) - show.oy;
+			found[i * 3 + 2] = x * show.fx + z * show.fz;
+		}
+		show.targets = found;
 	}
 
 	// ------------------------------------------------------------------ what the scene may ask of the world
@@ -423,7 +450,7 @@ public final class ArsenalRenderer {
 				double fade = show.stopAt < 0 ? 1.0D : 1.0D - ArsenalScene.smooth((show.anim(event.partialTicks) - show.stopAt) / 0.8D);
 				if (fade <= 0.01D) continue;
 				launch(show, t, ground);
-				show.aimGround = ground.ground(0.0D, show.aimDist);
+				show.aimGround = ground.ground(show.aimSide, show.aimDist);
 				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 				GL11.glDepthMask(true);
 				GL11.glEnable(GL11.GL_ALPHA_TEST);
@@ -460,7 +487,7 @@ public final class ArsenalRenderer {
 		for (Gate gate : show.scene.gates)
 			for (Shot shot : gate.shots){
 				if (shot.t > t) break;
-				shot.resolve(ground);
+				shot.resolve(ground, show.focus >= 0);
 			}
 	}
 

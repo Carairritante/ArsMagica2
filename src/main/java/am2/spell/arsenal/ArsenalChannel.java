@@ -4,6 +4,7 @@ import am2.AMCore;
 import am2.buffs.BuffList;
 import am2.spell.SpellUtils;
 import am2.spell.components.Arsenal;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -29,6 +30,8 @@ public final class ArsenalChannel {
 	static final class Channel {
 		final double x, y, z, aimDist, aimY;
 		final float yaw;
+		/** The boss the whole Arsenal turns on, or null. */
+		EntityLivingBase focus;
 
 		Channel(double x, double y, double z, float yaw, double aimDist, double aimY){
 			this.x = x;
@@ -111,6 +114,10 @@ public final class ArsenalChannel {
 		player.setItemInUse(stack, maxUse);
 		Channel channel = Channel.of(player);
 		HOLDING.put(player.getUniqueID(), channel);
+		if (AMCore.config.arsenalFocus() && !arsenal.swords.isEmpty()){
+			channel.focus = ArsenalFocus.aimed(player);
+			if (channel.focus != null) ArsenalCast.tell(player, EnumChatFormatting.GOLD, "focus", channel.focus.getCommandSenderName());
+		}
 		ArsenalPackets.send(player, ArsenalPackets.START, ArsenalRules.CHANNEL_TICKS, arsenal.total(), arsenal.infinite);
 		ArsenalPackets.showStart(player, arsenal, channel);
 		// the field and the aim are fixed from the ground, the jump only lifts the caster to watch it

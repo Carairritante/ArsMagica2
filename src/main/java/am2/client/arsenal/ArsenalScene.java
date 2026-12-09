@@ -129,10 +129,15 @@ public final class ArsenalScene {
 
 		/** Settles where it goes, when it leaves: at a creature if one is there, else at the ground. */
 		public void resolve(Terrain terrain){
+			resolve(terrain, false);
+		}
+
+		/** The same, with every sword going for a creature when the Arsenal is turned on one. */
+		public void resolve(Terrain terrain, boolean allAtCreatures){
 			if (resolved) return;
 			resolved = true;
 			int creatures = terrain.creatures();
-			if (wantsCreature && creatures > 0){
+			if ((wantsCreature || allAtCreatures) && creatures > 0){
 				int i = Math.min(creatures - 1, (int)(pick * creatures));
 				tx = terrain.creatureX(i) + jx * 0.5D;
 				ty = terrain.creatureY(i) + jy * 0.4D;

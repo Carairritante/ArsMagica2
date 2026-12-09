@@ -83,6 +83,7 @@ public class AMConfig extends Configuration{
 	private final String KEY_ArsenalSpareTamed = "Arsenal_Spare_Tamed";
 	private final String KEY_ArsenalPowers = "Arsenal_Powers";
 	private final String KEY_ArsenalChains = "Arsenal_Chains";
+	private final String KEY_ArsenalFocus = "Arsenal_Boss_Focus";
 	private final String KEY_ArsenalInfinityRadius = "Arsenal_Infinity_Radius";
 	private final String KEY_ArsenalGiantRadius = "Arsenal_Giant_Radius";
 	private final String KEY_ArsenalGiantDamage = "Arsenal_Giant_Damage_Percent";
@@ -293,7 +294,7 @@ public class AMConfig extends Configuration{
 	private String ArsenalExtraWeapons, ArsenalBlockedWeapons;
 	private int ArsenalQuality, ArsenalMaxTargets;
 	private double ArsenalDamageMultiplier, ArsenalMinDamage, ArsenalMaxDamage, ArsenalPiercing;
-	private boolean ArsenalSpareTamed, ArsenalPowers, ArsenalSpareBosses, ArsenalChains;
+	private boolean ArsenalSpareTamed, ArsenalPowers, ArsenalSpareBosses, ArsenalChains, ArsenalFocus;
 	private double ArsenalInfinityRadius, ArsenalGiantRadius, ArsenalGiantDamage;
 	private boolean ArsenalCamera;
 	private int ArsenalLiftHeight;
@@ -472,6 +473,7 @@ public class AMConfig extends Configuration{
 		ArsenalSpareTamed = get(CATEGORY_GENERAL, KEY_ArsenalSpareTamed, true, "Arsenal of Kings: spare tamed animals of anyone.").getBoolean(true);
 		ArsenalPowers = get(CATEGORY_GENERAL, KEY_ArsenalPowers, true, "Arsenal of Kings: let each kind of sword do what its own hit does to the target (poison, slowness, lightning...), once per target. Swords that give trouble go in Arsenal_Blocked_Weapons.").getBoolean(true);
 		ArsenalChains = get(CATEGORY_GENERAL, KEY_ArsenalChains, true, "Arsenal of Kings: golden chains hold whoever the rain falls on, players too, until the giant sword lands.").getBoolean(true);
+		ArsenalFocus = get(CATEGORY_GENERAL, KEY_ArsenalFocus, true, "Arsenal of Kings: beginning the channel while looking at a boss turns the whole rain on it, in 6 blows of the whole arsenal each, spaced for bosses that ignore hits for a second.").getBoolean(true);
 		ArsenalInfinityRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalInfinityRadius, 30.0, "Arsenal of Kings: blocks around the aimed point that the giant Infinity Sword reaches (sideways).").getDouble(30.0)));
 		ArsenalSpareBosses = get(CATEGORY_GENERAL, KEY_ArsenalSpareBosses, false, "Arsenal of Kings: the giant Infinity Sword leaves bosses alone (by default it kills them, as the sword does in melee).").getBoolean(false);
 		ArsenalGiantRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantRadius, 22.0, "Arsenal of Kings: blocks around the aimed point that the golden giant sword (the one that falls when there is no Infinity Sword) reaches.").getDouble(22.0)));
@@ -873,6 +875,10 @@ public class AMConfig extends Configuration{
 
 	public boolean arsenalPowers(){
 		return ArsenalPowers;
+	}
+
+	public boolean arsenalFocus(){
+		return ArsenalFocus;
 	}
 
 	public boolean arsenalChains(){

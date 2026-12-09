@@ -69,12 +69,23 @@ final class ArsenalRain {
 	private final EntityPlayerMP caster;
 	private final List<ArsenalSwords.Sword> swords;
 	private final List<Target> targets;
+	/** Turned on one boss: fewer blows, each the whole arsenal. */
+	private final boolean focused;
 	private int age;
 
-	private ArsenalRain(EntityPlayerMP caster, List<ArsenalSwords.Sword> swords, List<Target> targets){
+	private ArsenalRain(EntityPlayerMP caster, List<ArsenalSwords.Sword> swords, List<Target> targets, boolean focused){
 		this.caster = caster;
 		this.swords = swords;
 		this.targets = targets;
+		this.focused = focused;
+	}
+
+	private int blows(){
+		return focused ? ArsenalRules.FOCUS_BLOWS : ArsenalRules.WAVES;
+	}
+
+	private int blowTick(int k){
+		return focused ? ArsenalRules.focusTick(k) : ArsenalRules.waveTick(k);
 	}
 
 	/** True while the caster's own rain is dealing damage to someone. */
@@ -90,19 +101,28 @@ final class ArsenalRain {
 			GIANTS.add(new Giant(caster, null, arsenal.swords, at));
 		// without ordinary swords there is no rain
 		if (arsenal.swords.isEmpty()) return 0;
-		List<Target> targets = select(caster, arsenal, at);
+		if (!ArsenalFocus.stillThere(caster, at)) at.focus = null;
+		List<Target> targets;
+		if (at.focus != null){
+			targets = new ArrayList<Target>();
+			targets.add(target(arsenal, at.focus));
+			ArsenalPackets.showFocus(caster, at);
+		}else{
+			targets = select(caster, arsenal, at);
+		}
 		if (!targets.isEmpty()){
-			ACTIVE.add(new ArsenalRain(caster, arsenal.swords, targets));
-			if (AMCore.config.arsenalChains()) chain(caster, targets, !arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0);
+			ArsenalRain rain = new ArsenalRain(caster, arsenal.swords, targets, at.focus != null);
+			ACTIVE.add(rain);
+			boolean noGiant = !arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0;
+			if (AMCore.config.arsenalChains()) chain(caster, targets, noGiant ? rain.blowTick(rain.blows() - 1) + 5 : ArsenalRules.IMPACT_TICK + 5);
 		}
 		return targets.size();
 	}
 
-	/** Chains whoever the rain falls on, until the giant lands (or, without one, until the last wave). */
-	private static void chain(EntityPlayerMP caster, List<Target> targets, boolean noGiant){
+	/** Chains whoever the rain falls on, until the giant lands (or, without one, until the last blow). */
+	private static void chain(EntityPlayerMP caster, List<Target> targets, int ticks){
 		List<EntityLivingBase> entities = new ArrayList<EntityLivingBase>(targets.size());
 		for (Target target : targets) entities.add(target.entity);
-		int ticks = noGiant ? ArsenalRules.waveTick(ArsenalRules.WAVES - 1) + 5 : ArsenalRules.IMPACT_TICK + 5;
 		List<EntityLivingBase> held = ArsenalChains.hold(entities, ticks);
 		if (!held.isEmpty()) ArsenalPackets.showChains(caster, held, ticks);
 	}
@@ -119,9 +139,9 @@ final class ArsenalRain {
 		for (Iterator<ArsenalRain> it = ACTIVE.iterator(); it.hasNext(); ){
 			ArsenalRain rain = it.next();
 			rain.age++;
-			for (int k = 0; k < ArsenalRules.WAVES; k++)
-				if (rain.age == ArsenalRules.waveTick(k)) rain.wave(k);
-			if (rain.age > ArsenalRules.waveTick(ArsenalRules.WAVES - 1)) it.remove();
+			for (int k = 0; k < rain.blows(); k++)
+				if (rain.age == rain.blowTick(k)) rain.wave(k);
+			if (rain.age > rain.blowTick(rain.blows() - 1)) it.remove();
 		}
 	}
 
@@ -137,14 +157,13 @@ final class ArsenalRain {
 		}
 		EntityPlayerMP caster = giant.caster;
 		ArsenalChannel.Channel at = giant.at;
-		double yaw = Math.toRadians(at.yaw);
-		double aimX = at.x - Math.sin(yaw) * at.aimDist, aimZ = at.z + Math.cos(yaw) * at.aimDist;
+		double[] centre = centre(at);
 		double radius = Math.max(1.0D, Math.min(100.0D, AMCore.config.arsenalInfinityRadius()));
 		int hit = 0;
 		for (Object each : new ArrayList<Object>(caster.worldObj.loadedEntityList)){
 			if (!(each instanceof EntityLivingBase)) continue;
 			EntityLivingBase target = (EntityLivingBase)each;
-			if (!ArsenalRules.inRadius(target.posX - aimX, target.posZ - aimZ, target.posY, at.aimY, radius)) continue;
+			if (!ArsenalRules.inRadius(target.posX - centre[0], target.posZ - centre[1], target.posY, centre[2], radius)) continue;
 			if (ArsenalProtect.sparedFromTheGiant(target) || !ArsenalProtect.mayHit(caster, target)) continue;
 			hitWith(caster, giant.sword, "Infinity_Sword", target);
 			hit++;
@@ -159,14 +178,14 @@ final class ArsenalRain {
 	private static void landGolden(Giant giant){
 		EntityPlayerMP caster = giant.caster;
 		ArsenalChannel.Channel at = giant.at;
-		double yaw = Math.toRadians(at.yaw);
-		final double aimX = at.x - Math.sin(yaw) * at.aimDist, aimZ = at.z + Math.cos(yaw) * at.aimDist;
+		double[] centre = centre(at);
+		final double aimX = centre[0], aimZ = centre[1];
 		double radius = Math.max(1.0D, Math.min(100.0D, AMCore.config.arsenalGiantRadius()));
 		List<EntityLivingBase> found = new ArrayList<EntityLivingBase>();
 		for (Object each : new ArrayList<Object>(caster.worldObj.loadedEntityList)){
 			if (!(each instanceof EntityLivingBase)) continue;
 			EntityLivingBase target = (EntityLivingBase)each;
-			if (!ArsenalRules.inRadius(target.posX - aimX, target.posZ - aimZ, target.posY, at.aimY, radius)) continue;
+			if (!ArsenalRules.inRadius(target.posX - aimX, target.posZ - aimZ, target.posY, centre[2], radius)) continue;
 			if (ArsenalProtect.mayHit(caster, target)) found.add(target);
 		}
 		Collections.sort(found, new Comparator<EntityLivingBase>(){
@@ -184,8 +203,8 @@ final class ArsenalRain {
 					AMCore.config.arsenalMaxDamage()), AMCore.config.arsenalGiantDamagePercent());
 			double[] parts = ArsenalRules.split(total, AMCore.config.arsenalPiercingPercent());
 			if (!ArsenalProtect.stillHittable(caster, target)) continue;
-			dealAs(caster, target, parts[0], false);
 			dealAs(caster, target, parts[1], true);
+			dealAs(caster, target, parts[0], false);
 			hit++;
 		}
 		LogHelper.info("Arsenal: the golden giant landed and reached %d creatures", hit);
@@ -218,12 +237,23 @@ final class ArsenalRain {
 		int most = Math.max(1, AMCore.config.arsenalMaxTargets());
 		for (EntityLivingBase entity : found){
 			if (targets.size() >= most) break;
-			double power = 0;
-			for (ArsenalSwords.Sword sword : arsenal.swords) power += ArsenalSwords.attackOf(sword.stack, entity);
-			targets.add(new Target(entity, ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
-					AMCore.config.arsenalMaxDamage())));
+			targets.add(target(arsenal, entity));
 		}
 		return targets;
+	}
+
+	private static Target target(ArsenalSwords.Arsenal arsenal, EntityLivingBase entity){
+		double power = 0;
+		for (ArsenalSwords.Sword sword : arsenal.swords) power += ArsenalSwords.attackOf(sword.stack, entity);
+		return new Target(entity, ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
+				AMCore.config.arsenalMaxDamage()));
+	}
+
+	/** Where the giant lands: on the boss it was turned on, or at the aimed point. x, z and height. */
+	private static double[] centre(ArsenalChannel.Channel at){
+		if (at.focus != null) return new double[]{at.focus.posX, at.focus.posZ, at.focus.posY};
+		double yaw = Math.toRadians(at.yaw);
+		return new double[]{at.x - Math.sin(yaw) * at.aimDist, at.z + Math.cos(yaw) * at.aimDist, at.aimY};
 	}
 
 	// ------------------------------------------------------------------ what
@@ -232,12 +262,12 @@ final class ArsenalRain {
 		for (Target target : targets){
 			EntityLivingBase hit = target.entity;
 			if (!ArsenalProtect.stillHittable(caster, hit)) continue;
-			double[] parts = ArsenalRules.split(ArsenalRules.wave(target.total), AMCore.config.arsenalPiercingPercent());
-			deal(hit, parts[0], false);
+			double[] parts = ArsenalRules.split(focused ? target.total : ArsenalRules.wave(target.total), AMCore.config.arsenalPiercingPercent());
 			deal(hit, parts[1], true);
+			deal(hit, parts[0], false);
 			if (!AMCore.config.arsenalPowers()) continue;
 			for (int i = 0; i < swords.size(); i++)
-				if (ArsenalRules.powerWave(i) == k && hit.getHealth() > 0.0F) power(swords.get(i), hit);
+				if (ArsenalRules.powerWave(i) % blows() == k && hit.getHealth() > 0.0F) power(swords.get(i), hit);
 		}
 	}
 

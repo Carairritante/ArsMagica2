@@ -1485,6 +1485,7 @@ am2.arsenal.linked=Arsenal linked: %s kinds of sword.
 am2.arsenal.linkedInfinity=Arsenal linked: %s kinds of sword, the Infinity Sword among them (it will be the last).
 am2.arsenal.linkedNetwork=Arsenal linked to the ME network: %s kinds of sword now stored in it.
 am2.arsenal.linkedNetworkInfinity=Arsenal linked to the ME network: %s kinds of sword now stored in it, the Infinity Sword among them (it will be the last).
+am2.arsenal.focus=Arsenal turned on %s: every gate on it, nothing on the others.
 am2.arsenal.cancelled=The Arsenal of Kings was cancelled.
 am2.arsenal.fired=The Arsenal of Kings is ready: %s kinds of sword.
 am2.arsenal.firedInfinity=The Arsenal of Kings is ready: %s kinds of sword, the Infinity Sword among them.

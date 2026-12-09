@@ -17,7 +17,7 @@ final class ArsenalPackets {
 	static final byte FIRED = 3;
 
 	/** ARSENAL_SHOW kinds, for everyone near. */
-	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2, SHOW_CHAINS = 3;
+	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2, SHOW_CHAINS = 3, SHOW_FOCUS = 4;
 	/** Blocks around the caster whose players see the show. */
 	private static final double SHOW_RANGE = 220.0D;
 
@@ -48,6 +48,13 @@ final class ArsenalPackets {
 		AMDataWriter writer = new AMDataWriter().add(SHOW_CHAINS).add(caster.getEntityId()).add(ticks).add(held.size());
 		for (net.minecraft.entity.EntityLivingBase entity : held) writer.add(entity.getEntityId());
 		broadcast(caster, writer.generate());
+	}
+
+	/** The boss the Arsenal turned on, and where it is from the caster's frame, for the storm and the giant. */
+	static void showFocus(EntityPlayerMP caster, ArsenalChannel.Channel at){
+		double yaw = Math.toRadians(at.yaw), dx = at.focus.posX - at.x, dz = at.focus.posZ - at.z;
+		double side = dx * Math.cos(yaw) + dz * Math.sin(yaw), ahead = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
+		broadcast(caster, new AMDataWriter().add(SHOW_FOCUS).add(caster.getEntityId()).add(at.focus.getEntityId()).add((float)side).add((float)ahead).generate());
 	}
 
 	static void showStop(EntityPlayerMP caster){

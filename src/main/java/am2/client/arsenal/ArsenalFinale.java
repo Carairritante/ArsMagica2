@@ -49,6 +49,7 @@ final class ArsenalFinale {
 	static void risingSword(Tessellator tess, View view, Show show, Gate gate, Layer[] layers, boolean fromBlocks, double part, double fade){
 		double a = gate.riseAngle + part * 5.0D;
 		double vx = Math.cos(a) * gate.riseRadius, vy = show.aimGround + 92.0D + gate.closeDelay * 18.0D, vz = show.aimDist + Math.sin(a) * gate.riseRadius;
+		vx += show.aimSide;
 		double u = Math.pow(part / ArsenalScene.RISE_TIME, 1.4D);
 		double mx = (gate.x + vx) / 2, my = (gate.y + vy) / 2 + 36.0D, mz = (gate.z + vz) / 2 + 6.0D;
 		double[] here = bezier(gate, vx, vy, vz, mx, my, mz, u);
@@ -110,7 +111,7 @@ final class ArsenalFinale {
 
 	/** The golden giant: a sword made of blocks, 66 high at scale 1. */
 	private static void golden(Tessellator tess, View view, Show show, double tip, double born, double alpha){
-		double s = GOLD_SCALE * born, cx = 0.0D, cz = show.aimDist;
+		double s = GOLD_SCALE * born, cx = show.aimSide, cz = show.aimDist;
 		piece(tess, view, show, cx, cz, tip, s, 0.6D, 0, 2, 0.55D, CLARO, alpha);
 		piece(tess, view, show, cx, cz, tip, s, 1.3D, 2, 4, 0.65D, CLARO, alpha);
 		piece(tess, view, show, cx, cz, tip, s, 2.1D, 4, 7, 0.75D, CLARO, alpha);
@@ -256,14 +257,14 @@ final class ArsenalFinale {
 			tess.setColorRGBA_F((float)(colour[0] / 255.0D), (float)(colour[1] / 255.0D), (float)(colour[2] / 255.0D), (float)alpha);
 			for (int face = -1; face <= 1; face += 2)
 				for (int i = 0; i < 4; i++)
-					vertex(tess, view, show, piece.quad[i][0] * born, tip + piece.quad[i][1] * born, cz + face * half);
+					vertex(tess, view, show, show.aimSide + piece.quad[i][0] * born, tip + piece.quad[i][1] * born, cz + face * half);
 			tess.setColorRGBA_F((float)(colour[0] * 0.7D / 255.0D), (float)(colour[1] * 0.7D / 255.0D), (float)(colour[2] * 0.7D / 255.0D), (float)alpha);
 			for (int[] edge : piece.edges){
 				double[] a = piece.quad[edge[0]], b = piece.quad[edge[1]];
-				vertex(tess, view, show, a[0] * born, tip + a[1] * born, cz - half);
-				vertex(tess, view, show, b[0] * born, tip + b[1] * born, cz - half);
-				vertex(tess, view, show, b[0] * born, tip + b[1] * born, cz + half);
-				vertex(tess, view, show, a[0] * born, tip + a[1] * born, cz + half);
+				vertex(tess, view, show, show.aimSide + a[0] * born, tip + a[1] * born, cz - half);
+				vertex(tess, view, show, show.aimSide + b[0] * born, tip + b[1] * born, cz - half);
+				vertex(tess, view, show, show.aimSide + b[0] * born, tip + b[1] * born, cz + half);
+				vertex(tess, view, show, show.aimSide + a[0] * born, tip + a[1] * born, cz + half);
 			}
 		}
 	}
@@ -284,7 +285,7 @@ final class ArsenalFinale {
 		for (int i = 0; i < spots.length; i++){
 			double[] c = show.scene.clouds.get(i);
 			double a = c[0] + (t - 9.0D) * (0.35D + 0.25D * c[4]) * (1.4D - c[1] / 90.0D);
-			double lx = Math.cos(a) * c[1], lz = show.aimDist + Math.sin(a) * c[1], ly = show.aimGround + 112.0D + c[2] - (74.0D - c[1]) * 0.10D;
+			double lx = show.aimSide + Math.cos(a) * c[1], lz = show.aimDist + Math.sin(a) * c[1], ly = show.aimGround + 112.0D + c[2] - (74.0D - c[1]) * 0.10D;
 			view.place(show.wx(lx, lz), show.oy + ly, show.wz(lx, lz));
 			spots[i] = new double[]{lx, ly, lz, c[3], c[1], view.px * view.px + view.py * view.py + view.pz * view.pz};
 		}
@@ -325,7 +326,7 @@ final class ArsenalFinale {
 		if (t < ArsenalScene.CLOSE_FROM - 0.2D) return;
 		ArsenalScene scene = show.scene;
 		Tessellator tess = Tessellator.instance;
-		double gx = 0.0D, gz = show.aimDist, ground = show.aimGround;
+		double gx = show.aimSide, gz = show.aimDist, ground = show.aimGround;
 		double wx = show.wx(gx, gz), wz = show.wz(gx, gz), wy = show.oy + ground;
 
 		// the trails of the swords that rise

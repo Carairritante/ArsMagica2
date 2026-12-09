@@ -20,8 +20,8 @@ final class ArsenalChainLights {
 	private ArsenalChainLights(){}
 
 	private interface Each {
-		/** One chain: from its gate to the body, how much of it is out and how bright. */
-		void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha);
+		/** One chain: from its gate to the body, how much of it is out, how bright and how thick. */
+		void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha, double size);
 	}
 
 	static void lights(Minecraft mc, final ArsenalRenderer.View view, ArsenalRenderer.Show show, double fade){
@@ -36,8 +36,8 @@ final class ArsenalChainLights {
 		tess.startDrawingQuads();
 		each(mc, view, show, age, strength, new Each(){
 			@Override
-			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha){
-				ArsenalRenderer.disc(tess, view, x, y, z, 0.9D, spin, 1.0D, 0.0D, 0.0D, ArsenalRenderer.GOLD, 0.9D * alpha, false, 1);
+			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha, double size){
+				ArsenalRenderer.disc(tess, view, x, y, z, 0.9D * size, spin, 1.0D, 0.0D, 0.0D, ArsenalRenderer.GOLD, 0.9D * alpha, false, 1);
 			}
 		});
 		tess.draw();
@@ -47,9 +47,9 @@ final class ArsenalChainLights {
 		tess.startDrawingQuads();
 		each(mc, view, show, age, strength, new Each(){
 			@Override
-			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha){
+			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha, double size){
 				double dx = toX - x, dy = toY - y, dz = toZ - z, length = Math.sqrt(dx * dx + dy * dy + dz * dz) * out;
-				ArsenalRenderer.streak(tess, view, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, length * 1.15D, 0.07D, ArsenalRenderer.GOLD, 0.6D * alpha);
+				ArsenalRenderer.streak(tess, view, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, length * 1.15D, 0.07D * size, ArsenalRenderer.GOLD, 0.6D * alpha);
 			}
 		});
 		tess.draw();
@@ -59,18 +59,18 @@ final class ArsenalChainLights {
 		tess.startDrawingQuads();
 		each(mc, view, show, age, strength, new Each(){
 			@Override
-			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha){
-				double dx = toX - x, dy = toY - y, dz = toZ - z, length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-				if (length < LINK || Math.abs(x - view.cx) + Math.abs(z - view.cz) > LINKS_SEEN) return;
+			public void chain(double x, double y, double z, double toX, double toY, double toZ, double out, double alpha, double size){
+				double dx = toX - x, dy = toY - y, dz = toZ - z, length = Math.sqrt(dx * dx + dy * dy + dz * dz), spacing = LINK * size;
+				if (length < spacing || Math.abs(x - view.cx) + Math.abs(z - view.cz) > LINKS_SEEN) return;
 				double[] along = ArsenalScene.unit(dx, dy, dz);
 				double[] side = ArsenalScene.unit(along[2], 0.0D, -along[0]);
 				double[] other = ArsenalScene.unit(along[1] * side[2] - along[2] * side[1], along[2] * side[0] - along[0] * side[2],
 						along[0] * side[1] - along[1] * side[0]);
-				int links = (int)(length * out / LINK);
+				int links = (int)(length * out / spacing);
 				for (int i = 0; i < links; i++){
-					double u = (i + 0.5D) * LINK / length;
+					double u = (i + 0.5D) * spacing / length;
 					double[] face = i % 2 == 0 ? side : other;
-					ArsenalRenderer.disc(tess, view, x + dx * u, y + dy * u, z + dz * u, 0.24D, 0.0D, face[0], face[1], face[2],
+					ArsenalRenderer.disc(tess, view, x + dx * u, y + dy * u, z + dz * u, 0.24D * size, 0.0D, face[0], face[1], face[2],
 							i % 2 == 0 ? ArsenalRenderer.GOLD : ArsenalRenderer.PALE, alpha, false, 0);
 				}
 			}
@@ -87,13 +87,14 @@ final class ArsenalChainLights {
 			double x = held.lastTickPosX + (held.posX - held.lastTickPosX) * view.partial;
 			double z = held.lastTickPosZ + (held.posZ - held.lastTickPosZ) * view.partial;
 			double feet = held.boundingBox.minY;
-			double spread = Math.max(2.4D, held.width * 2.2D), reach = held.width * 0.4D;
+			double size = Math.max(1.0D, Math.min(3.5D, held.width / 3.0D));
+			double spread = held.width * 0.5D + 2.4D * size, reach = held.width * 0.4D;
 			for (int i = 0; i < count; i++){
 				double a = id * 2.399D + i * Math.PI * 2 / count;
 				double cos = Math.cos(a), sin = Math.sin(a);
 				// some take the legs, some the chest
 				double grip = feet + held.height * (i % 2 == 0 ? 0.65D : 0.35D);
-				what.chain(x + cos * spread, feet + 0.08D, z + sin * spread, x + cos * reach, grip, z + sin * reach, out, strength);
+				what.chain(x + cos * spread, feet + 0.08D, z + sin * spread, x + cos * reach, grip, z + sin * reach, out, strength, size);
 			}
 		}
 	}
