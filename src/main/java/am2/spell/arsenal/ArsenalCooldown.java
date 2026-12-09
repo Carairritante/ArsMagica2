@@ -56,7 +56,9 @@ final class ArsenalCooldown {
 
 	static long ticksLeft(EntityPlayer player){
 		if (player.capabilities.isCreativeMode) return 0L;
-		return ArsenalRules.ticksLeft(saved(player).getLong(KEY), now());
+		// a wait saved before the options were shortened does not outlast them
+		long longest = 20L * Math.max(AMCore.config.arsenalCooldownSeconds(), AMCore.config.arsenalCooldownInfinitySeconds());
+		return Math.min(longest, ArsenalRules.ticksLeft(saved(player).getLong(KEY), now()));
 	}
 
 	static void start(EntityPlayer player, boolean withInfinity){

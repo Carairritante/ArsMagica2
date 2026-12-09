@@ -70,8 +70,8 @@ public class AMConfig extends Configuration{
 	private final String KEY_ArsenalEnabled = "Arsenal_Enabled";
 	private final String KEY_ArsenalManaCost = "Arsenal_Mana_Cost";
 	private final String KEY_ArsenalBurnout = "Arsenal_Burnout";
-	private final String KEY_ArsenalCooldown = "Arsenal_Cooldown_Seconds";
-	private final String KEY_ArsenalCooldownInfinity = "Arsenal_Cooldown_With_Infinity_Seconds";
+	private final String KEY_ArsenalCooldown = "Arsenal_Recharge_Seconds";
+	private final String KEY_ArsenalCooldownInfinity = "Arsenal_Recharge_With_Infinity_Seconds";
 	private final String KEY_ArsenalMaxTypes = "Arsenal_Max_Types";
 	private final String KEY_ArsenalExtraWeapons = "Arsenal_Extra_Weapons";
 	private final String KEY_ArsenalBlockedWeapons = "Arsenal_Blocked_Weapons";
@@ -459,8 +459,11 @@ public class AMConfig extends Configuration{
 		ArsenalEnabled = get(CATEGORY_GENERAL, KEY_ArsenalEnabled, true, "Arsenal of Kings (Golden spell): hold the spell for 8 seconds and gates in the sky throw copies of the swords kept in a linked chest. False turns it off.").getBoolean(true);
 		ArsenalManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_ArsenalManaCost, 20000.0, "Arsenal of Kings: mana of the component, before shape, modifiers, burnout and affinity change it as for any spell.").getDouble(20000.0)));
 		ArsenalBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurnout, 700.0, "Arsenal of Kings: burnout of the component.").getDouble(700.0)));
-		ArsenalCooldown = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldown, 300, "Arsenal of Kings: seconds before the same player can channel it again (creative players never wait).").getInt(300));
-		ArsenalCooldownInfinity = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldownInfinity, 900, "Arsenal of Kings: the same wait when the Avaritia Infinity Sword was among the swords.").getInt(900));
+		// the keys of the old waits of 5 and 15 minutes, written into every config file that exists
+		getCategory(CATEGORY_GENERAL).remove("Arsenal_Cooldown_Seconds");
+		getCategory(CATEGORY_GENERAL).remove("Arsenal_Cooldown_With_Infinity_Seconds");
+		ArsenalCooldown = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldown, 30, "Arsenal of Kings: seconds before the same player can channel it again (creative players never wait).").getInt(30));
+		ArsenalCooldownInfinity = Math.max(0, get(CATEGORY_GENERAL, KEY_ArsenalCooldownInfinity, 30, "Arsenal of Kings: the same wait when the Avaritia Infinity Sword was among the swords.").getInt(30));
 		ArsenalMaxTypes = Math.max(1, Math.min(64, get(CATEGORY_GENERAL, KEY_ArsenalMaxTypes, 64, "Arsenal of Kings: most kinds of sword thrown in one cast (the strongest are kept).").getInt(64)));
 		ArsenalExtraWeapons = get(CATEGORY_GENERAL, KEY_ArsenalExtraWeapons, "", "Arsenal of Kings: items that count as swords although they are not (Tinkers weapons, for instance). Comma separated: mod:item, mod:item@meta or mod:*.").getString();
 		ArsenalBlockedWeapons = get(CATEGORY_GENERAL, KEY_ArsenalBlockedWeapons, "", "Arsenal of Kings: swords it never copies. Comma separated: mod:item, mod:item@meta or mod:*.").getString();
