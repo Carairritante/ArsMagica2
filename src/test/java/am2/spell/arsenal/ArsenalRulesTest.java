@@ -217,7 +217,9 @@ public class ArsenalRulesTest {
 
 	@Test
 	public void elementOfABladeColour(){
-		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByColour(60, 230, 210));
+		// the mean colours of the vanilla diamond and gold swords
+		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByColour(36, 135, 113));
+		assertEquals(ArsenalRules.LIGHTNING, ArsenalRules.elementByColour(148, 148, 67));
 		assertEquals(ArsenalRules.FIRE, ArsenalRules.elementByColour(220, 70, 40));
 		assertEquals(ArsenalRules.LIGHTNING, ArsenalRules.elementByColour(240, 210, 60));
 		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByColour(180, 180, 185));

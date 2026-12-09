@@ -196,13 +196,14 @@ public final class ArsenalRules {
 	public static int elementByColour(double red, double green, double blue){
 		double most = Math.max(red, Math.max(green, blue)), least = Math.min(red, Math.min(green, blue));
 		// greys and dark browns say nothing
-		if (most < 140.0D || most - least < most * 0.3D) return PLAIN;
+		if (most < 120.0D || most - least < most * 0.3D) return PLAIN;
 		double hue;
 		if (most == red) hue = 60.0D * (green - blue) / (most - least);
 		else if (most == green) hue = 60.0D * (blue - red) / (most - least) + 120.0D;
 		else hue = 60.0D * (red - green) / (most - least) + 240.0D;
 		if (hue < 0) hue += 360.0D;
-		if (hue < 40.0D || hue >= 330.0D) return FIRE;
+		// a dim orange is leather or wood, not flame
+		if (hue < 40.0D || hue >= 330.0D) return most < 150.0D ? PLAIN : FIRE;
 		if (hue < 70.0D || hue >= 255.0D) return LIGHTNING;
 		return hue >= 165.0D ? ICE : PLAIN;
 	}
