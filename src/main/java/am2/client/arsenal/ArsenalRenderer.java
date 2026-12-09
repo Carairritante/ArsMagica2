@@ -17,6 +17,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
@@ -52,6 +53,7 @@ public final class ArsenalRenderer {
 	static final class Layer {
 		final float minU, maxU, minV, maxV, red, green, blue;
 		final boolean blocks;
+		final IIcon icon;
 
 		Layer(IIcon icon, int colour, boolean blocks){
 			minU = icon.getMinU();
@@ -62,6 +64,7 @@ public final class ArsenalRenderer {
 			green = (colour >> 8 & 255) / 255.0F;
 			blue = (colour & 255) / 255.0F;
 			this.blocks = blocks;
+			this.icon = icon;
 		}
 	}
 
@@ -135,16 +138,18 @@ public final class ArsenalRenderer {
 			float yaw = data.getFloat();
 			int count = data.getInt();
 			int[] ids = new int[count], metas = new int[count];
+			NBTTagCompound[] looks = new NBTTagCompound[count];
 			for (int i = 0; i < count; i++){
 				ids[i] = data.getInt();
 				metas[i] = data.getInt();
+				if (data.getBoolean()) looks[i] = data.getNBTTagCompound();
 			}
 			boolean infinite = data.getBoolean();
 			float aimDist = data.getFloat(), radius = data.getFloat();
 			Show running = find(caster);
 			// the button held after the cast asks for another: the show that is raining goes on
 			if (running != null && running.fired && running.time(0) < ArsenalScene.END) return;
-			start(caster, seed, dimension, x, y, z, yaw, ids, metas, infinite, aimDist, radius);
+			start(caster, seed, dimension, x, y, z, yaw, ids, metas, looks, infinite, aimDist, radius);
 		}else{
 			Show show = find(caster);
 			if (show == null) return;
@@ -175,7 +180,7 @@ public final class ArsenalRenderer {
 		if (isLocal(show)) ArsenalCamera.end(Minecraft.getMinecraft());
 	}
 
-	private static void start(int caster, long seed, int dimension, double x, double y, double z, float yaw, int[] ids, int[] metas, boolean infinite, float aimDist,
+	private static void start(int caster, long seed, int dimension, double x, double y, double z, float yaw, int[] ids, int[] metas, NBTTagCompound[] looks, boolean infinite, float aimDist,
 			float radius){
 		Show old = find(caster);
 		if (old != null) SHOWS.remove(old);
@@ -183,8 +188,10 @@ public final class ArsenalRenderer {
 		Layer[][] layers = new Layer[ids.length][];
 		double[][] tint = new double[ids.length][];
 		for (int i = 0; i < ids.length; i++){
-			layers[i] = layersOf(Item.getItemById(ids[i]), metas[i]);
-			tint[i] = averageColour(layers[i], Item.getItemById(ids[i]), metas[i]);
+			layers[i] = layersOf(Item.getItemById(ids[i]), metas[i], looks[i]);
+			// a weapon drawn from its NBT has no icon of its own: take the colour of the head, the second layer
+			IIcon blade = looks[i] != null ? layers[i][Math.min(1, layers[i].length - 1)].icon : null;
+			tint[i] = averageColour(layers[i], Item.getItemById(ids[i]), metas[i], blade);
 		}
 		Show show = new Show(caster, dimension, x, y, z, yaw, new ArsenalScene(seed, ids.length, AMCore.config.arsenalQuality()), layers, tint);
 		show.infinite = infinite;
@@ -195,11 +202,12 @@ public final class ArsenalRenderer {
 	}
 
 	/** The layers of an item's icon, each with its colour: a sword of one piece has one. */
-	private static Layer[] layersOf(Item item, int meta){
+	private static Layer[] layersOf(Item item, int meta, NBTTagCompound look){
 		if (item == null) item = net.minecraft.init.Items.iron_sword;
 		List<Layer> found = new ArrayList<Layer>();
 		try {
 			ItemStack stack = new ItemStack(item, 1, meta);
+			if (look != null) stack.setTagCompound(look);
 			int passes = item.requiresMultipleRenderPasses() ? Math.max(1, item.getRenderPasses(meta)) : 1;
 			for (int pass = 0; pass < passes; pass++){
 				IIcon icon = item.getIcon(stack, pass);
@@ -218,10 +226,10 @@ public final class ArsenalRenderer {
 	}
 
 	/** The colour of the blade, to tint where it lands: the mean of the icon's solid pixels. */
-	private static double[] averageColour(Layer[] layers, Item item, int meta){
+	private static double[] averageColour(Layer[] layers, Item item, int meta, IIcon blade){
 		try {
 			if (item != null){
-				IIcon icon = item.getIconFromDamage(meta);
+				IIcon icon = blade != null ? blade : item.getIconFromDamage(meta);
 				if (icon instanceof TextureAtlasSprite){
 					int[][] frames = ((TextureAtlasSprite)icon).getFrameTextureData(0);
 					if (frames != null && frames.length > 0){

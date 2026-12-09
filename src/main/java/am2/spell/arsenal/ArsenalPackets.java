@@ -28,8 +28,11 @@ final class ArsenalPackets {
 		AMDataWriter writer = new AMDataWriter().add(SHOW_START).add(caster.getEntityId()).add(caster.worldObj.rand.nextLong())
 				.add(caster.worldObj.provider.dimensionId).add(at.x).add(at.y).add(at.z).add(at.yaw)
 				.add(arsenal.swords.size());
-		for (ArsenalSwords.Sword sword : arsenal.swords)
-			writer.add(net.minecraft.item.Item.getIdFromItem(sword.stack.getItem())).add(sword.meta);
+		for (ArsenalSwords.Sword sword : arsenal.swords){
+			net.minecraft.nbt.NBTTagCompound look = am2.interop.ArsenalWeaponCompat.look(sword.stack);
+			writer.add(net.minecraft.item.Item.getIdFromItem(sword.stack.getItem())).add(sword.meta).add(look != null);
+			if (look != null) writer.add(look);
+		}
 		writer.add(arsenal.infinite).add((float)at.aimDist).add((float)Math.max(1.0D, Math.min(100.0D, arsenal.infinite ? am2.AMCore.config.arsenalInfinityRadius() : am2.AMCore.config.arsenalGiantRadius())));
 		broadcast(caster, writer.generate());
 	}

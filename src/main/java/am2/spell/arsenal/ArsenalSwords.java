@@ -1,9 +1,11 @@
 package am2.spell.arsenal;
 
 import am2.AMCore;
+import am2.interop.ArsenalWeaponCompat;
 import com.google.common.collect.Multimap;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -78,10 +80,11 @@ public final class ArsenalSwords {
 		@Override
 		public boolean wants(Item item, int meta){
 			// the cheap questions first: a network may be asked about thousands of items
-			if (item != infinity && !(item instanceof ItemSword) && extra.length() == 0) return false;
+			boolean weapon = item instanceof ItemSword || ArsenalWeaponCompat.tinkers(item);
+			if (item != infinity && !weapon && extra.length() == 0) return false;
 			String name = Item.itemRegistry.getNameForObject(item);
 			if (name == null || ArsenalRules.listed(blocked, name, meta)) return false;
-			return item == infinity || item instanceof ItemSword || ArsenalRules.listed(extra, name, meta);
+			return item == infinity || weapon || ArsenalRules.listed(extra, name, meta);
 		}
 	}
 
@@ -123,9 +126,12 @@ public final class ArsenalSwords {
 				}
 				continue;
 			}
+			if (ArsenalWeaponCompat.broken(stored)) continue;
+			// what a Tinkers' weapon calls its damage value is its wear: one of each shape, the strongest
+			if (ArsenalWeaponCompat.tinkers(item)) meta = 0;
 			ItemStack copy = stored.copy();
 			copy.stackSize = 1;
-			Sword sword = new Sword(copy, name, meta, attackOf(copy));
+			Sword sword = new Sword(copy, name, meta, attackOf(copy, null));
 			String kind = name + "@" + meta;
 			Sword had = best.get(kind);
 			if (had == null || sword.attack > had.attack) best.put(kind, sword);
@@ -141,13 +147,14 @@ public final class ArsenalSwords {
 		return new Arsenal(strongest, infinite, infinityStack);
 	}
 
-	/** What the weapon adds to an attack: its own modifiers and its damage enchantments, as on a held weapon. */
-	static double attackOf(ItemStack stack){
-		return attackOf(stack, EnumCreatureAttribute.UNDEFINED);
-	}
-
-	/** The same against a kind of creature (Smite and Bane of Arthropods count against theirs). */
-	static double attackOf(ItemStack stack, EnumCreatureAttribute kind){
+	/**
+	 * What the weapon adds to an attack: its own modifiers and its damage enchantments, as on a held weapon. Against a
+	 * target, Smite and Bane of Arthropods count against their kind; it may be null.
+	 */
+	static double attackOf(ItemStack stack, EntityLivingBase target){
+		Double own = ArsenalWeaponCompat.attack(stack, target);
+		if (own != null) return own;
+		EnumCreatureAttribute kind = target == null ? EnumCreatureAttribute.UNDEFINED : target.getCreatureAttribute();
 		double attack = 0;
 		try {
 			Multimap modifiers = stack.getAttributeModifiers();

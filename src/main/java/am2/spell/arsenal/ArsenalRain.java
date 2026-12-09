@@ -167,7 +167,7 @@ final class ArsenalRain {
 		for (EntityLivingBase target : found){
 			if (hit >= Math.max(1, AMCore.config.arsenalMaxTargets())) break;
 			double power = 0;
-			for (ArsenalSwords.Sword sword : giant.swords) power += ArsenalSwords.attackOf(sword.stack, target.getCreatureAttribute());
+			for (ArsenalSwords.Sword sword : giant.swords) power += ArsenalSwords.attackOf(sword.stack, target);
 			double total = ArsenalRules.giantBlow(ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
 					AMCore.config.arsenalMaxDamage()), AMCore.config.arsenalGiantDamagePercent());
 			double[] parts = ArsenalRules.split(total, AMCore.config.arsenalPiercingPercent());
@@ -207,7 +207,7 @@ final class ArsenalRain {
 		for (EntityLivingBase entity : found){
 			if (targets.size() >= most) break;
 			double power = 0;
-			for (ArsenalSwords.Sword sword : arsenal.swords) power += ArsenalSwords.attackOf(sword.stack, entity.getCreatureAttribute());
+			for (ArsenalSwords.Sword sword : arsenal.swords) power += ArsenalSwords.attackOf(sword.stack, entity);
 			targets.add(new Target(entity, ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
 					AMCore.config.arsenalMaxDamage())));
 		}
