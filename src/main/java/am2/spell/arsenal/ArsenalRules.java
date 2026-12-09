@@ -177,6 +177,11 @@ public final class ArsenalRules {
 		return new ArrayList<T>(sorted.subList(0, Math.min(Math.max(0, limit), sorted.size())));
 	}
 
+	/** A chained creature that is this far from where it was held is pulled back (a step of walking is not). */
+	public static boolean strayed(double dx, double dy, double dz){
+		return dx * dx + dz * dz > 0.6D * 0.6D || dy > 0.6D;
+	}
+
 	/** What a sword of the rain strikes with (only how it looks). */
 	public static final int PLAIN = 0, FIRE = 1, ICE = 2, LIGHTNING = 3;
 

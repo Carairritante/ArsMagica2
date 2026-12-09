@@ -9,6 +9,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -57,6 +58,7 @@ public final class ArsenalEvents {
 	public void onServerTick(TickEvent.ServerTickEvent event){
 		if (event.phase != TickEvent.Phase.END) return;
 		ArsenalRain.tick();
+		ArsenalChains.tick();
 		ArsenalLift.tick();
 	}
 
@@ -70,7 +72,9 @@ public final class ArsenalEvents {
 	/** A world that goes away takes the jumps of its players with it. */
 	@SubscribeEvent
 	public void onUnload(WorldEvent.Unload event){
-		if (!event.world.isRemote) ArsenalLift.forgetWorld(event.world);
+		if (event.world.isRemote) return;
+		ArsenalLift.forgetWorld(event.world);
+		ArsenalChains.forgetWorld(event.world);
 	}
 
 	/** Whatever the targets give back (thorns, reflection) does not reach the caster of the rain. */
@@ -92,6 +96,13 @@ public final class ArsenalEvents {
 	public void onLogout(PlayerEvent.PlayerLoggedOutEvent event){
 		if (event.player instanceof EntityPlayerMP) ArsenalChannel.lost((EntityPlayerMP)event.player);
 		ArsenalLift.forget(event.player);
+		ArsenalChains.forget(event.player);
+	}
+
+	/** No ender pearl, blink of an enderman or random teleport out of the golden chains. */
+	@SubscribeEvent(priority = EventPriority.HIGH)
+	public void onTeleport(EnderTeleportEvent event){
+		if (!event.entityLiving.worldObj.isRemote && ArsenalChains.holds(event.entityLiving)) event.setCanceled(true);
 	}
 
 	/** Only the channel casts it: not a spell book, a rune or a zone. */

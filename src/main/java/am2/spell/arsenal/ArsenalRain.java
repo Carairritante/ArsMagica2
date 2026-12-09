@@ -91,8 +91,20 @@ final class ArsenalRain {
 		// without ordinary swords there is no rain
 		if (arsenal.swords.isEmpty()) return 0;
 		List<Target> targets = select(caster, arsenal, at);
-		if (!targets.isEmpty()) ACTIVE.add(new ArsenalRain(caster, arsenal.swords, targets));
+		if (!targets.isEmpty()){
+			ACTIVE.add(new ArsenalRain(caster, arsenal.swords, targets));
+			if (AMCore.config.arsenalChains()) chain(caster, targets, !arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0);
+		}
 		return targets.size();
+	}
+
+	/** Chains whoever the rain falls on, until the giant lands (or, without one, until the last wave). */
+	private static void chain(EntityPlayerMP caster, List<Target> targets, boolean noGiant){
+		List<EntityLivingBase> entities = new ArrayList<EntityLivingBase>(targets.size());
+		for (Target target : targets) entities.add(target.entity);
+		int ticks = noGiant ? ArsenalRules.waveTick(ArsenalRules.WAVES - 1) + 5 : ArsenalRules.IMPACT_TICK + 5;
+		List<EntityLivingBase> held = ArsenalChains.hold(entities, ticks);
+		if (!held.isEmpty()) ArsenalPackets.showChains(caster, held, ticks);
 	}
 
 	/** Once a server tick. */

@@ -78,6 +78,9 @@ public final class ArsenalRenderer {
 		final double[][] tint;
 		/** The element each sword strikes with ({@link am2.spell.arsenal.ArsenalRules}). */
 		int[] element;
+		/** The creatures the golden chains hold, since which tick and for how many. */
+		int[] chained;
+		int chainFrom, chainTicks;
 		int ticks, fireTick = -1, idle;
 		boolean fired;
 		/** When it was told to stop, on the clock that never waits ({@link #anim}). */
@@ -158,7 +161,13 @@ public final class ArsenalRenderer {
 		}else{
 			Show show = find(caster);
 			if (show == null) return;
-			if (kind == 1){
+			if (kind == 3){
+				show.chainTicks = data.getInt();
+				int[] chained = new int[data.getInt()];
+				for (int i = 0; i < chained.length; i++) chained[i] = data.getInt();
+				show.chained = chained;
+				show.chainFrom = show.ticks;
+			}else if (kind == 1){
 				show.fired = true;
 				show.fireTick = show.ticks;
 				if (isLocal(show)) ArsenalCamera.end(Minecraft.getMinecraft());
@@ -431,6 +440,7 @@ public final class ArsenalRenderer {
 				GL11.glPolygonOffset(-1.0F, -2.0F);
 				lights(mc, view, show, t, fade);
 				ArsenalImpacts.lights(mc, view, show, t, fade);
+				ArsenalChainLights.lights(mc, view, show, fade);
 				ArsenalFinale.lights(mc, view, show, t, fade);
 				GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 			}

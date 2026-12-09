@@ -17,7 +17,7 @@ final class ArsenalPackets {
 	static final byte FIRED = 3;
 
 	/** ARSENAL_SHOW kinds, for everyone near. */
-	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2;
+	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2, SHOW_CHAINS = 3;
 	/** Blocks around the caster whose players see the show. */
 	private static final double SHOW_RANGE = 220.0D;
 
@@ -41,6 +41,13 @@ final class ArsenalPackets {
 
 	static void showFire(EntityPlayerMP caster){
 		broadcast(caster, new AMDataWriter().add(SHOW_FIRE).add(caster.getEntityId()).generate());
+	}
+
+	/** Who the golden chains hold, and for how long. */
+	static void showChains(EntityPlayerMP caster, java.util.List<net.minecraft.entity.EntityLivingBase> held, int ticks){
+		AMDataWriter writer = new AMDataWriter().add(SHOW_CHAINS).add(caster.getEntityId()).add(ticks).add(held.size());
+		for (net.minecraft.entity.EntityLivingBase entity : held) writer.add(entity.getEntityId());
+		broadcast(caster, writer.generate());
 	}
 
 	static void showStop(EntityPlayerMP caster){

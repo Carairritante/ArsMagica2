@@ -206,6 +206,14 @@ public class ArsenalRulesTest {
 	}
 
 	@Test
+	public void chainsLetSettleButNotLeave(){
+		assertFalse(ArsenalRules.strayed(0.2D, 0.0D, 0.2D));
+		assertFalse(ArsenalRules.strayed(0.0D, -5.0D, 0.0D));
+		assertTrue(ArsenalRules.strayed(1.0D, 0.0D, 0.0D));
+		assertTrue(ArsenalRules.strayed(0.0D, 1.2D, 0.0D));
+	}
+
+	@Test
 	public void elementComesFromWholeWords(){
 		assertEquals(ArsenalRules.FIRE, ArsenalRules.elementByName("mod:flamingSword"));
 		assertEquals(ArsenalRules.ICE, ArsenalRules.elementByName("mod:ice_sword"));
