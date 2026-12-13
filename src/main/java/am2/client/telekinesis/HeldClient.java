@@ -134,10 +134,6 @@ public final class HeldClient {
 				rect(tess, left + i * (size + gap) - 1, top - 1, size + 2, 5 + 2, 0, 0, 0, 0.55F);
 				rect(tess, left + i * (size + gap), top, size, 5, full ? 1.0F : r * 0.35F, full ? 1.0F : g * 0.35F, full ? 1.0F : b * 0.35F, 0.95F);
 			}
-			double share = Math.min(1.0D, ticksLeft / (double)HandRules.PLAYER_MAX_TICKS);
-			int span = marks * size + (marks - 1) * gap;
-			rect(tess, left, top + 10, span, 2, 0, 0, 0, 0.55F);
-			rect(tess, left, top + 10, span * share, 2, r, g, b, 0.95F);
 			tess.draw();
 		} finally {
 			GL11.glShadeModel(GL11.GL_FLAT);

@@ -382,7 +382,7 @@ public final class ArcaneHand {
 					&& hold.world.getTotalWorldTime() - hold.started >= HandRules.SPELL_HOLD_TICKS;
 			if (target instanceof EntityPlayerMP){
 				EntityPlayerMP held = (EntityPlayerMP)target;
-				if (gone || !HeldPlayers.stillHoldable(held, hold.world.getTotalWorldTime() - hold.started)
+				if (gone || !HeldPlayers.stillHoldable(held)
 						|| hold.strayHard > HandRules.STRAY_HARD_TICKS){
 					HeldPlayers.release(held);
 					if (held.worldObj == hold.world) push(held, capped(hold.swing, HandRules.PLAYER_THROW_MAX));
@@ -453,7 +453,7 @@ public final class ArcaneHand {
 
 	private static void tellHeld(Hold hold, EntityPlayerMP held){
 		HeldPlayers.tell(held, hold.caster, hold.lastGoal != null ? hold.lastGoal : centre(held), hold.struggles,
-				HandRules.PLAYER_MAX_TICKS - (hold.world.getTotalWorldTime() - hold.started), hold.color);
+				0, hold.color);
 	}
 
 	private static double[] capped(double[] v, double max){

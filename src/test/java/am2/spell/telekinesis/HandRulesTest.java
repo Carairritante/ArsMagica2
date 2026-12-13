@@ -88,9 +88,9 @@ public class HandRulesTest {
 		assertTrue(HandRules.impactDamage(1.2) > 0 && HandRules.impactDamage(1.2) < HandRules.impactDamage(1.6));
 	}
 
-	@Test public void theEscapeFitsInsideTheHold(){
-		assertTrue(HandRules.STRUGGLES * HandRules.STRUGGLE_GAP < HandRules.PLAYER_MAX_TICKS / 2);
-		assertTrue("immune longer than held", HandRules.PLAYER_IMMUNITY_TICKS > HandRules.PLAYER_MAX_TICKS);
+	@Test public void aHeldPlayerBreaksFreeOnlyByJumpingEightTimes(){
+		assertEquals(8, HandRules.STRUGGLES);
+		assertTrue("the escape can be done", HandRules.STRUGGLE_GAP > 0 && HandRules.STRUGGLES * HandRules.STRUGGLE_GAP < HandRules.PLAYER_IMMUNITY_TICKS);
 		assertTrue(HandRules.STRAY_HARD > HandRules.STRAY_SOFT * 2);
 	}
 

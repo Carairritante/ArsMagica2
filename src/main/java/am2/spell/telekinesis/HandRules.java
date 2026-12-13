@@ -178,10 +178,10 @@ public final class HandRules {
 		}
 	}
 
-	/** Longest a player stays held, and how long after being let go until the next time. */
-	public static final int PLAYER_MAX_TICKS = 80, PLAYER_IMMUNITY_TICKS = 120;
-	/** Jump presses that break free, counted at most once every few ticks. */
-	public static final int STRUGGLES = 6, STRUGGLE_GAP = 2;
+	/** How long after being let go until a player can be held again. A held player is never let go by time. */
+	public static final int PLAYER_IMMUNITY_TICKS = 120;
+	/** Jump presses that break free (the only way out besides the caster letting go), counted at most once every few ticks. */
+	public static final int STRUGGLES = 8, STRUGGLE_GAP = 2;
 	/** A held player costs this many times the mana of a creature of the same size. */
 	public static final float PLAYER_COST = 2.5F;
 	/** Fastest a player is thrown or let go with. */

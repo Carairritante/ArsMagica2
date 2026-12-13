@@ -74,9 +74,9 @@ public final class HeldPlayers {
 		return until != null && clock < until;
 	}
 
-	/** Whether the hold may go on: no creative, no protection gained, not too long. Crouching only starts it. */
-	static boolean stillHoldable(EntityPlayerMP target, long heldTicks){
-		return heldTicks < HandRules.PLAYER_MAX_TICKS && target.getHealth() > 0 && !target.capabilities.isCreativeMode
+	/** Whether the hold may go on: no creative, no protection gained. Time does not end it, only jumping free. Crouching only starts it. */
+	static boolean stillHoldable(EntityPlayerMP target){
+		return target.getHealth() > 0 && !target.capabilities.isCreativeMode
 				&& !target.capabilities.disableDamage && !target.isPotionActive(BuffList.astralDistortion.id)
 				&& target.playerNetServerHandler != null && target.playerNetServerHandler.netManager.isChannelOpen();
 	}
