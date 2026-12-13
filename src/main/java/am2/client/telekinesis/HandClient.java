@@ -52,6 +52,7 @@ public final class HandClient {
 
 	private static final Map<Integer, Hand> HANDS = new HashMap<Integer, Hand>();
 	private boolean attackWasDown = true;
+	private static boolean drawFailed;
 
 	/** TK_FX packet. */
 	public static void onEffect(AMDataReader data){
@@ -180,9 +181,10 @@ public final class HandClient {
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void raiseArms(RenderPlayerEvent.Pre event){
 		if (!holds(event.entityPlayer)) return;
-		event.renderer.modelBipedMain.aimedBow = true;
-		event.renderer.modelArmorChestplate.aimedBow = true;
-		event.renderer.modelArmor.aimedBow = true;
+		// model mods replace parts of the renderer: whatever is missing is left alone
+		if (event.renderer.modelBipedMain != null) event.renderer.modelBipedMain.aimedBow = true;
+		if (event.renderer.modelArmorChestplate != null) event.renderer.modelArmorChestplate.aimedBow = true;
+		if (event.renderer.modelArmor != null) event.renderer.modelArmor.aimedBow = true;
 	}
 
 	/** The aura's second drawing of a held creature leaves its name out. */
@@ -218,7 +220,21 @@ public final class HandClient {
 				OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 				for (Map.Entry<Integer, Hand> e : HANDS.entrySet()){
 					Entity caster = mc.theWorld.getEntityByID(e.getKey());
-					if (caster instanceof EntityLivingBase) draw(mc, (EntityLivingBase)caster, e.getValue(), pt);
+					if (!(caster instanceof EntityLivingBase)) continue;
+					try {
+						draw(mc, (EntityLivingBase)caster, e.getValue(), pt);
+					} catch (Throwable t){
+						// drawing the hand must never take the game down, whatever other mods did to the models
+						if (t instanceof ThreadDeath || t instanceof OutOfMemoryError) throw (Error)t;
+						if (!drawFailed){
+							drawFailed = true;
+							am2.LogHelper.warn("Arcane Hand: drawing failed, going on without it for this frame: %s", t.toString());
+						}
+						try {
+							net.minecraft.client.renderer.Tessellator.instance.draw();
+						} catch (IllegalStateException ignored){
+						}
+					}
 				}
 			} finally {
 				OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevX, prevY);

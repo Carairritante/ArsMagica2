@@ -1,5 +1,6 @@
 package am2.client.telekinesis;
 
+import cpw.mods.fml.common.Loader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -37,6 +38,8 @@ final class HandAura {
 	static boolean silhouetting;
 	/** Renderers that failed when drawn a second time. */
 	private static final Set<Class<?>> BROKEN = new HashSet<Class<?>>();
+	/** Player model mods (Futura3D) draw a player through an animator that keeps state: a second drawing in one frame is not safe. */
+	private static final boolean MODEL_MOD = Loader.isModLoaded("futura3d");
 
 	private static final FloatBuffer MODEL = BufferUtils.createFloatBuffer(16), PROJECTION = BufferUtils.createFloatBuffer(16),
 			POINT = BufferUtils.createFloatBuffer(3), ENV = BufferUtils.createFloatBuffer(4);
@@ -258,6 +261,8 @@ final class HandAura {
 	/** The thing drawn again, a little bigger and in the aura's colour: a glow in its own shape. */
 	private static void silhouette(Entity target, float pt, float r, float g, float b, float alpha, float scale){
 		if (alpha <= 0.01F || target.isInvisible() || BROKEN.contains(target.getClass())) return;
+		// a player with a replaced model keeps only the box, the glow and the windings of the aura
+		if (MODEL_MOD && target instanceof EntityPlayer) return;
 		Render render = RenderManager.instance.getEntityRenderObject(target);
 		if (render == null) return;
 		double x = target.lastTickPosX + (target.posX - target.lastTickPosX) * pt - RenderManager.renderPosX;
@@ -282,7 +287,8 @@ final class HandAura {
 			GL11.glAlphaFunc(GL11.GL_GREATER, 0.004F);
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 			render.doRender(target, x, y, z, yaw, pt);
-		} catch (RuntimeException e){
+		} catch (Throwable e){
+			if (e instanceof ThreadDeath || e instanceof OutOfMemoryError) throw (Error)e;
 			BROKEN.add(target.getClass());
 			am2.LogHelper.warn("Arcane Hand: no aura shape for %s: %s", target.getClass().getName(), e.toString());
 			// a half drawn model leaves the tessellator open

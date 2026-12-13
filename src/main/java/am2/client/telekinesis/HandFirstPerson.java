@@ -119,7 +119,12 @@ public final class HandFirstPerson {
 	private static void arm(Minecraft mc, EntityClientPlayerMP player){
 		mc.renderEngine.bindTexture(player.getLocationSkin());
 		Render render = RenderManager.instance.getEntityRenderObject(player);
-		if (render instanceof RenderPlayer) ((RenderPlayer)render).renderFirstPersonArm(player);
+		try {
+			if (render instanceof RenderPlayer) ((RenderPlayer)render).renderFirstPersonArm(player);
+		} catch (RuntimeException e){
+			// a model mod's own arm may refuse this pose: the fist is drawn without it
+			am2.LogHelper.warn("Arcane Hand: first person arm not drawn: %s", e.toString());
+		}
 	}
 
 	/** Where the fist is drawn: through the hand's own matrices, to normalised device coordinates. */
