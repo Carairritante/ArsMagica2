@@ -22,8 +22,10 @@ public class MeteorSpawnHelper{
 
 	public void tick(){
 		if (ticksSinceLastMeteor == 0){
-			if (MinecraftServer.getServer().worldServers.length < 1) return;
-			WorldServer ws = MinecraftServer.getServer().worldServers[0];
+			// the integrated server is gone for a moment while it starts or stops (a failed login stops it at once)
+			MinecraftServer server = MinecraftServer.getServer();
+			if (server == null || server.worldServers == null || server.worldServers.length < 1 || server.worldServers[0] == null) return;
+			WorldServer ws = server.worldServers[0];
 			if (rand.nextInt((AMCore.config.getMoonstoneFrequency() / 19) + (1000 * ws.provider.getMoonPhase(ws.provider.getWorldTime()))) == 0){
 				spawnMeteor();
 			}
@@ -34,7 +36,7 @@ public class MeteorSpawnHelper{
 
 	public void spawnMeteor(){
 		ticksSinceLastMeteor = AMCore.config.getMoonstoneFrequency();
-		if (MinecraftServer.getServer().worldServers.length < 1) return;
+		if (MinecraftServer.getServer() == null || MinecraftServer.getServer().worldServers == null || MinecraftServer.getServer().worldServers.length < 1) return;
 
 		WorldServer ws = null;
 		for (WorldServer world : MinecraftServer.getServer().worldServers){
