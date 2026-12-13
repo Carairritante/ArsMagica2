@@ -110,6 +110,8 @@ public class SpellUnlockManager{
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Moonrise"), SkillManager.instance.getSkill("NightVision"), SkillManager.instance.getSkill("EnderIntervention"), SkillManager.instance.getSkill("Lunar")));
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("FortifyTime"), SkillManager.instance.getSkill("Shield"), SkillManager.instance.getSkill("ChronoAnchor"), SkillManager.instance.getSkill("Duration")));
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Prosperity"), SkillManager.instance.getSkill("Dig"), SkillManager.instance.getSkill("FeatherTouch"), SkillManager.instance.getSkill("MiningPower")));
+		// Arcane Hand: pull + grab + take away (all of the Utility tree)
+		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Telekinesis"), SkillManager.instance.getSkill("Attract"), SkillManager.instance.getSkill("Rift"), SkillManager.instance.getSkill("Disarm")));
 
 		// Golden Spell: Tornado (Storm + Fling + Solar OR Storm + Fling + Lunar)
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Tornado"), SkillManager.instance.getSkill("Storm"), SkillManager.instance.getSkill("Fling"), SkillManager.instance.getSkill("Solar")));

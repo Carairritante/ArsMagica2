@@ -237,7 +237,7 @@ final class GrimoireJourney {
 		}
 		if ("silver".equals(k)) {
 			int count = countAllKnownSilverSkills(player);
-			String tag = pt ? ("[" + count + "/13 Magias Prata] ") : ("[" + count + "/13 Silver Skills] ");
+			String tag = pt ? ("[" + count + "/14 Magias Prata] ") : ("[" + count + "/14 Silver Skills] ");
 			return tag + step.hint();
 		}
 		if ("tornado".equals(k)) {
