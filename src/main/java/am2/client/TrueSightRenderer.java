@@ -66,6 +66,17 @@ public class TrueSightRenderer {
 		if (alpha <= 0F || mc.theWorld == null || mc.thePlayer == null) return;
 
 		float pt = event.partialTicks;
+		// what True Sight reveals glows white, so it is told apart from what simply is visible
+		double seconds = now / 1000.0D;
+		for (EntityLivingBase entity : revealed){
+			if (entity.isDead || entity.getDistanceSqToEntity(mc.thePlayer) > RANGE * RANGE) continue;
+			try {
+				am2.client.telekinesis.HandAura.halo(entity, pt, alpha, seconds);
+			} catch (Throwable t){
+				if (t instanceof ThreadDeath || t instanceof OutOfMemoryError) throw (Error)t;
+				am2.LogHelper.warn("True Sight: no aura for %s: %s", entity.getClass().getName(), t.toString());
+			}
+		}
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_CURRENT_BIT);
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glDisable(GL11.GL_CULL_FACE);

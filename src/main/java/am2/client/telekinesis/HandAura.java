@@ -28,7 +28,7 @@ import java.util.Set;
  * flows from the hand to what is held, and the aura that wraps it (a glow in its own shape, windings and
  * rings around its box). The wrapping takes a box, so it fits creatures, players, items and later blocks.
  */
-final class HandAura {
+public final class HandAura {
 	static final ResourceLocation STRAND = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/fio.png");
 	static final ResourceLocation GLOW = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/brilho.png");
 	static final ResourceLocation STAR = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/estrela.png");
@@ -256,6 +256,44 @@ final class HandAura {
 					0.85D * grown * strength * Math.sin(Math.PI * rise));
 		}
 		tess.draw();
+	}
+
+	/**
+	 * A white aura around a creature seen through True Sight: its own shape drawn again a little bigger and
+	 * glowing, and a soft glow behind it. Players with a replaced model keep only the soft glow.
+	 * Call from the world render, with the creature drawn for this frame.
+	 */
+	public static void halo(Entity target, float pt, float strength, double t){
+		if (strength <= 0.01F) return;
+		Minecraft mc = Minecraft.getMinecraft();
+		float prevX = OpenGlHelper.lastBrightnessX, prevY = OpenGlHelper.lastBrightnessY;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+		try {
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_LIGHTING);
+			GL11.glDisable(GL11.GL_CULL_FACE);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+			GL11.glDepthMask(false);
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+			float pulse = (float)(0.85D + 0.15D * Math.sin(t * 3.0D + target.getEntityId()));
+			silhouette(target, pt, 1.0F, 1.0F, 1.0F, 0.34F * strength * pulse, 1.07F);
+			silhouette(target, pt, 1.0F, 1.0F, 1.0F, 0.16F * strength * pulse, 1.18F);
+			AxisAlignedBB box = box(target, pt);
+			double[] centre = {(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2};
+			double size = Math.max(Math.max(box.maxX - box.minX, box.maxZ - box.minZ), box.maxY - box.minY);
+			mc.renderEngine.bindTexture(GLOW);
+			Tessellator tess = Tessellator.instance;
+			tess.startDrawingQuads();
+			billboard(tess, centre, Math.max(0.5D, size * 0.9D), 1.0F, 1.0F, 1.0F, 0.22D * strength * pulse);
+			tess.draw();
+		} finally {
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevX, prevY);
+			GL11.glDepthMask(true);
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
 	}
 
 	/** The thing drawn again, a little bigger and in the aura's colour: a glow in its own shape. */
