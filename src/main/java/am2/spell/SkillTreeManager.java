@@ -215,6 +215,9 @@ public class SkillTreeManager implements ISkillTreeManager{
 		ISkillTreeEntry arsenalSkill = SkillManager.instance.getSkill("Arsenal");
 		RegisterPart(arsenalSkill, 120, 90, SkillTrees.Offense, SkillPointTypes.SILVER);
 		markGoldenSkill(arsenalSkill);
+		ISkillTreeEntry passageSkill = SkillManager.instance.getSkill("Passage");
+		RegisterPart(passageSkill, 120, 45, SkillTrees.Utility, SkillPointTypes.SILVER);
+		markGoldenSkill(passageSkill);
 
 		//defense tree
 		defenseTree.clear();

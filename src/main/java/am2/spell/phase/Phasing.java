@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import am2.AMCore;
 import am2.buffs.BuffList;
+import am2.playerextensions.ExtendedProperties;
 import am2.spell.ClaimGuard;
 import am2.spell.flight.FlightPhysics;
 import am2.spell.flight.FlightToggle;
@@ -24,6 +26,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkPosition;
@@ -59,7 +62,9 @@ public final class Phasing {
 
 	private static final class State {
 		EntityPlayerMP player;
-		int dimension, ticksLeft = DURATION_TICKS;
+		int dimension, ticksLeft = DURATION_TICKS, age;
+		/** Turned on by the Arcane Passage spell: no time limit, a little mana every second instead. */
+		boolean spell;
 		Set<ChunkPosition> open = new HashSet<ChunkPosition>();
 		double freeX, freeY, freeZ;
 		double lastX, lastY, lastZ, speedX, speedY, speedZ;
@@ -78,15 +83,35 @@ public final class Phasing {
 		}
 	}
 
-	/** Returns true when the mode is now on. */
+	/** Whether the passage is on for this entity (server side only: the clients only know what is open). */
+	public static boolean isOn(Entity entity){
+		return entity != null && !STATES.isEmpty() && STATES.containsKey(entity.getUniqueID());
+	}
+
+	/** The Arcane Passage spell: on until switched off, until the mana is gone, or until death or leaving the dimension. */
+	public static boolean castToggle(EntityPlayerMP player){
+		if (isOn(player)){
+			stop(STATES.get(player.getUniqueID()), true);
+			return false;
+		}
+		if (!begin(player, true)) return false;
+		return true;
+	}
+
+	/** Returns true when the mode is now on (the timed one of the command). */
 	public static boolean toggle(EntityPlayerMP player){
 		State state = STATES.get(player.getUniqueID());
 		if (state != null){
 			stop(state, true);
 			return false;
 		}
+		return begin(player, false);
+	}
+
+	private static boolean begin(EntityPlayerMP player, boolean spell){
 		if (player.ridingEntity != null || player.isDead || player.getHealth() <= 0) return false;
-		state = new State();
+		State state = new State();
+		state.spell = spell;
 		state.player = player;
 		state.dimension = player.dimension;
 		state.freeX = player.posX;
@@ -228,7 +253,7 @@ public final class Phasing {
 			if (!next.contains(at)) RESYNCS.add(new Resync(player.worldObj, at));
 		state.open = next;
 		// the flight tube changes every tick and is long: every other tick is enough
-		if (state.unsent && (!flying || state.ticksLeft % 2 == 0) || state.ticksLeft % 20 == 0){
+		if (state.unsent && (!flying || state.age % 2 == 0) || state.age % 20 == 0){
 			PhaseSync.send(player, next, flying);
 			state.unsent = false;
 		}
@@ -257,6 +282,18 @@ public final class Phasing {
 				}
 			}
 		return next;
+	}
+
+	/** One second of the spell, from the caster's own mana bar only. False when it cannot be paid. */
+	private static boolean pay(State state){
+		EntityPlayerMP player = state.player;
+		if (player.capabilities.isCreativeMode || AMCore.config == null) return true;
+		ExtendedProperties props = ExtendedProperties.For(player);
+		float cost = (float)AMCore.config.passageManaPerSecond();
+		if (cost <= 0) return true;
+		if (props.getCurrentMana() < cost) return false;
+		props.setCurrentMana(props.getCurrentMana() - cost);
+		return true;
 	}
 
 	private static double distanceSq(Entity player, int x, int z){
@@ -288,10 +325,18 @@ public final class Phasing {
 			EntityPlayerMP player = state.player;
 			if (player.isDead || player.getHealth() <= 0 || player.dimension != state.dimension || player.ridingEntity != null){
 				stop(state, false);
+			}else if (state.spell){
+				if (++state.age % 20 == 0 && !pay(state)){
+					stop(state, true);
+					player.addChatMessage(new ChatComponentTranslation("am2.passage.ended"));
+				}else if (STATES.get(player.getUniqueID()) == state){
+					update(state);
+				}
 			}else if (--state.ticksLeft <= 0){
 				stop(state, true);
 				player.addChatMessage(new ChatComponentText("Travessia encerrada."));
 			}else{
+				state.age++;
 				update(state);
 			}
 		}

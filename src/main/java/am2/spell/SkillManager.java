@@ -292,6 +292,7 @@ public class SkillManager implements ISpellPartManager{
 		registerSkillTreeEntry(new Fatigue(), "Fatigue");
 		registerSkillTreeEntry(new Tornado(), "Tornado");
 		registerSkillTreeEntry(new Arsenal(), "Arsenal");
+		registerSkillTreeEntry(new Passage(), "Passage");
 
 		//Modifiers
 		registerSkillTreeEntry(new Bounce(), "Bounce");

@@ -67,6 +67,10 @@ public class AMConfig extends Configuration{
 	private final String KEY_TelekinesisSpells = "Telekinesis_Spells";
 	private final String KEY_TelekinesisSpellsNotReturned = "Telekinesis_Spells_Not_Returned";
 	private final String KEY_TelekinesisMaxBlockHardness = "Telekinesis_Max_Block_Hardness";
+	private final String KEY_PassageEnabled = "Passage_Enabled";
+	private final String KEY_PassageManaCost = "Passage_Mana_Cost";
+	private final String KEY_PassageManaPerSecond = "Passage_Mana_Per_Second";
+	private final String KEY_PassageBurnout = "Passage_Burnout";
 	private final String KEY_ArsenalEnabled = "Arsenal_Enabled";
 	private final String KEY_ArsenalManaCost = "Arsenal_Mana_Cost";
 	private final String KEY_ArsenalBurnout = "Arsenal_Burnout";
@@ -288,7 +292,8 @@ public class AMConfig extends Configuration{
 	private boolean TelekinesisSpells;
 	private String TelekinesisSpellsNotReturned;
 	private double TelekinesisMaxBlockHardness;
-	private boolean ArsenalEnabled;
+	private boolean ArsenalEnabled, PassageEnabled;
+	private double PassageManaCost, PassageManaPerSecond, PassageBurnout;
 	private double ArsenalManaCost, ArsenalBurnout;
 	private int ArsenalCooldown, ArsenalCooldownInfinity, ArsenalMaxTypes;
 	private String ArsenalExtraWeapons, ArsenalBlockedWeapons;
@@ -456,6 +461,10 @@ public class AMConfig extends Configuration{
 		TelekinesisSpellsNotReturned = get(CATEGORY_GENERAL, KEY_TelekinesisSpellsNotReturned, "Recall,Blink,Transplace,Mark,DivineIntervention,EnderIntervention,Appropriation,Banish,RandomTeleport,CrossDimensionalIntervention,NetherIntervention,StealArmor,DropBaubles,CrashToDesktop,Debug", "Spell components (class names, comma separated): a caught spell with one of them can only be put out, not thrown back.").getString();
 		TelekinesisBlocks = get(CATEGORY_GENERAL, KEY_TelekinesisBlocks, true, "Whether the Telekinesis hand lifts and throws plain blocks (full cubes without contents).").getBoolean(true);
 		TelekinesisMaxBlockHardness = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxBlockHardness, 10.0, "Hardest block the Telekinesis hand lifts: stone is 1.5, iron block 5, obsidian 50. Unbreakable blocks are never lifted.").getDouble(10.0)));
+		PassageEnabled = get(CATEGORY_GENERAL, KEY_PassageEnabled, true, "Arcane Passage (Golden spell): a switch that lets the caster walk and fly through blocks. False turns it off.").getBoolean(true);
+		PassageManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_PassageManaCost, 1500.0, "Arcane Passage: mana of the component when it is turned on (turning it off is free).").getDouble(1500.0)));
+		PassageManaPerSecond = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageManaPerSecond, 30.0, "Arcane Passage: mana taken from the caster's own bar every second while it is on. It ends when the mana is gone. 0 is free.").getDouble(30.0)));
+		PassageBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageBurnout, 100.0, "Arcane Passage: burnout of the component when it is turned on.").getDouble(100.0)));
 		ArsenalEnabled = get(CATEGORY_GENERAL, KEY_ArsenalEnabled, true, "Arsenal of Kings (Golden spell): hold the spell for 8 seconds and gates in the sky throw copies of the swords kept in a linked chest. False turns it off.").getBoolean(true);
 		ArsenalManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_ArsenalManaCost, 20000.0, "Arsenal of Kings: mana of the component, before shape, modifiers, burnout and affinity change it as for any spell.").getDouble(20000.0)));
 		ArsenalBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurnout, 700.0, "Arsenal of Kings: burnout of the component.").getDouble(700.0)));
@@ -910,6 +919,22 @@ public class AMConfig extends Configuration{
 
 	public boolean arsenalEnabled(){
 		return ArsenalEnabled;
+	}
+
+	public boolean passageEnabled(){
+		return PassageEnabled;
+	}
+
+	public double passageManaCost(){
+		return PassageManaCost;
+	}
+
+	public double passageManaPerSecond(){
+		return PassageManaPerSecond;
+	}
+
+	public double passageBurnout(){
+		return PassageBurnout;
 	}
 
 	public double arsenalManaCost(){

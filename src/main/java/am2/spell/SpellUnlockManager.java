@@ -59,6 +59,10 @@ public class SpellUnlockManager{
 			// Arcane Guardian (guardian4) and Ender Guardian (guardian10)
 			return props.guardian4 && props.guardian10;
 		}
+		if ("Passage".equalsIgnoreCase(skillName)){
+			// Earth Guardian (guardian2) and Ender Guardian (guardian10)
+			return props.guardian2 && props.guardian10;
+		}
 		return true;
 	}
 
@@ -112,6 +116,8 @@ public class SpellUnlockManager{
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Tornado"), SkillManager.instance.getSkill("Storm"), SkillManager.instance.getSkill("Fling"), SkillManager.instance.getSkill("Lunar")));
 		// Golden Spell: Arsenal of Kings
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Arsenal"), SkillManager.instance.getSkill("Appropriation"), SkillManager.instance.getSkill("Telekinesis"), SkillManager.instance.getSkill("Piercing")));
+		// Golden Spell: Arcane Passage (Dig + Blink + Flight)
+		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Passage"), SkillManager.instance.getSkill("Dig"), SkillManager.instance.getSkill("Blink"), SkillManager.instance.getSkill("Flight")));
 	}
 
 	class UnlockEntry{
@@ -193,8 +199,9 @@ public class SpellUnlockManager{
 							player.addChatMessage(reqSilver);
 						}
 						if (!guardiansDone){
-							ChatComponentTranslation reqBoss = new ChatComponentTranslation("Arsenal".equalsIgnoreCase(SkillManager.instance.getSkillName(unlock))
-									? "am2.spell.goldenReqArsenalGuardians" : "am2.spell.goldenReqTornadoGuardians");
+							String goldenName = SkillManager.instance.getSkillName(unlock);
+							ChatComponentTranslation reqBoss = new ChatComponentTranslation("Arsenal".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqArsenalGuardians"
+									: "Passage".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqPassageGuardians" : "am2.spell.goldenReqTornadoGuardians");
 							reqBoss.getChatStyle().setColor(EnumChatFormatting.RED);
 							player.addChatMessage(reqBoss);
 						}
