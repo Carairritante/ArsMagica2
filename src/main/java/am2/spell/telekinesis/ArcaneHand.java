@@ -66,6 +66,10 @@ public final class ArcaneHand {
 		long refreshed, started;
 		/** Touch: the world time it is thrown at, or 0 when it lasts as long as the channel does. */
 		long until;
+		/** How far from the caster a target may be before the hold lets it go. */
+		double reach;
+		/** Why the hold ended, for the log. */
+		String ended = "";
 		/** AoE and Chain: several creatures of one cast in the same hold; AoE lets them go together, Chain throws them. */
 		boolean group, drop;
 		/** The Colossus Hand with Dismembering: a throw crushes instead; the number of Dismembering parts. */
@@ -96,6 +100,19 @@ public final class ArcaneHand {
 	}
 
 	private ArcaneHand(){}
+
+	/** The Arcane Hand part is in the first stage, with any shape. */
+	public static boolean isHandPart(ItemStack stack){
+		if (stack == null || !stack.hasTagCompound()) return false;
+		for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0))
+			if (component instanceof ArcaneHandComponent) return true;
+		return false;
+	}
+
+	/** One line in the log about what the hand decided, so a test that does nothing can be explained. */
+	public static void trace(String format, Object... data){
+		am2.LogHelper.info("[ArcaneHand] " + format, data);
+	}
 
 	/** Channel + the Arcane Hand part on the same stage. */
 	public static boolean isHandSpell(ItemStack stack){
@@ -162,6 +179,7 @@ public final class ArcaneHand {
 		hold.caster = caster;
 		hold.world = caster.worldObj;
 		hold.range = range;
+		hold.reach = Math.max(range * 1.5D + 4.0D, aimed.getDistanceToEntity(caster) + 6.0D);
 		hold.color = color(stack);
 		hold.velocityModifiers = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
 		hold.damageBonus = SpellUtils.instance.countModifiers(SpellModifiers.DAMAGE, stack, 0) == 0 ? 0
@@ -393,6 +411,7 @@ public final class ArcaneHand {
 				continue;
 			}
 			if (!keep(hold)){
+				trace("hold of %s ended after %d ticks: %s", hold.caster.getCommandSenderName(), hold.world.getTotalWorldTime() - hold.started, hold.ended);
 				letGo(hold);
 				it.remove();
 				show(hold, false);
@@ -429,8 +448,14 @@ public final class ArcaneHand {
 
 	private static boolean keep(Hold hold){
 		EntityPlayerMP caster = hold.caster;
-		if (caster.isDead || caster.getHealth() <= 0 || caster.worldObj != hold.world) return false;
-		if (hold.until == 0 && HandRules.silent(hold.world.getTotalWorldTime() - hold.refreshed, caster.isUsingItem())) return false;
+		if (caster.isDead || caster.getHealth() <= 0 || caster.worldObj != hold.world){
+			hold.ended = "caster gone";
+			return false;
+		}
+		if (hold.until == 0 && HandRules.silent(hold.world.getTotalWorldTime() - hold.refreshed, caster.isUsingItem())){
+			hold.ended = "channel stopped";
+			return false;
+		}
 		for (Iterator<Entity> it = hold.targets.iterator(); it.hasNext(); ){
 			Entity target = it.next();
 			// unloaded with its chunk: the saved block looks after itself
@@ -440,7 +465,7 @@ public final class ArcaneHand {
 				continue;
 			}
 			boolean gone = target.isDead || target.worldObj != hold.world || target.ridingEntity != null
-					|| target.getDistanceToEntity(caster) > hold.range * 1.5D + 4
+					|| target.getDistanceToEntity(caster) > hold.reach
 					// a caught spell does not stay for good
 					|| target instanceof EntityHeldProjectile && ((EntityHeldProjectile)target).shot().magic()
 					&& hold.world.getTotalWorldTime() - hold.started >= HandRules.SPELL_HOLD_TICKS;
@@ -460,13 +485,19 @@ public final class ArcaneHand {
 				it.remove();
 			}
 		}
-		if (hold.targets.isEmpty()) return false;
+		if (hold.targets.isEmpty()){
+			hold.ended = "nothing left to hold (too far, dead or gone)";
+			return false;
+		}
 		float cost = 0;
 		for (Entity target : hold.targets)
 			cost += HandRules.weightCost(volume(target), isCargo(target)) * (target instanceof EntityPlayer ? HandRules.PLAYER_COST : 1.0F);
 		if (cost > 0 && !caster.capabilities.isCreativeMode){
 			ExtendedProperties props = ExtendedProperties.For(caster);
-			if (props.getCurrentMana() < cost) return false;
+			if (props.getCurrentMana() < cost){
+				hold.ended = "out of mana";
+				return false;
+			}
 			props.deductMana(cost);
 		}
 		return true;
@@ -658,13 +689,19 @@ public final class ArcaneHand {
 	 */
 	public static boolean group(ItemStack stack, EntityPlayerMP caster, Entity target, boolean chain){
 		if (!AMCore.config.telekinesisHand() || target == null || target == caster) return false;
-		if (!(target instanceof EntityLivingBase || isCargo(target))) return false;
+		if (!(target instanceof EntityLivingBase || isCargo(target))){
+			trace("group: %s is neither alive nor an item", target.getClass().getSimpleName());
+			return false;
+		}
 		long now = caster.worldObj.getTotalWorldTime();
 		Hold hold = HOLDS.get(caster.getUniqueID());
 		if (hold != null){
 			// busy with something else; or a call of another tick, or one that may not be taken
 			if (!hold.group) return true;
-			if (hold.started != now || isHeld(target) || !mayGrab(caster, target)) return false;
+			if (hold.started != now || isHeld(target) || !mayGrab(caster, target)){
+				trace("group: %s not joined (started %d, now %d)", target.getClass().getSimpleName(), hold.started, now);
+				return false;
+			}
 			int living = 0;
 			for (Entity held : hold.targets) if (!isCargo(held)) living++;
 			if (isCargo(target) ? hold.targets.size() >= HandRules.CLUSTER_MAX : living >= hold.limit) return false;
@@ -674,9 +711,11 @@ public final class ArcaneHand {
 		}
 		if (busy(caster, now)) return true;
 		if (!mayGrab(caster, target)){
+			trace("group: may not grab %s", target.getClass().getSimpleName());
 			warn(caster, now, target instanceof EntityPlayer ? "am2.telekinesis.playerProtected" : "am2.telekinesis.cantGrab");
 			return false;
 		}
+		trace("group: %s starts a hold with %s, %.1f blocks away", caster.getCommandSenderName(), target.getClass().getSimpleName(), (double)target.getDistanceToEntity(caster));
 		hold = start(caster, stack, target, HandRules.AOE_DISTANCE);
 		hold.group = true;
 		hold.drop = !chain;

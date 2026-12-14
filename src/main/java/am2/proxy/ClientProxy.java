@@ -311,12 +311,12 @@ public class ClientProxy extends CommonProxy{
 		if (stack.getItem() instanceof am2.items.ItemSpellStaff){
 			// the spell stored in a staff
 			ItemStack stored = ((am2.items.ItemSpellStaff)stack.getItem()).getSpellStack(stack);
-			if (stored == null || !Minecraft.getMinecraft().thePlayer.isUsingItem()) return false;
+			if (stored == null || !(Minecraft.getMinecraft().thePlayer.isUsingItem() || am2.client.telekinesis.HandClient.holds(Minecraft.getMinecraft().thePlayer))) return false;
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stored, 0))
 				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent) return true;
 			return false;
 		}
-		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && Minecraft.getMinecraft().thePlayer.isUsingItem()){
+		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && (Minecraft.getMinecraft().thePlayer.isUsingItem() || am2.client.telekinesis.HandClient.holds(Minecraft.getMinecraft().thePlayer))){
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0)){
 				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent){
 					return true;

@@ -86,7 +86,7 @@ public final class HandClient {
 	/** Whether this item (or the active spell of a spell book) is the Arcane Hand. */
 	public static boolean isHandSpell(ItemStack stack){
 		ItemStack spell = spellOf(stack);
-		return spell != null && ArcaneHand.isHandSpell(spell);
+		return spell != null && ArcaneHand.isHandPart(spell);
 	}
 
 	/** The cast spell of what is held: a spell item, the active spell of a book or the one stored in a staff. */
@@ -110,8 +110,9 @@ public final class HandClient {
 		if (event.phase == TickEvent.Phase.START){
 			// attack while holding right click: throw. Read from the key itself, the game ignores it while an item is used.
 			boolean down = mc.gameSettings.keyBindAttack.getIsKeyPressed();
-			if (down && !attackWasDown && mc.thePlayer != null && mc.currentScreen == null && mc.thePlayer.isUsingItem()
-					&& holds(mc.thePlayer) && isHandSpell(mc.thePlayer.getItemInUse())){
+			// a channelled hold needs the item in use; Touch, AoE and Chain holds go on by themselves after the cast
+			if (down && !attackWasDown && mc.thePlayer != null && mc.currentScreen == null && holds(mc.thePlayer)
+					&& (mc.thePlayer.isUsingItem() && isHandSpell(mc.thePlayer.getItemInUse()) || isHandSpell(mc.thePlayer.getHeldItem()))){
 				AMNetHandler.INSTANCE.sendPacketToServer(AMPacketIDs.TK_ACTION, new AMDataWriter().add(ArcaneHand.THROW).add(0).generate());
 				HandFirstPerson.thrown();
 			}

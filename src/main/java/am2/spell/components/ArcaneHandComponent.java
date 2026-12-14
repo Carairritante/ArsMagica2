@@ -12,6 +12,7 @@ import am2.spell.SpellUtils;
 import am2.spell.shapes.AoE;
 import am2.spell.shapes.Beam;
 import am2.spell.shapes.Chain;
+import am2.spell.shapes.Channel;
 import am2.spell.shapes.Projectile;
 import am2.spell.shapes.Self;
 import am2.spell.shapes.Touch;
@@ -81,8 +82,12 @@ public class ArcaneHandComponent implements ISpellComponent{
 			return false;
 		}
 		if (world.isRemote) return true;
-		if (!(caster instanceof EntityPlayerMP)) return false;
+		if (!(caster instanceof EntityPlayerMP)){
+			ArcaneHand.trace("%s is not a player: nothing to do", caster == null ? "null" : caster.getClass().getSimpleName());
+			return false;
+		}
 		EntityPlayerMP player = (EntityPlayerMP)caster;
+		if (!(shape instanceof Channel)) ArcaneHand.trace("%s reaches %s, effect %d", shape.getClass().getSimpleName(), target == null ? "null" : target.getClass().getSimpleName(), ArcaneHand.effectKind());
 		// left on the ground by a zone, wave, wall or rune: only the owner's own hand counts, the rest of the time it does nothing
 		if (ArcaneHand.effectKind() != 0) return ArcaneHand.field(stack, player, target, ArcaneHand.effectKind());
 		if (shape instanceof Touch) return ArcaneHand.touch(stack, player, target);

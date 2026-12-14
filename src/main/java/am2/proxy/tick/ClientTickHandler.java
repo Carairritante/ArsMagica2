@@ -308,12 +308,12 @@ public class ClientTickHandler{
 		if (stack.getItem() instanceof am2.items.ItemSpellStaff){
 			// the spell stored in a staff
 			ItemStack stored = ((am2.items.ItemSpellStaff)stack.getItem()).getSpellStack(stack);
-			if (stored == null || !this.usingItem) return false;
+			if (stored == null || !(this.usingItem || am2.client.telekinesis.HandClient.holds(Minecraft.getMinecraft().thePlayer))) return false;
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stored, 0))
 				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent) return true;
 			return false;
 		}
-		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && this.usingItem){
+		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && (this.usingItem || am2.client.telekinesis.HandClient.holds(Minecraft.getMinecraft().thePlayer))){
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0)){
 				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent){
 					return true;
