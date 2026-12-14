@@ -40,6 +40,7 @@ import am2.proxy.gui.ClientGuiManager;
 import am2.proxy.tick.ClientTickHandler;
 import am2.ritual.client.RitualArchitectRenderer;
 import am2.spell.SpellUtils;
+import am2.spell.components.ArcaneHandComponent;
 import am2.spell.components.Telekinesis;
 import am2.texture.SpellIconManager;
 import am2.utility.ProxyUtilitiesClient;
@@ -309,7 +310,7 @@ public class ClientProxy extends CommonProxy{
 		}
 		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && Minecraft.getMinecraft().thePlayer.isUsingItem()){
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0)){
-				if (component instanceof Telekinesis){
+				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent){
 					return true;
 				}
 			}

@@ -12,7 +12,7 @@ import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
 import am2.playerextensions.ExtendedProperties;
 import am2.spell.SpellUtils;
-import am2.spell.components.Telekinesis;
+import am2.spell.components.ArcaneHandComponent;
 import am2.spell.modifiers.Colour;
 import am2.spell.portal.PortalCargo;
 import am2.spell.shapes.Channel;
@@ -89,13 +89,13 @@ public final class ArcaneHand {
 
 	private ArcaneHand(){}
 
-	/** Channel + Telekinesis on the same stage. */
+	/** Channel + the Arcane Hand part on the same stage. */
 	public static boolean isHandSpell(ItemStack stack){
 		if (stack == null || !stack.hasTagCompound()) return false;
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
 		if (!(shape instanceof Channel)) return false;
 		for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0))
-			if (component instanceof Telekinesis) return true;
+			if (component instanceof ArcaneHandComponent) return true;
 		return false;
 	}
 

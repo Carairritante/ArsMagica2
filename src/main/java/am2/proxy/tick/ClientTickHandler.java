@@ -31,6 +31,7 @@ import am2.playerextensions.ExtendedProperties;
 import am2.power.PowerNodeEntry;
 import am2.spell.SpellHelper;
 import am2.spell.SpellUtils;
+import am2.spell.components.ArcaneHandComponent;
 import am2.spell.components.Telekinesis;
 import am2.utility.DimensionUtilities;
 import am2.worldgen.RetroactiveWorldgenerator;
@@ -306,7 +307,7 @@ public class ClientTickHandler{
 		}
 		if (stack.getItem() instanceof ItemSpellBase && stack.hasTagCompound() && this.usingItem){
 			for (ISpellComponent component : SpellUtils.instance.getComponentsForStage(stack, 0)){
-				if (component instanceof Telekinesis){
+				if (component instanceof Telekinesis || component instanceof ArcaneHandComponent){
 					return true;
 				}
 			}

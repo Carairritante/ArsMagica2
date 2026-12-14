@@ -1713,3 +1713,4 @@ am2.passage.on=The Arcane Passage opens: the walls let you through.
 am2.passage.off=The Arcane Passage closes.
 am2.passage.ended=The Arcane Passage closes: you ran out of mana.
 am2.passage.disabled=The Arcane Passage is turned off on this server.
+am2.spell.arcanehand=Arcane Hand

@@ -293,6 +293,7 @@ public class SkillManager implements ISpellPartManager{
 		registerSkillTreeEntry(new Tornado(), "Tornado");
 		registerSkillTreeEntry(new Arsenal(), "Arsenal");
 		registerSkillTreeEntry(new Passage(), "Passage");
+		registerSkillTreeEntry(new ArcaneHandComponent(), "ArcaneHand");
 
 		//Modifiers
 		registerSkillTreeEntry(new Bounce(), "Bounce");
