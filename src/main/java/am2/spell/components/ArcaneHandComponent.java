@@ -71,7 +71,6 @@ public class ArcaneHandComponent implements ISpellComponent{
 		EntityPlayerMP player = (EntityPlayerMP)caster;
 		if (shape instanceof Touch) return ArcaneHand.touchBlock(stack, player, blockx, blocky, blockz, blockFace);
 		if (shape instanceof Projectile) return ArcaneHand.hookBlock(stack, player, blockx, blocky, blockz, blockFace);
-		if (shape instanceof AoE) return ArcaneHand.groupBlock(stack, player, blockx, blocky, blockz, blockFace);
 		return false;
 	}
 
@@ -79,7 +78,7 @@ public class ArcaneHandComponent implements ISpellComponent{
 		// the shape decides how the hand acts: Channel holds, Touch grabs and throws, Projectile hooks, Beam drags
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
 		if (!ArcaneHand.supports(shape)){
-			if (!world.isRemote && caster instanceof EntityPlayerMP) ArcaneHand.unsupported((EntityPlayerMP)caster);
+			if (!world.isRemote && caster instanceof EntityPlayerMP) ArcaneHand.unsupported((EntityPlayerMP)caster, shape);
 			return false;
 		}
 		if (world.isRemote) return true;
@@ -94,7 +93,6 @@ public class ArcaneHandComponent implements ISpellComponent{
 		if (shape instanceof Touch) return ArcaneHand.touch(stack, player, target);
 		if (shape instanceof Projectile) return ArcaneHand.hook(stack, player, target, false);
 		if (shape instanceof Beam) return ArcaneHand.hook(stack, player, target, true);
-		if (shape instanceof AoE) return ArcaneHand.group(stack, player, target, false);
 		if (shape instanceof Chain) return ArcaneHand.group(stack, player, target, true);
 		if (shape instanceof Self) return ArcaneHand.cushion(stack, player);
 		ArcaneHand.channel(stack, player);

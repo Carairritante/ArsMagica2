@@ -189,6 +189,7 @@ public final class ArcaneHand {
 		hold.crush = hold.crushParts > 0;
 		hold.targets.add(aimed);
 		if (isCargo(aimed)) gather(caster, aimed, hold.targets);
+		else area(caster, stack, hold.targets, aimed, now);
 		double[] centre = centre(aimed);
 		double dx = centre[0] - caster.posX, dy = centre[1] - (caster.posY + caster.getEyeHeight()), dz = centre[2] - caster.posZ;
 		hold.distance = HandRules.wheel(near > 0 ? near : Math.sqrt(dx * dx + dy * dy + dz * dz), 0, range);
@@ -303,10 +304,14 @@ public final class ArcaneHand {
 
 	/** The block torn out of the world as a held block, or null (and a warning) when it may not be. */
 	private static Entity liftBlock(EntityPlayerMP caster, int x, int y, int z, int side, long now){
+		return liftBlock(caster, x, y, z, side, now, false);
+	}
+
+	private static Entity liftBlock(EntityPlayerMP caster, int x, int y, int z, int side, long now, boolean quiet){
 		if (!AMCore.config.telekinesisBlocks()) return null;
 		World world = caster.worldObj;
 		if (!BlockGrab.mayLift(caster, x, y, z, side)){
-			warn(caster, now, "am2.telekinesis.cantGrabBlock");
+			if (!quiet) warn(caster, now, "am2.telekinesis.cantGrabBlock");
 			return null;
 		}
 		Block block = world.getBlock(x, y, z);
@@ -636,13 +641,13 @@ public final class ArcaneHand {
 	public static boolean supports(ISpellShape shape){
 		if (effect != 0) return true;
 		return shape instanceof Channel || shape instanceof am2.spell.shapes.Touch || shape instanceof am2.spell.shapes.Projectile
-				|| shape instanceof am2.spell.shapes.Beam || shape instanceof am2.spell.shapes.AoE || shape instanceof am2.spell.shapes.Chain
+				|| shape instanceof am2.spell.shapes.Beam || shape instanceof am2.spell.shapes.Chain
 				|| shape instanceof am2.spell.shapes.Self && contingency == 2;
 	}
 
 	/** The part met a shape it cannot work with yet. */
-	public static void unsupported(EntityPlayerMP caster){
-		warn(caster, caster.worldObj.getTotalWorldTime(), "am2.arcanehand.shapeNotYet");
+	public static void unsupported(EntityPlayerMP caster, ISpellShape shape){
+		warn(caster, caster.worldObj.getTotalWorldTime(), shape instanceof am2.spell.shapes.AoE ? "am2.arcanehand.noAoE" : "am2.arcanehand.shapeNotYet");
 	}
 
 	/** Already holding, or just threw and still waiting: another grab does not start. */
@@ -713,27 +718,6 @@ public final class ArcaneHand {
 		trace("group: %s starts a hold with %s, %.1f blocks away", caster.getCommandSenderName(), target.getClass().getSimpleName(), (double)target.getDistanceToEntity(caster));
 		startGroup(stack, caster, target, chain, now);
 		return true;
-	}
-
-	/** AoE on blocks: the blocks of the area are torn out and join the same hold, up to the limit. */
-	public static boolean groupBlock(ItemStack stack, EntityPlayerMP caster, int x, int y, int z, int side){
-		if (!AMCore.config.telekinesisHand()) return false;
-		long now = caster.worldObj.getTotalWorldTime();
-		Hold hold = HOLDS.get(caster.getUniqueID());
-		if (hold != null){
-			if (!hold.group) return true;
-			if (hold.started != now || full(hold, false)) return false;
-		}else if (busy(caster, now)){
-			return true;
-		}
-		Entity lifted = liftBlock(caster, x, y, z, side, now);
-		if (lifted == null) return false;
-		if (hold == null){
-			trace("group: %s starts a hold with the block at %d %d %d", caster.getCommandSenderName(), x, y, z);
-			startGroup(stack, caster, lifted, false, now);
-			return true;
-		}
-		return join(hold, lifted);
 	}
 
 	private static Hold startGroup(ItemStack stack, EntityPlayerMP caster, Entity first, boolean chain, long now){
@@ -851,7 +835,17 @@ public final class ArcaneHand {
 		float cost = HandRules.hookCost(weight, isCargo(target), beam ? 10 : HandRules.HOOK_CHARGE_TICKS, target instanceof EntityPlayer);
 		if (!charge(caster, cost)) return false;
 		int mods = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
-		return Hooks.pull(caster, target, now, ticks, HandRules.hookSpeed(beam ? HandRules.BEAM_SPEED : HandRules.HOOK_SPEED, weight, mods));
+		boolean pulled = Hooks.pull(caster, target, now, ticks, HandRules.hookSpeed(beam ? HandRules.BEAM_SPEED : HandRules.HOOK_SPEED, weight, mods));
+		if (pulled && spread(stack) > 0){
+			// the Radius modifier: the creatures round it come too
+			for (Entity other : nearbyLiving(caster, target, spread(stack), capacity() - 1)){
+				if (Hooks.cooling(other, now)) continue;
+				double w = volume(other);
+				if (!charge(caster, HandRules.hookCost(w, false, beam ? 10 : HandRules.HOOK_CHARGE_TICKS, other instanceof EntityPlayer))) break;
+				Hooks.pull(caster, other, now, ticks, HandRules.hookSpeed(beam ? HandRules.BEAM_SPEED : HandRules.HOOK_SPEED, w, mods));
+			}
+		}
+		return pulled;
 	}
 
 	/** A hook that hits a block tears it out and brings it. */
@@ -861,7 +855,86 @@ public final class ArcaneHand {
 		Entity lifted = liftBlock(caster, x, y, z, side, now);
 		if (lifted == null) return false;
 		int mods = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
-		return Hooks.pull(caster, lifted, now, HandRules.HOOK_TICKS, HandRules.hookSpeed(HandRules.HOOK_SPEED, volume(lifted), mods));
+		boolean pulled = Hooks.pull(caster, lifted, now, HandRules.HOOK_TICKS, HandRules.hookSpeed(HandRules.HOOK_SPEED, volume(lifted), mods));
+		if (pulled && spread(stack) > 0){
+			// the Radius modifier: the blocks round it come too
+			List<Entity> more = new ArrayList<Entity>();
+			area(caster, stack, more, lifted, now);
+			for (Entity block : more)
+				Hooks.pull(caster, block, now, HandRules.HOOK_TICKS, HandRules.hookSpeed(HandRules.HOOK_SPEED, volume(block), mods));
+		}
+		return pulled;
+	}
+
+	// ------------------------------------------------------------------ the Radius modifier
+
+	/** How many Radius modifiers the spell has: how far the hand reaches for more than the aimed thing. */
+	private static int spread(ItemStack stack){
+		return SpellUtils.instance.countModifiers(SpellModifiers.RADIUS, stack, 0);
+	}
+
+	/** How many creatures and blocks one cast may take: the Colossus Hand takes many more. */
+	private static int capacity(){
+		return grand ? HandRules.COLOSSUS_MAX : HandRules.AOE_MAX;
+	}
+
+	/**
+	 * The Radius modifier: round the aimed creature, the creatures nearest to it; round a torn-out block, the blocks
+	 * nearest to where it was. Up to the capacity, counting what the hold already has.
+	 */
+	private static void area(EntityPlayerMP caster, ItemStack stack, List<Entity> into, Entity aimed, long now){
+		int spread = spread(stack);
+		if (spread <= 0) return;
+		int room = capacity();
+		for (Entity held : into) if (!isCargo(held)) room--;
+		if (room <= 0) return;
+		if (aimed instanceof EntityHeldBlock){
+			int[] home = ((EntityHeldBlock)aimed).home();
+			for (int[] at : nearbyBlocks(home[0], home[1], home[2], HandRules.blockHalf(spread), room)){
+				if (caster.worldObj.isAirBlock(at[0], at[1], at[2])) continue;
+				Entity block = liftBlock(caster, at[0], at[1], at[2], 1, now, true);
+				if (block != null) into.add(block);
+			}
+		}else if (aimed instanceof EntityLivingBase){
+			for (Entity other : nearbyLiving(caster, aimed, spread, room))
+				if (!into.contains(other)) into.add(other);
+		}
+	}
+
+	private static List<Entity> nearbyLiving(EntityPlayerMP caster, final Entity first, int spread, int room){
+		List<Entity> out = new ArrayList<Entity>();
+		if (room <= 0) return out;
+		double r = HandRules.spreadRadius(spread);
+		final double[] c = centre(first);
+		for (Object o : caster.worldObj.getEntitiesWithinAABBExcludingEntity(first, first.boundingBox.expand(r, r, r))){
+			Entity other = (Entity)o;
+			if (other == caster || other.isDead || !(other instanceof EntityLivingBase) || isHeld(other)) continue;
+			double[] at = centre(other);
+			double dx = at[0] - c[0], dy = at[1] - c[1], dz = at[2] - c[2];
+			if (dx * dx + dy * dy + dz * dz > r * r || !mayGrab(caster, other)) continue;
+			out.add(other);
+		}
+		java.util.Collections.sort(out, new java.util.Comparator<Entity>(){
+			public int compare(Entity a, Entity b){
+				return Double.compare(a.getDistanceSqToEntity(first), b.getDistanceSqToEntity(first));
+			}
+		});
+		return out.size() > room ? new ArrayList<Entity>(out.subList(0, room)) : out;
+	}
+
+	private static List<int[]> nearbyBlocks(int x, int y, int z, int half, int room){
+		List<int[]> out = new ArrayList<int[]>();
+		if (half <= 0 || room <= 0) return out;
+		for (int dx = -half; dx <= half; dx++)
+			for (int dy = -half; dy <= half; dy++)
+				for (int dz = -half; dz <= half; dz++)
+					if (dx != 0 || dy != 0 || dz != 0) out.add(new int[]{x + dx, y + dy, z + dz, dx * dx + dy * dy + dz * dz});
+		java.util.Collections.sort(out, new java.util.Comparator<int[]>(){
+			public int compare(int[] a, int[] b){
+				return a[3] != b[3] ? a[3] - b[3] : a[1] - b[1];
+			}
+		});
+		return out.size() > room ? new ArrayList<int[]>(out.subList(0, room)) : out;
 	}
 
 	private static boolean charge(EntityPlayerMP caster, float cost){

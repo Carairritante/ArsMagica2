@@ -16,7 +16,8 @@ public class SpellValidator{
 		VALID,
 		TERMINUS,
 		PRINCIPUM,
-		NOT_VALID
+		NOT_VALID,
+		HAND_AOE
 	}
 
 	private SpellValidator(){
@@ -67,7 +68,9 @@ public class SpellValidator{
 		for (int i = 0; i < segmented.size(); ++i){
 			StageValidations result = validateStage(segmented.get(i), i == segmented.size() - 1);
 
-			if (result == StageValidations.NOT_VALID){
+			if (result == StageValidations.HAND_AOE){
+				return new ValidationResult(segmented.get(i).get(0), StatCollector.translateToLocal("am2.spell.validate.handAoe"));
+			}else if (result == StageValidations.NOT_VALID){
 				return new ValidationResult(segmented.get(i).get(0), StatCollector.translateToLocal("am2.spell.validate.compMiss"));
 			}else if (result == StageValidations.PRINCIPUM && i == segmented.size() - 1){
 				return new ValidationResult(segmented.get(i).get(0), String.format("%s %s", SkillManager.instance.getDisplayName(segmented.get(i).get(0)), StatCollector.translateToLocal("am2.spell.validate.principum")));
@@ -84,6 +87,13 @@ public class SpellValidator{
 		boolean principum = false;
 		boolean one_component = !isFinalStage;
 		boolean one_shape = false;
+		boolean aoe = false, hand = false;
+		for (ISpellPart part : stageDefinition){
+			if (part instanceof am2.spell.shapes.AoE) aoe = true;
+			if (part instanceof am2.spell.components.ArcaneHandComponent) hand = true;
+		}
+		// the hand takes more than one thing with the Radius modifier: it does not work with AoE
+		if (aoe && hand) return StageValidations.HAND_AOE;
 		for (ISpellPart part : stageDefinition){
 			if (part instanceof Summon) return StageValidations.TERMINUS;
 			if (part instanceof ISpellShape){

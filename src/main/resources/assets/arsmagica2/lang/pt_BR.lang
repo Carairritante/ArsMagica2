@@ -1381,3 +1381,5 @@ am2.arcanehand.shapeNotYet=A Mão Arcana ainda não funciona com esta forma.
 am2.spell.colossushand=Mão do Colosso
 am2.gui.goldenColossusReq=Requer: Nível 90+, 1 Magia Prata de Utilidade, Guardiões da Terra e do Fogo
 am2.spell.goldenReqColossusGuardians= - Derrote o Guardião da Terra e o Guardião do Fogo
+am2.arcanehand.noAoE=A Mão Arcana não funciona com AoE: use o modificador Raio de ação para pegar mais de uma vez.
+am2.spell.validate.handAoe=A Mão Arcana não funciona com AoE. Use o modificador Raio de ação.

@@ -185,6 +185,15 @@ public final class HandRules {
 	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
 	public static final int TOUCH_TICKS = 80, TIMED_MAX = 200;
 	public static final double TOUCH_DISTANCE = 2.5D;
+	/** How far round the aimed creature the Radius modifier reaches for more, and how many blocks out round a block. */
+	public static double spreadRadius(int radiusModifiers){
+		return 2.0D + 2.0D * Math.max(0, radiusModifiers);
+	}
+
+	public static int blockHalf(int radiusModifiers){
+		return Math.max(0, Math.min(3, radiusModifiers));
+	}
+
 	/** The Colossus Hand holds this many creatures at once (AoE and Chain). */
 	public static final int COLOSSUS_MAX = 24;
 

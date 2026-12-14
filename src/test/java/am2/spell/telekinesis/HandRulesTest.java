@@ -119,6 +119,13 @@ public class HandRulesTest {
 		assertTrue(HandRules.AOE_MAX < HandRules.COLOSSUS_MAX);
 	}
 
+	@Test public void theRadiusModifierReachesFartherAndStopsAtAFewBlocks(){
+		assertTrue(HandRules.spreadRadius(2) > HandRules.spreadRadius(1));
+		assertEquals(0, HandRules.blockHalf(0));
+		assertEquals(1, HandRules.blockHalf(1));
+		assertEquals(3, HandRules.blockHalf(20));
+	}
+
 	@Test public void theGroupGrabHoldsALimitedHandful(){
 		assertTrue(HandRules.AOE_MAX > 1 && HandRules.AOE_MAX < HandRules.CLUSTER_MAX);
 		assertTrue(HandRules.AOE_TICKS < HandRules.TIMED_MAX && HandRules.AOE_DISTANCE >= HandRules.MIN_DISTANCE);
