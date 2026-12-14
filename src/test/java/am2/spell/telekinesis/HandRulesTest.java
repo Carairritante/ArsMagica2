@@ -119,6 +119,19 @@ public class HandRulesTest {
 		assertTrue(HandRules.AOE_TICKS < HandRules.TIMED_MAX && HandRules.AOE_DISTANCE >= HandRules.MIN_DISTANCE);
 	}
 
+	@Test public void aZoneLiftsGentlyThenHovers(){
+		assertTrue(HandRules.floatLift(0) > 0);
+		assertTrue(HandRules.floatLift(1.0) < HandRules.floatLift(0));
+		assertEquals(0, HandRules.floatLift(HandRules.FLOAT_RISE), 0);
+		assertEquals(0, HandRules.floatLift(5), 0);
+	}
+
+	@Test public void aShoveGrowsWithVelocityButHasALimit(){
+		assertTrue(HandRules.shoveSpeed(HandRules.WALL_SPEED, 2) > HandRules.shoveSpeed(HandRules.WALL_SPEED, 0));
+		assertEquals(HandRules.SHOVE_MAX, HandRules.shoveSpeed(HandRules.WAVE_SPEED, 50), 1e-9);
+		assertTrue(HandRules.WAVE_SPEED > HandRules.WALL_SPEED && HandRules.WAVE_TICKS > HandRules.WALL_TICKS);
+	}
+
 	@Test public void aHeldPlayerBreaksFreeOnlyByJumpingEightTimes(){
 		assertEquals(8, HandRules.STRUGGLES);
 		assertTrue("the escape can be done", HandRules.STRUGGLE_GAP > 0 && HandRules.STRUGGLES * HandRules.STRUGGLE_GAP < HandRules.PLAYER_IMMUNITY_TICKS);

@@ -565,6 +565,7 @@ public final class ArcaneHand {
 
 	/** Whether the Arcane Hand part does anything with this shape. */
 	public static boolean supports(ISpellShape shape){
+		if (effect != 0) return true;
 		return shape instanceof Channel || shape instanceof am2.spell.shapes.Touch || shape instanceof am2.spell.shapes.Projectile
 				|| shape instanceof am2.spell.shapes.Beam || shape instanceof am2.spell.shapes.AoE || shape instanceof am2.spell.shapes.Chain
 				|| shape instanceof am2.spell.shapes.Self && contingency == 2;
@@ -645,6 +646,40 @@ public final class ArcaneHand {
 		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.AOE_TICKS, stack, caster, target, caster.worldObj, SpellModifiers.DURATION);
 		hold.until = now + Math.max(HandRules.AOE_TICKS / 2, Math.min(HandRules.TIMED_MAX, ticks));
 		return true;
+	}
+
+	/** What an effect left on the ground is doing now, so the hand knows how it was reached: 0 nothing, else one of these. */
+	public static final int ZONE = 1, WALL = 2, WAVE = 3, RUNE = 4;
+	private static int effect;
+
+	public static void inEffect(int kind){
+		effect = kind;
+	}
+
+	public static int effectKind(){
+		return effect;
+	}
+
+	/**
+	 * Zone and Rune hold a creature in the air where it is; Wave and Wall shove it away. The effect keeps coming
+	 * back for the same creature, so one pull is renewed rather than started again.
+	 */
+	public static boolean field(ItemStack stack, EntityPlayerMP caster, Entity target, int kind){
+		if (!AMCore.config.telekinesisHand() || target == null || target == caster) return false;
+		if (!(target instanceof EntityLivingBase || isCargo(target))) return false;
+		long now = caster.worldObj.getTotalWorldTime();
+		if (Hooks.cooling(target, now)) return false;
+		if (!mayGrab(caster, target)){
+			warn(caster, now, target instanceof EntityPlayer ? "am2.telekinesis.playerProtected" : "am2.telekinesis.cantGrab");
+			return false;
+		}
+		int ticks = kind == RUNE ? HandRules.RUNE_TICKS : kind == WAVE ? HandRules.WAVE_TICKS : kind == WALL ? HandRules.WALL_TICKS : HandRules.FIELD_TICKS;
+		boolean hold = kind == ZONE || kind == RUNE;
+		double weight = volume(target);
+		if (!charge(caster, HandRules.hookCost(weight, isCargo(target), ticks, target instanceof EntityPlayer))) return false;
+		int mods = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
+		double speed = hold ? 0.0D : HandRules.shoveSpeed(kind == WAVE ? HandRules.WAVE_SPEED : HandRules.WALL_SPEED, mods);
+		return Hooks.pull(caster, target, now, ticks, speed, hold ? Hooks.FLOAT : Hooks.SHOVE);
 	}
 
 	/** The contingency being run now, or -1: 2 is the fall (see ExtendedProperties.procContingency). */

@@ -223,7 +223,12 @@ public class EntitySpellEffect extends Entity{
 
 		switch (this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE)){
 		case TYPE_ZONE:
-			zoneUpdate();
+			am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.ZONE);
+			try{
+				zoneUpdate();
+			}finally{
+				am2.spell.telekinesis.ArcaneHand.inEffect(0);
+			}
 			break;
 		case TYPE_ROF:
 			rainOfFireUpdate();
@@ -232,10 +237,20 @@ public class EntitySpellEffect extends Entity{
 			blizzardUpdate();
 			break;
 		case TYPE_WALL:
-			wallUpdate();
+			am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.WALL);
+			try{
+				wallUpdate();
+			}finally{
+				am2.spell.telekinesis.ArcaneHand.inEffect(0);
+			}
 			break;
 		case TYPE_WAVE:
-			waveUpdate();
+			am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.WAVE);
+			try{
+				waveUpdate();
+			}finally{
+				am2.spell.telekinesis.ArcaneHand.inEffect(0);
+			}
 			break;
 		case TYPE_EXPLOSION_FUSION:
 			detonateExplosionFusion();

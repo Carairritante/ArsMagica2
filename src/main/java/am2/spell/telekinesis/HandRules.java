@@ -185,6 +185,21 @@ public final class HandRules {
 	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
 	public static final int TOUCH_TICKS = 40, TIMED_MAX = 200;
 	public static final double TOUCH_DISTANCE = 2.5D;
+	/** Zone and Rune hold a creature in the air where it is; Wave and Wall shove it away. Each is renewed by the effect. */
+	public static final int FIELD_TICKS = 30, RUNE_TICKS = 80, WAVE_TICKS = 20, WALL_TICKS = 8;
+	public static final double FLOAT_RISE = 1.5D, FLOAT_LIFT = 0.06D, WAVE_SPEED = 0.7D, WALL_SPEED = 0.45D, SHOVE_MAX = 1.6D;
+
+	/** Upward speed of a creature held in a zone: rises gently to a height above where it was caught, then hovers. */
+	public static double floatLift(double risen){
+		if (risen >= FLOAT_RISE) return 0.0D;
+		return FLOAT_LIFT * (1.0D - risen / (FLOAT_RISE * 1.5D));
+	}
+
+	/** Speed of a shove: Velocity Added makes it stronger, never past the limit. */
+	public static double shoveSpeed(double base, int velocityModifiers){
+		return Math.min(SHOVE_MAX, base * (1.0D + 0.25D * Math.max(0, velocityModifiers)));
+	}
+
 	/** AoE lifts up to this many creatures for this long, held this far in front of the eyes; the net of hands softens a fall. */
 	public static final int AOE_MAX = 6, AOE_TICKS = 60;
 	public static final double AOE_DISTANCE = 4.0D;

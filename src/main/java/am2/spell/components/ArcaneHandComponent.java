@@ -40,6 +40,8 @@ public class ArcaneHandComponent implements ISpellComponent{
 	@Override
 	public boolean applyEffectBlock(ItemStack stack, World world, int blockx, int blocky, int blockz, int blockFace, double impactX, double impactY, double impactZ, EntityLivingBase caster){
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
+		// a zone, wave, wall or rune never tears blocks out
+		if (ArcaneHand.effectKind() != 0) return false;
 		if (world.isRemote || !(caster instanceof EntityPlayerMP) || !ArcaneHand.supports(shape)) return false;
 		EntityPlayerMP player = (EntityPlayerMP)caster;
 		if (shape instanceof Touch) return ArcaneHand.touchBlock(stack, player, blockx, blocky, blockz, blockFace);
@@ -58,6 +60,8 @@ public class ArcaneHandComponent implements ISpellComponent{
 		if (world.isRemote) return true;
 		if (!(caster instanceof EntityPlayerMP)) return false;
 		EntityPlayerMP player = (EntityPlayerMP)caster;
+		// left on the ground by a zone, wave, wall or rune: only the owner's own hand counts, the rest of the time it does nothing
+		if (ArcaneHand.effectKind() != 0) return ArcaneHand.field(stack, player, target, ArcaneHand.effectKind());
 		if (shape instanceof Touch) return ArcaneHand.touch(stack, player, target);
 		if (shape instanceof Projectile) return ArcaneHand.hook(stack, player, target, false);
 		if (shape instanceof Beam) return ArcaneHand.hook(stack, player, target, true);

@@ -54,7 +54,12 @@ public class TileEntityGroundRuneSpell extends TileEntity{
 	public boolean applySpellEffect(EntityLivingBase target){
 		if (spellStack == null) return false;
 		prepForActivate();
-		SpellHelper.instance.applyStackStage(spellStack, caster, target, target.posX, target.posY, target.posZ, 0, worldObj, false, false, 0);
+		am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.RUNE);
+		try{
+			SpellHelper.instance.applyStackStage(spellStack, caster, target, target.posX, target.posY, target.posZ, 0, worldObj, false, false, 0);
+		}finally{
+			am2.spell.telekinesis.ArcaneHand.inEffect(0);
+		}
 		return true;
 	}
 
