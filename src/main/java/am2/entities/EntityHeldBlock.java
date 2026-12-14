@@ -144,7 +144,8 @@ public class EntityHeldBlock extends Entity {
 
 	/**
 	 * The hand opens. Still by the place it came from it goes straight back, so a block grabbed by mistake
-	 * does not move; flung hard it counts as thrown.
+	 * does not move; moved, it keeps the swing but only flies free: it never breaks, only a throw (the attack
+	 * button) does that.
 	 */
 	public void release(double[] swing){
 		if (!inWorld()) return;
@@ -152,7 +153,7 @@ public class EntityHeldBlock extends Entity {
 		double speed = Math.sqrt(swing[0] * swing[0] + swing[1] * swing[1] + swing[2] * swing[2]);
 		if (speed < HandRules.BLOCK_FLUNG_SPEED && Math.sqrt(dx * dx + dy * dy + dz * dz) <= HandRules.BLOCK_HOME_DISTANCE
 				&& place(homeX, homeY, homeZ, false)) return;
-		launch(swing, speed < HandRules.BLOCK_FLUNG_SPEED ? FREE : THROWN);
+		launch(swing, FREE);
 	}
 
 	public void thrown(double[] velocity){

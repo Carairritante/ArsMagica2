@@ -592,8 +592,8 @@ public final class ArcaneHand {
 			}
 			if (target instanceof EntityHeldBlock) ((EntityHeldBlock)target).release(swing);
 			else push(target, new double[]{swing[0], swing[1], swing[2]});
-			// flung by a quick turn of the aim, it hits like a throw
-			if (!isCargo(target) && Math.sqrt(swing[0] * swing[0] + swing[1] * swing[1] + swing[2] * swing[2]) >= HandRules.BLOCK_FLUNG_SPEED)
+			// flung by a quick turn of the aim, a creature hits like a throw; a block only flies free
+			if (!isCargo(target) && !(target instanceof EntityHeldBlock) && Math.sqrt(swing[0] * swing[0] + swing[1] * swing[1] + swing[2] * swing[2]) >= HandRules.BLOCK_FLUNG_SPEED)
 				Impacts.launch(target, hold.caster, swing, hold.damageBonus, hold.color);
 		}
 	}

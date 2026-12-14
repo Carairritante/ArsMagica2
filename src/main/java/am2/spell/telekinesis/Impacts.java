@@ -70,6 +70,13 @@ public final class Impacts {
 		thrower.worldObj.playSoundAtEntity(thrower, "arsmagica2:tk.throw", 0.9F, (float)(1.15D - 0.05D * Math.min(6.0D, size(body))));
 	}
 
+	/** Whether this thrower has this body in a flight of its own: what is thrown together does not hit each other. */
+	private static boolean sameThrow(Flight flight, Entity other){
+		for (Flight f : FLIGHTS)
+			if (f != flight && f.body == other && f.thrower == flight.thrower) return true;
+		return false;
+	}
+
 	/** Whether this creature is in a watched flight: its fall is judged here, not by the usual fall damage. */
 	static boolean judges(Entity body){
 		if (body instanceof EntityPlayer) return false;
@@ -139,7 +146,8 @@ public final class Impacts {
 		for (Object o : flight.world.getEntitiesWithinAABBExcludingEntity(body, path)){
 			Entity other = (Entity)o;
 			if (!(other instanceof EntityLivingBase) || other.isDead || other == flight.thrower || flight.hit.contains(other.getEntityId())
-					|| other == body.ridingEntity || other == body.riddenByEntity || !other.canBeCollidedWith() || SpellImmunity.protects(other))
+					|| other == body.ridingEntity || other == body.riddenByEntity || !other.canBeCollidedWith() || SpellImmunity.protects(other)
+					|| sameThrow(flight, other))
 				continue;
 			// the box around the whole way is generous at a slant: the way itself must come close
 			if (!crosses(other, body, dx, dy, dz)) continue;
@@ -148,7 +156,10 @@ public final class Impacts {
 			float base = block ? HandRules.blockDamage(flight.speed, ((EntityHeldBlock)body).weight())
 					: HandRules.hitDamage(flight.speed, size(body));
 			float damage = HandRules.withBonus(base, flight.bonus, flight.speed);
-			if (damage <= 0 || !other.attackEntityFrom(new DamageSourceArcaneHand(flight.thrower), damage)) continue;
+			if (damage <= 0) continue;
+			// each thing thrown hits in full: a handful of blocks adds up instead of the last one waiting out the pain
+			other.hurtResistantTime = 0;
+			if (!other.attackEntityFrom(new DamageSourceArcaneHand(flight.thrower), damage)) continue;
 			double length = Math.max(0.001D, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			other.addVelocity(dx / length * 0.45D, 0.2D, dz / length * 0.45D);
 			other.velocityChanged = true;
