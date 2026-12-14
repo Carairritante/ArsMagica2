@@ -52,7 +52,7 @@ import java.util.UUID;
  */
 public final class ArcaneHand {
 	/** TK_ACTION: the caster throws or turns the wheel; a held player struggles. */
-	public static final byte THROW = 0, WHEEL = 1, STRUGGLE = 2;
+	public static final byte THROW = 0, WHEEL = 1, STRUGGLE = 2, DISMEMBER = 3;
 	public static final int DEFAULT_COLOR = 0xCC4CB3;
 
 	private static final class Hold {
@@ -342,6 +342,12 @@ public final class ArcaneHand {
 			throwAll(caster, hold);
 			WAIT.put(caster.getUniqueID(), caster.worldObj.getTotalWorldTime() + HandRules.AFTER_THROW);
 			end(caster.getUniqueID(), hold);
+		}else if (action == DISMEMBER){
+			// only the Colossus Hand with Dismembering tears what it holds apart
+			if (!hold.crush || caster.worldObj.getTotalWorldTime() - hold.started < 2) return;
+			dismemberAll(caster, hold);
+			WAIT.put(caster.getUniqueID(), caster.worldObj.getTotalWorldTime() + HandRules.AFTER_THROW);
+			end(caster.getUniqueID(), hold);
 		}
 	}
 
@@ -350,7 +356,6 @@ public final class ArcaneHand {
 		double[] look = look(caster);
 		for (Entity target : hold.targets){
 			if (target.isDead) continue;
-			if (hold.crush && crush(caster, hold, target)) continue;
 			double[] v = HandRules.throwVelocity(look, hold.swing, volume(target), hold.velocityModifiers);
 			if (target instanceof EntityPlayerMP){
 				HandRules.cap(v, HandRules.PLAYER_THROW_MAX);
@@ -369,28 +374,49 @@ public final class ArcaneHand {
 		}
 	}
 
+	/** Tears apart what the hand holds; what cannot be torn apart is let go where it is. */
+	private static void dismemberAll(EntityPlayerMP caster, Hold hold){
+		List<Entity> rest = new ArrayList<Entity>();
+		for (Entity target : new ArrayList<Entity>(hold.targets)){
+			if (target.isDead) continue;
+			if (!dismember(caster, hold, target)) rest.add(target);
+		}
+		hold.targets.clear();
+		hold.targets.addAll(rest);
+		hold.swing[0] = hold.swing[1] = hold.swing[2] = 0;
+		if (!rest.isEmpty()) letGo(hold);
+	}
+
 	/**
-	 * The Colossus Hand's crush, in place of a throw. Weak creatures are killed outright and lose their head, the
-	 * strong are badly hurt, a player (if the server allows it) loses their head but is never killed by it.
+	 * The Colossus Hand's dismembering. Weak creatures are killed on the spot, in pieces everyone nearby sees, and
+	 * lose their head; the strong are badly hurt. A player (only if the server allows it) is killed the same way, and
+	 * the chat tells how.
 	 *
-	 * @return false when it did not crush (not alive, not allowed, no mana): it is thrown as usual
+	 * @return false when it did not: not alive, not allowed, no mana
 	 */
-	private static boolean crush(EntityPlayerMP caster, Hold hold, Entity target){
+	private static boolean dismember(EntityPlayerMP caster, Hold hold, Entity target){
 		if (!(target instanceof EntityLivingBase)) return false;
 		boolean player = target instanceof EntityPlayer;
-		if (player && !AMCore.config.telekinesisCrushPlayers()) return false;
+		if (player && (!AMCore.config.telekinesisCrushPlayers() || ((EntityPlayer)target).capabilities.disableDamage)) return false;
 		EntityLivingBase living = (EntityLivingBase)target;
 		double max = living.getMaxHealth();
 		if (!charge(caster, HandRules.crushCost(max))) return false;
 		int level = ExtendedProperties.For(caster).getMagicLevel();
-		boolean kills = !player && HandRules.crushKills(max, level, hold.crushParts);
-		float damage = kills ? (float)(max * 10.0D + 100.0D) : HandRules.crushDamage(max, level);
-		if (player) damage = HandRules.spareLast(damage, living.getHealth());
+		boolean kills = player || HandRules.crushKills(max, level, hold.crushParts);
 		living.hurtResistantTime = 0;
-		living.attackEntityFrom(new am2.damage.DamageSourceArcaneHand(caster), damage);
-		if (kills || player || living.getHealth() <= 0) am2.spell.SpellHelper.instance.dismember(living, living.worldObj);
+		if (kills){
+			double[] at = centre(living);
+			living.attackEntityFrom(new am2.damage.DamageSourceArcaneHand(caster, true), (float)(max * 10.0D + 100.0D));
+			if (living.getHealth() <= 0 || living.isDead){
+				Impacts.fx(living.worldObj, Impacts.DISMEMBER, at[0], at[1], at[2], volume(living), living.getEntityId(), hold.color, null, 0);
+				am2.spell.SpellHelper.instance.dismember(living, living.worldObj);
+				living.worldObj.playSoundAtEntity(living, "mob.zombie.woodbreak", 1.0F, 0.7F);
+			}
+		}else{
+			living.attackEntityFrom(new am2.damage.DamageSourceArcaneHand(caster), HandRules.crushDamage(max, level));
+		}
 		Impacts.impact(living.worldObj, living.posX, living.boundingBox.minY, living.posZ, 2.5D, volume(living), living.getEntityId(), hold.color);
-		living.worldObj.playSoundAtEntity(living, "arsmagica2:tk.impact", 1.0F, 0.7F);
+		living.worldObj.playSoundAtEntity(living, "arsmagica2:tk.impact", 1.0F, 0.6F);
 		return true;
 	}
 

@@ -70,6 +70,10 @@ final class HandImpacts {
 			TRAILS.add(trail);
 			return;
 		}
+		if (kind == Impacts.DISMEMBER){
+			HandGibs.request(entity, colour);
+			return;
+		}
 		if (kind == Impacts.CAGE){
 			// x, y, z, radius, colour, born
 			CAGES.add(new double[]{x, y, z, Math.max(0.6D, strength), colour, HandAura.now()});

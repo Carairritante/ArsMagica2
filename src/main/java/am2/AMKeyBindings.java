@@ -26,6 +26,8 @@ public class AMKeyBindings{
 	private static KeyBinding ManaToggleKey = new KeyBinding("key.ToggleManaDisplay", Keyboard.KEY_O, "key.am2.category");
 	private static KeyBinding AffinityActivationKey = new KeyBinding("key.ActivateAffinityAbility", Keyboard.KEY_X, "key.am2.category");
 	public static KeyBinding VoiceCastKey = new KeyBinding("key.VoiceCast", Keyboard.KEY_V, "key.am2.category");
+	/** Arcane Hand: tear apart what the Colossus Hand holds. -98 is the middle mouse button. */
+	public static KeyBinding HandDismemberKey = new KeyBinding("key.HandDismember", -98, "key.am2.category");
 	private static KeyBinding SpellBookWheelKey = new KeyBinding("key.SpellBookWheel", Keyboard.KEY_LMENU, "key.am2.category");
 
 	public AMKeyBindings(){
@@ -37,6 +39,7 @@ public class AMKeyBindings{
 		ClientRegistry.registerKeyBinding(AffinityActivationKey);
 		ClientRegistry.registerKeyBinding(VoiceCastKey);
 		ClientRegistry.registerKeyBinding(SpellBookWheelKey);
+		ClientRegistry.registerKeyBinding(HandDismemberKey);
 	}
 
 	@SubscribeEvent

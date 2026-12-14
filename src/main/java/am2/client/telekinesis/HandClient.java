@@ -1,6 +1,7 @@
 package am2.client.telekinesis;
 
 import am2.AMCore;
+import am2.AMKeyBindings;
 import am2.api.spell.ItemSpellBase;
 import am2.items.ItemSpellBook;
 import am2.items.ItemSpellStaff;
@@ -52,7 +53,7 @@ public final class HandClient {
 	}
 
 	private static final Map<Integer, Hand> HANDS = new HashMap<Integer, Hand>();
-	private boolean attackWasDown = true;
+	private boolean attackWasDown = true, tearWasDown = true;
 	private static boolean drawFailed;
 
 	/** TK_FX packet. */
@@ -117,6 +118,12 @@ public final class HandClient {
 				HandFirstPerson.thrown();
 			}
 			attackWasDown = down;
+			// the dismember key: tears apart what the Colossus Hand holds
+			boolean tear = AMKeyBindings.HandDismemberKey.getIsKeyPressed();
+			if (tear && !tearWasDown && mc.thePlayer != null && mc.currentScreen == null && holds(mc.thePlayer)
+					&& (mc.thePlayer.isUsingItem() && isHandSpell(mc.thePlayer.getItemInUse()) || isHandSpell(mc.thePlayer.getHeldItem())))
+				AMNetHandler.INSTANCE.sendPacketToServer(AMPacketIDs.TK_ACTION, new AMDataWriter().add(ArcaneHand.DISMEMBER).add(0).generate());
+			tearWasDown = tear;
 			HeldClient.tick(mc);
 			return;
 		}
@@ -125,9 +132,11 @@ public final class HandClient {
 				HANDS.clear();
 				HeldClient.clear();
 				HandImpacts.clear();
+				HandGibs.clear();
 				return;
 			}
 			HandImpacts.tick(mc);
+			HandGibs.tick(mc);
 			for (Iterator<Map.Entry<Integer, Hand>> it = HANDS.entrySet().iterator(); it.hasNext(); ){
 				Map.Entry<Integer, Hand> e = it.next();
 				if (++e.getValue().silent > FORGET_TICKS){
@@ -212,6 +221,7 @@ public final class HandClient {
 	public void draw(RenderWorldLastEvent event){
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc.theWorld == null || AMCore.config.NoGFX()) return;
+		HandGibs.draw(mc, event.partialTicks);
 		HandImpacts.draw(mc);
 		synchronized (HANDS){
 			if (HANDS.isEmpty()) return;

@@ -1720,3 +1720,5 @@ am2.gui.goldenColossusReq=Requires: Magic Lvl 90+, 1 Utility Silver Skill, Earth
 am2.spell.goldenReqColossusGuardians= - Defeat both the Earth Guardian and the Fire Guardian
 am2.arcanehand.noAoE=The Arcane Hand does not work with AoE: use the Radius modifier to take more at once.
 am2.spell.validate.handAoe=The Arcane Hand does not work with AoE. Use the Radius modifier.
+death.attack.arcanehandDismember=%1$s was torn apart limb by limb by %2$s
+key.HandDismember=Arcane Hand, dismember (Colossus + Dismembering)

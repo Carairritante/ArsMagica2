@@ -1383,3 +1383,5 @@ am2.gui.goldenColossusReq=Requer: Nível 90+, 1 Magia Prata de Utilidade, Guardi
 am2.spell.goldenReqColossusGuardians= - Derrote o Guardião da Terra e o Guardião do Fogo
 am2.arcanehand.noAoE=A Mão Arcana não funciona com AoE: use o modificador Raio de ação para pegar mais de uma vez.
 am2.spell.validate.handAoe=A Mão Arcana não funciona com AoE. Use o modificador Raio de ação.
+death.attack.arcanehandDismember=%1$s foi morto por %2$s, desmembrado parte a parte
+key.HandDismember=Mão Arcana, desmembrar (Colosso + Desmembrar)

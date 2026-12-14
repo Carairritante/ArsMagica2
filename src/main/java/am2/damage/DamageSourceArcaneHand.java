@@ -11,4 +11,10 @@ public class DamageSourceArcaneHand extends EntityDamageSource{
 	public DamageSourceArcaneHand(EntityPlayer thrower){
 		super("arcanehand", thrower);
 	}
+
+	/** @param tearing torn apart limb by limb by the Colossus Hand: its own death message, and armour does not help */
+	public DamageSourceArcaneHand(EntityPlayer thrower, boolean tearing){
+		super(tearing ? "arcanehandDismember" : "arcanehand", thrower);
+		if (tearing) setDamageBypassesArmor();
+	}
 }
