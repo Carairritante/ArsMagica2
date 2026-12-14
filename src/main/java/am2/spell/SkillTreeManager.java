@@ -218,6 +218,9 @@ public class SkillTreeManager implements ISkillTreeManager{
 		ISkillTreeEntry passageSkill = SkillManager.instance.getSkill("Passage");
 		RegisterPart(passageSkill, 120, 45, SkillTrees.Utility, SkillPointTypes.SILVER);
 		markGoldenSkill(passageSkill);
+		ISkillTreeEntry colossusSkill = SkillManager.instance.getSkill("ColossusHand");
+		RegisterPart(colossusSkill, 120, 90, SkillTrees.Utility, SkillPointTypes.SILVER);
+		markGoldenSkill(colossusSkill);
 
 		//defense tree
 		defenseTree.clear();

@@ -470,6 +470,11 @@ public class SpellHelper{
 		return success;
 	}
 
+	/** A head, when the target has one that drops (what a crush of the Colossus Hand leaves). */
+	public void dismember(Entity target, World world){
+		if (!world.isRemote) dropHead(target, world);
+	}
+
 	private void dropHead(Entity target, World world){
 		if (target.getClass() == EntitySkeleton.class){
 			if (((EntitySkeleton)target).getSkeletonType() == 1){

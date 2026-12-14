@@ -37,8 +37,32 @@ public class ArcaneHandComponent implements ISpellComponent{
 
 	public static final int COMPONENT_ID = 105;
 
+	/** The Golden Colossus Hand overrides this: no size limit, many more things at once, and the crush. */
+	protected boolean grand(){
+		return false;
+	}
+
 	@Override
 	public boolean applyEffectBlock(ItemStack stack, World world, int blockx, int blocky, int blockz, int blockFace, double impactX, double impactY, double impactZ, EntityLivingBase caster){
+		ArcaneHand.inGrand(grand());
+		try{
+			return block(stack, world, blockx, blocky, blockz, blockFace, caster);
+		}finally{
+			ArcaneHand.inGrand(false);
+		}
+	}
+
+	@Override
+	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
+		ArcaneHand.inGrand(grand());
+		try{
+			return entity(stack, world, caster, target);
+		}finally{
+			ArcaneHand.inGrand(false);
+		}
+	}
+
+	private boolean block(ItemStack stack, World world, int blockx, int blocky, int blockz, int blockFace, EntityLivingBase caster){
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
 		// a zone, wave, wall or rune never tears blocks out
 		if (ArcaneHand.effectKind() != 0) return false;
@@ -49,8 +73,7 @@ public class ArcaneHandComponent implements ISpellComponent{
 		return false;
 	}
 
-	@Override
-	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
+	private boolean entity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
 		// the shape decides how the hand acts: Channel holds, Touch grabs and throws, Projectile hooks, Beam drags
 		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
 		if (!ArcaneHand.supports(shape)){

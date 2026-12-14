@@ -68,6 +68,9 @@ public final class ArcaneHand {
 		long until;
 		/** AoE and Chain: several creatures of one cast in the same hold; AoE lets them go together, Chain throws them. */
 		boolean group, drop;
+		/** The Colossus Hand with Dismembering: a throw crushes instead; the number of Dismembering parts. */
+		boolean crush;
+		int crushParts;
 		int limit;
 		/** Velocity given on the last tick, what it leaves with when let go. */
 		double[] swing = new double[3];
@@ -164,6 +167,8 @@ public final class ArcaneHand {
 		hold.damageBonus = SpellUtils.instance.countModifiers(SpellModifiers.DAMAGE, stack, 0) == 0 ? 0
 				: (float)SpellUtils.instance.getModifiedDouble_Add(0, stack, caster, aimed, caster.worldObj, 0, SpellModifiers.DAMAGE);
 		hold.refreshed = hold.started = now;
+		hold.crushParts = grand ? SpellUtils.instance.countModifiers(SpellModifiers.DISMEMBERING_LEVEL, stack, 0) : 0;
+		hold.crush = hold.crushParts > 0;
 		hold.targets.add(aimed);
 		if (isCargo(aimed)) gather(caster, aimed, hold.targets);
 		double[] centre = centre(aimed);
@@ -322,6 +327,7 @@ public final class ArcaneHand {
 		double[] look = look(caster);
 		for (Entity target : hold.targets){
 			if (target.isDead) continue;
+			if (hold.crush && crush(caster, hold, target)) continue;
 			double[] v = HandRules.throwVelocity(look, hold.swing, volume(target), hold.velocityModifiers);
 			if (target instanceof EntityPlayerMP){
 				HandRules.cap(v, HandRules.PLAYER_THROW_MAX);
@@ -340,6 +346,38 @@ public final class ArcaneHand {
 		}
 	}
 
+	/**
+	 * The Colossus Hand's crush, in place of a throw. Weak creatures are killed outright and lose their head, the
+	 * strong are badly hurt, a player (if the server allows it) loses their head but is never killed by it.
+	 *
+	 * @return false when it did not crush (not alive, not allowed, no mana): it is thrown as usual
+	 */
+	private static boolean crush(EntityPlayerMP caster, Hold hold, Entity target){
+		if (!(target instanceof EntityLivingBase)) return false;
+		boolean player = target instanceof EntityPlayer;
+		if (player && !AMCore.config.telekinesisCrushPlayers()) return false;
+		EntityLivingBase living = (EntityLivingBase)target;
+		double max = living.getMaxHealth();
+		if (!charge(caster, HandRules.crushCost(max))) return false;
+		int level = ExtendedProperties.For(caster).getMagicLevel();
+		boolean kills = !player && HandRules.crushKills(max, level, hold.crushParts);
+		float damage = kills ? (float)(max * 10.0D + 100.0D) : HandRules.crushDamage(max, level);
+		if (player) damage = HandRules.spareLast(damage, living.getHealth());
+		living.hurtResistantTime = 0;
+		living.attackEntityFrom(new am2.damage.DamageSourceArcaneHand(caster), damage);
+		if (kills || player || living.getHealth() <= 0) am2.spell.SpellHelper.instance.dismember(living, living.worldObj);
+		Impacts.impact(living.worldObj, living.posX, living.boundingBox.minY, living.posZ, 2.5D, volume(living), living.getEntityId(), hold.color);
+		living.worldObj.playSoundAtEntity(living, "arsmagica2:tk.impact", 1.0F, 0.7F);
+		return true;
+	}
+
+	/** The Colossus Hand is the one reaching now: no size limit, a bigger handful. */
+	private static boolean grand;
+
+	public static void inGrand(boolean on){
+		grand = on;
+	}
+
 	/** One server tick: holds move, or are let go. */
 	static void tick(){
 		for (Iterator<Map.Entry<UUID, Hold>> it = HOLDS.entrySet().iterator(); it.hasNext(); ){
@@ -347,7 +385,7 @@ public final class ArcaneHand {
 			Hold hold = entry.getValue();
 			// Touch: held for a set time, then thrown
 			if (hold.until > 0 && hold.world.getTotalWorldTime() >= hold.until && keep(hold)){
-				if (hold.drop) letGo(hold);
+				if (hold.drop && !hold.crush) letGo(hold);
 				else throwAll(hold.caster, hold);
 				WAIT.put(hold.caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
 				it.remove();
@@ -642,7 +680,7 @@ public final class ArcaneHand {
 		hold = start(caster, stack, target, HandRules.AOE_DISTANCE);
 		hold.group = true;
 		hold.drop = !chain;
-		hold.limit = chain ? HandRules.CLUSTER_MAX : HandRules.AOE_MAX;
+		hold.limit = grand ? HandRules.COLOSSUS_MAX : chain ? HandRules.CLUSTER_MAX : HandRules.AOE_MAX;
 		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.AOE_TICKS, stack, caster, target, caster.worldObj, SpellModifiers.DURATION);
 		hold.until = now + Math.max(HandRules.AOE_TICKS / 2, Math.min(HandRules.TIMED_MAX, ticks));
 		return true;
@@ -782,7 +820,7 @@ public final class ArcaneHand {
 		// the same creatures a portal carries: no Custom NPCs, bosses, vehicles or training dummies
 		if (PortalCargo.kind(target) != PortalCargo.Kind.MOB) return false;
 		if (target.ridingEntity != null || target.riddenByEntity != null) return false;
-		if (volume(target) > AMCore.config.telekinesisMaxSize()) return false;
+		if (!grand && volume(target) > AMCore.config.telekinesisMaxSize()) return false;
 		String owner = owner(target);
 		if (owner != null && owner.length() > 0 && !owner.equals(caster.getUniqueID().toString())) return false;
 		if (isHeld(target)) return false;

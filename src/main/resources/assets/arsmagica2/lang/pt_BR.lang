@@ -1378,3 +1378,6 @@ am2.passage.ended=A Passagem Arcana se fecha: acabou a sua mana.
 am2.passage.disabled=A Passagem Arcana está desligada neste servidor.
 am2.spell.arcanehand=Mão Arcana
 am2.arcanehand.shapeNotYet=A Mão Arcana ainda não funciona com esta forma.
+am2.spell.colossushand=Mão do Colosso
+am2.gui.goldenColossusReq=Requer: Nível 90+, 1 Magia Prata de Utilidade, Guardiões da Terra e do Fogo
+am2.spell.goldenReqColossusGuardians= - Derrote o Guardião da Terra e o Guardião do Fogo

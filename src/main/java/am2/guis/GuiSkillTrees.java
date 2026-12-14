@@ -222,6 +222,9 @@ public class GuiSkillTrees extends GuiScreen{
 				if ("Arsenal".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
 					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenArsenalReq"));
 				}
+				if ("ColossusHand".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
+					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenColossusReq"));
+				}
 				if ("Passage".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
 					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenPassageReq"));
 				}

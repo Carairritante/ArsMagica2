@@ -588,6 +588,11 @@
       <desc>#1Golden Spell#0 !d A switch for walking through walls. Cast it once and the blocks around you let you through, on foot or flying; cast it again and the way closes. !p #1Awakening#0 !d Requires magic level 90, one Utility Silver skill and victories over both the Earth and the Ender Guardians. Its discovery is a secret of the Dig, Blink and Flight arts. !p #1Upkeep#0 !d Turning it on costs mana; while it lasts, a little of your own mana is taken every second, and it closes by itself when the mana is gone. Bedrock, protected land and blocks that hold items stay shut.</desc>
       <modifiedBy></modifiedBy>
     </component>
+    <component id="ColossusHand">
+      <name>Colossus Hand</name>
+      <desc>#1Golden Spell#0 !d The Arcane Hand with no size limit: it takes the biggest creatures, up to 24 at once with AoE or Chain, and nothing is too heavy for it except what is not a creature (bosses and NPCs stay out). !p #1Awakening#0 !d Requires magic level 90, one Utility Silver skill and victories over both the Earth and the Fire Guardians. !p #1Crush#0 !d With the #9Dismembering#0 modifier, the throw crushes instead of throwing: creatures with little health for your level die on the spot and lose their head, the strong are badly hurt. It costs mana by the health of what is crushed. Players are not crushed unless the server allows it, and even then they are only hurt and lose their head, never killed by it.</desc>
+      <modifiedBy>RANGE,VELOCITY_ADDED,DAMAGE,DISMEMBERING_LEVEL,COLOR</modifiedBy>
+    </component>
   </components>
   <modifiers zeroItemText="You don't know any modifiers yet, and aren't eligible to learn any!">
     <modifier id="Gravity">

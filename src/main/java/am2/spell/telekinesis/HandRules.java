@@ -185,6 +185,33 @@ public final class HandRules {
 	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
 	public static final int TOUCH_TICKS = 40, TIMED_MAX = 200;
 	public static final double TOUCH_DISTANCE = 2.5D;
+	/** The Colossus Hand holds this many creatures at once (AoE and Chain). */
+	public static final int COLOSSUS_MAX = 24;
+
+	/** Biggest maximum health the crush kills outright, from the caster's magic level and the Dismembering parts. */
+	public static double crushLimit(int magicLevel, int dismemberingParts){
+		return 8.0D + 0.45D * Math.max(0, magicLevel) + 6.0D * Math.max(0, dismemberingParts);
+	}
+
+	public static boolean crushKills(double maxHealth, int magicLevel, int dismemberingParts){
+		return maxHealth <= crushLimit(magicLevel, dismemberingParts);
+	}
+
+	/** What a crush does to something too strong to kill at once. */
+	public static float crushDamage(double maxHealth, int magicLevel){
+		return (float)Math.max(0.25D * maxHealth, 6.0D + 0.2D * Math.max(0, magicLevel));
+	}
+
+	/** Mana for one crush: by the health of what is crushed. */
+	public static float crushCost(double maxHealth){
+		return (float)Math.max(5.0D, 0.5D * maxHealth);
+	}
+
+	/** A crushed player is hurt badly but never killed by it. */
+	public static float spareLast(float damage, float health){
+		return Math.max(0.0F, Math.min(damage, health - 1.0F));
+	}
+
 	/** Zone and Rune hold a creature in the air where it is; Wave and Wall shove it away. Each is renewed by the effect. */
 	public static final int FIELD_TICKS = 30, RUNE_TICKS = 80, WAVE_TICKS = 20, WALL_TICKS = 8;
 	public static final double FLOAT_RISE = 1.5D, FLOAT_LIFT = 0.06D, WAVE_SPEED = 0.7D, WALL_SPEED = 0.45D, SHOVE_MAX = 1.6D;

@@ -119,6 +119,23 @@ public class HandRulesTest {
 		assertTrue(HandRules.AOE_TICKS < HandRules.TIMED_MAX && HandRules.AOE_DISTANCE >= HandRules.MIN_DISTANCE);
 	}
 
+	@Test public void aCrushKillsTheWeakOutrightAndOnlyHurtsTheStrong(){
+		assertTrue(HandRules.crushKills(20, 60, 1));
+		assertTrue("a golem is not a zombie", !HandRules.crushKills(100, 90, 1));
+		assertTrue(HandRules.crushLimit(90, 3) > HandRules.crushLimit(90, 1));
+		assertTrue(HandRules.crushLimit(90, 1) > HandRules.crushLimit(20, 1));
+		assertTrue(HandRules.crushDamage(100, 90) >= 25);
+		assertTrue(HandRules.crushCost(100) > HandRules.crushCost(2));
+		assertEquals(5, HandRules.crushCost(1), 0);
+	}
+
+	@Test public void aCrushedPlayerKeepsAtLeastOneHeart(){
+		assertEquals(19, HandRules.spareLast(500, 20), 0);
+		assertEquals(3, HandRules.spareLast(3, 20), 0);
+		assertEquals(0, HandRules.spareLast(10, 1), 0);
+		assertTrue(HandRules.COLOSSUS_MAX > HandRules.CLUSTER_MAX);
+	}
+
 	@Test public void aZoneLiftsGentlyThenHovers(){
 		assertTrue(HandRules.floatLift(0) > 0);
 		assertTrue(HandRules.floatLift(1.0) < HandRules.floatLift(0));

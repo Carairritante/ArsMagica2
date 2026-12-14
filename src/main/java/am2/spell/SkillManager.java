@@ -294,6 +294,7 @@ public class SkillManager implements ISpellPartManager{
 		registerSkillTreeEntry(new Arsenal(), "Arsenal");
 		registerSkillTreeEntry(new Passage(), "Passage");
 		registerSkillTreeEntry(new ArcaneHandComponent(), "ArcaneHand");
+		registerSkillTreeEntry(new am2.spell.components.ColossusHandComponent(), "ColossusHand");
 
 		//Modifiers
 		registerSkillTreeEntry(new Bounce(), "Bounce");
