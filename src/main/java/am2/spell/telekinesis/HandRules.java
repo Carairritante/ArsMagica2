@@ -185,6 +185,20 @@ public final class HandRules {
 	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
 	public static final int TOUCH_TICKS = 40, TIMED_MAX = 200;
 	public static final double TOUCH_DISTANCE = 2.5D;
+	/** AoE lifts up to this many creatures for this long, held this far in front of the eyes; the net of hands softens a fall. */
+	public static final int AOE_MAX = 6, AOE_TICKS = 60;
+	public static final double AOE_DISTANCE = 4.0D;
+
+	/** How fast a fall is at this height, per tick, never more than the fastest one. */
+	public static double fallSpeed(double fallDistance){
+		return Math.min(3.5D, Math.sqrt(0.16D * Math.max(0, fallDistance)));
+	}
+
+	/** The upward push of the net of hands: most of the fall's speed. */
+	public static double cushionPush(double fallDistance){
+		return 0.85D * fallSpeed(fallDistance);
+	}
+
 	/** Hook (Projectile) and tractor (Beam): blocks per tick, how close they bring things, and how long each pull lasts. */
 	public static final double HOOK_SPEED = 1.2D, BEAM_SPEED = 0.5D, HOOK_ARRIVE = 2.2D;
 	/** A beam gives its pull every 10 ticks, so one pull outlasts that; a player is pulled for a while at most, then left alone. */

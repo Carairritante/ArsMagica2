@@ -107,6 +107,18 @@ public class HandRulesTest {
 		assertTrue("a pulled player is left alone for a while", HandRules.PLAYER_HOOK_COOL > 0 && HandRules.PLAYER_HOOK_MAX > 0);
 	}
 
+	@Test public void aFallIsFasterFromHigherUpButNeverPastTheFastestOne(){
+		assertEquals(0, HandRules.fallSpeed(0), 0);
+		assertTrue(HandRules.fallSpeed(20) > HandRules.fallSpeed(5));
+		assertEquals(3.5, HandRules.fallSpeed(1000), 1e-9);
+		assertTrue("the net spares the landing but does not throw anyone up", HandRules.cushionPush(1000) < HandRules.fallSpeed(1000));
+	}
+
+	@Test public void theGroupGrabHoldsALimitedHandful(){
+		assertTrue(HandRules.AOE_MAX > 1 && HandRules.AOE_MAX < HandRules.CLUSTER_MAX);
+		assertTrue(HandRules.AOE_TICKS < HandRules.TIMED_MAX && HandRules.AOE_DISTANCE >= HandRules.MIN_DISTANCE);
+	}
+
 	@Test public void aHeldPlayerBreaksFreeOnlyByJumpingEightTimes(){
 		assertEquals(8, HandRules.STRUGGLES);
 		assertTrue("the escape can be done", HandRules.STRUGGLE_GAP > 0 && HandRules.STRUGGLES * HandRules.STRUGGLE_GAP < HandRules.PLAYER_IMMUNITY_TICKS);

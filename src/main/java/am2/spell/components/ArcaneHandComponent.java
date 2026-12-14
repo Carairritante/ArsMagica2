@@ -9,8 +9,11 @@ import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleApproachPoint;
 import am2.spell.SpellUtils;
+import am2.spell.shapes.AoE;
 import am2.spell.shapes.Beam;
+import am2.spell.shapes.Chain;
 import am2.spell.shapes.Projectile;
+import am2.spell.shapes.Self;
 import am2.spell.shapes.Touch;
 import am2.spell.telekinesis.ArcaneHand;
 import net.minecraft.entity.Entity;
@@ -28,7 +31,7 @@ import java.util.Random;
 /**
  * Silver Spell, the Arcane Hand: grabs, holds and throws what the caster aims at (creatures, players, blocks,
  * items, projectiles). Telekinesis stays what it always was, a pull of items and experience; the hand is this part.
- * It works with the Channel, Touch, Projectile and Beam shapes; the work is done by {@link ArcaneHand}.
+ * It works with the Channel, Touch, Projectile, Beam, AoE and Chain shapes, and with Self inside the Fall contingency; the work is done by {@link ArcaneHand}.
  */
 public class ArcaneHandComponent implements ISpellComponent{
 
@@ -58,6 +61,9 @@ public class ArcaneHandComponent implements ISpellComponent{
 		if (shape instanceof Touch) return ArcaneHand.touch(stack, player, target);
 		if (shape instanceof Projectile) return ArcaneHand.hook(stack, player, target, false);
 		if (shape instanceof Beam) return ArcaneHand.hook(stack, player, target, true);
+		if (shape instanceof AoE) return ArcaneHand.group(stack, player, target, false);
+		if (shape instanceof Chain) return ArcaneHand.group(stack, player, target, true);
+		if (shape instanceof Self) return ArcaneHand.cushion(stack, player);
 		ArcaneHand.channel(stack, player);
 		return true;
 	}

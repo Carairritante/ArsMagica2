@@ -122,6 +122,13 @@ public final class HeldPlayers {
 		FALLING.put(player.getUniqueID(), falling);
 	}
 
+	/** The fall is unhurt until the ground, with nothing taken from the player (the hand's net). */
+	static void cushion(EntityPlayerMP player){
+		Falling falling = new Falling();
+		falling.player = player;
+		FALLING.put(player.getUniqueID(), falling);
+	}
+
 	/** Thrown: free at once; the impact is watched. */
 	static void thrown(EntityPlayerMP player, EntityPlayerMP thrower, double[] velocity, float bonus, int colour){
 		free(player, true);

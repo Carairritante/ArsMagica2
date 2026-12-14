@@ -66,6 +66,9 @@ public final class ArcaneHand {
 		long refreshed, started;
 		/** Touch: the world time it is thrown at, or 0 when it lasts as long as the channel does. */
 		long until;
+		/** AoE and Chain: several creatures of one cast in the same hold; AoE lets them go together, Chain throws them. */
+		boolean group, drop;
+		int limit;
 		/** Velocity given on the last tick, what it leaves with when let go. */
 		double[] swing = new double[3];
 		/** Where the hand last wanted the thing aimed at. */
@@ -344,7 +347,8 @@ public final class ArcaneHand {
 			Hold hold = entry.getValue();
 			// Touch: held for a set time, then thrown
 			if (hold.until > 0 && hold.world.getTotalWorldTime() >= hold.until && keep(hold)){
-				throwAll(hold.caster, hold);
+				if (hold.drop) letGo(hold);
+				else throwAll(hold.caster, hold);
 				WAIT.put(hold.caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
 				it.remove();
 				show(hold, false);
@@ -562,7 +566,8 @@ public final class ArcaneHand {
 	/** Whether the Arcane Hand part does anything with this shape. */
 	public static boolean supports(ISpellShape shape){
 		return shape instanceof Channel || shape instanceof am2.spell.shapes.Touch || shape instanceof am2.spell.shapes.Projectile
-				|| shape instanceof am2.spell.shapes.Beam;
+				|| shape instanceof am2.spell.shapes.Beam || shape instanceof am2.spell.shapes.AoE || shape instanceof am2.spell.shapes.Chain
+				|| shape instanceof am2.spell.shapes.Self && contingency == 2;
 	}
 
 	/** The part met a shape it cannot work with yet. */
@@ -606,6 +611,59 @@ public final class ArcaneHand {
 		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.TOUCH_TICKS, stack, caster, target, caster.worldObj, SpellModifiers.DURATION);
 		Hold hold = start(caster, stack, target, HandRules.TOUCH_DISTANCE);
 		hold.until = now + Math.max(HandRules.TOUCH_TICKS / 2, Math.min(HandRules.TIMED_MAX, ticks));
+	}
+
+	/**
+	 * AoE (lifts what is in the area and lets all go together) and Chain (grabs the chain and throws it). The
+	 * shape calls once for each creature, all in the same tick: the first starts the hold, the rest join it.
+	 */
+	public static boolean group(ItemStack stack, EntityPlayerMP caster, Entity target, boolean chain){
+		if (!AMCore.config.telekinesisHand() || target == null || target == caster) return false;
+		if (!(target instanceof EntityLivingBase || isCargo(target))) return false;
+		long now = caster.worldObj.getTotalWorldTime();
+		Hold hold = HOLDS.get(caster.getUniqueID());
+		if (hold != null){
+			// busy with something else; or a call of another tick, or one that may not be taken
+			if (!hold.group) return true;
+			if (hold.started != now || isHeld(target) || !mayGrab(caster, target)) return false;
+			int living = 0;
+			for (Entity held : hold.targets) if (!isCargo(held)) living++;
+			if (isCargo(target) ? hold.targets.size() >= HandRules.CLUSTER_MAX : living >= hold.limit) return false;
+			hold.targets.add(target);
+			show(hold, true);
+			return true;
+		}
+		if (busy(caster, now)) return true;
+		if (!mayGrab(caster, target)){
+			warn(caster, now, target instanceof EntityPlayer ? "am2.telekinesis.playerProtected" : "am2.telekinesis.cantGrab");
+			return false;
+		}
+		hold = start(caster, stack, target, HandRules.AOE_DISTANCE);
+		hold.group = true;
+		hold.drop = !chain;
+		hold.limit = chain ? HandRules.CLUSTER_MAX : HandRules.AOE_MAX;
+		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.AOE_TICKS, stack, caster, target, caster.worldObj, SpellModifiers.DURATION);
+		hold.until = now + Math.max(HandRules.AOE_TICKS / 2, Math.min(HandRules.TIMED_MAX, ticks));
+		return true;
+	}
+
+	/** The contingency being run now, or -1: 2 is the fall (see ExtendedProperties.procContingency). */
+	private static int contingency = -1;
+
+	public static void inContingency(int num){
+		contingency = num;
+	}
+
+	/** The Fall contingency with the hand: a net of hands slows the fall and spares the landing. */
+	public static boolean cushion(ItemStack stack, EntityPlayerMP caster){
+		if (contingency != 2 || !AMCore.config.telekinesisHand()) return false;
+		double push = HandRules.cushionPush(caster.fallDistance);
+		caster.fallDistance = 0;
+		HeldPlayers.cushion(caster);
+		AMNetHandler.INSTANCE.sendVelocityAddPacket(caster.worldObj, caster, 0, push, 0);
+		caster.worldObj.playSoundAtEntity(caster, "arsmagica2:tk.grab", 0.8F, 1.3F);
+		Impacts.fx(caster.worldObj, Impacts.GRAB, caster.posX, caster.boundingBox.minY, caster.posZ, 1.0D, caster.getEntityId(), color(stack), null, 0);
+		return true;
 	}
 
 	/** Projectile (a hook that pulls what it hits all the way) and Beam (a tractor that pulls while it stays on it). */

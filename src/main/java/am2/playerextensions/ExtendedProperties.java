@@ -1508,7 +1508,12 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	public void procContingency(int num, EntityLivingBase attacker){
 		ItemStack spell = contingencyStacks[num].copy();
 		this.setContingency(getContingencyType(num), new ItemStack(Items.snowball));
-		SpellHelper.instance.applyStackStage(spell, entity, attacker == null ? entity : attacker, entity.posX, entity.posY, entity.posZ, 0, entity.worldObj, false, false, 0);
+		am2.spell.telekinesis.ArcaneHand.inContingency(num);
+		try{
+			SpellHelper.instance.applyStackStage(spell, entity, attacker == null ? entity : attacker, entity.posX, entity.posY, entity.posZ, 0, entity.worldObj, false, false, 0);
+		}finally{
+			am2.spell.telekinesis.ArcaneHand.inContingency(-1);
+		}
 		AMNetHandler.INSTANCE.sendSpellApplyEffectToAllAround(entity, attacker == null ? entity : attacker, entity.posX, entity.posY, entity.posZ, entity.worldObj, spell);
 		this.forceSync();
 	}
