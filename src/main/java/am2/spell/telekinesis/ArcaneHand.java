@@ -878,7 +878,7 @@ public final class ArcaneHand {
 		writer.add(holding);
 		writer.add((float)hold.distance);
 		writer.add(hold.color);
-		int count = holding ? Math.min(HandRules.CLUSTER_MAX, hold.targets.size()) : 0;
+		int count = holding ? Math.min(HandRules.COLOSSUS_MAX, hold.targets.size()) : 0;
 		writer.add(count);
 		for (int i = 0; i < count; i++) writer.add(hold.targets.get(i).getEntityId());
 		byte[] data = writer.generate();

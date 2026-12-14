@@ -111,9 +111,8 @@ public final class HandFirstPerson {
 	}
 
 	private static int colour(ItemStack held){
-		ItemStack spell = held;
-		if (spell.getItem() instanceof ItemSpellBook) spell = ((ItemSpellBook)spell.getItem()).GetActiveItemStack(spell);
-		return spell != null && spell.hasTagCompound() ? ArcaneHand.color(SpellUtils.instance.constructSpellStack(spell)) : ArcaneHand.DEFAULT_COLOR;
+		ItemStack spell = HandClient.spellOf(held);
+		return spell != null ? ArcaneHand.color(spell) : ArcaneHand.DEFAULT_COLOR;
 	}
 
 	private static void arm(Minecraft mc, EntityClientPlayerMP player){

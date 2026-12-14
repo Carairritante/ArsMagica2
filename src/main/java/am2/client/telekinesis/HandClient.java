@@ -3,6 +3,7 @@ package am2.client.telekinesis;
 import am2.AMCore;
 import am2.api.spell.ItemSpellBase;
 import am2.items.ItemSpellBook;
+import am2.items.ItemSpellStaff;
 import am2.network.AMDataReader;
 import am2.network.AMDataWriter;
 import am2.network.AMNetHandler;
@@ -65,7 +66,7 @@ public final class HandClient {
 		boolean holding = data.getBoolean();
 		double distance = data.getFloat();
 		int colour = data.getInt();
-		int count = Math.max(0, Math.min(HandRules.CLUSTER_MAX, data.getInt()));
+		int count = Math.max(0, Math.min(HandRules.COLOSSUS_MAX, data.getInt()));
 		int[] targets = new int[count];
 		for (int i = 0; i < count; i++) targets[i] = data.getInt();
 		synchronized (HANDS){
@@ -84,10 +85,18 @@ public final class HandClient {
 
 	/** Whether this item (or the active spell of a spell book) is the Arcane Hand. */
 	public static boolean isHandSpell(ItemStack stack){
-		if (stack == null) return false;
+		ItemStack spell = spellOf(stack);
+		return spell != null && ArcaneHand.isHandSpell(spell);
+	}
+
+	/** The cast spell of what is held: a spell item, the active spell of a book or the one stored in a staff. */
+	public static ItemStack spellOf(ItemStack stack){
+		if (stack == null) return null;
 		if (stack.getItem() instanceof ItemSpellBook) stack = ((ItemSpellBook)stack.getItem()).GetActiveItemStack(stack);
-		if (stack == null || !(stack.getItem() instanceof ItemSpellBase) || !stack.hasTagCompound()) return false;
-		return ArcaneHand.isHandSpell(SpellUtils.instance.constructSpellStack(stack));
+		if (stack == null) return null;
+		if (stack.getItem() instanceof ItemSpellStaff) return ((ItemSpellStaff)stack.getItem()).getSpellStack(stack);
+		if (!(stack.getItem() instanceof ItemSpellBase) || !stack.hasTagCompound()) return null;
+		return SpellUtils.instance.constructSpellStack(stack);
 	}
 
 	/** The wheel turned while the hand spell is in use. */

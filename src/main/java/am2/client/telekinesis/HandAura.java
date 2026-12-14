@@ -106,6 +106,10 @@ public final class HandAura {
 			boolean self = target == mc.thePlayer && mc.gameSettings.thirdPersonView == 0;
 			// small things get a fine aura, so that they still show inside it
 			double fine = target instanceof am2.entities.EntityHeldProjectile && target.width <= 0.6F ? 0.5D : 1.0D;
+			// a block shows its own texture: a thin, pale aura, not a pink coat over it
+			boolean solid = target instanceof am2.entities.EntityHeldBlock;
+			if (solid) fine = 0.4D;
+			float sr = solid ? r * 0.35F + 0.65F : r, sg = solid ? g * 0.35F + 0.65F : g, sb = solid ? b * 0.35F + 0.65F : b;
 			if (i == 0){
 				first = to;
 				// to oneself the stream stops short of the eyes
@@ -115,13 +119,13 @@ public final class HandAura {
 			}
 			if (wrapped <= 0) continue;
 			if (!self){
-				silhouette(target, pt, r, g, b, (float)(0.34D * fine * wrapped * (0.85D + 0.15D * Math.sin(t * 6.0D + i))), 1.07F);
-				silhouette(target, pt, r, g, b, (float)(0.16D * wrapped * (0.85D + 0.15D * Math.sin(t * 4.3D + i))), 1.18F);
+				silhouette(target, pt, sr, sg, sb, (float)(0.34D * fine * wrapped * (0.85D + 0.15D * Math.sin(t * 6.0D + i))), 1.07F);
+				silhouette(target, pt, sr, sg, sb, (float)(0.16D * (solid ? fine : 1.0D) * wrapped * (0.85D + 0.15D * Math.sin(t * 4.3D + i))), 1.18F);
 				mc.renderEngine.bindTexture(GLOW);
 				Tessellator tess = Tessellator.instance;
 				tess.startDrawingQuads();
 				double size = Math.max(box.maxX - box.minX, box.maxY - box.minY);
-				billboard(tess, to, Math.max(0.28D, size * 0.8D), r, g, b, 0.16D * fine * wrapped);
+				billboard(tess, to, Math.max(0.28D, size * 0.8D), sr, sg, sb, 0.16D * fine * wrapped);
 				tess.draw();
 			}
 			if (i == 0) wrap(mc, box, r, g, b, t, wrapped, self ? 0.55D : fine < 1 ? 0.6D : 1.0D, fine);
