@@ -1714,3 +1714,4 @@ am2.passage.off=The Arcane Passage closes.
 am2.passage.ended=The Arcane Passage closes: you ran out of mana.
 am2.passage.disabled=The Arcane Passage is turned off on this server.
 am2.spell.arcanehand=Arcane Hand
+am2.arcanehand.shapeNotYet=The Arcane Hand does not work with this shape yet.

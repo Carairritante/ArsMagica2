@@ -88,6 +88,25 @@ public class HandRulesTest {
 		assertTrue(HandRules.impactDamage(1.2) > 0 && HandRules.impactDamage(1.2) < HandRules.impactDamage(1.6));
 	}
 
+	@Test public void aHookPullsHeavyThingsSlowerAndNeverPastWhatTheHandCanDrag(){
+		assertTrue(HandRules.hookSpeed(HandRules.HOOK_SPEED, 0.5, 0) > HandRules.hookSpeed(HandRules.HOOK_SPEED, 8, 0));
+		assertTrue(HandRules.hookSpeed(HandRules.HOOK_SPEED, 0.5, 2) >= HandRules.hookSpeed(HandRules.HOOK_SPEED, 0.5, 0));
+		assertTrue(HandRules.hookSpeed(HandRules.HOOK_SPEED, 8, 9) <= HandRules.followSpeed(8) + 1e-9);
+		assertTrue(HandRules.BEAM_SPEED < HandRules.HOOK_SPEED);
+	}
+
+	@Test public void aHookCostsByWeightAndPlayersMore(){
+		assertEquals(0, HandRules.hookCost(5, true, 20, false), 0);
+		assertTrue(HandRules.hookCost(2, false, 20, false) > 0);
+		assertEquals(HandRules.hookCost(2, false, 20, false) * HandRules.PLAYER_COST, HandRules.hookCost(2, false, 20, true), 1e-4);
+	}
+
+	@Test public void theTractorPullOutlastsTheTenTicksBetweenBeamTicks(){
+		assertTrue(HandRules.BEAM_HOLD > 10);
+		assertTrue(HandRules.TOUCH_TICKS < HandRules.TIMED_MAX);
+		assertTrue("a pulled player is left alone for a while", HandRules.PLAYER_HOOK_COOL > 0 && HandRules.PLAYER_HOOK_MAX > 0);
+	}
+
 	@Test public void aHeldPlayerBreaksFreeOnlyByJumpingEightTimes(){
 		assertEquals(8, HandRules.STRUGGLES);
 		assertTrue("the escape can be done", HandRules.STRUGGLE_GAP > 0 && HandRules.STRUGGLES * HandRules.STRUGGLE_GAP < HandRules.PLAYER_IMMUNITY_TICKS);

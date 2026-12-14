@@ -182,6 +182,24 @@ public final class HandRules {
 	public static final int PLAYER_IMMUNITY_TICKS = 120;
 	/** Jump presses that break free (the only way out besides the caster letting go), counted at most once every few ticks. */
 	public static final int STRUGGLES = 8, STRUGGLE_GAP = 2;
+	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
+	public static final int TOUCH_TICKS = 40, TIMED_MAX = 200;
+	public static final double TOUCH_DISTANCE = 2.5D;
+	/** Hook (Projectile) and tractor (Beam): blocks per tick, how close they bring things, and how long each pull lasts. */
+	public static final double HOOK_SPEED = 1.2D, BEAM_SPEED = 0.5D, HOOK_ARRIVE = 2.2D;
+	/** A beam gives its pull every 10 ticks, so one pull outlasts that; a player is pulled for a while at most, then left alone. */
+	public static final int HOOK_TICKS = 60, BEAM_HOLD = 12, HOOK_CHARGE_TICKS = 20, PLAYER_HOOK_MAX = 60, PLAYER_HOOK_COOL = 60;
+
+	/** How fast a hook or tractor drags: heavier things slower, Velocity Added faster, never past what the hand can drag. */
+	public static double hookSpeed(double base, double volume, int velocityModifiers){
+		return Math.min(base * (1.0D + 0.25D * Math.max(0, velocityModifiers)), followSpeed(volume));
+	}
+
+	/** Mana for one pull of this many ticks: items are free, creatures by size, players more. */
+	public static float hookCost(double volume, boolean item, int ticks, boolean player){
+		return weightCost(volume, item) * ticks * (player ? PLAYER_COST : 1.0F);
+	}
+
 	/** A held player costs this many times the mana of a creature of the same size. */
 	public static final float PLAYER_COST = 2.5F;
 	/** Fastest a player is thrown or let go with. */

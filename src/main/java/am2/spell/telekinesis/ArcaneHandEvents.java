@@ -17,6 +17,7 @@ public final class ArcaneHandEvents {
 			return;
 		}
 		ArcaneHand.tick();
+		Hooks.tick();
 		HeldPlayers.tick();
 		Impacts.tick();
 	}
@@ -38,12 +39,14 @@ public final class ArcaneHandEvents {
 	@SubscribeEvent
 	public void logout(PlayerEvent.PlayerLoggedOutEvent event){
 		ArcaneHand.forget(event.player);
+		Hooks.forget(event.player);
 	}
 
 	@SubscribeEvent
 	public void unload(WorldEvent.Unload event){
 		if (event.world.isRemote) return;
 		ArcaneHand.forget(event.world);
+		Hooks.clear(event.world);
 		Impacts.clear(event.world);
 	}
 }

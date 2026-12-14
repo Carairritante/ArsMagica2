@@ -3,10 +3,15 @@ package am2.spell.components;
 import am2.AMCore;
 import am2.api.ArsMagicaApi;
 import am2.api.spell.component.interfaces.ISpellComponent;
+import am2.api.spell.component.interfaces.ISpellShape;
 import am2.api.spell.enums.Affinity;
 import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleApproachPoint;
+import am2.spell.SpellUtils;
+import am2.spell.shapes.Beam;
+import am2.spell.shapes.Projectile;
+import am2.spell.shapes.Touch;
 import am2.spell.telekinesis.ArcaneHand;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -23,7 +28,7 @@ import java.util.Random;
 /**
  * Silver Spell, the Arcane Hand: grabs, holds and throws what the caster aims at (creatures, players, blocks,
  * items, projectiles). Telekinesis stays what it always was, a pull of items and experience; the hand is this part.
- * For now it works with the Channel shape; the work is done by {@link ArcaneHand}.
+ * It works with the Channel, Touch, Projectile and Beam shapes; the work is done by {@link ArcaneHand}.
  */
 public class ArcaneHandComponent implements ISpellComponent{
 
@@ -31,15 +36,29 @@ public class ArcaneHandComponent implements ISpellComponent{
 
 	@Override
 	public boolean applyEffectBlock(ItemStack stack, World world, int blockx, int blocky, int blockz, int blockFace, double impactX, double impactY, double impactZ, EntityLivingBase caster){
+		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
+		if (world.isRemote || !(caster instanceof EntityPlayerMP) || !ArcaneHand.supports(shape)) return false;
+		EntityPlayerMP player = (EntityPlayerMP)caster;
+		if (shape instanceof Touch) return ArcaneHand.touchBlock(stack, player, blockx, blocky, blockz, blockFace);
+		if (shape instanceof Projectile) return ArcaneHand.hookBlock(stack, player, blockx, blocky, blockz, blockFace);
 		return false;
 	}
 
 	@Override
 	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
-		// only the Channel shape holds on to things for now
-		if (!ArcaneHand.isHandSpell(stack)) return false;
+		// the shape decides how the hand acts: Channel holds, Touch grabs and throws, Projectile hooks, Beam drags
+		ISpellShape shape = SpellUtils.instance.getShapeForStage(stack, 0);
+		if (!ArcaneHand.supports(shape)){
+			if (!world.isRemote && caster instanceof EntityPlayerMP) ArcaneHand.unsupported((EntityPlayerMP)caster);
+			return false;
+		}
 		if (world.isRemote) return true;
-		if (caster instanceof EntityPlayerMP) ArcaneHand.channel(stack, (EntityPlayerMP)caster);
+		if (!(caster instanceof EntityPlayerMP)) return false;
+		EntityPlayerMP player = (EntityPlayerMP)caster;
+		if (shape instanceof Touch) return ArcaneHand.touch(stack, player, target);
+		if (shape instanceof Projectile) return ArcaneHand.hook(stack, player, target, false);
+		if (shape instanceof Beam) return ArcaneHand.hook(stack, player, target, true);
+		ArcaneHand.channel(stack, player);
 		return true;
 	}
 
