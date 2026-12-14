@@ -128,6 +128,9 @@ public class ClientProxy extends CommonProxy{
 		am2.client.telekinesis.HandClient hand = new am2.client.telekinesis.HandClient();
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(hand);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(hand);
+		am2.client.slash.SlashClient slashClient = new am2.client.slash.SlashClient();
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(slashClient);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(slashClient);
 
 		MinecraftForge.EVENT_BUS.register(new am2.soulbound.TrueSoulboundClientHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.armor.ArmorClientEventHandler());

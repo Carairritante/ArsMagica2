@@ -96,4 +96,6 @@ public class AMPacketIDs{
 	public static final byte ARSENAL_LIFT = 98;
 	/** Etherium arriving at a crafting altar. */
 	public static final byte ETHERIUM_FLOW = 99;
+	/** Dismantle and World Slash: to the caster, open the screen to draw on; from the caster, what was drawn; to everyone near, the cut. */
+	public static final byte SLASH_OPEN = 100, SLASH_DRAW = 101, SLASH_FX = 102;
 }

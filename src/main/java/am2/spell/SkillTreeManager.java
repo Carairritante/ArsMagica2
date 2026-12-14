@@ -206,6 +206,8 @@ public class SkillTreeManager implements ISkillTreeManager{
 		RegisterPart(SkillManager.instance.getSkill("FireRain"), 75, 135, SkillTrees.Offense, SkillPointTypes.SILVER);
 		RegisterPart(SkillManager.instance.getSkill("ConcentrateTime"), 75, 180, SkillTrees.Offense, SkillPointTypes.SILVER);
 		RegisterPart(SkillManager.instance.getSkill("Dismembering"), 75, 225, SkillTrees.Offense, SkillPointTypes.SILVER);
+		// Dismantle (Silver, discovered): the cut drawn on the screen
+		RegisterPart(SkillManager.instance.getSkill("Dismantle"), 75, 270, SkillTrees.Offense, SkillPointTypes.SILVER);
 
 		// Golden Spells (apex tier beside Silver; X=120 avoids AM2PlayGround's X=30 Silver column)
 		goldenSkills.clear();
@@ -221,6 +223,9 @@ public class SkillTreeManager implements ISkillTreeManager{
 		ISkillTreeEntry colossusSkill = SkillManager.instance.getSkill("ColossusHand");
 		RegisterPart(colossusSkill, 120, 90, SkillTrees.Utility, SkillPointTypes.SILVER);
 		markGoldenSkill(colossusSkill);
+		ISkillTreeEntry worldSlashSkill = SkillManager.instance.getSkill("WorldSlash");
+		RegisterPart(worldSlashSkill, 120, 135, SkillTrees.Offense, SkillPointTypes.SILVER);
+		markGoldenSkill(worldSlashSkill);
 
 		//defense tree
 		defenseTree.clear();

@@ -59,6 +59,9 @@ public class AMPacketProcessorServer{
 				am2.spell.telekinesis.ArcaneHand.action(player, hand.getByte(), hand.getInt());
 				break;
 			}
+			case AMPacketIDs.SLASH_DRAW:
+				am2.spell.slash.SlashCasting.draw(player, new AMDataReader(remaining, false));
+				break;
 			case AMPacketIDs.WING_BEAT:
 				am2.spell.flight.WingSync.jumped(player);
 				break;

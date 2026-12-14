@@ -1,0 +1,168 @@
+package am2.spell.slash;
+
+/**
+ * The numbers and the geometry of the Dismantle (Silver) and World Slash (Golden) spells, with nothing of the
+ * game in them so that they can be tested. The player draws on the screen; a stroke is a list of points
+ * (u, v) in 0..1 with v growing downward, and it is turned into the rays through those points of the player's own
+ * camera. What lies along those rays, between a near and a far distance, is what is cut.
+ */
+public final class SlashRules {
+	/** Strokes and points a cast may carry. */
+	public static final int SILVER_STROKES = 3, GOLDEN_STROKES = 1, MAX_POINTS = 48;
+	/** Nearest the cut reaches, and the farthest of each spell. */
+	public static final double NEAR = 1.5D, SILVER_FAR = 14.0D, GOLDEN_FAR = 40.0D;
+	/** How long the screen waits for the drawing, in seconds, and how much each Duration modifier adds. */
+	public static final double SILVER_SECONDS = 3.0D, GOLDEN_SECONDS = 4.0D, SECONDS_PER_DURATION = 1.0D, MAX_SECONDS = 8.0D;
+	/** The server waits this much longer than the screen for the answer, in ticks. */
+	public static final int GRACE_TICKS = 50;
+	/** Ticks before the same player may open the screen again. */
+	public static final int COOLDOWN_TICKS = 60;
+	/** Blocks one cast may take out, and the hardest block it can cut. */
+	public static final int SILVER_BLOCKS = 48, GOLDEN_BLOCKS = 200;
+	public static final double SILVER_HARDNESS = 5.0D, GOLDEN_HARDNESS = 60.0D;
+	/** Solid blocks one ray cuts through before it stops. */
+	public static final int SILVER_DEPTH = 4, GOLDEN_DEPTH = 14;
+
+	private SlashRules(){}
+
+	public static int strokes(boolean golden){
+		return golden ? GOLDEN_STROKES : SILVER_STROKES;
+	}
+
+	/** How far the cut reaches: each Range modifier adds half again. */
+	public static double far(boolean golden, int rangeModifiers){
+		return (golden ? GOLDEN_FAR : SILVER_FAR) * (1.0D + 0.5D * Math.max(0, Math.min(4, rangeModifiers)));
+	}
+
+	/** How thick a slab round an aimed point the cut takes; the Radius modifier makes it thicker. */
+	public static double slab(boolean golden, int radiusModifiers){
+		return (golden ? 8.0D : 3.0D) + (golden ? 4.0D : 1.5D) * Math.max(0, Math.min(4, radiusModifiers));
+	}
+
+	public static double seconds(boolean golden, int durationModifiers){
+		return Math.min(MAX_SECONDS, (golden ? GOLDEN_SECONDS : SILVER_SECONDS) + SECONDS_PER_DURATION * Math.max(0, durationModifiers));
+	}
+
+	public static int blocks(boolean golden, int radiusModifiers){
+		return (golden ? GOLDEN_BLOCKS : SILVER_BLOCKS) + (golden ? 40 : 12) * Math.max(0, Math.min(4, radiusModifiers));
+	}
+
+	public static int depth(boolean golden, int radiusModifiers){
+		return (golden ? GOLDEN_DEPTH : SILVER_DEPTH) + Math.max(0, Math.min(4, radiusModifiers));
+	}
+
+	public static double hardness(boolean golden){
+		return golden ? GOLDEN_HARDNESS : SILVER_HARDNESS;
+	}
+
+	/** The distances of the cut: from nowhere (a cast on oneself) the whole way, else a slab round the aimed point. */
+	public static double[] window(double center, double slab, double far){
+		if (center < 0) return new double[]{NEAR, far};
+		double near = Math.max(NEAR, center - slab), end = Math.min(far + slab, center + slab);
+		if (end <= near) end = near + 1.0D;
+		return new double[]{near, end};
+	}
+
+	// ------------------------------------------------------------------ the camera
+
+	/** Where a player looking with this yaw and pitch (degrees) faces. */
+	public static double[] forward(float yaw, float pitch){
+		double y = Math.toRadians(yaw), p = Math.toRadians(pitch), cp = Math.cos(p);
+		return new double[]{-Math.sin(y) * cp, -Math.sin(p), Math.cos(y) * cp};
+	}
+
+	/** Their right hand. */
+	public static double[] right(float yaw){
+		double y = Math.toRadians(yaw);
+		return new double[]{-Math.cos(y), 0, -Math.sin(y)};
+	}
+
+	/** Above their head: the right hand crossed with where they face. */
+	public static double[] up(double[] right, double[] forward){
+		return new double[]{right[1] * forward[2] - right[2] * forward[1], right[2] * forward[0] - right[0] * forward[2], right[0] * forward[1] - right[1] * forward[0]};
+	}
+
+	public static double tanHalf(double fovDegrees){
+		return Math.tan(Math.toRadians(Math.max(20.0D, Math.min(120.0D, fovDegrees))) / 2.0D);
+	}
+
+	/** The ray (unit) through the screen point (u, v), 0..1 with v growing downward, of a camera. */
+	public static double[] ray(double[] forward, double[] right, double[] up, double tanHalf, double aspect, double u, double v){
+		double sx = (2.0D * u - 1.0D) * aspect * tanHalf, sy = (1.0D - 2.0D * v) * tanHalf;
+		double x = forward[0] + right[0] * sx + up[0] * sy, y = forward[1] + right[1] * sx + up[1] * sy, z = forward[2] + right[2] * sx + up[2] * sy;
+		double length = Math.sqrt(x * x + y * y + z * z);
+		return new double[]{x / length, y / length, z / length};
+	}
+
+	/**
+	 * Where something is on the screen: the point in the camera's own axes (right, up, forward) and its distance
+	 * ahead. Returns the screen position and the apparent radius of a ball of the given radius there, all in units
+	 * where the screen is 2 tall and 2 * aspect wide; null when it is behind the camera.
+	 */
+	public static double[] project(double[] forward, double[] right, double[] up, double tanHalf, double dx, double dy, double dz, double radius){
+		double ahead = dx * forward[0] + dy * forward[1] + dz * forward[2];
+		if (ahead < 0.1D) return null;
+		double x = dx * right[0] + dy * right[1] + dz * right[2], y = dx * up[0] + dy * up[1] + dz * up[2];
+		double scale = ahead * tanHalf;
+		return new double[]{x / scale, y / scale, radius / scale, ahead};
+	}
+
+	/** The screen position, in the units of {@link #project}, of the point (u, v). */
+	public static double[] screen(double aspect, double u, double v){
+		return new double[]{(2.0D * u - 1.0D) * aspect, 1.0D - 2.0D * v};
+	}
+
+	/** Nearest distance from a screen position to a stroke (a line of points, or one point). */
+	public static double distance(double[] us, double[] vs, int count, double aspect, double x, double y){
+		if (count <= 0) return Double.MAX_VALUE;
+		double best = Double.MAX_VALUE;
+		for (int i = 0; i < count; i++){
+			double[] a = screen(aspect, us[i], vs[i]);
+			double[] b = i + 1 < count ? screen(aspect, us[i + 1], vs[i + 1]) : a;
+			best = Math.min(best, segment(a[0], a[1], b[0], b[1], x, y));
+		}
+		return best;
+	}
+
+	private static double segment(double ax, double ay, double bx, double by, double x, double y){
+		double dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+		double t = length < 1.0E-9D ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length));
+		double px = ax + dx * t - x, py = ay + dy * t - y;
+		return Math.sqrt(px * px + py * py);
+	}
+
+	/** Whether the stroke passes over something seen at this screen place, as big as its apparent radius. */
+	public static boolean crosses(double[] us, double[] vs, int count, double aspect, double[] seen, double near, double far){
+		if (seen == null || seen[3] < near || seen[3] > far) return false;
+		return distance(us, vs, count, aspect, seen[0], seen[1]) <= seen[2] + 0.035D;
+	}
+
+	/** Length of a stroke in screen units. */
+	public static double length(double[] us, double[] vs, int count, double aspect){
+		double sum = 0;
+		for (int i = 0; i + 1 < count; i++){
+			double[] a = screen(aspect, us[i], vs[i]), b = screen(aspect, us[i + 1], vs[i + 1]);
+			sum += Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+		}
+		return sum;
+	}
+
+	/** Mana for a drawn line, beyond what the spell costs: long lines cost more. */
+	public static float mana(double totalLength, boolean golden){
+		return (float)((golden ? 40.0D : 6.0D) + (golden ? 60.0D : 14.0D) * Math.min(3.0D, totalLength));
+	}
+
+	/** What one stroke does to a creature. The Golden slash takes a share of its health, but a player only so much. */
+	public static float damage(boolean golden, float bonus, double maxHealth, boolean player){
+		float extra = Math.max(0, bonus);
+		if (!golden) return 6.0F + extra;
+		double share = Math.max(25.0D, 0.45D * maxHealth);
+		if (player) share = Math.min(share, 0.6D * maxHealth);
+		return (float)share + extra;
+	}
+
+	/** Clamps a coordinate that arrived over the network. */
+	public static double unit(double value){
+		return Double.isNaN(value) ? 0.5D : Math.max(0.0D, Math.min(1.0D, value));
+	}
+}

@@ -1,0 +1,123 @@
+package am2.spell.slash;
+
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public class SlashRulesTest {
+	private static final double TAN = SlashRules.tanHalf(70.0D), ASPECT = 16.0D / 9.0D;
+
+	@Test public void theCentreOfTheScreenIsWhereThePlayerFaces(){
+		double[] f = SlashRules.forward(30.0F, -10.0F), r = SlashRules.right(30.0F), u = SlashRules.up(r, f);
+		double[] ray = SlashRules.ray(f, r, u, TAN, ASPECT, 0.5D, 0.5D);
+		for (int i = 0; i < 3; i++) assertEquals(f[i], ray[i], 1.0E-9D);
+	}
+
+	@Test public void theCameraAxesAreAtRightAngles(){
+		double[] f = SlashRules.forward(70.0F, 25.0F), r = SlashRules.right(70.0F), u = SlashRules.up(r, f);
+		assertEquals(0.0D, f[0] * r[0] + f[1] * r[1] + f[2] * r[2], 1.0E-9D);
+		assertEquals(0.0D, f[0] * u[0] + f[1] * u[1] + f[2] * u[2], 1.0E-9D);
+		assertTrue(u[1] > 0.5D);
+	}
+
+	@Test public void upIsUpAndTheRightSideIsTheRight(){
+		double[] f = SlashRules.forward(0.0F, 0.0F), r = SlashRules.right(0.0F), u = SlashRules.up(r, f);
+		assertEquals(1.0D, f[2], 1.0E-9D);
+		assertEquals(-1.0D, r[0], 1.0E-9D);
+		assertEquals(1.0D, u[1], 1.0E-9D);
+		double[] right = SlashRules.ray(f, r, u, TAN, ASPECT, 1.0D, 0.5D);
+		assertTrue(right[0] < -0.5D);
+		double[] top = SlashRules.ray(f, r, u, TAN, ASPECT, 0.5D, 0.0D);
+		assertTrue(top[1] > 0.3D);
+	}
+
+	@Test public void whatIsOnTheRayOfAPointProjectsBackToIt(){
+		double[] f = SlashRules.forward(-40.0F, 12.0F), r = SlashRules.right(-40.0F), u = SlashRules.up(r, f);
+		double[] ray = SlashRules.ray(f, r, u, TAN, ASPECT, 0.25D, 0.7D);
+		double[] seen = SlashRules.project(f, r, u, TAN, ray[0] * 9.0D, ray[1] * 9.0D, ray[2] * 9.0D, 0.5D);
+		double[] want = SlashRules.screen(ASPECT, 0.25D, 0.7D);
+		assertEquals(want[0], seen[0], 1.0E-6D);
+		assertEquals(want[1], seen[1], 1.0E-6D);
+		assertTrue(seen[3] > 6.0D && seen[3] < 9.01D);
+	}
+
+	@Test public void somethingBehindIsNotSeen(){
+		double[] f = SlashRules.forward(0.0F, 0.0F), r = SlashRules.right(0.0F), u = SlashRules.up(r, f);
+		assertNull(SlashRules.project(f, r, u, TAN, 0, 0, -5.0D, 1.0D));
+	}
+
+	@Test public void aStrokeThroughACreatureCutsItAndOneBesideItDoesNot(){
+		double[] f = SlashRules.forward(0.0F, 0.0F), r = SlashRules.right(0.0F), u = SlashRules.up(r, f);
+		// a creature straight ahead, 6 blocks off, 2 tall
+		double[] seen = SlashRules.project(f, r, u, TAN, 0, 1.0D, 6.0D, 1.0D);
+		double[] through = {0.2D, 0.8D}, throughV = {0.5D, 0.5D};
+		assertTrue(SlashRules.crosses(through, throughV, 2, ASPECT, seen, 1.5D, 14.0D));
+		double[] aside = {0.0D, 0.1D}, asideV = {0.9D, 0.9D};
+		assertFalse(SlashRules.crosses(aside, asideV, 2, ASPECT, seen, 1.5D, 14.0D));
+	}
+
+	@Test public void whatIsOutsideTheDistancesIsNotCut(){
+		double[] f = SlashRules.forward(0.0F, 0.0F), r = SlashRules.right(0.0F), u = SlashRules.up(r, f);
+		double[] us = {0.2D, 0.8D}, vs = {0.5D, 0.5D};
+		assertFalse(SlashRules.crosses(us, vs, 2, ASPECT, SlashRules.project(f, r, u, TAN, 0, 1.0D, 30.0D, 1.0D), 1.5D, 14.0D));
+		assertFalse(SlashRules.crosses(us, vs, 2, ASPECT, SlashRules.project(f, r, u, TAN, 0, 1.0D, 1.0D, 1.0D), 1.5D, 14.0D));
+		assertTrue(SlashRules.crosses(us, vs, 2, ASPECT, SlashRules.project(f, r, u, TAN, 0, 1.0D, 30.0D, 1.0D), 1.5D, 40.0D));
+	}
+
+	@Test public void aSinglePointStillMeasures(){
+		assertEquals(0.0D, SlashRules.distance(new double[]{0.5D}, new double[]{0.5D}, 1, ASPECT, 0.0D, 0.0D), 1.0E-9D);
+		assertEquals(Double.MAX_VALUE, SlashRules.distance(new double[0], new double[0], 0, ASPECT, 0, 0), 0);
+	}
+
+	@Test public void aSelfCastCutsTheWholeWayAndAnAimedOneASlab(){
+		double[] whole = SlashRules.window(-1, 3.0D, 14.0D);
+		assertEquals(SlashRules.NEAR, whole[0], 0);
+		assertEquals(14.0D, whole[1], 0);
+		double[] slab = SlashRules.window(10.0D, 3.0D, 14.0D);
+		assertEquals(7.0D, slab[0], 1.0E-9D);
+		assertEquals(13.0D, slab[1], 1.0E-9D);
+		double[] close = SlashRules.window(1.0D, 3.0D, 14.0D);
+		assertTrue(close[1] > close[0]);
+	}
+
+	@Test public void theGoldenSlashReachesFartherCutsMoreAndDrawsLonger(){
+		assertTrue(SlashRules.far(true, 0) > SlashRules.far(false, 0));
+		assertTrue(SlashRules.blocks(true, 0) > SlashRules.blocks(false, 0));
+		assertTrue(SlashRules.depth(true, 0) > SlashRules.depth(false, 0));
+		assertTrue(SlashRules.hardness(true) > SlashRules.hardness(false));
+		assertTrue(SlashRules.seconds(true, 0) > SlashRules.seconds(false, 0));
+		assertTrue(SlashRules.strokes(false) > SlashRules.strokes(true));
+	}
+
+	@Test public void theModifiersHelpButAreCapped(){
+		assertTrue(SlashRules.far(false, 2) > SlashRules.far(false, 0));
+		assertEquals(SlashRules.far(false, 4), SlashRules.far(false, 50), 0);
+		assertTrue(SlashRules.seconds(false, 99) <= SlashRules.MAX_SECONDS);
+		assertTrue(SlashRules.slab(false, 3) > SlashRules.slab(false, 0));
+	}
+
+	@Test public void aLongerLineCostsMoreMana(){
+		assertTrue(SlashRules.mana(2.0D, false) > SlashRules.mana(0.5D, false));
+		assertTrue(SlashRules.mana(1.0D, true) > SlashRules.mana(1.0D, false));
+		assertEquals(SlashRules.mana(3.0D, false), SlashRules.mana(30.0D, false), 1.0E-6F);
+	}
+
+	@Test public void theGoldenSlashTakesAShareOfHealthButAPlayerOnlySoMuch(){
+		assertEquals(6.0F, SlashRules.damage(false, 0, 200.0D, false), 1.0E-6F);
+		assertEquals(90.0F, SlashRules.damage(true, 0, 200.0D, false), 1.0E-4F);
+		assertEquals(25.0F, SlashRules.damage(true, 0, 20.0D, false), 1.0E-4F);
+		assertEquals(12.0F, SlashRules.damage(true, 0, 20.0D, true), 1.0E-4F);
+		assertEquals(9.0F, SlashRules.damage(false, 3.0F, 20.0D, false), 1.0E-6F);
+	}
+
+	@Test public void numbersFromTheNetworkAreClamped(){
+		assertEquals(0.5D, SlashRules.unit(Double.NaN), 0);
+		assertEquals(0.0D, SlashRules.unit(-4.0D), 0);
+		assertEquals(1.0D, SlashRules.unit(9.0D), 0);
+	}
+
+	@Test public void aLongStrokeMeasuresItsLength(){
+		double[] us = {0.0D, 1.0D}, vs = {0.5D, 0.5D};
+		assertEquals(2.0D * ASPECT, SlashRules.length(us, vs, 2, ASPECT), 1.0E-9D);
+	}
+}

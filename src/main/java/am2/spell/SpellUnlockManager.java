@@ -67,6 +67,10 @@ public class SpellUnlockManager{
 			// Earth Guardian (guardian2) and Ender Guardian (guardian10)
 			return props.guardian2 && props.guardian10;
 		}
+		if ("WorldSlash".equalsIgnoreCase(skillName)){
+			// Fire Guardian (guardian9) and Ender Guardian (guardian10)
+			return props.guardian9 && props.guardian10;
+		}
 		return true;
 	}
 
@@ -126,6 +130,10 @@ public class SpellUnlockManager{
 		// Golden Spell: Colossus Hand (Arcane Hand + Dismembering + Damage)
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("ColossusHand"), SkillManager.instance.getSkill("ArcaneHand"), SkillManager.instance.getSkill("Dismembering"), SkillManager.instance.getSkill("Damage")));
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Passage"), SkillManager.instance.getSkill("Dig"), SkillManager.instance.getSkill("Blink"), SkillManager.instance.getSkill("Flight")));
+		// Dismantle (Silver): the cut drawn on the screen
+		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Dismantle"), SkillManager.instance.getSkill("Dismembering"), SkillManager.instance.getSkill("Piercing"), SkillManager.instance.getSkill("PhysicalDamage")));
+		// Golden Spell: World Slash (Dismantle + Dismembering + Damage)
+		entries.add(new UnlockEntry(SkillManager.instance.getSkill("WorldSlash"), SkillManager.instance.getSkill("Dismantle"), SkillManager.instance.getSkill("Dismembering"), SkillManager.instance.getSkill("Damage")));
 	}
 
 	class UnlockEntry{
@@ -210,7 +218,8 @@ public class SpellUnlockManager{
 							String goldenName = SkillManager.instance.getSkillName(unlock);
 							ChatComponentTranslation reqBoss = new ChatComponentTranslation("Arsenal".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqArsenalGuardians"
 									: "ColossusHand".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqColossusGuardians"
-									: "Passage".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqPassageGuardians" : "am2.spell.goldenReqTornadoGuardians");
+									: "Passage".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqPassageGuardians"
+									: "WorldSlash".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqWorldSlashGuardians" : "am2.spell.goldenReqTornadoGuardians");
 							reqBoss.getChatStyle().setColor(EnumChatFormatting.RED);
 							player.addChatMessage(reqBoss);
 						}

@@ -217,6 +217,12 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			case AMPacketIDs.TK_FX:
 				am2.client.telekinesis.HandClient.onEffect(new AMDataReader(remaining, false));
 				break;
+			case AMPacketIDs.SLASH_OPEN:
+				am2.client.slash.SlashClient.onOpen(new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.SLASH_FX:
+				am2.client.slash.SlashClient.onCut(new AMDataReader(remaining, false));
+				break;
 			case AMPacketIDs.TK_HELD:
 				am2.client.telekinesis.HeldClient.onState(new AMDataReader(remaining, false));
 				break;
