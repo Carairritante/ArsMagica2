@@ -47,6 +47,9 @@ final class HandImpacts {
 
 	private static final List<Trail> TRAILS = new ArrayList<Trail>();
 	private static final List<Burst> BURSTS = new ArrayList<Burst>();
+	private static final List<double[]> CAGES = new ArrayList<double[]>();
+	/** How long one drawing of the prison lasts: the server sends it again a little before. */
+	private static final double CAGE_SECONDS = 0.8D;
 	private static final GroundSkim.State DUST = new GroundSkim.State();
 	private static final Random RANDOM = new Random();
 
@@ -65,6 +68,11 @@ final class HandImpacts {
 			trail.entity = entity;
 			trail.colour = colour;
 			TRAILS.add(trail);
+			return;
+		}
+		if (kind == Impacts.CAGE){
+			// x, y, z, radius, colour, born
+			CAGES.add(new double[]{x, y, z, Math.max(0.6D, strength), colour, HandAura.now()});
 			return;
 		}
 		Burst burst = new Burst();
@@ -114,6 +122,8 @@ final class HandImpacts {
 		double now = HandAura.now();
 		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); )
 			if (now - it.next().born > BURST_SECONDS) it.remove();
+		for (Iterator<double[]> it = CAGES.iterator(); it.hasNext(); )
+			if (now - it.next()[5] > CAGE_SECONDS) it.remove();
 		for (Iterator<Trail> it = TRAILS.iterator(); it.hasNext(); ){
 			Trail trail = it.next();
 			Entity body = mc.theWorld.getEntityByID(trail.entity);
@@ -139,7 +149,7 @@ final class HandImpacts {
 	static void draw(Minecraft mc){
 		double now = HandAura.now();
 		if (!DUST.empty(now)) GroundSkim.draw(mc, DUST, now);
-		if (TRAILS.isEmpty() && BURSTS.isEmpty()) return;
+		if (TRAILS.isEmpty() && BURSTS.isEmpty() && CAGES.isEmpty()) return;
 		float prevX = OpenGlHelper.lastBrightnessX, prevY = OpenGlHelper.lastBrightnessY;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
 		try {
@@ -156,6 +166,7 @@ final class HandImpacts {
 				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, light ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
 				for (Trail trail : TRAILS) trail(mc, trail, now, light);
 				for (Burst burst : BURSTS) burst(mc, burst, now, light);
+				for (double[] cage : CAGES) cage(mc, cage, now, light);
 			}
 		} finally {
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevX, prevY);
@@ -247,7 +258,50 @@ final class HandImpacts {
 		tess.draw();
 	}
 
+	/** The prison: rings turning round the point and five fingers closing over it. */
+	private static void cage(Minecraft mc, double[] cage, double now, boolean light){
+		double life = (now - cage[5]) / CAGE_SECONDS;
+		if (life < 0 || life >= 1) return;
+		int colour = (int)cage[4];
+		float r = ((colour >> 16) & 255) / 255F, g = ((colour >> 8) & 255) / 255F, b = (colour & 255) / 255F;
+		if (light){
+			r = r * 0.4F + 0.6F;
+			g = g * 0.4F + 0.6F;
+			b = b * 0.4F + 0.6F;
+		}
+		double show = Math.min(1.0D, life * 5.0D) * Math.min(1.0D, (1.0D - life) * 4.0D);
+		double reach = cage[3] * (1.0D - 0.12D * life);
+		double thick = light ? 0.05D : 0.12D;
+		double strong = (light ? 0.85D : 0.6D) * show;
+		Tessellator tess = Tessellator.instance;
+		mc.renderEngine.bindTexture(HandAura.STRAND);
+		tess.startDrawingQuads();
+		for (int k = 0; k < 3; k++){
+			double height = cage[1] - 0.5D + 0.75D * k, radius = reach * (k == 1 ? 1.0D : 0.8D);
+			double spin = now * (k % 2 == 0 ? 1.4D : -1.1D);
+			double[][] path = new double[25][];
+			for (int i = 0; i < path.length; i++){
+				double angle = spin + i * Math.PI * 2 / (path.length - 1);
+				path[i] = new double[]{cage[0] + Math.cos(angle) * radius, height, cage[2] + Math.sin(angle) * radius};
+			}
+			HandAura.ribbon(tess, path, thick, r, g, b, strong, now + k, false);
+		}
+		for (int f = 0; f < 5; f++){
+			double base = f * Math.PI * 2 / 5 + now * 0.7D;
+			double[][] path = new double[13][];
+			for (int i = 0; i < path.length; i++){
+				double t = i / 12.0D;
+				double radius = reach * Math.sin(Math.PI * (0.1D + 0.8D * t));
+				double angle = base + t * 1.3D;
+				path[i] = new double[]{cage[0] + Math.cos(angle) * radius, cage[1] - 0.9D + 2.1D * t, cage[2] + Math.sin(angle) * radius};
+			}
+			HandAura.ribbon(tess, path, thick * 0.8D, r, g, b, strong * 0.9D, now + f * 0.3D, false);
+		}
+		tess.draw();
+	}
+
 	static void clear(){
+		CAGES.clear();
 		TRAILS.clear();
 		BURSTS.clear();
 		DUST.clear();

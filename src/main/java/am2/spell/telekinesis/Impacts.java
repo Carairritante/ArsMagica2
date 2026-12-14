@@ -29,7 +29,7 @@ import java.util.Set;
  */
 public final class Impacts {
 	/** TK_FX kinds. */
-	public static final byte THROW = 0, IMPACT = 1, GRAB = 2;
+	public static final byte THROW = 0, IMPACT = 1, GRAB = 2, CAGE = 3;
 	/** Longest a flight is watched, and how far its effects are told. */
 	private static final int LONGEST = 80;
 	private static final double SEEN = 64.0D;

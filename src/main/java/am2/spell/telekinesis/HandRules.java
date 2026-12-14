@@ -183,7 +183,7 @@ public final class HandRules {
 	/** Jump presses that break free (the only way out besides the caster letting go), counted at most once every few ticks. */
 	public static final int STRUGGLES = 8, STRUGGLE_GAP = 2;
 	/** Touch: how long what is touched is held before it is thrown (Duration lengthens it), and how far in front of the eyes. */
-	public static final int TOUCH_TICKS = 40, TIMED_MAX = 200;
+	public static final int TOUCH_TICKS = 80, TIMED_MAX = 200;
 	public static final double TOUCH_DISTANCE = 2.5D;
 	/** The Colossus Hand holds this many creatures at once (AoE and Chain). */
 	public static final int COLOSSUS_MAX = 24;
@@ -228,7 +228,7 @@ public final class HandRules {
 	}
 
 	/** AoE lifts up to this many creatures for this long, held this far in front of the eyes; the net of hands softens a fall. */
-	public static final int AOE_MAX = 6, AOE_TICKS = 60;
+	public static final int AOE_MAX = 8, AOE_TICKS = 100;
 	public static final double AOE_DISTANCE = 4.0D;
 
 	/** How fast a fall is at this height, per tick, never more than the fastest one. */

@@ -702,12 +702,7 @@ public final class ArcaneHand {
 				trace("group: %s not joined (started %d, now %d)", target.getClass().getSimpleName(), hold.started, now);
 				return false;
 			}
-			int living = 0;
-			for (Entity held : hold.targets) if (!isCargo(held)) living++;
-			if (isCargo(target) ? hold.targets.size() >= HandRules.CLUSTER_MAX : living >= hold.limit) return false;
-			hold.targets.add(target);
-			show(hold, true);
-			return true;
+			return join(hold, target);
 		}
 		if (busy(caster, now)) return true;
 		if (!mayGrab(caster, target)){
@@ -716,12 +711,55 @@ public final class ArcaneHand {
 			return false;
 		}
 		trace("group: %s starts a hold with %s, %.1f blocks away", caster.getCommandSenderName(), target.getClass().getSimpleName(), (double)target.getDistanceToEntity(caster));
-		hold = start(caster, stack, target, HandRules.AOE_DISTANCE);
+		startGroup(stack, caster, target, chain, now);
+		return true;
+	}
+
+	/** AoE on blocks: the blocks of the area are torn out and join the same hold, up to the limit. */
+	public static boolean groupBlock(ItemStack stack, EntityPlayerMP caster, int x, int y, int z, int side){
+		if (!AMCore.config.telekinesisHand()) return false;
+		long now = caster.worldObj.getTotalWorldTime();
+		Hold hold = HOLDS.get(caster.getUniqueID());
+		if (hold != null){
+			if (!hold.group) return true;
+			if (hold.started != now || full(hold, false)) return false;
+		}else if (busy(caster, now)){
+			return true;
+		}
+		Entity lifted = liftBlock(caster, x, y, z, side, now);
+		if (lifted == null) return false;
+		if (hold == null){
+			trace("group: %s starts a hold with the block at %d %d %d", caster.getCommandSenderName(), x, y, z);
+			startGroup(stack, caster, lifted, false, now);
+			return true;
+		}
+		return join(hold, lifted);
+	}
+
+	private static Hold startGroup(ItemStack stack, EntityPlayerMP caster, Entity first, boolean chain, long now){
+		Hold hold = start(caster, stack, first, HandRules.AOE_DISTANCE);
 		hold.group = true;
 		hold.drop = !chain;
 		hold.limit = grand ? HandRules.COLOSSUS_MAX : chain ? HandRules.CLUSTER_MAX : HandRules.AOE_MAX;
-		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.AOE_TICKS, stack, caster, target, caster.worldObj, SpellModifiers.DURATION);
+		int ticks = SpellUtils.instance.getModifiedInt_Mul(HandRules.AOE_TICKS, stack, caster, first, caster.worldObj, SpellModifiers.DURATION);
 		hold.until = now + Math.max(HandRules.AOE_TICKS / 2, Math.min(HandRules.TIMED_MAX, ticks));
+		return hold;
+	}
+
+	/** Creatures and blocks share the limit; items and experience have their own. */
+	private static boolean full(Hold hold, boolean cargo){
+		int living = 0;
+		for (Entity held : hold.targets) if (!isCargo(held)) living++;
+		return cargo ? hold.targets.size() >= HandRules.CLUSTER_MAX : living >= hold.limit;
+	}
+
+	private static boolean join(Hold hold, Entity target){
+		if (full(hold, isCargo(target))){
+			if (target instanceof EntityHeldBlock) ((EntityHeldBlock)target).goHome();
+			return false;
+		}
+		hold.targets.add(target);
+		show(hold, true);
 		return true;
 	}
 
@@ -731,6 +769,16 @@ public final class ArcaneHand {
 
 	public static void inEffect(int kind){
 		effect = kind;
+	}
+
+	/** Where the zone is, for what it holds: set with the kind. */
+	private static double effectX, effectY, effectZ;
+
+	public static void inEffect(int kind, double x, double y, double z){
+		effect = kind;
+		effectX = x;
+		effectY = y;
+		effectZ = z;
 	}
 
 	public static int effectKind(){
@@ -753,6 +801,16 @@ public final class ArcaneHand {
 		int ticks = kind == RUNE ? HandRules.RUNE_TICKS : kind == WAVE ? HandRules.WAVE_TICKS : kind == WALL ? HandRules.WALL_TICKS : HandRules.FIELD_TICKS;
 		boolean hold = kind == ZONE || kind == RUNE;
 		double weight = volume(target);
+		if (kind == ZONE){
+			// a prison: everything in the zone gathers at one point, in a ring of hands
+			int mods = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
+			boolean taken = Hooks.prison(caster, target, now, ticks, HandRules.hookSpeed(HandRules.HOOK_SPEED, weight, mods), effectX, effectY, effectZ, color(stack), grand ? HandRules.COLOSSUS_MAX : HandRules.AOE_MAX);
+			if (taken && !charge(caster, HandRules.hookCost(weight, isCargo(target), ticks, target instanceof EntityPlayer))){
+				Hooks.drop(target);
+				return false;
+			}
+			return taken;
+		}
 		if (!charge(caster, HandRules.hookCost(weight, isCargo(target), ticks, target instanceof EntityPlayer))) return false;
 		int mods = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
 		double speed = hold ? 0.0D : HandRules.shoveSpeed(kind == WAVE ? HandRules.WAVE_SPEED : HandRules.WALL_SPEED, mods);

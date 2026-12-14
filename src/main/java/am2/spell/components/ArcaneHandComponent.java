@@ -71,6 +71,7 @@ public class ArcaneHandComponent implements ISpellComponent{
 		EntityPlayerMP player = (EntityPlayerMP)caster;
 		if (shape instanceof Touch) return ArcaneHand.touchBlock(stack, player, blockx, blocky, blockz, blockFace);
 		if (shape instanceof Projectile) return ArcaneHand.hookBlock(stack, player, blockx, blocky, blockz, blockFace);
+		if (shape instanceof AoE) return ArcaneHand.groupBlock(stack, player, blockx, blocky, blockz, blockFace);
 		return false;
 	}
 

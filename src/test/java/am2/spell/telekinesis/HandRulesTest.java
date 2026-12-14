@@ -114,6 +114,11 @@ public class HandRulesTest {
 		assertTrue("the net spares the landing but does not throw anyone up", HandRules.cushionPush(1000) < HandRules.fallSpeed(1000));
 	}
 
+	@Test public void aTimedHoldLastsLongEnoughToClickAThrow(){
+		assertTrue(HandRules.TOUCH_TICKS >= 60 && HandRules.AOE_TICKS >= 80);
+		assertTrue(HandRules.AOE_MAX < HandRules.COLOSSUS_MAX);
+	}
+
 	@Test public void theGroupGrabHoldsALimitedHandful(){
 		assertTrue(HandRules.AOE_MAX > 1 && HandRules.AOE_MAX < HandRules.CLUSTER_MAX);
 		assertTrue(HandRules.AOE_TICKS < HandRules.TIMED_MAX && HandRules.AOE_DISTANCE >= HandRules.MIN_DISTANCE);

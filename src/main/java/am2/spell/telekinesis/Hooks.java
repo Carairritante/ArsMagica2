@@ -17,7 +17,7 @@ import java.util.Map;
  */
 final class Hooks {
 	/** What a pull does: drag to the caster, hold in the air where it is, or shove away from the caster. */
-	static final int PULL = 0, FLOAT = 1, SHOVE = 2;
+	static final int PULL = 0, FLOAT = 1, SHOVE = 2, PRISON = 3;
 
 	private static final class Pull {
 		final EntityPlayerMP caster;
@@ -25,6 +25,9 @@ final class Hooks {
 		final long born;
 		final int mode;
 		final double startY;
+		/** A prison: the point everything gathers at, and the colour of its hands. */
+		double cx, cy, cz;
+		int colour;
 		long until;
 		double speed;
 
@@ -68,8 +71,40 @@ final class Hooks {
 		return true;
 	}
 
+	/** Gathers a creature into the prison at this point; false when it is full, cooling down or held. */
+	static boolean prison(EntityPlayerMP caster, Entity target, long now, int ticks, double speed, double cx, double cy, double cz, int colour, int limit){
+		if (cooling(target, now)) return false;
+		Pull pull = PULLS.get(target);
+		if (pull == null){
+			if (ArcaneHand.isHeld(target)) return false;
+			int count = 0;
+			for (Pull other : PULLS.values())
+				if (other.mode == PRISON && other.caster == caster && Math.abs(other.cx - cx) < 1.5D && Math.abs(other.cz - cz) < 1.5D) count++;
+			if (count >= limit) return false;
+			pull = new Pull(caster, target, now, now + ticks, speed, PRISON);
+			pull.cx = cx;
+			pull.cy = cy;
+			pull.cz = cz;
+			pull.colour = colour;
+			PULLS.put(target, pull);
+			return true;
+		}
+		if (pull.caster != caster) return false;
+		pull.until = Math.max(pull.until, now + ticks);
+		pull.speed = speed;
+		return true;
+	}
+
+	/** Lets a target go at once. */
+	static void drop(Entity target){
+		PULLS.remove(target);
+	}
+
+	private static final java.util.Set<String> CAGES = new java.util.HashSet<String>();
+
 	static void tick(){
 		if (PULLS.isEmpty() && COOL.isEmpty()) return;
+		CAGES.clear();
 		for (Iterator<Pull> it = PULLS.values().iterator(); it.hasNext(); ){
 			Pull pull = it.next();
 			Entity target = pull.target;
@@ -85,6 +120,7 @@ final class Hooks {
 					if (player && now - pull.born >= HandRules.PLAYER_HOOK_MAX) COOL.put(target, now + HandRules.PLAYER_HOOK_COOL);
 					it.remove();
 				}else if (pull.mode == FLOAT) hover(pull);
+				else if (pull.mode == PRISON) cage(pull, now);
 				else shove(pull);
 				continue;
 			}
@@ -120,6 +156,28 @@ final class Hooks {
 		ArcaneHand.push(target, new double[]{target.motionX * 0.3D, lift, target.motionZ * 0.3D});
 		target.fallDistance = 0;
 		stop(target);
+	}
+
+	/** In the prison: each creature goes to its own place in a slow ring round the point, and the ring of hands is drawn. */
+	private static void cage(Pull pull, long now){
+		Entity target = pull.target;
+		double[] at = ArcaneHand.centre(target);
+		int id = target.getEntityId();
+		double angle = id * 2.399963D + (now - pull.born) * 0.05D;
+		double ring = 0.35D + 0.3D * (id & 3) + target.width * 0.5D;
+		double high = 0.25D * ((id >> 2) % 3);
+		double ex = pull.cx + Math.cos(angle) * ring - at[0], ey = pull.cy + high - at[1], ez = pull.cz + Math.sin(angle) * ring - at[2];
+		double distance = Math.sqrt(ex * ex + ey * ey + ez * ez);
+		if (distance < 0.05D){
+			ArcaneHand.push(target, new double[3]);
+		}else{
+			double speed = Math.min(pull.speed, distance * 0.35D);
+			ArcaneHand.push(target, new double[]{ex / distance * speed, ey / distance * speed, ez / distance * speed});
+		}
+		target.fallDistance = 0;
+		stop(target);
+		if (now % 8 == 0 && CAGES.add(((int)Math.floor(pull.cx)) + ":" + ((int)Math.floor(pull.cz)) + ":" + pull.caster.getEntityId()))
+			Impacts.fx(target.worldObj, Impacts.CAGE, pull.cx, pull.cy, pull.cz, 1.6D, 0, pull.colour, null, 0);
 	}
 
 	/** Shoved away from the caster, along the ground. */

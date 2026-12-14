@@ -223,7 +223,7 @@ public class EntitySpellEffect extends Entity{
 
 		switch (this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE)){
 		case TYPE_ZONE:
-			am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.ZONE);
+			am2.spell.telekinesis.ArcaneHand.inEffect(am2.spell.telekinesis.ArcaneHand.ZONE, posX, posY + 1.0D, posZ);
 			try{
 				zoneUpdate();
 			}finally{
