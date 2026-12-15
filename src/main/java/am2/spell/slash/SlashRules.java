@@ -197,6 +197,57 @@ public final class SlashRules {
 		return (float)share;
 	}
 
+	/** Ticks between the line appearing and the world falling apart: the pause that makes the cut land. */
+	public static final int SILVER_DELAY = 8, GOLDEN_DELAY = 16;
+	/** Most blocks of one cut that are shown split in two (the others just break). */
+	public static final int MAX_PIECES = 40;
+	/** Ticks a creature that was cut but lived goes on bleeding, and how often it bleeds. */
+	public static final int SILVER_BLEED = 60, GOLDEN_BLEED = 120, BLEED_EVERY = 10;
+
+	public static int delay(boolean golden){
+		return golden ? GOLDEN_DELAY : SILVER_DELAY;
+	}
+
+	public static int bleedTicks(boolean golden){
+		return golden ? GOLDEN_BLEED : SILVER_BLEED;
+	}
+
+	/** One bleeding tick: it ignores armour and is small, the cut itself is what hurts. */
+	public static float bleedDamage(boolean golden, float bonus, double maxHealth){
+		float extra = Math.max(0, bonus) * 0.1F;
+		return golden ? (float)Math.max(2.0D, 0.01D * maxHealth) + extra : 1.0F + extra;
+	}
+
+	/** The direction (unit, in screen units: x right, y up) of the stroke nearest to a screen place. */
+	public static double[] tangent(double[] us, double[] vs, int count, double aspect, double x, double y){
+		double best = Double.MAX_VALUE;
+		double[] out = {1.0D, 0.0D};
+		for (int i = 0; i + 1 < count; i++){
+			double[] a = screen(aspect, us[i], vs[i]), b = screen(aspect, us[i + 1], vs[i + 1]);
+			double d = segment(a[0], a[1], b[0], b[1], x, y);
+			double dx = b[0] - a[0], dy = b[1] - a[1], length = Math.sqrt(dx * dx + dy * dy);
+			if (d < best && length > 1.0E-9D){
+				best = d;
+				out = new double[]{dx / length, dy / length};
+			}
+		}
+		return out;
+	}
+
+	/** A direction on the screen (x right, y up) as a direction in the world, for a camera. */
+	public static double[] worldDirection(double[] right, double[] up, double x, double y){
+		double dx = right[0] * x + up[0] * y, dy = right[1] * x + up[1] * y, dz = right[2] * x + up[2] * y;
+		double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		return length < 1.0E-9D ? new double[]{right[0], right[1], right[2]} : new double[]{dx / length, dy / length, dz / length};
+	}
+
+	/** The normal of the plane that holds a view ray and the direction of the stroke: the plane the cut lies in. */
+	public static double[] planeNormal(double[] ray, double[] direction){
+		double x = ray[1] * direction[2] - ray[2] * direction[1], y = ray[2] * direction[0] - ray[0] * direction[2], z = ray[0] * direction[1] - ray[1] * direction[0];
+		double length = Math.sqrt(x * x + y * y + z * z);
+		return length < 1.0E-9D ? new double[]{0, 1, 0} : new double[]{x / length, y / length, z / length};
+	}
+
 	/** Clamps a coordinate that arrived over the network. */
 	public static double unit(double value){
 		return Double.isNaN(value) ? 0.5D : Math.max(0.0D, Math.min(1.0D, value));

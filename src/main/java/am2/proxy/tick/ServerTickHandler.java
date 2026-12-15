@@ -57,6 +57,7 @@ public class ServerTickHandler{
 		BossSpawnHelper.instance.tick();
 		MeteorSpawnHelper.instance.tick();
 		EntityItemWatcher.instance.tick();
+		am2.spell.slash.SlashCasting.tick();
 	}
 
 	@SubscribeEvent

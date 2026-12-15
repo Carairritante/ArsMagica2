@@ -1732,4 +1732,4 @@ am2.slash.cooling=The cut is not ready yet.
 am2.slash.noMana=Not enough mana for a cut that long.
 am2.slash.hint=Draw the cut with the mouse
 am2.slash.hintGolden=Draw one long cut with the mouse
-am2.slash.hintKeys=Hold the left button and draw a slash, release to cut. A stroke that runs too long or scribbles ends by itself. Esc cancels.
+am2.slash.hintKeys=Hold the left button and draw a slash, release to cut. A stroke that runs too long or scribbles ends by itself. Red rings mark what you will cut. Esc cancels.

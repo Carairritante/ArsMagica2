@@ -6,7 +6,10 @@ import am2.network.AMPacketIDs;
 import am2.spell.slash.SlashRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 import org.lwjgl.opengl.GL11;
 
@@ -22,13 +25,21 @@ final class GuiSlash extends GuiScreen {
 	private final boolean golden;
 	private final double seconds;
 	private final int maxStrokes, maxPoints;
+	private final double near, far;
+	private final double[] eye;
+	private final float[] tint;
+	private long lastSound;
 	private final List<List<float[]>> strokes = new ArrayList<List<float[]>>();
 	private List<float[]> current;
 	private long start;
 	private boolean sent;
 	private int mouseX, mouseY;
 
-	GuiSlash(boolean golden, double seconds, int maxStrokes, int maxPoints){
+	GuiSlash(boolean golden, double seconds, int maxStrokes, int maxPoints, double near, double far, double[] eye, float[] tint){
+		this.near = near;
+		this.far = far;
+		this.eye = eye;
+		this.tint = tint;
 		this.golden = golden;
 		this.seconds = Math.max(1.0D, seconds);
 		this.maxStrokes = Math.max(1, maxStrokes);
@@ -65,6 +76,15 @@ final class GuiSlash extends GuiScreen {
 			GL11.glEnable(GL11.GL_BLEND);
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 			Tessellator t = Tessellator.instance;
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			t.startDrawingQuads();
+			t.setColorRGBA_F(0.20F * tint[0], 0.02F * tint[1], 0.04F * tint[2], golden ? 0.30F : 0.22F);
+			t.addVertex(0, height, zLevel);
+			t.addVertex(width, height, zLevel);
+			t.addVertex(width, 0, zLevel);
+			t.addVertex(0, 0, zLevel);
+			t.draw();
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			mc.renderEngine.bindTexture(SlashClient.VIGNETTE);
 			t.startDrawingQuads();
 			t.setColorRGBA_F(1, 1, 1, 1);
@@ -80,6 +100,7 @@ final class GuiSlash extends GuiScreen {
 			for (List<float[]> stroke : strokes) line(t, stroke, false);
 			if (current != null) line(t, current, true);
 			t.draw();
+			marks();
 		} finally {
 			GL11.glPopAttrib();
 		}
@@ -101,6 +122,7 @@ final class GuiSlash extends GuiScreen {
 			float dx = b[0] - a[0], dy = b[1] - a[1], length = (float)Math.sqrt(dx * dx + dy * dy);
 			if (length < 0.5F) continue;
 			float half = golden ? 5.0F : 3.5F, nx = -dy / length * half, ny = dx / length * half;
+			t.setColorRGBA_F(0.55F + 0.45F * tint[0], 0.55F + 0.45F * tint[1], 0.55F + 0.45F * tint[2], 1.0F);
 			t.addVertexWithUV(a[0] - nx, a[1] - ny, zLevel, 0, 0);
 			t.addVertexWithUV(a[0] + nx, a[1] + ny, zLevel, 0, 1);
 			t.addVertexWithUV(b[0] + nx, b[1] + ny, zLevel, 1, 1);
@@ -126,7 +148,72 @@ final class GuiSlash extends GuiScreen {
 		if (keep < current.size()){
 			current = new ArrayList<float[]>(current.subList(0, keep));
 			endStroke();
+			return;
 		}
+		// the blade scrapes, higher the faster the hand goes
+		long now = System.currentTimeMillis();
+		double speed = Math.abs(x - last[0]) + Math.abs(y - last[1]);
+		if (speed >= 6 && now - lastSound > 110){
+			lastSound = now;
+			float pitch = (float)Math.min(1.7D, 0.75D + speed / 70.0D);
+			mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("arsmagica2", "slash.draw"), pitch));
+		}
+	}
+
+	/** Rings round the creatures the strokes drawn so far would cut, so the player does not draw blind. */
+	private void marks(){
+		if (mc.thePlayer == null || mc.theWorld == null) return;
+		List<double[][]> drawn = new ArrayList<double[][]>();
+		for (List<float[]> stroke : strokes) if (stroke.size() >= 2) drawn.add(arrays(stroke));
+		if (current != null && current.size() >= 2) drawn.add(arrays(current));
+		if (drawn.isEmpty()) return;
+		double aspect = (double)mc.displayWidth / Math.max(1, mc.displayHeight);
+		double[] forward = SlashRules.forward(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch), right = SlashRules.right(mc.thePlayer.rotationYaw), up = SlashRules.up(right, forward);
+		double tan = SlashRules.tanHalf(mc.gameSettings.fovSetting);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glLineWidth(2.0F);
+		double pulse = 0.75D + 0.25D * Math.sin(elapsed() * 12.0D);
+		for (Object o : mc.theWorld.loadedEntityList){
+			if (!(o instanceof EntityLivingBase) || o == mc.thePlayer) continue;
+			EntityLivingBase e = (EntityLivingBase)o;
+			if (e.isDead || e.getHealth() <= 0 || e.getDistance(eye[0], eye[1], eye[2]) > far + 2.0D) continue;
+			double[] seen = SlashRules.project(forward, right, up, tan, e.posX - eye[0], e.posY + e.height / 2 - eye[1], e.posZ - eye[2], Math.max(e.width, e.height) / 2.0D);
+			boolean hit = false;
+			for (double[][] stroke : drawn) hit |= SlashRules.crosses(stroke[0], stroke[1], stroke[0].length, aspect, seen, near, far);
+			if (!hit) continue;
+			double px = ((seen[0] / aspect + 1.0D) / 2.0D) * width, py = ((1.0D - seen[1]) / 2.0D) * height, radius = Math.max(8.0D, Math.min(120.0D, seen[2] * height / 2.0D));
+			GL11.glColor4f(1.0F, 0.25F + 0.2F * tint[1], 0.25F, (float)pulse);
+			GL11.glBegin(GL11.GL_LINE_LOOP);
+			for (int i = 0; i < 24; i++){
+				double a = Math.PI * 2 * i / 24;
+				GL11.glVertex2d(px + Math.cos(a) * radius, py + Math.sin(a) * radius);
+			}
+			GL11.glEnd();
+			GL11.glBegin(GL11.GL_LINES);
+			GL11.glVertex2d(px - radius * 1.3D, py);
+			GL11.glVertex2d(px - radius * 0.7D, py);
+			GL11.glVertex2d(px + radius * 0.7D, py);
+			GL11.glVertex2d(px + radius * 1.3D, py);
+			GL11.glVertex2d(px, py - radius * 1.3D);
+			GL11.glVertex2d(px, py - radius * 0.7D);
+			GL11.glVertex2d(px, py + radius * 0.7D);
+			GL11.glVertex2d(px, py + radius * 1.3D);
+			GL11.glEnd();
+		}
+		GL11.glLineWidth(1.0F);
+		GL11.glColor4f(1, 1, 1, 1);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	private double[][] arrays(List<float[]> stroke){
+		int n = stroke.size();
+		double[][] out = new double[2][n];
+		for (int i = 0; i < n; i++){
+			out[0][i] = stroke.get(i)[0] / Math.max(1, width);
+			out[1][i] = stroke.get(i)[1] / Math.max(1, height);
+		}
+		return out;
 	}
 
 	private int allowed(List<float[]> stroke){

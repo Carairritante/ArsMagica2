@@ -165,4 +165,35 @@ public class SlashRulesTest {
 		assertEquals(SlashRules.far(false, 0), SlashRules.far(false, Double.NaN), 0);
 		assertTrue(SlashRules.damage(true, 10.0F, 200.0D, false) > SlashRules.damage(true, 0.0F, 200.0D, false) + 10.0F);
 	}
+
+	@Test
+	public void theDirectionOfAStrokeIsFoundWhereItIsNearest(){
+		double[] us = {0.2, 0.8}, vs = {0.5, 0.5};
+		double[] along = SlashRules.tangent(us, vs, 2, 1.78D, 0.0D, 0.0D);
+		assertEquals(1.0D, along[0], 1.0E-9D);
+		assertEquals(0.0D, along[1], 1.0E-9D);
+		double[] up = {0.2, 0.2}, down = {0.2, 0.8};
+		double[] vertical = SlashRules.tangent(up, down, 2, 1.78D, -1.0D, 0.0D);
+		assertEquals(0.0D, vertical[0], 1.0E-9D);
+		assertEquals(-1.0D, vertical[1], 1.0E-9D);
+	}
+
+	@Test
+	public void theCutPlaneHoldsTheViewAndTheStroke(){
+		double[] ray = {0, 0, 1}, direction = {1, 0, 0};
+		double[] normal = SlashRules.planeNormal(ray, direction);
+		assertEquals(0.0D, normal[0] * ray[0] + normal[1] * ray[1] + normal[2] * ray[2], 1.0E-9D);
+		assertEquals(0.0D, normal[0] * direction[0] + normal[1] * direction[1] + normal[2] * direction[2], 1.0E-9D);
+		assertEquals(1.0D, Math.sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]), 1.0E-9D);
+		double[] same = SlashRules.planeNormal(ray, ray);
+		assertEquals(1.0D, Math.sqrt(same[0] * same[0] + same[1] * same[1] + same[2] * same[2]), 1.0E-9D);
+	}
+
+	@Test
+	public void theGoldenCutLandsLaterAndBleedsLonger(){
+		assertTrue(SlashRules.delay(true) > SlashRules.delay(false));
+		assertTrue(SlashRules.bleedTicks(true) > SlashRules.bleedTicks(false));
+		assertTrue(SlashRules.bleedDamage(true, 0, 400.0D) > SlashRules.bleedDamage(false, 0, 400.0D));
+		assertTrue(SlashRules.bleedDamage(false, 10.0F, 20.0D) > SlashRules.bleedDamage(false, 0, 20.0D));
+	}
 }

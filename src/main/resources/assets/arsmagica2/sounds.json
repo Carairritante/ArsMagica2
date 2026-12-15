@@ -690,5 +690,47 @@
 		"sounds": [
 			"arsenal/infinita"
 		]
+	},
+	"slash.draw": {
+		"category": "player",
+		"sounds": [
+			"slash/draw"
+		]
+	},
+	"slash.anticipation": {
+		"category": "player",
+		"sounds": [
+			"slash/anticipation"
+		]
+	},
+	"slash.cut": {
+		"category": "player",
+		"sounds": [
+			"slash/cut"
+		]
+	},
+	"slash.world": {
+		"category": "player",
+		"sounds": [
+			"slash/world"
+		]
+	},
+	"slash.rift": {
+		"category": "player",
+		"sounds": [
+			"slash/rift"
+		]
+	},
+	"slash.split": {
+		"category": "player",
+		"sounds": [
+			"slash/split"
+		]
+	},
+	"slash.stone": {
+		"category": "player",
+		"sounds": [
+			"slash/stone"
+		]
 	}
 }
