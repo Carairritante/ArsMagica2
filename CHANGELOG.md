@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 15/12/2026 (Mão Arcana em feitiços e cajado, Mão do Colosso, Cortar e Fim do Mundo, Passagem Arcana, Escudo de Mana)
+
+- **Mão Arcana** vira magia Prata própria (Telecinese volta a ser só uma parte de Utilidade). Funciona por feitiço (Toque, Projétil, Raio, Onda, Muralha, Zona/Runa, Corrente, Contingência de Queda) e a partir de um cajado; Raio (AoE) segura um punhado e solta; Zona vira prisão com anel de mãos; até 24 alvos chegam ao cliente. Clique de arremesso e roda funcionam em seguras com tempo. Jogador seguro só é solto pulando 8 vezes. Desenhar a aura nunca derruba o jogo e jogadores com modelo trocado (Futura3D) não são desenhados duas vezes. Arremessos em grupo não se acertam entre si e blocos só quebram no clique de arremesso. O modificador Raio leva vizinhos (criaturas e blocos); AoE não é aceito e a mesa de inscrição recusa.
+- **Mão do Colosso** (magia Dourada acima da Mão Arcana): tecla de desmembrar (botão do meio) rasga as criaturas seguidas em pedaços de modelo que todos veem; mensagem de morte para jogadores.
+- **Cortar (Prata) e Fim do Mundo (Dourada)**: um corte desenhado na tela corta criaturas e blocos ao longo da linha. Dois tempos (traço, pausa, o mundo se desfaz), anéis de alvo, som de lâmina ao desenhar, sangramento, criaturas e blocos partidos, cor por elemento/Solar/Lunar/Cor, rachaduras no céu, sons e texturas próprios. Solar e Lunar reforçam alcance, raio, duração e dano; traços têm tamanho máximo e terminam sozinhos se rabiscados. Registra cada etapa do corte no log e avisa quando o desenho foi curto demais. Novas telas, pacotes, desbloqueios e entradas no Compêndio.
+- **Passagem Arcana** (magia Dourada): liga e desliga atravessar paredes, com custo de mana contínuo, e funciona também nas camadas abaixo de zero (AkashicBellow). Em voo, a travessia vira uma bolha sem chão e visível ao redor de quem atravessa; Speed acelera o voo. Protótipo `/am2atravessar` da sequência de testes.
+- **Escudo de Mana** como estado alternável que bloqueia golpes com painéis hexagonais, bolha de fase estilo anime, envolve o corpo em fogo, lava e explosões e segura as chamas; cobra o golpe depois do Escudo Mágico e da Resistência.
+- **Visão Verdadeira** revela jogadores invisíveis (também com mods de modelo), desenha as runas de todos pelo atlas de itens e o que revela brilha em branco no próprio formato.
+- **Arsenal dos Reis**: as espadas aterrissadas atingem com fogo, gelo ou raio e as cravadas viram pó dourado; a espada de diamante ataca com gelo; correntes douradas seguram quem a chuva atinge até a espada gigante cair; olhar um chefe vira toda a chuva sobre ele; a espera é de 30 segundos, com ou sem a Espada do Infinito; armas do Tinkers' Construct e do Draconic Evolution contam o ataque real.
+- **Etherium**: o altar desenha dez vezes mais rápido e mostra o fluxo, o pó purificado alimenta o Obelisco, Prisma Celestial mais rápido; a Bateria de Mana transfere dez vezes mais rápido, com raio na cor do Etherium.
+- Correção: o tick do cliente dos Meteoros não falha mais quando o servidor integrado não existe.
+- Compilação (`gradlew build`), testes automáticos e verificador do Compêndio (PASS) em 15/12/2026; não testado em jogo nesta revisão. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 04/12/2026 (ritual de World Fusion sem minigames)
 
 - Os três minigames (velas, raios e pulso) saíram do ritual de World Fusion por causa de problemas: a cena corre direto e, ao terminar, funde o jogador e entrega a recompensa. Requisitos, reagentes e recompensa não mudaram.

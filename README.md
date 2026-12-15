@@ -13,6 +13,11 @@ Ars Magica 2.5
 ### Também nesta versão
 
 - **Oculus** novo.
+- **Mão Arcana** agora é uma magia Prata própria, funciona por cajado e em vários feitiços; a **Mão do Colosso** (Dourada) desmembra o que está seguro.
+- **Cortar** (Prata) e **Fim do Mundo** (Dourada): desenhe um corte na tela e ele corta criaturas e blocos ao longo da linha.
+- **Passagem Arcana** (Dourada): liga e desliga atravessar paredes, inclusive em voo.
+- **Escudo de Mana** alternável com painéis hexagonais; **Visão Verdadeira** revela jogadores invisíveis.
+- Arsenal dos Reis com espadas de fogo, gelo e raio; Etherium e Bateria de Mana mais rápidos.
 - Ritual da Aura do Outro Mundo: pega poções e fogos de artifício da rede ME.
 - Tornado de jogador respeita claims do FTB Chunks (opcional): não fere nem puxa mobs e jogadores em claim alheio; blocos já eram protegidos.
 - Magias do mod não afetam Custom NPCs (opção no config).
