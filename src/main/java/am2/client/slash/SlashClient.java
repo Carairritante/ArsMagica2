@@ -3,6 +3,7 @@ package am2.client.slash;
 import am2.AMCore;
 import am2.network.AMDataReader;
 import am2.spell.flight.FlightClient;
+import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.Minecraft;
@@ -101,6 +102,7 @@ public final class SlashClient {
 
 	/** SLASH_FX packet: someone's cut has been drawn. */
 	public static void onCut(AMDataReader data){
+		FMLLog.info("[slash] the line of a cut arrived");
 		if (AMCore.config.NoGFX()) return;
 		data.getInt();
 		Cut cut = new Cut();
@@ -245,6 +247,7 @@ public final class SlashClient {
 			}
 		} catch (RuntimeException e){
 			// a picture only: never let it break the game
+			FMLLog.warning("[slash] the result of a cut could not be shown: %s", e);
 		}
 	}
 
@@ -314,6 +317,7 @@ public final class SlashClient {
 				try {
 					draw(mc, cut, event.partialTicks);
 				} catch (Throwable t){
+					FMLLog.warning("[slash] the cut could not be drawn: %s", t);
 					cut.born = -1.0E9D;
 				}
 			}

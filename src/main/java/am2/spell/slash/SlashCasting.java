@@ -200,7 +200,10 @@ public final class SlashCasting {
 		Session session = SESSIONS.remove(caster.getUniqueID());
 		World world = caster.worldObj;
 		long now = world.getTotalWorldTime();
-		if (session == null || now > session.expires) return;
+		if (session == null || now > session.expires){
+			FMLLog.info("[slash] a drawing arrived from %s but there was no open screen for it (session=%s)", caster.getCommandSenderName(), session == null ? "none" : "expired");
+			return;
+		}
 		double[][] us, vs;
 		int[] counts;
 		double aspect, fov;
@@ -212,7 +215,10 @@ public final class SlashCasting {
 			counts = new int[strokes];
 			for (int s = 0; s < strokes; s++){
 				int n = data.getInt();
-				if (n < 0 || n > SlashRules.MAX_POINTS * 4) return;
+				if (n < 0 || n > SlashRules.MAX_POINTS * 4){
+					FMLLog.info("[slash] a drawing with %d points was refused", n);
+					return;
+				}
 				int keep = Math.min(n, SlashRules.MAX_POINTS);
 				us[s] = new double[keep];
 				vs[s] = new double[keep];
@@ -232,8 +238,12 @@ public final class SlashCasting {
 				counts[s] = SlashRules.allowed(us[s], vs[s], counts[s], aspect, session.golden);
 			}
 		} catch (RuntimeException e){
+			FMLLog.warning("[slash] a drawing could not be read: %s", e);
 			return;
 		}
+		StringBuilder shape = new StringBuilder();
+		for (int s = 0; s < counts.length; s++) shape.append(s == 0 ? "" : ",").append(counts[s]);
+		FMLLog.info("[slash] drawing received: %d strokes, points kept [%s], aspect %.2f, fov %.0f", strokes, shape, aspect, fov);
 		READY.put(caster.getUniqueID(), now + SlashRules.COOLDOWN_TICKS);
 		Drawn drawn = new Drawn();
 		drawn.caster = caster;
@@ -296,7 +306,11 @@ public final class SlashCasting {
 			total += SlashRules.length(drawn.us[s], drawn.vs[s], drawn.counts[s], drawn.aspect);
 			drawnStrokes++;
 		}
-		if (drawnStrokes == 0) return;
+		if (drawnStrokes == 0){
+			FMLLog.info("[slash] nothing to cut: no stroke was long enough");
+			caster.addChatMessage(new ChatComponentTranslation("am2.slash.empty"));
+			return;
+		}
 		float cost = SlashRules.mana(total, session.golden);
 		if (!caster.capabilities.isCreativeMode){
 			ExtendedProperties props = ExtendedProperties.For(caster);
@@ -362,6 +376,7 @@ public final class SlashCasting {
 		double depth = Math.min(far, near + (session.golden ? 14.0D : 6.0D));
 		plan.middle = new double[]{eye[0] + ray[0] * depth, eye[1] + ray[1] * depth, eye[2] + ray[2] * depth};
 		PLANS.add(plan);
+		FMLLog.info("[slash] planned: %d strokes, %d creatures, %d candidate blocks, lands in %d ticks", drawnStrokes, plan.victims.size(), plan.blocks.size(), SlashRules.delay(session.golden));
 
 		// everyone near sees the line appear
 		AMDataWriter writer = new AMDataWriter().add(caster.getEntityId()).add(session.golden ? 1 : 0).add((float)eye[0]).add((float)eye[1]).add((float)eye[2])
@@ -517,6 +532,7 @@ public final class SlashCasting {
 			writer.add((int)at[0]).add((int)at[1]).add((int)at[2]).add(pieceBlocks.get(i)[0]).add(pieceBlocks.get(i)[1])
 					.add((float)at[4]).add((float)at[5]).add((float)at[6]).add((float)at[7]).add((float)at[8]).add((float)at[9]);
 		}
+		FMLLog.info("[slash] landed: %d creatures hit, %d blocks broken (%d shown split)", hits.size(), taken, pieces.size());
 		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(plan.dimension, plan.middle[0], plan.middle[1], plan.middle[2], reach(plan.golden), AMPacketIDs.SLASH_HIT, writer.generate());
 		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.world" : "arsmagica2:slash.cut", plan.golden ? 5.0F : 1.8F, 1.0F);
 		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], "arsmagica2:slash.rift", plan.golden ? 3.0F : 1.2F, plan.golden ? 0.9F : 1.1F);

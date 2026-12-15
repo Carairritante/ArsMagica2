@@ -1391,6 +1391,7 @@ am2.gui.goldenWorldSlashReq=Requer: Nível Mágico 90+, 1 Habilidade Prata de At
 am2.spell.goldenReqWorldSlashGuardians= - Derrote o Guardião do Fogo e o Guardião do Fim
 death.attack.slash=%1$s foi cortado em pedaços por %2$s
 death.attack.worldSlash=%1$s foi cortado ao meio pelo Corte do Mundo de %2$s
+am2.slash.empty=O corte ficou curto demais: nada foi cortado.
 am2.slash.cooling=O corte ainda não está pronto.
 am2.slash.noMana=Mana insuficiente para um corte tão longo.
 am2.slash.hint=Desenhe o corte com o mouse

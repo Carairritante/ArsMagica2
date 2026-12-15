@@ -1728,6 +1728,7 @@ am2.gui.goldenWorldSlashReq=Requires: Magic Lvl 90+, 1 Offense Silver Skill, Fir
 am2.spell.goldenReqWorldSlashGuardians= - Defeat both the Fire Guardian and the Ender Guardian
 death.attack.slash=%1$s was cut apart by %2$s
 death.attack.worldSlash=%1$s was cleaved in two by %2$s's World Slash
+am2.slash.empty=The cut was too short: nothing was cut.
 am2.slash.cooling=The cut is not ready yet.
 am2.slash.noMana=Not enough mana for a cut that long.
 am2.slash.hint=Draw the cut with the mouse

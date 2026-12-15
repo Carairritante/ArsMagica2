@@ -32,7 +32,7 @@ final class GuiSlash extends GuiScreen {
 	private final List<List<float[]>> strokes = new ArrayList<List<float[]>>();
 	private List<float[]> current;
 	private long start;
-	private boolean sent;
+	private boolean sent, cancelled;
 	private int mouseX, mouseY;
 
 	GuiSlash(boolean golden, double seconds, int maxStrokes, int maxPoints, double near, double far, double[] eye, float[] tint){
@@ -248,6 +248,7 @@ final class GuiSlash extends GuiScreen {
 			// cancelled: nothing is cut and nothing is spent
 			strokes.clear();
 			current = null;
+			cancelled = true;
 			finish();
 		}
 	}
@@ -271,6 +272,7 @@ final class GuiSlash extends GuiScreen {
 		}
 		Minecraft mc = Minecraft.getMinecraft();
 		writer.add((float)mc.displayWidth / Math.max(1, mc.displayHeight)).add(mc.gameSettings.fovSetting);
+		if (strokes.isEmpty() && !cancelled) mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentTranslation("am2.slash.empty"));
 		AMNetHandler.INSTANCE.sendPacketToServer(AMPacketIDs.SLASH_DRAW, writer.generate());
 		if (mc.currentScreen == this) mc.displayGuiScreen(null);
 	}
