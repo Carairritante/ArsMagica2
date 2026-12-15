@@ -25,30 +25,66 @@ public final class SlashRules {
 
 	private SlashRules(){}
 
+	/** Longest a single stroke may be, in screen units (the screen is 2 tall): a cut is a slash, not a scribble. */
+	public static final double SILVER_STROKE = 1.0D, GOLDEN_STROKE = 1.7D;
+	/** A stroke ends when its path is longer than this times the straight distance it has covered, plus a little slack. */
+	public static final double WINDING = 1.35D, WINDING_SLACK = 0.12D;
+	/** Most the Range, Radius and Duration modifiers (and Solar and Lunar, counted in the same units) may add. */
+	public static final double MAX_LEVELS = 4.0D;
+
 	public static int strokes(boolean golden){
 		return golden ? GOLDEN_STROKES : SILVER_STROKES;
 	}
 
 	/** How far the cut reaches: each Range modifier adds half again. */
-	public static double far(boolean golden, int rangeModifiers){
-		return (golden ? GOLDEN_FAR : SILVER_FAR) * (1.0D + 0.5D * Math.max(0, Math.min(4, rangeModifiers)));
+	public static double far(boolean golden, double rangeModifiers){
+		return (golden ? GOLDEN_FAR : SILVER_FAR) * (1.0D + 0.5D * levels(rangeModifiers));
+	}
+
+	/** A number of modifiers, or what Solar and Lunar are worth in them, kept to what the spell can take. */
+	public static double levels(double count){
+		return Double.isNaN(count) ? 0.0D : Math.max(0.0D, Math.min(MAX_LEVELS, count));
 	}
 
 	/** How thick a slab round an aimed point the cut takes; the Radius modifier makes it thicker. */
-	public static double slab(boolean golden, int radiusModifiers){
-		return (golden ? 8.0D : 3.0D) + (golden ? 4.0D : 1.5D) * Math.max(0, Math.min(4, radiusModifiers));
+	public static double slab(boolean golden, double radiusModifiers){
+		return (golden ? 8.0D : 3.0D) + (golden ? 4.0D : 1.5D) * levels(radiusModifiers);
 	}
 
-	public static double seconds(boolean golden, int durationModifiers){
-		return Math.min(MAX_SECONDS, (golden ? GOLDEN_SECONDS : SILVER_SECONDS) + SECONDS_PER_DURATION * Math.max(0, durationModifiers));
+	public static double seconds(boolean golden, double durationModifiers){
+		return Math.min(MAX_SECONDS, (golden ? GOLDEN_SECONDS : SILVER_SECONDS) + SECONDS_PER_DURATION * Math.max(0.0D, Double.isNaN(durationModifiers) ? 0.0D : durationModifiers));
 	}
 
-	public static int blocks(boolean golden, int radiusModifiers){
-		return (golden ? GOLDEN_BLOCKS : SILVER_BLOCKS) + (golden ? 40 : 12) * Math.max(0, Math.min(4, radiusModifiers));
+	public static int blocks(boolean golden, double radiusModifiers){
+		return (golden ? GOLDEN_BLOCKS : SILVER_BLOCKS) + (int)Math.round((golden ? 40 : 12) * levels(radiusModifiers));
 	}
 
-	public static int depth(boolean golden, int radiusModifiers){
-		return (golden ? GOLDEN_DEPTH : SILVER_DEPTH) + Math.max(0, Math.min(4, radiusModifiers));
+	public static int depth(boolean golden, double radiusModifiers){
+		return (golden ? GOLDEN_DEPTH : SILVER_DEPTH) + (int)Math.round(levels(radiusModifiers));
+	}
+
+	public static double maxStroke(boolean golden){
+		return golden ? GOLDEN_STROKE : SILVER_STROKE;
+	}
+
+	/**
+	 * How many of a stroke's first points may stay: it ends where it grows longer than the spell allows, or where it
+	 * winds back on itself (a scribble) instead of going somewhere. A cut that wanders is cut short, so holding the
+	 * button and scrawling cannot cover the screen.
+	 */
+	public static int allowed(double[] us, double[] vs, int count, double aspect, boolean golden){
+		if (count <= 1) return count;
+		double[] first = screen(aspect, us[0], vs[0]);
+		double path = 0, limit = maxStroke(golden);
+		double[] previous = first;
+		for (int i = 1; i < count; i++){
+			double[] at = screen(aspect, us[i], vs[i]);
+			path += Math.hypot(at[0] - previous[0], at[1] - previous[1]);
+			double chord = Math.hypot(at[0] - first[0], at[1] - first[1]);
+			if (path > limit || path > WINDING * chord + WINDING_SLACK) return i;
+			previous = at;
+		}
+		return count;
 	}
 
 	public static double hardness(boolean golden){
@@ -156,9 +192,9 @@ public final class SlashRules {
 	public static float damage(boolean golden, float bonus, double maxHealth, boolean player){
 		float extra = Math.max(0, bonus);
 		if (!golden) return 6.0F + extra;
-		double share = Math.max(25.0D, 0.45D * maxHealth);
+		double share = (Math.max(25.0D, 0.45D * maxHealth) * (1.0D + 0.04D * extra)) + extra;
 		if (player) share = Math.min(share, 0.6D * maxHealth);
-		return (float)share + extra;
+		return (float)share;
 	}
 
 	/** Clamps a coordinate that arrived over the network. */

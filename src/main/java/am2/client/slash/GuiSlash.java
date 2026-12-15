@@ -120,15 +120,39 @@ final class GuiSlash extends GuiScreen {
 		if (current == null) return;
 		float[] last = current.get(current.size() - 1);
 		if (Math.abs(x - last[0]) + Math.abs(y - last[1]) >= 4) current.add(new float[]{x, y});
+		// a cut is a slash: when it grows too long or starts to scribble the stroke ends by itself and the
+		// button has to be released and pressed again for the next one
+		int keep = allowed(current);
+		if (keep < current.size()){
+			current = new ArrayList<float[]>(current.subList(0, keep));
+			endStroke();
+		}
+	}
+
+	private int allowed(List<float[]> stroke){
+		int n = stroke.size();
+		double[] us = new double[n], vs = new double[n];
+		for (int i = 0; i < n; i++){
+			us[i] = stroke.get(i)[0] / Math.max(1, width);
+			vs[i] = stroke.get(i)[1] / Math.max(1, height);
+		}
+		Minecraft mc = Minecraft.getMinecraft();
+		return SlashRules.allowed(us, vs, n, (double)mc.displayWidth / Math.max(1, mc.displayHeight), golden);
+	}
+
+	private void endStroke(){
+		if (current != null && current.size() >= 2) strokes.add(current);
+		current = null;
+		if (strokes.size() >= maxStrokes) finish();
 	}
 
 	@Override
 	protected void mouseMovedOrUp(int x, int y, int which){
 		if (which != 0 || current == null) return;
 		current.add(new float[]{x, y});
-		if (current.size() >= 2) strokes.add(current);
-		current = null;
-		if (strokes.size() >= maxStrokes) finish();
+		int keep = allowed(current);
+		if (keep < current.size()) current = new ArrayList<float[]>(current.subList(0, keep));
+		endStroke();
 	}
 
 	@Override
@@ -149,7 +173,8 @@ final class GuiSlash extends GuiScreen {
 	private void finish(){
 		if (sent) return;
 		sent = true;
-		if (current != null && current.size() >= 2) strokes.add(current);
+		int keep = current == null ? 0 : allowed(current);
+		if (current != null && keep >= 2) strokes.add(new ArrayList<float[]>(current.subList(0, keep)));
 		current = null;
 		AMDataWriter writer = new AMDataWriter().add(strokes.size());
 		for (List<float[]> stroke : strokes){

@@ -66,9 +66,10 @@ public final class SlashCasting {
 			caster.addChatMessage(new ChatComponentTranslation("am2.slash.cooling"));
 			return false;
 		}
-		int range = SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0);
-		int radius = SpellUtils.instance.countModifiers(SpellModifiers.RADIUS, stack, 0);
-		int duration = SpellUtils.instance.countModifiers(SpellModifiers.DURATION, stack, 0);
+		// the real values of the modifiers, so that Solar and Lunar count too, each in units of its plain modifier
+		double range = levelOf(stack, caster, SpellModifiers.RANGE, 4.0D);
+		double radius = levelOf(stack, caster, SpellModifiers.RADIUS, 0.7D);
+		double duration = levelOf(stack, caster, SpellModifiers.DURATION, 2.2D);
 		Session session = new Session();
 		session.golden = golden;
 		session.center = center;
@@ -87,6 +88,13 @@ public final class SlashCasting {
 		return true;
 	}
 
+	/** What the modifiers of one kind add up to, in units of the plain modifier (Range 4, Radius 0.7, Duration 2.2). */
+	private static double levelOf(ItemStack stack, EntityPlayerMP caster, SpellModifiers kind, double plain){
+		if (SpellUtils.instance.countModifiers(kind, stack, 0) == 0) return 0.0D;
+		double sum = SpellUtils.instance.getModifiedDouble_Add(0, stack, caster, caster, caster.worldObj, 0, kind);
+		return Double.isNaN(sum) || Double.isInfinite(sum) ? 0.0D : Math.max(0.0D, sum / plain);
+	}
+
 	/** The caster's game sends what was drawn. */
 	public static void draw(EntityPlayerMP caster, AMDataReader data){
 		Session session = SESSIONS.remove(caster.getUniqueID());
@@ -96,8 +104,9 @@ public final class SlashCasting {
 		double[][] us, vs;
 		int[] counts;
 		double aspect, fov;
+		int strokes;
 		try {
-			int strokes = Math.max(0, Math.min(session.strokes, data.getInt()));
+			strokes = Math.max(0, Math.min(session.strokes, data.getInt()));
 			us = new double[strokes][];
 			vs = new double[strokes][];
 			counts = new int[strokes];
@@ -118,6 +127,10 @@ public final class SlashCasting {
 			}
 			aspect = Math.max(1.0D, Math.min(3.5D, data.getFloat()));
 			fov = Math.max(30.0D, Math.min(110.0D, data.getFloat()));
+			for (int s = 0; s < strokes; s++){
+				// the same limit the screen applies: nothing longer or more tangled than a slash is cut
+				counts[s] = SlashRules.allowed(us[s], vs[s], counts[s], aspect, session.golden);
+			}
 		} catch (RuntimeException e){
 			return;
 		}
@@ -220,7 +233,7 @@ public final class SlashCasting {
 				int solid = 0;
 				for (double t = near; t <= far && solid < session.depth; t += 0.45D){
 					int x = MathHelper.floor_double(eye[0] + ray[0] * t), y = MathHelper.floor_double(eye[1] + ray[1] * t), z = MathHelper.floor_double(eye[2] + ray[2] * t);
-					if (y < 1 || y > 255) continue;
+					if (y < 1 || y > 255 || !world.blockExists(x, y, z)) continue;
 					Block block = world.getBlock(x, y, z);
 					if (block.isAir(world, x, y, z) || block.getMaterial().isLiquid()) continue;
 					long key = ((long)x & 0x3FFFFFFL) << 38 | ((long)z & 0x3FFFFFFL) << 12 | (long)y;

@@ -120,4 +120,49 @@ public class SlashRulesTest {
 		double[] us = {0.0D, 1.0D}, vs = {0.5D, 0.5D};
 		assertEquals(2.0D * ASPECT, SlashRules.length(us, vs, 2, ASPECT), 1.0E-9D);
 	}
+
+	@Test
+	public void aStraightSlashIsKept(){
+		int n = 20;
+		double[] us = new double[n], vs = new double[n];
+		for (int i = 0; i < n; i++){
+			us[i] = 0.3 + 0.2 * i / (n - 1);
+			vs[i] = 0.3 + 0.2 * i / (n - 1);
+		}
+		assertEquals(n, SlashRules.allowed(us, vs, n, 1.78D, false));
+	}
+
+	@Test
+	public void aStrokeLongerThanTheLimitIsCutShort(){
+		int n = 40;
+		double[] us = new double[n], vs = new double[n];
+		for (int i = 0; i < n; i++){
+			us[i] = 0.02 + 0.96 * i / (n - 1);
+			vs[i] = 0.5;
+		}
+		int silver = SlashRules.allowed(us, vs, n, 1.78D, false), golden = SlashRules.allowed(us, vs, n, 1.78D, true);
+		assertTrue(silver < n);
+		assertTrue(golden > silver);
+		double length = SlashRules.length(us, vs, silver, 1.78D);
+		assertTrue(length <= SlashRules.SILVER_STROKE + 1.0E-9D);
+	}
+
+	@Test
+	public void aScribbleEndsWhereItStartsToWindBack(){
+		int n = 60;
+		double[] us = new double[n], vs = new double[n];
+		for (int i = 0; i < n; i++){
+			us[i] = 0.4 + (i % 2 == 0 ? 0.0 : 0.08);
+			vs[i] = 0.4 + 0.004 * i;
+		}
+		assertTrue(SlashRules.allowed(us, vs, n, 1.78D, true) < 8);
+	}
+
+	@Test
+	public void solarAndLunarCountInTheUnitsOfTheirPlainModifier(){
+		assertEquals(SlashRules.far(false, 4.0D), SlashRules.far(false, 400.0D), 0);
+		assertTrue(SlashRules.far(false, 1.5D) > SlashRules.far(false, 1.0D));
+		assertEquals(SlashRules.far(false, 0), SlashRules.far(false, Double.NaN), 0);
+		assertTrue(SlashRules.damage(true, 10.0F, 200.0D, false) > SlashRules.damage(true, 0.0F, 200.0D, false) + 10.0F);
+	}
 }
