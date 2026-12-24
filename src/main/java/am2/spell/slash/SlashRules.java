@@ -183,9 +183,13 @@ public final class SlashRules {
 		return sum;
 	}
 
-	/** Mana for a drawn line, beyond what the spell costs: long lines cost more. */
-	public static float mana(double totalLength, boolean golden){
-		return (float)((golden ? 40.0D : 6.0D) + (golden ? 60.0D : 14.0D) * Math.min(3.0D, totalLength));
+	/**
+	 * Mana for a drawn line, beyond what the spell costs: long lines cost more. The Golden slash takes goldenFull for
+	 * the longest line it can draw and half of that for the shortest.
+	 */
+	public static float mana(double totalLength, boolean golden, double goldenFull){
+		if (golden) return (float)(goldenFull * (0.5D + 0.5D * Math.max(0.0D, Math.min(1.0D, totalLength / GOLDEN_STROKE))));
+		return (float)(6.0D + 14.0D * Math.min(3.0D, totalLength));
 	}
 
 	/** What one stroke does to a creature. The Golden slash takes a share of its health, but a player only so much. */

@@ -65,6 +65,8 @@ public class AMConfig extends Configuration{
 	private final String KEY_TelekinesisCrushPlayers = "Telekinesis_Crush_Players";
 	private final String KEY_TelekinesisBlocks = "Telekinesis_Blocks";
 	private final String KEY_SlashBlocks = "Slash_Blocks";
+	private final String KEY_WorldSlashManaCost = "World_Slash_Mana_Cost";
+	private final String KEY_SlashImpactFrames = "Slash_Impact_Frames";
 	private final String KEY_TelekinesisProjectiles = "Telekinesis_Projectiles";
 	private final String KEY_TelekinesisSpells = "Telekinesis_Spells";
 	private final String KEY_TelekinesisSpellsNotReturned = "Telekinesis_Spells_Not_Returned";
@@ -292,6 +294,8 @@ public class AMConfig extends Configuration{
 	private boolean TelekinesisCrushPlayers;
 	private boolean TelekinesisBlocks;
 	private boolean SlashBlocks;
+	private boolean SlashImpactFrames;
+	private double WorldSlashManaCost;
 	private boolean TelekinesisProjectiles;
 	private boolean TelekinesisSpells;
 	private String TelekinesisSpellsNotReturned;
@@ -465,6 +469,8 @@ public class AMConfig extends Configuration{
 		TelekinesisSpells = get(CATEGORY_GENERAL, KEY_TelekinesisSpells, true, "Whether the Telekinesis hand also catches spells in flight (Projectile shape and Playground missiles) of other casters. Needs Telekinesis_Projectiles.").getBoolean(true);
 		TelekinesisSpellsNotReturned = get(CATEGORY_GENERAL, KEY_TelekinesisSpellsNotReturned, "Recall,Blink,Transplace,Mark,DivineIntervention,EnderIntervention,Appropriation,Banish,RandomTeleport,CrossDimensionalIntervention,NetherIntervention,StealArmor,DropBaubles,CrashToDesktop,Debug", "Spell components (class names, comma separated): a caught spell with one of them can only be put out, not thrown back.").getString();
 		SlashBlocks = get(CATEGORY_GENERAL, KEY_SlashBlocks, true, "Whether the Dismantle (Silver) and World Slash (Golden) spells cut blocks too, a limited number along the drawn line and only where the player may break blocks. Creatures are always cut.").getBoolean(true);
+		WorldSlashManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_WorldSlashManaCost, 32000.0, "World Slash (Golden spell): mana taken for the longest line that can be drawn. The shortest costs half of it. Nothing is taken if the drawing is cancelled.").getDouble(32000.0)));
+		SlashImpactFrames = get(CATEGORY_GENERAL, KEY_SlashImpactFrames, true, "Client only: when a Dismantle or World Slash lands, show it over the whole screen like an anime: a very short inverted frame, the picture split along the cut, speed lines and a zoom. Turn it off if you are sensitive to flashing lights; the cut in the world stays.").getBoolean(true);
 		TelekinesisBlocks = get(CATEGORY_GENERAL, KEY_TelekinesisBlocks, true, "Whether the Telekinesis hand lifts and throws plain blocks (full cubes without contents).").getBoolean(true);
 		TelekinesisMaxBlockHardness = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxBlockHardness, 10.0, "Hardest block the Telekinesis hand lifts: stone is 1.5, iron block 5, obsidian 50. Unbreakable blocks are never lifted.").getDouble(10.0)));
 		PassageEnabled = get(CATEGORY_GENERAL, KEY_PassageEnabled, true, "Arcane Passage (Golden spell): a switch that lets the caster walk and fly through blocks. False turns it off.").getBoolean(true);
@@ -985,6 +991,16 @@ public class AMConfig extends Configuration{
 
 	public boolean telekinesisProjectiles(){
 		return TelekinesisProjectiles;
+	}
+
+	/** Mana for the longest World Slash. */
+	public double worldSlashManaCost(){
+		return WorldSlashManaCost;
+	}
+
+	/** Client only: the full screen effects of a cut that lands. */
+	public boolean slashImpactFrames(){
+		return SlashImpactFrames;
 	}
 
 	public boolean slashBlocks(){
