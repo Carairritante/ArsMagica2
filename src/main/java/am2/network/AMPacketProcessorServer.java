@@ -352,7 +352,7 @@ public class AMPacketProcessorServer{
 		AMDataReader rdr = new AMDataReader(data, false);
 		TileEntity te = world.getTileEntity(rdr.getInt(), rdr.getInt(), rdr.getInt());
 		if (te == null || !(te instanceof TileEntityInscriptionTable)) return;
-		((TileEntityInscriptionTable)te).HandleUpdatePacket(rdr.getRemainingBytes());
+		((TileEntityInscriptionTable)te).HandleUpdatePacket(rdr.getRemainingBytes(), player);
 
 		world.markBlockForUpdate(te.xCoord, te.yCoord, te.zCoord);
 	}

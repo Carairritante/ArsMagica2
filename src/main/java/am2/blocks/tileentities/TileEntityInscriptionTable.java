@@ -359,7 +359,10 @@ public class TileEntityInscriptionTable extends TileEntity implements IInventory
 		return false;
 	}
 
-	public void HandleUpdatePacket(byte[] data){
+	/**
+	 * @param sender the player whose client sent the packet. Used instead of the entity id inside it, which any client can choose.
+	 */
+	public void HandleUpdatePacket(byte[] data, EntityPlayer sender){
 		if (this.worldObj == null)
 			return;
 		AMDataReader rdr = new AMDataReader(data);
@@ -404,17 +407,14 @@ public class TileEntityInscriptionTable extends TileEntity implements IInventory
 			this.currentSpellIsReadOnly = rdr.getBoolean();
 			break;
 		case MAKE_SPELL:
-			int entityID = rdr.getInt();
-			EntityPlayer player = (EntityPlayer)worldObj.getEntityByID(entityID);
-			if (player != null){
-				createSpellForPlayer(player);
+			// The button only shows in creative and with a valid recipe, but the packet can arrive without either.
+			if (sender.capabilities.isCreativeMode && currentRecipeIsValid().valid){
+				createSpellForPlayer(sender);
 			}
 			break;
 		case RESET_NAME:
-			entityID = rdr.getInt();
-			player = (EntityPlayer)worldObj.getEntityByID(entityID);
-			if (player != null){
-				((ContainerInscriptionTable)player.openContainer).resetSpellNameAndIcon();
+			if (sender.openContainer instanceof ContainerInscriptionTable){
+				((ContainerInscriptionTable)sender.openContainer).resetSpellNameAndIcon();
 			}
 			break;
 		}
