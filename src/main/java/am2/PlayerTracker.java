@@ -105,6 +105,7 @@ public class PlayerTracker{
 	public void onPlayerLogout(PlayerLoggedOutEvent event){
 		pendingVoiceVaultSync.remove(event.player.getUniqueID());
 		am2.network.CompendiumBookSync.forget(event.player.getUniqueID());
+		am2.spell.slash.SlashCasting.left(event.player);
 		String name = event.player.getCommandSenderName();
 		if (name != null) {
 			net.tclproject.mysteriumlib.asm.fixes.MysteriumPatchesFixesMagicka.playerModelMap.remove(name);
@@ -123,6 +124,7 @@ public class PlayerTracker{
 
 	@SubscribeEvent
 	public void onPlayerChangedDimension(PlayerChangedDimensionEvent event){
+		am2.spell.slash.SlashCasting.interrupt(event.player);
 		//kill any summoned creatures, eventually respawn them in the new dimension
 		if (!event.player.worldObj.isRemote){
 			storeExtendedPropertiesForDimensionChange(event.player);
@@ -175,6 +177,7 @@ public class PlayerTracker{
 
 	@SubscribeEvent
 	public void onPlayerRespawn(PlayerRespawnEvent event){
+		am2.spell.slash.SlashCasting.interrupt(event.player);
 		//extended properties
 		//================================================================================
 		if (storedExtProps_death.containsKey(event.player.getUniqueID())){

@@ -97,9 +97,12 @@ public class SlashRulesTest {
 	}
 
 	@Test public void aLongerLineCostsMoreMana(){
-		assertTrue(SlashRules.mana(2.0D, false) > SlashRules.mana(0.5D, false));
-		assertTrue(SlashRules.mana(1.0D, true) > SlashRules.mana(1.0D, false));
-		assertEquals(SlashRules.mana(3.0D, false), SlashRules.mana(30.0D, false), 1.0E-6F);
+		assertTrue(SlashRules.mana(2.0D, false, 8000) > SlashRules.mana(0.5D, false, 8000));
+		assertTrue(SlashRules.mana(1.0D, true, 8000) > SlashRules.mana(1.0D, false, 8000));
+		assertEquals(SlashRules.mana(3.0D, false, 8000), SlashRules.mana(30.0D, false, 8000), 1.0E-6F);
+		assertEquals(4000.0F, SlashRules.mana(0, true, 8000), 1.0E-3F);
+		assertEquals(8000.0F, SlashRules.mana(SlashRules.GOLDEN_STROKE, true, 8000), 1.0E-3F);
+		assertEquals(8000.0F, SlashRules.mana(30.0D, true, 8000), 1.0E-3F);
 	}
 
 	@Test public void theGoldenSlashTakesAShareOfHealthButAPlayerOnlySoMuch(){
