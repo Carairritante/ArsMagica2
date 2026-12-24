@@ -68,7 +68,7 @@ public final class Phasing {
 		Set<ChunkPosition> open = new HashSet<ChunkPosition>();
 		double freeX, freeY, freeZ;
 		double lastX, lastY, lastZ, speedX, speedY, speedZ;
-		boolean unsent, wasFlying;
+		boolean unsent, wasFlying, announced;
 		final Map<ChunkPosition, Integer> lingering = new HashMap<ChunkPosition, Integer>();
 	}
 
@@ -254,7 +254,8 @@ public final class Phasing {
 		state.open = next;
 		// the flight tube changes every tick and is long: every other tick is enough
 		if (state.unsent && (!flying || state.age % 2 == 0) || state.age % 20 == 0){
-			PhaseSync.send(player, next, flying);
+			PhaseSync.send(player, next, flying, !state.announced);
+			state.announced = true;
 			state.unsent = false;
 		}
 		if (!stuck(player)){
@@ -315,7 +316,7 @@ public final class Phasing {
 		}
 		for (ChunkPosition at : state.open) RESYNCS.add(new Resync(player.worldObj, at));
 		state.open = new HashSet<ChunkPosition>();
-		PhaseSync.send(player, state.open, false);
+		PhaseSync.sendEnd(player, state.dimension, state.lastX, state.lastY, state.lastZ);
 	}
 
 	@SubscribeEvent
