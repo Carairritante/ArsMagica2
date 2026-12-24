@@ -273,6 +273,7 @@ public class AMCore{
 	@EventHandler
 	public void serverStopping(FMLServerStoppingEvent event){
 		am2.cinematics.AMCinematics.serverStopping();
+		am2.spell.slash.SlashCasting.reset();
 		for (WorldServer ws : MinecraftServer.getServer().worldServers){
 			PowerNodeCache.instance.saveWorldToFile(ws);
 		}

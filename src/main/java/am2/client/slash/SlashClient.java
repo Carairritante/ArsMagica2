@@ -10,7 +10,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Vec3;
+import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.opengl.GL11;
@@ -22,16 +25,19 @@ import java.util.Random;
 
 /**
  * Dismantle and World Slash on the client: the screen to draw on (opened when the server asks), and the cut itself,
- * in two beats like the real thing. First a thin white line appears where it was drawn, and what it crosses is marked
- * with a line of its own while it holds still; a moment later the line splits open into a dark fissure with a
- * white-hot edge that stays for a few seconds and draws sparks in, a flash at its ends, and (World Slash) a crack in
- * the sky. What the cut did to creatures and blocks comes in the second packet and is shown by {@link SlashEffects}.
- * Every colour comes from one tint, chosen by the spell: red by default, or its element, Solar, Lunar or its colour.
+ * in two beats like the real thing. First a thin line of light runs along what was drawn, and what it crosses is marked
+ * with a line of its own while it holds still. A moment later it lands: a blade of light races away from the caster, the
+ * line splits open into a dark fissure with a white-hot edge, black lightning crawls over it, sparks fly, and (World
+ * Slash) the sky is cut along the same line. The fissure draws light in while it stays and closes from its ends.
+ * What the cut did to creatures and blocks comes in the second packet and is shown by {@link SlashEffects}; what it
+ * does to the whole screen is in {@link SlashScreen}. Every colour comes from one tint, chosen by the spell: red by
+ * default, or its element, Solar, Lunar or its colour.
  */
 public final class SlashClient {
 	static final ResourceLocation RIFT = new ResourceLocation("arsmagica2", "textures/slash/rift.png");
 	static final ResourceLocation FLASH = new ResourceLocation("arsmagica2", "textures/slash/flash.png");
-	static final ResourceLocation STROKE = new ResourceLocation("arsmagica2", "textures/slash/gui_stroke.png");
+	/** A soft line of light: bright in the middle, nothing at both edges. */
+	static final ResourceLocation FLARE = new ResourceLocation("arsmagica2", "textures/slash/flare.png");
 	static final ResourceLocation VIGNETTE = new ResourceLocation("arsmagica2", "textures/slash/gui_vignette.png");
 	static final ResourceLocation BODYLINE = new ResourceLocation("arsmagica2", "textures/slash/bodyline.png");
 	static final ResourceLocation IMPACT = new ResourceLocation("arsmagica2", "textures/slash/impact.png");
@@ -55,6 +61,10 @@ public final class SlashClient {
 		int style;
 		float[] tint;
 		double[][][] dirs;
+		/** How far along each direction the line is drawn: up to the first thing in its way. Null until it is worked out. */
+		double[][] depths;
+		int caster;
+		long seed;
 		int[] victims;
 		double[][] victimDirs;
 	}
@@ -82,7 +92,7 @@ public final class SlashClient {
 	private static final Random RANDOM = new Random();
 
 	private static double now(){
-		return System.nanoTime() / 1.0E9D;
+		return SlashEffects.now();
 	}
 
 	/** SLASH_OPEN packet. May come from the network thread: the screen is opened on the next tick. */
@@ -104,8 +114,9 @@ public final class SlashClient {
 	public static void onCut(AMDataReader data){
 		FMLLog.info("[slash] the line of a cut arrived");
 		if (AMCore.config.NoGFX()) return;
-		data.getInt();
 		Cut cut = new Cut();
+		cut.caster = data.getInt();
+		cut.seed = System.nanoTime();
 		cut.golden = data.getInt() != 0;
 		cut.ex = data.getFloat();
 		cut.ey = data.getFloat();
@@ -206,6 +217,7 @@ public final class SlashClient {
 				HITS.clear();
 			}
 			SlashEffects.clear();
+			SlashScreen.clear();
 			return;
 		}
 		List<Hit> hits = null;
@@ -225,12 +237,13 @@ public final class SlashClient {
 					it.remove();
 					continue;
 				}
+				if (cut.depths == null) measure(mc, cut);
 				if (age < cut.delay) continue;
 				if (!cut.spawned){
 					cut.spawned = true;
-					sparks(mc, cut);
+					land(mc, cut);
 				}
-				if (openness(cut, age - cut.delay) > 0.3D) suction(mc, cut);
+				if (age - cut.delay > 0.35D && openness(cut, age - cut.delay) > 0.3D) suction(mc, cut);
 			}
 		}
 	}
@@ -243,7 +256,7 @@ public final class SlashClient {
 			}
 			for (int i = 0; i < hit.blocks.length; i++){
 				int[] b = hit.blocks[i];
-				SlashEffects.block(mc, b[0], b[1], b[2], b[3], b[4], hit.blockNormals[i], hit.blockDirections[i]);
+				SlashEffects.block(mc, b[0], b[1], b[2], b[3], b[4], hit.blockNormals[i], hit.blockDirections[i], tint);
 			}
 		} catch (RuntimeException e){
 			// a picture only: never let it break the game
@@ -259,38 +272,106 @@ public final class SlashClient {
 		return Math.min(cut.far, cut.near + (cut.golden ? 14.0D : 6.0D));
 	}
 
-	/** Blood and sparks along the drawn line, once, when the cut splits open. */
-	private static void sparks(Minecraft mc, Cut cut){
-		int step = AMCore.config.LowGFX() ? 3 : 1;
-		double depth = mid(cut);
-		String spark = SPARKS[Math.max(0, Math.min(SPARKS.length - 1, cut.style))];
-		for (double[][] stroke : cut.dirs){
-			for (int i = 0; i < stroke.length; i += step){
-				double[] p = point(cut, stroke[i], depth);
-				mc.theWorld.spawnParticle("reddust", p[0], p[1], p[2], 0, 0, 0);
-				mc.theWorld.spawnParticle("crit", p[0], p[1], p[2], (RANDOM.nextDouble() - 0.5D) * 0.6D, RANDOM.nextDouble() * 0.4D, (RANDOM.nextDouble() - 0.5D) * 0.6D);
-				mc.theWorld.spawnParticle(spark, p[0], p[1], p[2], (RANDOM.nextDouble() - 0.5D) * 0.4D, RANDOM.nextDouble() * 0.3D, (RANDOM.nextDouble() - 0.5D) * 0.4D);
+	/** The line lies on the first thing in its way, so that a wall nearer than usual does not hide it. */
+	private static void measure(Minecraft mc, Cut cut){
+		double[][] depths = new double[cut.dirs.length][];
+		double far = mid(cut);
+		for (int s = 0; s < depths.length; s++){
+			double[][] stroke = cut.dirs[s];
+			double[] at = new double[stroke.length];
+			for (int i = 0; i < at.length; i++){
+				double[] end = point(cut, stroke[i], far);
+				Vec3 eye = Vec3.createVectorHelper(cut.ex, cut.ey, cut.ez);
+				MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(eye, Vec3.createVectorHelper(end[0], end[1], end[2]));
+				at[i] = hit == null || hit.hitVec == null ? far : Math.max(cut.near, hit.hitVec.distanceTo(Vec3.createVectorHelper(cut.ex, cut.ey, cut.ez)) - 0.3D);
 			}
+			depths[s] = SlashShapes.envelope(at, far * 0.06D);
 		}
-		if (mc.thePlayer != null){
-			double distance = mc.thePlayer.getDistance(cut.ex, cut.ey, cut.ez);
-			double reach = cut.golden ? 60.0D : 14.0D;
-			if (distance < reach) FlightClient.shake(Math.min(cut.golden ? 0.8D : 0.3D, (cut.golden ? 0.6D : 0.25D) * (1.0D - distance / reach) + 0.12D));
+		cut.depths = depths;
+	}
+
+	/** Where the line of a stroke is, relative to the camera. */
+	private static double[][] points(Cut cut, int stroke, double camX, double camY, double camZ){
+		double[][] dirs = cut.dirs[stroke], out = new double[dirs.length][];
+		for (int i = 0; i < out.length; i++){
+			double[] p = point(cut, dirs[i], cut.depths == null ? mid(cut) : cut.depths[stroke][i]);
+			out[i] = new double[]{p[0] - camX, p[1] - camY, p[2] - camZ};
 		}
+		return out;
+	}
+
+	/** The first part of a line, up to a share of its length. */
+	private static double[][] part(double[][] points, double share){
+		double at = SlashShapes.clamp(share) * (points.length - 1);
+		int whole = (int)Math.floor(at);
+		if (whole >= points.length - 1) return points;
+		double[][] out = new double[whole + 2][];
+		System.arraycopy(points, 0, out, 0, whole + 1);
+		double f = at - whole;
+		double[] a = points[whole], b = points[whole + 1];
+		out[whole + 1] = new double[]{a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f};
+		return out;
+	}
+
+	/** The cut lands: sparks, shards of the broken air, a shake, and the screen of whoever sees it. */
+	private static void land(Minecraft mc, Cut cut){
+		String spark = SPARKS[Math.max(0, Math.min(SPARKS.length - 1, cut.style))];
+		for (int s = 0; s < cut.dirs.length; s++){
+			double[][] line = points(cut, s, 0, 0, 0);
+			int n = line.length;
+			if (n < 2) continue;
+			int light = SlashSparks.many(cut.golden ? 150 : 55 / cut.dirs.length + 15);
+			for (int k = 0; k < light; k++){
+				int i = RANDOM.nextInt(n - 1);
+				double f = RANDOM.nextDouble(), sign = RANDOM.nextBoolean() ? 1 : -1, speed = (cut.golden ? 9.0D : 5.0D) * (0.3D + RANDOM.nextDouble());
+				double[] a = line[i], b = line[i + 1], along = SlashShapes.unit(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]});
+				double[] off = SlashShapes.unit(SlashShapes.cross(along, cut.dirs[s][i]));
+				SlashSparks.add(SlashSparks.LIGHT, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f,
+						(along[0] * 0.8D + off[0] * sign * 0.9D) * speed + jitter(1.5D), (along[1] * 0.8D + off[1] * sign * 0.9D) * speed + jitter(1.5D) + 1.0D, (along[2] * 0.8D + off[2] * sign * 0.9D) * speed + jitter(1.5D),
+						cut.golden ? 0.7D : 0.45D, cut.golden ? 0.06D : 0.035D, cut.tint);
+			}
+			int shards = SlashSparks.many(cut.golden ? 46 : 8);
+			for (int k = 0; k < shards; k++){
+				double[] p = line[RANDOM.nextInt(n)];
+				double speed = cut.golden ? 3.2D : 1.6D;
+				SlashSparks.add(SlashSparks.SHARD, p[0], p[1], p[2], jitter(speed), jitter(speed) + 0.6D, jitter(speed), cut.golden ? 1.2D : 0.7D, cut.golden ? 0.2D : 0.1D, cut.tint);
+			}
+			for (int i = 0; i < n; i += AMCore.config.LowGFX() ? 6 : 2) mc.theWorld.spawnParticle(spark, line[i][0], line[i][1], line[i][2], jitter(0.2D), RANDOM.nextDouble() * 0.2D, jitter(0.2D));
+		}
+		if (mc.thePlayer == null) return;
+		double distance = mc.thePlayer.getDistance(cut.ex, cut.ey, cut.ez), reach = cut.golden ? 60.0D : 14.0D;
+		if (distance < reach) FlightClient.shake(Math.min(cut.golden ? 0.8D : 0.3D, (cut.golden ? 0.6D : 0.25D) * (1.0D - distance / reach) + 0.12D));
+		int longest = 0;
+		for (int s = 1; s < cut.dirs.length; s++) if (cut.dirs[s].length > cut.dirs[longest].length) longest = s;
+		double[][] line = cut.dirs.length == 0 ? new double[0][] : points(cut, longest, 0, 0, 0);
+		if (line.length >= 2) SlashScreen.land(line[0], line[line.length - 1], cut.golden, mc.thePlayer.getEntityId() == cut.caster ? 1.0D : 0.7D * (1.0D - distance / reach), cut.tint);
+	}
+
+	private static double jitter(double most){
+		return (RANDOM.nextDouble() - 0.5D) * 2.0D * most;
 	}
 
 	/** While the fissure is open, light is drawn into it. */
 	private static void suction(Minecraft mc, Cut cut){
-		int count = AMCore.config.LowGFX() ? 1 : (cut.golden ? 4 : 2);
-		double depth = mid(cut);
-		for (double[][] stroke : cut.dirs){
-			if (stroke.length < 2) continue;
+		int count = AMCore.config.LowGFX() ? 1 : (cut.golden ? 5 : 2);
+		for (int s = 0; s < cut.dirs.length; s++){
+			if (cut.dirs[s].length < 2) continue;
+			double[][] line = points(cut, s, 0, 0, 0);
 			for (int k = 0; k < count; k++){
-				double[] p = point(cut, stroke[RANDOM.nextInt(stroke.length)], depth);
-				double r = cut.golden ? 2.5D : 1.2D;
-				mc.theWorld.spawnParticle("enchantmenttable", p[0], p[1], p[2], (RANDOM.nextDouble() - 0.5D) * r * 2.0D, (RANDOM.nextDouble() - 0.5D) * r * 2.0D, (RANDOM.nextDouble() - 0.5D) * r * 2.0D);
+				double[] p = line[RANDOM.nextInt(line.length)];
+				SlashSparks.inward(p[0], p[1], p[2], cut.golden ? 2.6D : 1.2D, 0.45D, cut.golden ? 0.035D : 0.02D, cut.tint);
 			}
 		}
+	}
+
+	@SubscribeEvent
+	public void screen(RenderGameOverlayEvent.Pre event){
+		if (event.type == RenderGameOverlayEvent.ElementType.ALL) SlashScreen.draw(Minecraft.getMinecraft(), event.resolution);
+	}
+
+	@SubscribeEvent
+	public void zoom(FOVUpdateEvent event){
+		event.newfov *= SlashScreen.zoom();
 	}
 
 	@SubscribeEvent
@@ -322,6 +403,8 @@ public final class SlashClient {
 				}
 			}
 			SlashEffects.draw(mc, event.partialTicks);
+			SlashSparks.draw(RenderManager.renderPosX, RenderManager.renderPosY, RenderManager.renderPosZ);
+			SlashScreen.project(RenderManager.renderPosX, RenderManager.renderPosY, RenderManager.renderPosZ);
 		} finally {
 			GL11.glPopAttrib();
 			GL11.glColor4f(1, 1, 1, 1);
@@ -331,132 +414,234 @@ public final class SlashClient {
 	private static void draw(Minecraft mc, Cut cut, float partial){
 		double age = now() - cut.born;
 		double camX = RenderManager.renderPosX, camY = RenderManager.renderPosY, camZ = RenderManager.renderPosZ;
+		double[][][] lines = new double[cut.dirs.length][][];
+		for (int s = 0; s < lines.length; s++) lines[s] = points(cut, s, camX, camY, camZ);
+		// a line drawn near is as wide on the screen as one drawn far
+		double depth = 0;
+		int counted = 0;
+		if (cut.depths != null) for (double[] stroke : cut.depths) for (double d : stroke){
+			depth += d;
+			counted++;
+		}
+		double scale = (cut.golden ? 1.0D : 0.55D) * (counted == 0 ? 1.0D : Math.max(0.35D, depth / counted / mid(cut)));
 		if (age < cut.delay){
-			// first beat: a thin line of light where it was drawn, and a line across everything it crosses
-			double progress = Math.max(0.0D, Math.min(1.0D, age / Math.max(0.05D, cut.delay)));
-			ribbon(mc, cut, 0.05D + 0.07D * progress, progress, camX, camY, camZ, true);
+			double progress = SlashShapes.clamp(age / Math.max(0.05D, cut.delay));
+			drawn(mc, cut, lines, scale, progress);
 			bodyLines(mc, cut, progress, partial, camX, camY, camZ);
+			SlashDraw.normal();
 			return;
 		}
 		double local = age - cut.delay, open = openness(cut, local);
 		if (open <= 0.001D) return;
+		blade(cut, local, camX, camY, camZ);
+		// closing, it shrinks from its ends to the middle
+		boolean closing = local > (cut.golden ? 2.0D : 0.9D);
+		for (double[][] line : lines){
+			if (line.length < 2) continue;
+			double[][] shown = closing ? middle(line, open) : line;
+			fissure(mc, cut, shown, scale, open, local);
+			if (local < (cut.golden ? 1.9D : 0.5D)) lightning(mc, cut, shown, scale, local);
+		}
+		SlashDraw.additive();
+		mc.renderEngine.bindTexture(FLASH);
+		double flash = 1.0D - local / (cut.golden ? 0.5D : 0.3D);
+		for (double[][] line : lines){
+			if (line.length < 2) continue;
+			if (flash > 0){
+				double size = scale * (cut.golden ? 5.5D : 3.0D) * (0.4D + flash);
+				SlashDraw.star(Tessellator.instance, line[0], size, flash * 40.0D, cut.tint, 0.6D, flash);
+				SlashDraw.star(Tessellator.instance, line[line.length - 1], size * 1.2D, -flash * 40.0D, cut.tint, 0.6D, flash);
+			}
+			if (closing && open < 0.35D) SlashDraw.star(Tessellator.instance, line[line.length / 2], scale * 3.0D * (0.35D - open) / 0.35D, open * 200.0D, cut.tint, 0.7D, Math.min(1.0D, open * 6.0D));
+		}
+		if (cut.golden) sky(mc, cut, local, camX, camY, camZ);
+		SlashDraw.normal();
+	}
+
+	/** First beat: the line runs from where the stroke began to where it ended, with a star at its tip, then shivers. */
+	private static void drawn(Minecraft mc, Cut cut, double[][][] lines, double scale, double progress){
 		Tessellator t = Tessellator.instance;
-		// the surface that was cut: faint
+		double run = SlashShapes.easeOut(progress / 0.45D), wait = SlashShapes.clamp((progress - 0.45D) / 0.55D);
+		// it goes almost out just before it lands
+		double breath = wait > 0.75D ? 1.0D - 0.65D * (wait - 0.75D) / 0.25D : 1.0D;
+		for (double[][] line : lines){
+			if (line.length < 2) continue;
+			double[][] shown = part(line, run);
+			SlashDraw.additive();
+			mc.renderEngine.bindTexture(FLARE);
+			t.startDrawingQuads();
+			SlashDraw.colour(t, cut.tint, 0.1D, 0.75D * breath);
+			SlashDraw.ribbon(t, shown, SlashDraw.taper(shown.length, scale * 0.42D * breath, 0.35D), 0, 1, false);
+			SlashDraw.colour(t, cut.tint, 0.95D, 1.0D);
+			SlashDraw.ribbon(t, shown, SlashDraw.taper(shown.length, scale * 0.13D * breath, 0.35D), 0, 1, false);
+			t.draw();
+			mc.renderEngine.bindTexture(FLASH);
+			if (run < 1.0D) SlashDraw.star(t, shown[shown.length - 1], scale * 1.9D, progress * 300.0D, cut.tint, 0.8D, 1.0D);
+			else {
+				// a glint travels back along the edge, like light on a sword
+				double[][] glint = part(line, 1.0D - wait);
+				SlashDraw.star(t, glint[glint.length - 1], scale * 1.5D * Math.sin(Math.PI * wait), 0.0D, cut.tint, 0.9D, 0.9D);
+			}
+		}
+	}
+
+	/** The blade of light that leaves the caster and crosses the world, seen by everyone beside it. */
+	private static void blade(Cut cut, double local, double camX, double camY, double camZ){
+		double time = cut.golden ? 0.24D : 0.14D, after = cut.golden ? 0.5D : 0.25D;
+		if (local > time + after) return;
+		double front = cut.near + (cut.far - cut.near) * SlashShapes.easeOut(local / time), tail = Math.max(cut.near, front - (cut.far - cut.near) * 0.6D);
+		double fade = local < time ? 1.0D : 1.0D - (local - time) / after;
+		Tessellator t = Tessellator.instance;
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		SlashDraw.additive();
 		t.startDrawingQuads();
-		t.setColorRGBA_F(0.25F * cut.tint[0], 0.25F * cut.tint[1], 0.25F * cut.tint[2], (float)(0.22D * open));
 		for (double[][] stroke : cut.dirs){
 			for (int i = 0; i + 1 < stroke.length; i++){
-				double[] a0 = point(cut, stroke[i], cut.near), a1 = point(cut, stroke[i], cut.far), b0 = point(cut, stroke[i + 1], cut.near), b1 = point(cut, stroke[i + 1], cut.far);
+				// it is faint at the ends of the stroke
+				double ea = Math.sin(Math.PI * i / (stroke.length - 1)), eb = Math.sin(Math.PI * (i + 1) / (stroke.length - 1));
+				double[] a0 = point(cut, stroke[i], tail), a1 = point(cut, stroke[i], front), b0 = point(cut, stroke[i + 1], tail), b1 = point(cut, stroke[i + 1], front);
+				SlashDraw.colour(t, cut.tint, 0.0D, 0.0D);
 				t.addVertex(a0[0] - camX, a0[1] - camY, a0[2] - camZ);
+				SlashDraw.colour(t, cut.tint, 0.5D * ea, 0.8D * fade * ea);
 				t.addVertex(a1[0] - camX, a1[1] - camY, a1[2] - camZ);
+				SlashDraw.colour(t, cut.tint, 0.5D * eb, 0.8D * fade * eb);
 				t.addVertex(b1[0] - camX, b1[1] - camY, b1[2] - camZ);
+				SlashDraw.colour(t, cut.tint, 0.0D, 0.0D);
 				t.addVertex(b0[0] - camX, b0[1] - camY, b0[2] - camZ);
 			}
 		}
 		t.draw();
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		ribbon(mc, cut, open, Math.min(1.0D, open * 1.2D), camX, camY, camZ, false);
-		double depth = mid(cut);
-		// the flash at the ends, as light
-		double flash = 1.0D - local / (cut.golden ? 0.6D : 0.35D);
-		if (flash > 0){
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-			mc.renderEngine.bindTexture(FLASH);
-			double size = (cut.golden ? 5.0D : 1.8D) * (0.5D + flash);
-			for (double[][] stroke : cut.dirs){
-				if (stroke.length < 2) continue;
-				for (double[] dir : new double[][]{stroke[0], stroke[stroke.length - 1]}){
-					double[] p = point(cut, dir, depth);
-					GL11.glPushMatrix();
-					GL11.glTranslated(p[0] - camX, p[1] - camY, p[2] - camZ);
-					GL11.glRotatef(-RenderManager.instance.playerViewY, 0.0F, 1.0F, 0.0F);
-					GL11.glRotatef(RenderManager.instance.playerViewX, 1.0F, 0.0F, 0.0F);
-					t.startDrawingQuads();
-					t.setColorRGBA_F(0.5F + 0.5F * cut.tint[0], 0.5F + 0.5F * cut.tint[1], 0.5F + 0.5F * cut.tint[2], (float)Math.min(1.0D, flash));
-					t.addVertexWithUV(-size, -size, 0, 0, 1);
-					t.addVertexWithUV(size, -size, 0, 1, 1);
-					t.addVertexWithUV(size, size, 0, 1, 0);
-					t.addVertexWithUV(-size, size, 0, 0, 0);
-					t.draw();
-					GL11.glPopMatrix();
-				}
-			}
-		}
-		// World Slash: the sky itself is cracked above the line
-		if (cut.golden) skyCracks(mc, cut, open, depth, camX, camY, camZ);
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 	}
 
-	private static void skyCracks(Minecraft mc, Cut cut, double open, double depth, double camX, double camY, double camZ){
-		Tessellator t = Tessellator.instance;
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-		mc.renderEngine.bindTexture(SKY);
-		for (double[][] stroke : cut.dirs){
-			if (stroke.length < 2) continue;
-			int[] at = {0, stroke.length / 2, stroke.length - 1};
-			for (int k = 0; k < at.length; k++){
-				double[] p = point(cut, stroke[at[k]], depth);
-				GL11.glPushMatrix();
-				GL11.glTranslated(p[0] - camX, p[1] - camY, p[2] - camZ);
-				GL11.glRotatef(-RenderManager.instance.playerViewY, 0.0F, 1.0F, 0.0F);
-				double height = 38.0D * open, half = 5.0D;
-				t.startDrawingQuads();
-				t.setColorRGBA_F(0.6F + 0.4F * cut.tint[0], 0.6F + 0.4F * cut.tint[1], 0.6F + 0.4F * cut.tint[2], (float)(0.9D * open));
-				t.addVertexWithUV(-half, -4.0D, 0, 0, 1);
-				t.addVertexWithUV(half, -4.0D, 0, 1, 1);
-				t.addVertexWithUV(half, height, 0, 1, 0);
-				t.addVertexWithUV(-half, height, 0, 0, 0);
-				t.draw();
-				GL11.glPopMatrix();
-			}
-		}
+	/** The middle of a line, as much of it as the share says. */
+	private static double[][] middle(double[][] line, double share){
+		double[][] first = part(line, 0.5D + 0.5D * share);
+		double[][] back = new double[first.length][];
+		for (int i = 0; i < back.length; i++) back[i] = first[back.length - 1 - i];
+		return part(back, share <= 0 ? 0.0D : share / (0.5D + 0.5D * share));
 	}
 
-	/** The ribbon where it was drawn: dark core, tinted glow, and (on top, as light) a white-hot edge. */
-	private static void ribbon(Minecraft mc, Cut cut, double width, double alpha, double camX, double camY, double camZ, boolean thin){
+	/**
+	 * The fissure: a glow behind, the dark tear, and its hot edge. It is redrawn twelve times a second with another
+	 * piece of the texture, so that its edge boils like a line drawn by hand.
+	 */
+	private static void fissure(Minecraft mc, Cut cut, double[][] line, double scale, double open, double local){
 		Tessellator t = Tessellator.instance;
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		int drawing = (int)(local * 12.0D);
+		boolean flip = (drawing & 1) == 1;
+		double shiver = 1.0D + 0.10D * Math.sin(drawing * 2.4D), burst = 1.0D + 1.6D * Math.pow(1.0D - SlashShapes.clamp(local / 0.22D), 2);
+		double half = scale * 0.85D * open * shiver * burst;
+		SlashDraw.additive();
+		mc.renderEngine.bindTexture(FLARE);
+		t.startDrawingQuads();
+		SlashDraw.colour(t, cut.tint, 0.0D, (0.45D + 0.12D * Math.sin(drawing * 1.7D)) * open);
+		SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half * 2.4D, 0.5D), 0, 1, false);
+		double hot = 1.0D - local / 0.30D;
+		if (hot > 0){
+			SlashDraw.colour(t, cut.tint, 0.7D, hot);
+			SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, scale * 3.2D * hot * hot, 0.7D), 0, 1, false);
+		}
+		t.draw();
 		mc.renderEngine.bindTexture(RIFT);
-		double depth = mid(cut), base = cut.golden ? 1.5D : 0.55D;
 		for (int pass = 0; pass < 2; pass++){
-			if (thin && pass == 0) continue;
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, pass == 0 ? GL11.GL_ONE_MINUS_SRC_ALPHA : GL11.GL_ONE);
+			if (pass == 0) SlashDraw.normal();
+			else SlashDraw.additive();
 			t.startDrawingQuads();
-			if (pass == 0) t.setColorRGBA_F(cut.tint[0], cut.tint[1], cut.tint[2], (float)alpha);
-			else t.setColorRGBA_F(0.7F + 0.3F * cut.tint[0], 0.7F + 0.3F * cut.tint[1], 0.7F + 0.3F * cut.tint[2], (float)(thin ? alpha : alpha * 0.4D));
-			for (double[][] stroke : cut.dirs){
-				int n = stroke.length;
-				if (n < 2) continue;
-				double[][] left = new double[n][], rightSide = new double[n][];
-				for (int i = 0; i < n; i++){
-					double[] p = point(cut, stroke[i], depth);
-					double[] a = point(cut, stroke[Math.max(0, i - 1)], depth), b = point(cut, stroke[Math.min(n - 1, i + 1)], depth);
-					double tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
-					double vx = p[0] - camX, vy = p[1] - camY, vz = p[2] - camZ;
-					double sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, length = Math.sqrt(sx * sx + sy * sy + sz * sz);
-					if (length < 1.0E-9D){
-						sx = 0;
-						sy = 1;
-						sz = 0;
-						length = 1;
-					}
-					double taper = Math.pow(Math.sin(Math.PI * i / (n - 1)), 0.6D), half = base * width * Math.max(0.12D, taper) / 2.0D;
-					left[i] = new double[]{p[0] - camX - sx / length * half, p[1] - camY - sy / length * half, p[2] - camZ - sz / length * half};
-					rightSide[i] = new double[]{p[0] - camX + sx / length * half, p[1] - camY + sy / length * half, p[2] - camZ + sz / length * half};
-				}
-				for (int i = 0; i + 1 < n; i++){
-					double u0 = i / (double)(n - 1), u1 = (i + 1) / (double)(n - 1);
-					t.addVertexWithUV(left[i][0], left[i][1], left[i][2], u0, 0);
-					t.addVertexWithUV(rightSide[i][0], rightSide[i][1], rightSide[i][2], u0, 1);
-					t.addVertexWithUV(rightSide[i + 1][0], rightSide[i + 1][1], rightSide[i + 1][2], u1, 1);
-					t.addVertexWithUV(left[i + 1][0], left[i + 1][1], left[i + 1][2], u1, 0);
-				}
-			}
+			SlashDraw.colour(t, cut.tint, pass == 0 ? 0.0D : 0.5D, pass == 0 ? Math.min(1.0D, open * 1.4D) : 0.55D * open);
+			SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half, 0.25D), flip ? 1 : 0, flip ? 0 : 1, (drawing & 2) == 2);
 			t.draw();
 		}
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		SlashDraw.normal();
+	}
+
+	/** Black lightning with a burning outline that crawls over the fissure, in another place at every drawing. */
+	private static void lightning(Minecraft mc, Cut cut, double[][] line, double scale, double local){
+		if (AMCore.config.LowGFX() && !cut.golden) return;
+		int drawing = (int)(local * 14.0D);
+		Random random = new Random(cut.seed + drawing * 104729L);
+		double fade = 1.0D - local / (cut.golden ? 1.9D : 0.5D);
+		int bolts = cut.golden ? 2 + (int)(5 * fade) : 1 + (int)(2 * fade);
+		mc.renderEngine.bindTexture(FLARE);
+		Tessellator t = Tessellator.instance;
+		double[][][] paths = new double[bolts][][];
+		for (int k = 0; k < bolts; k++){
+			double from = random.nextDouble() * 0.75D, span = 0.12D + 0.25D * random.nextDouble();
+			double swing = scale * (cut.golden ? 1.5D : 1.1D) * (random.nextBoolean() ? 1 : -1) * (0.5D + random.nextDouble());
+			double[][] path = new double[11][];
+			for (int i = 0; i < path.length; i++){
+				double f = i / (double)(path.length - 1), at = Math.min(1.0D, from + span * f) * (line.length - 1);
+				int whole = Math.min(line.length - 2, (int)Math.floor(at));
+				double g = at - whole, arch = Math.sin(Math.PI * f);
+				double[] a = line[whole], b = line[whole + 1], side = SlashDraw.side(line, whole);
+				double off = swing * arch + (i == 0 || i == path.length - 1 ? 0 : (random.nextDouble() - 0.5D) * scale * 0.9D);
+				path[i] = new double[]{a[0] + (b[0] - a[0]) * g + side[0] * off, a[1] + (b[1] - a[1]) * g + side[1] * off, a[2] + (b[2] - a[2]) * g + side[2] * off};
+			}
+			paths[k] = path;
+		}
+		SlashDraw.additive();
+		t.startDrawingQuads();
+		SlashDraw.colour(t, cut.tint, 0.25D, 0.9D);
+		for (double[][] path : paths) SlashDraw.ribbon(t, path, SlashDraw.taper(path.length, scale * 0.26D, 0.4D), 0, 1, false);
+		t.draw();
+		SlashDraw.normal();
+		t.startDrawingQuads();
+		t.setColorRGBA_F(0, 0, 0, 1);
+		for (double[][] path : paths) SlashDraw.ribbon(t, path, SlashDraw.taper(path.length, scale * 0.10D, 0.4D), 0, 1, false);
+		t.draw();
+	}
+
+	/** World Slash: the same line goes on across the whole sky, far away, and the sky cracks along it. */
+	private static void sky(Minecraft mc, Cut cut, double local, double camX, double camY, double camZ){
+		double life = 2.6D;
+		if (local > life || cut.dirs.length == 0 || cut.dirs[0].length < 2) return;
+		double[][] stroke = cut.dirs[0];
+		double[] a = stroke[0], b = stroke[stroke.length - 1];
+		double[] middle = {(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2}, along = {(b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2};
+		// inside what the game draws, whatever the render distance is
+		double far = Math.max(60.0D, Math.min(150.0D, mc.gameSettings.renderDistanceChunks * 16.0D * 0.9D)), grow = SlashShapes.easeOut(local / 0.35D);
+		double close = SlashShapes.clamp((life - local) / 0.9D);
+		double[][] line = new double[41][];
+		for (int i = 0; i < line.length; i++){
+			double s = (i / (double)(line.length - 1) * 2 - 1) * 4.5D * grow;
+			double[] d = SlashShapes.unit(new double[]{middle[0] + along[0] * s, middle[1] + along[1] * s, middle[2] + along[2] * s});
+			line[i] = new double[]{cut.ex + d[0] * far - camX, cut.ey + d[1] * far - camY, cut.ez + d[2] * far - camZ};
+		}
+		Tessellator t = Tessellator.instance;
+		int drawing = (int)(local * 8.0D);
+		double half = far * 0.022D * close;
+		SlashDraw.additive();
+		mc.renderEngine.bindTexture(FLARE);
+		t.startDrawingQuads();
+		SlashDraw.colour(t, cut.tint, 0.15D, 0.75D * close);
+		SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half * 2.6D, 0.6D), 0, 1, false);
+		t.draw();
+		// the cracks, one after another, on both sides of it
+		mc.renderEngine.bindTexture(SKY);
+		Random random = new Random(cut.seed);
+		t.startDrawingQuads();
+		for (int k = 0; k < 13; k++){
+			int at = 5 + random.nextInt(line.length - 10);
+			double size = far * (0.07D + 0.16D * random.nextDouble()), begins = 0.08D + 0.03D * k, sign = (k & 1) == 0 ? 1 : -1, lean = (random.nextDouble() - 0.5D) * 0.9D;
+			boolean mirror = random.nextBoolean();
+			double shown = SlashShapes.easeOut((local - begins) / 0.18D);
+			if (shown <= 0) continue;
+			double[] p = line[at], q = line[at + 1], side = SlashDraw.side(line, at), run = SlashShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+			double[] up = SlashShapes.unit(new double[]{side[0] * sign + run[0] * lean, side[1] * sign + run[1] * lean, side[2] * sign + run[2] * lean});
+			double w = size * 0.16D, u0 = mirror ? 1 : 0, u1 = 1 - u0;
+			SlashDraw.colour(t, cut.tint, 0.55D, 0.95D * close);
+			t.addVertexWithUV(p[0] - run[0] * w, p[1] - run[1] * w, p[2] - run[2] * w, u0, 1);
+			t.addVertexWithUV(p[0] + run[0] * w, p[1] + run[1] * w, p[2] + run[2] * w, u1, 1);
+			t.addVertexWithUV(p[0] + run[0] * w + up[0] * size * shown, p[1] + run[1] * w + up[1] * size * shown, p[2] + run[2] * w + up[2] * size * shown, u1, 1 - shown);
+			t.addVertexWithUV(p[0] - run[0] * w + up[0] * size * shown, p[1] - run[1] * w + up[1] * size * shown, p[2] - run[2] * w + up[2] * size * shown, u0, 1 - shown);
+		}
+		t.draw();
+		SlashDraw.normal();
+		mc.renderEngine.bindTexture(RIFT);
+		t.startDrawingQuads();
+		SlashDraw.colour(t, cut.tint, 0.3D, close);
+		SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half, 0.25D), 0, 1, (drawing & 1) == 1);
+		t.draw();
 	}
 
 	/** A line of light across each creature the cut crosses while it holds still. */

@@ -1,5 +1,17 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 24/12/2026 (Cortar e Fim do Mundo: visual de anime e quatro defeitos)
+
+- **Visual**: o traço corre pela linha com ponta de estrela; no impacto há um quadro negativo muito curto, a tela se parte ao longo do corte e volta, linhas de velocidade, zoom e barras de cinema (o Cortar usa uma versão mais discreta). A fenda ferve, solta raios negros, corta também o céu e se fecha das pontas para o meio com um brilho. As metades de criaturas e blocos esperam um instante, escorregam pelo corte e mostram a face cortada em brasa, com faíscas, sangue e estilhaços. A tela de desenho ganhou pincelada, vinheta na cor do feitiço e arcos de alvo. Tudo segue a cor do feitiço.
+- Nova opção de cliente `Slash_Impact_Frames` (ligada): desligue se for sensível a luz piscando. Só os efeitos de tela cheia saem.
+- **Alvos poupados**: o corte feria animais domados, matava as próprias invocações e feria criaturas em claim de outra pessoa. Agora poupa os três e os colegas de time, e publica o `AttackEntityEvent`, que é por onde o FTB Chunks protege criaturas. Animais e aldeões sem dono continuam sendo cortados.
+- **Altura do mundo**: blocos abaixo de Y 1 e acima de Y 255 não eram cortados com o Akashic Bellow. Agora vale a altura real do mundo.
+- **Limpeza**: tela aberta, desenho pendente e espera ficavam guardados ao sair, trocar de dimensão, renascer ou fechar o mundo. Agora são limpos (a espera só ao sair).
+- **Queda do jogo**: perder a conexão com a tela de desenho aberta derrubava o cliente. Corrigido.
+- Custo de mana, dano, alcance e sons não mudaram.
+- Testado em jogo num cliente pequeno (AM2.5, FTB Chunks, Akashic Bellow e bibliotecas), em mundo de um jogador, com um mod de teste que aciona o tick do corte: os defeitos foram reproduzidos no JAR anterior e refeitos no novo. Testes novos para a geometria do corte.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som e o pack completo. Em mundo de um jogador o corte só termina com a correção do tick que está no PR 1. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 15/12/2026 (Mão Arcana em feitiços e cajado, Mão do Colosso, Cortar e Fim do Mundo, Passagem Arcana, Escudo de Mana)
 
 - **Mão Arcana** vira magia Prata própria (Telecinese volta a ser só uma parte de Utilidade). Funciona por feitiço (Toque, Projétil, Raio, Onda, Muralha, Zona/Runa, Corrente, Contingência de Queda) e a partir de um cajado; Raio (AoE) segura um punhado e solta; Zona vira prisão com anel de mãos; até 24 alvos chegam ao cliente. Clique de arremesso e roda funcionam em seguras com tempo. Jogador seguro só é solto pulando 8 vezes. Desenhar a aura nunca derruba o jogo e jogadores com modelo trocado (Futura3D) não são desenhados duas vezes. Arremessos em grupo não se acertam entre si e blocos só quebram no clique de arremesso. O modificador Raio leva vizinhos (criaturas e blocos); AoE não é aceito e a mesa de inscrição recusa.

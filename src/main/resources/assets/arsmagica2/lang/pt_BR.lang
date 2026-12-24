@@ -1396,4 +1396,4 @@ am2.slash.cooling=O corte ainda não está pronto.
 am2.slash.noMana=Mana insuficiente para um corte tão longo.
 am2.slash.hint=Desenhe o corte com o mouse
 am2.slash.hintGolden=Desenhe um único corte longo com o mouse
-am2.slash.hintKeys=Segure o botão esquerdo e trace um corte, solte para cortar. Traço longo demais ou rabiscado termina sozinho. Anéis vermelhos marcam quem você vai cortar. Esc cancela.
+am2.slash.hintKeys=Segure o botão esquerdo e trace um corte, solte para cortar. Traço longo demais ou rabiscado termina sozinho. Os arcos marcam quem você vai cortar, e seus animais são poupados. Esc cancela.

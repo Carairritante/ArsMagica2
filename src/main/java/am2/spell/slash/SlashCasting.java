@@ -10,16 +10,19 @@ import am2.network.AMDataWriter;
 import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
 import am2.playerextensions.ExtendedProperties;
+import am2.spell.ClaimGuard;
 import am2.spell.SpellImmunity;
 import am2.spell.SpellUtils;
 import am2.spell.modifiers.Colour;
+import am2.utility.EntityUtilities;
+import am2.utility.WorldHeight;
 import cpw.mods.fml.common.FMLLog;
 import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.S0BPacketAnimation;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +31,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
 import java.util.ArrayList;
@@ -343,7 +347,7 @@ public final class SlashCasting {
 		for (Object o : world.getEntitiesWithinAABB(EntityLivingBase.class, area)){
 			EntityLivingBase other = (EntityLivingBase)o;
 			if (plan.victims.size() >= 60) break;
-			if (other == caster || other.isDead || other.getHealth() <= 0 || SpellImmunity.protects(other) || !mayHurt(caster, other)) continue;
+			if (other == caster || other.isDead || other.getHealth() <= 0) continue;
 			double cx = other.posX - eye[0], cy = other.posY + other.height / 2 - eye[1], cz = other.posZ - eye[2];
 			double[] seen = SlashRules.project(forward, right, up, tan, cx, cy, cz, Math.max(other.width, other.height) / 2.0D);
 			int hits = 0, first = -1;
@@ -353,7 +357,7 @@ public final class SlashCasting {
 					if (first < 0) first = s;
 				}
 			}
-			if (hits == 0) continue;
+			if (hits == 0 || !mayTarget(caster, other)) continue;
 			Victim victim = new Victim();
 			victim.entity = other;
 			victim.strokes = hits;
@@ -376,6 +380,9 @@ public final class SlashCasting {
 		double depth = Math.min(far, near + (session.golden ? 14.0D : 6.0D));
 		plan.middle = new double[]{eye[0] + ray[0] * depth, eye[1] + ray[1] * depth, eye[2] + ray[2] * depth};
 		PLANS.add(plan);
+		// the hand that cuts, for everyone who sees the caster and for the caster too
+		caster.swingItem();
+		caster.playerNetServerHandler.sendPacket(new S0BPacketAnimation(caster, 0));
 		FMLLog.info("[slash] planned: %d strokes, %d creatures, %d candidate blocks, lands in %d ticks", drawnStrokes, plan.victims.size(), plan.blocks.size(), SlashRules.delay(session.golden));
 
 		// everyone near sees the line appear
@@ -413,6 +420,20 @@ public final class SlashCasting {
 		}
 	}
 
+	/**
+	 * Whom the cut may touch at all, asked once when it is planned. Pets (anyone's) and the caster's own team and
+	 * summons are left alone, and so is whoever stands in a claim where the caster may not edit: the claim mod does not
+	 * see the damage of a spell on a creature, only the attack event of a real blow.
+	 */
+	private static boolean mayTarget(EntityPlayerMP caster, EntityLivingBase other){
+		if (!mayHurt(caster, other) || SpellImmunity.protects(other)) return false;
+		if (caster.isOnSameTeam(other) || SlashTargets.tamed(other)) return false;
+		if (EntityUtilities.isSummon(other) && EntityUtilities.getOwner(other) == caster.getEntityId()) return false;
+		if (ClaimGuard.isForeignClaim(other, caster)) return false;
+		return !MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(caster, other));
+	}
+
+	/** What may still have changed when the cut lands. */
 	private static boolean mayHurt(EntityPlayerMP caster, EntityLivingBase other){
 		if (other instanceof EntityPlayer){
 			EntityPlayer player = (EntityPlayer)other;
@@ -426,6 +447,7 @@ public final class SlashCasting {
 	private static void collectBlocks(EntityPlayerMP caster, Session session, Drawn drawn, Plan plan, double tan,
 			double[] forward, double[] right, double[] up, double[] eye, double near, double far){
 		World world = caster.worldObj;
+		int bottom = WorldHeight.min(world), top = WorldHeight.max(world);
 		final Map<Long, double[]> found = new LinkedHashMap<Long, double[]>();
 		for (int s = 0; s < drawn.counts.length; s++){
 			int count = drawn.counts[s];
@@ -443,10 +465,10 @@ public final class SlashCasting {
 				int solid = 0;
 				for (double t = near; t <= far && solid < session.depth; t += 0.45D){
 					int x = MathHelper.floor_double(eye[0] + ray[0] * t), y = MathHelper.floor_double(eye[1] + ray[1] * t), z = MathHelper.floor_double(eye[2] + ray[2] * t);
-					if (y < 1 || y > 255 || !world.blockExists(x, y, z)) continue;
+					if (y < bottom || y >= top || !world.blockExists(x, y, z)) continue;
 					Block block = world.getBlock(x, y, z);
 					if (block.isAir(world, x, y, z) || block.getMaterial().isLiquid()) continue;
-					long key = ((long)x & 0x3FFFFFFL) << 38 | ((long)z & 0x3FFFFFFL) << 12 | (long)y;
+					long key = ((long)x & 0x3FFFFFFL) << 38 | ((long)z & 0x3FFFFFFL) << 12 | ((long)y & 0xFFFL);
 					if (!found.containsKey(key)){
 						double dx = x + 0.5D - eye[0], dy = y + 0.5D - eye[1], dz = z + 0.5D - eye[2];
 						found.put(key, new double[]{x, y, z, dx * dx + dy * dy + dz * dz, normal[0], normal[1], normal[2], direction[0], direction[1], direction[2]});
@@ -582,13 +604,29 @@ public final class SlashCasting {
 		return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(x, y, z, world, block, meta, caster));
 	}
 
-	static void forget(EntityPlayer player){
+	/** A player died or changed dimension: the screen they had open, or a drawing not planned yet, is worth nothing now. */
+	public static void interrupt(EntityPlayer player){
 		SESSIONS.remove(player.getUniqueID());
+		synchronized (INBOX){
+			for (Iterator<Drawn> it = INBOX.iterator(); it.hasNext(); )
+				if (it.next().caster.getUniqueID().equals(player.getUniqueID())) it.remove();
+		}
+	}
+
+	/** A player left the game: nothing of theirs is kept. */
+	public static void left(EntityPlayer player){
+		interrupt(player);
 		READY.remove(player.getUniqueID());
 	}
 
-	/** A player left or died. */
-	public static void clear(EntityPlayer player){
-		forget(player);
+	/** The world was closed. In singleplayer the next one runs in the same game and must not inherit anything. */
+	public static void reset(){
+		SESSIONS.clear();
+		READY.clear();
+		synchronized (INBOX){
+			INBOX.clear();
+		}
+		PLANS.clear();
+		BLEEDS.clear();
 	}
 }

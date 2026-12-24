@@ -4,6 +4,7 @@ import am2.network.AMDataWriter;
 import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
 import am2.spell.slash.SlashRules;
+import am2.spell.slash.SlashTargets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -78,7 +79,8 @@ final class GuiSlash extends GuiScreen {
 			Tessellator t = Tessellator.instance;
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
 			t.startDrawingQuads();
-			t.setColorRGBA_F(0.20F * tint[0], 0.02F * tint[1], 0.04F * tint[2], golden ? 0.30F : 0.22F);
+			float shown = (float)SlashShapes.easeOut(elapsed() / 0.25D);
+			t.setColorRGBA_F(0.10F * tint[0], 0.10F * tint[1], 0.10F * tint[2], (golden ? 0.42F : 0.28F) * shown);
 			t.addVertex(0, height, zLevel);
 			t.addVertex(width, height, zLevel);
 			t.addVertex(width, 0, zLevel);
@@ -87,46 +89,88 @@ final class GuiSlash extends GuiScreen {
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			mc.renderEngine.bindTexture(SlashClient.VIGNETTE);
 			t.startDrawingQuads();
-			t.setColorRGBA_F(1, 1, 1, 1);
+			t.setColorRGBA_F(0.22F * tint[0], 0.22F * tint[1], 0.22F * tint[2], shown);
 			t.addVertexWithUV(0, height, zLevel, 0, 1);
 			t.addVertexWithUV(width, height, zLevel, 1, 1);
 			t.addVertexWithUV(width, 0, zLevel, 1, 0);
 			t.addVertexWithUV(0, 0, zLevel, 0, 0);
 			t.draw();
-			// the lines, as light
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-			mc.renderEngine.bindTexture(SlashClient.STROKE);
+			// the lines, as light, with a star where the blade is now
+			SlashDraw.additive();
+			mc.renderEngine.bindTexture(SlashClient.FLARE);
 			t.startDrawingQuads();
 			for (List<float[]> stroke : strokes) line(t, stroke, false);
 			if (current != null) line(t, current, true);
 			t.draw();
+			if (current != null){
+				mc.renderEngine.bindTexture(SlashClient.FLASH);
+				double size = height * (golden ? 0.10D : 0.07D) * (0.85D + 0.15D * Math.sin(elapsed() * 40.0D));
+				t.startDrawingQuads();
+				SlashDraw.colour(t, tint, 0.8D, 1.0D);
+				t.addVertexWithUV(mouseX - size, mouseY + size, zLevel, 0, 1);
+				t.addVertexWithUV(mouseX + size, mouseY + size, zLevel, 1, 1);
+				t.addVertexWithUV(mouseX + size, mouseY - size, zLevel, 1, 0);
+				t.addVertexWithUV(mouseX - size, mouseY - size, zLevel, 0, 0);
+				t.draw();
+			}
+			SlashDraw.normal();
 			marks();
+			if (golden) SlashScreen.bars(width, height, shown);
 		} finally {
 			GL11.glPopAttrib();
 		}
 		GL11.glColor4f(1, 1, 1, 1);
 		String hint = StatCollector.translateToLocal(golden ? "am2.slash.hintGolden" : "am2.slash.hint");
-		drawCenteredString(fontRendererObj, hint, width / 2, 14, 0xFFFFFF);
-		drawCenteredString(fontRendererObj, StatCollector.translateToLocal("am2.slash.hintKeys"), width / 2, 28, 0xBBBBBB);
+		int y = golden ? (int)(height * 0.075D) + 6 : 14;
+		drawCenteredString(fontRendererObj, hint, width / 2, y, 0xFFFFFF);
+		for (Object part : fontRendererObj.listFormattedStringToWidth(StatCollector.translateToLocal("am2.slash.hintKeys"), (int)(width * 0.7D))){
+			y += 11;
+			drawCenteredString(fontRendererObj, (String)part, width / 2, y, 0xBBBBBB);
+		}
 		int bar = (int)(width * 0.4D), left = (width - bar) / 2;
 		double left01 = Math.max(0.0D, 1.0D - elapsed() / seconds);
-		drawRect(left, height - 22, left + bar, height - 18, 0x88000000);
-		drawRect(left, height - 22, left + (int)(bar * left01), height - 18, golden ? 0xCCFFCC33 : 0xCCDD2233);
+		// the time left closes in from both sides, in the colour of the cut
+		int low = golden ? (int)(height * 0.925D) - 8 : height - 20, half = (int)(bar * left01 / 2.0D);
+		int colour = 0xDD000000 | (int)(255 * (0.4F + 0.6F * tint[0])) << 16 | (int)(255 * (0.4F + 0.6F * tint[1])) << 8 | (int)(255 * (0.4F + 0.6F * tint[2]));
+		drawRect(left, low, left + bar, low + 2, 0x66000000);
+		drawRect(width / 2 - half, low, width / 2 + half, low + 2, colour);
 	}
 
+	/** One brush stroke: thin where it began, thick where the hand is; a finished one is a blade, thin at both ends. */
 	private void line(Tessellator t, List<float[]> stroke, boolean live){
-		int n = stroke.size();
+		List<float[]> all = stroke;
+		if (live){
+			float[] last = stroke.get(stroke.size() - 1);
+			all = new ArrayList<float[]>(stroke);
+			if (Math.abs(last[0] - mouseX) + Math.abs(last[1] - mouseY) > 1) all.add(new float[]{mouseX, mouseY});
+		}
+		int n = all.size();
+		if (n < 2) return;
+		double[] thick = new double[n];
 		for (int i = 0; i < n; i++){
-			float[] a = stroke.get(i);
-			float[] b = i + 1 < n ? stroke.get(i + 1) : (live ? new float[]{mouseX, mouseY} : a);
-			float dx = b[0] - a[0], dy = b[1] - a[1], length = (float)Math.sqrt(dx * dx + dy * dy);
-			if (length < 0.5F) continue;
-			float half = golden ? 5.0F : 3.5F, nx = -dy / length * half, ny = dx / length * half;
-			t.setColorRGBA_F(0.55F + 0.45F * tint[0], 0.55F + 0.45F * tint[1], 0.55F + 0.45F * tint[2], 1.0F);
-			t.addVertexWithUV(a[0] - nx, a[1] - ny, zLevel, 0, 0);
-			t.addVertexWithUV(a[0] + nx, a[1] + ny, zLevel, 0, 1);
-			t.addVertexWithUV(b[0] + nx, b[1] + ny, zLevel, 1, 1);
-			t.addVertexWithUV(b[0] - nx, b[1] - ny, zLevel, 1, 0);
+			double f = i / (double)(n - 1);
+			thick[i] = height * (golden ? 0.011D : 0.008D) * (live ? 0.15D + 0.85D * Math.sqrt(f) : 0.12D + 0.88D * Math.pow(Math.sin(Math.PI * f), 0.6D));
+		}
+		SlashDraw.colour(t, tint, 0.0D, 0.9D);
+		brush(t, all, thick, 3.4D);
+		SlashDraw.colour(t, tint, 1.0D, 1.0D);
+		brush(t, all, thick, 1.0D);
+	}
+
+	private void brush(Tessellator t, List<float[]> points, double[] thick, double times){
+		int n = points.size();
+		double[] before = null;
+		for (int i = 0; i < n; i++){
+			float[] a = points.get(Math.max(0, i - 1)), p = points.get(i), b = points.get(Math.min(n - 1, i + 1));
+			double dx = b[0] - a[0], dy = b[1] - a[1], length = Math.max(1.0E-3D, Math.sqrt(dx * dx + dy * dy)), half = thick[i] * times;
+			double[] now = {p[0] + dy / length * half, p[1] - dx / length * half, p[0] - dy / length * half, p[1] + dx / length * half};
+			if (before != null){
+				t.addVertexWithUV(before[0], before[1], zLevel, 0, 0);
+				t.addVertexWithUV(before[2], before[3], zLevel, 0, 1);
+				t.addVertexWithUV(now[2], now[3], zLevel, 1, 1);
+				t.addVertexWithUV(now[0], now[1], zLevel, 1, 0);
+			}
+			before = now;
 		}
 	}
 
@@ -177,29 +221,28 @@ final class GuiSlash extends GuiScreen {
 		for (Object o : mc.theWorld.loadedEntityList){
 			if (!(o instanceof EntityLivingBase) || o == mc.thePlayer) continue;
 			EntityLivingBase e = (EntityLivingBase)o;
-			if (e.isDead || e.getHealth() <= 0 || e.getDistance(eye[0], eye[1], eye[2]) > far + 2.0D) continue;
+			if (e.isDead || e.getHealth() <= 0 || SlashTargets.tamed(e) || e.getDistance(eye[0], eye[1], eye[2]) > far + 2.0D) continue;
 			double[] seen = SlashRules.project(forward, right, up, tan, e.posX - eye[0], e.posY + e.height / 2 - eye[1], e.posZ - eye[2], Math.max(e.width, e.height) / 2.0D);
 			boolean hit = false;
 			for (double[][] stroke : drawn) hit |= SlashRules.crosses(stroke[0], stroke[1], stroke[0].length, aspect, seen, near, far);
 			if (!hit) continue;
 			double px = ((seen[0] / aspect + 1.0D) / 2.0D) * width, py = ((1.0D - seen[1]) / 2.0D) * height, radius = Math.max(8.0D, Math.min(120.0D, seen[2] * height / 2.0D));
-			GL11.glColor4f(1.0F, 0.25F + 0.2F * tint[1], 0.25F, (float)pulse);
-			GL11.glBegin(GL11.GL_LINE_LOOP);
-			for (int i = 0; i < 24; i++){
-				double a = Math.PI * 2 * i / 24;
-				GL11.glVertex2d(px + Math.cos(a) * radius, py + Math.sin(a) * radius);
+			GL11.glColor4f(0.35F + 0.65F * tint[0], 0.35F + 0.65F * tint[1], 0.35F + 0.65F * tint[2], (float)pulse);
+			// four arcs that turn and close in on what will be cut
+			double turn = elapsed() * 1.6D, grip = radius * (1.0D + 0.08D * Math.sin(elapsed() * 9.0D));
+			for (int arc = 0; arc < 4; arc++){
+				GL11.glBegin(GL11.GL_LINE_STRIP);
+				for (int i = 0; i <= 6; i++){
+					double a = turn + Math.PI / 2 * arc + Math.PI / 3 * i / 6;
+					GL11.glVertex2d(px + Math.cos(a) * grip, py + Math.sin(a) * grip);
+				}
+				GL11.glEnd();
+				double a = turn + Math.PI / 2 * arc - Math.PI / 12;
+				GL11.glBegin(GL11.GL_LINES);
+				GL11.glVertex2d(px + Math.cos(a) * grip * 0.8D, py + Math.sin(a) * grip * 0.8D);
+				GL11.glVertex2d(px + Math.cos(a) * grip * 1.25D, py + Math.sin(a) * grip * 1.25D);
+				GL11.glEnd();
 			}
-			GL11.glEnd();
-			GL11.glBegin(GL11.GL_LINES);
-			GL11.glVertex2d(px - radius * 1.3D, py);
-			GL11.glVertex2d(px - radius * 0.7D, py);
-			GL11.glVertex2d(px + radius * 0.7D, py);
-			GL11.glVertex2d(px + radius * 1.3D, py);
-			GL11.glVertex2d(px, py - radius * 1.3D);
-			GL11.glVertex2d(px, py - radius * 0.7D);
-			GL11.glVertex2d(px, py + radius * 0.7D);
-			GL11.glVertex2d(px, py + radius * 1.3D);
-			GL11.glEnd();
 		}
 		GL11.glLineWidth(1.0F);
 		GL11.glColor4f(1, 1, 1, 1);
@@ -270,7 +313,10 @@ final class GuiSlash extends GuiScreen {
 			writer.add(points.size());
 			for (float[] p : points) writer.add(p[0] / Math.max(1, width)).add(p[1] / Math.max(1, height));
 		}
+		if (golden && !cancelled) SlashScreen.bars();
 		Minecraft mc = Minecraft.getMinecraft();
+		// the connection was lost while drawing: there is no player any more and nobody to send it to
+		if (mc.thePlayer == null || mc.theWorld == null) return;
 		writer.add((float)mc.displayWidth / Math.max(1, mc.displayHeight)).add(mc.gameSettings.fovSetting);
 		if (strokes.isEmpty() && !cancelled) mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentTranslation("am2.slash.empty"));
 		AMNetHandler.INSTANCE.sendPacketToServer(AMPacketIDs.SLASH_DRAW, writer.generate());
