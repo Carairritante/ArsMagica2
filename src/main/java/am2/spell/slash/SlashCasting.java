@@ -126,6 +126,12 @@ public final class SlashCasting {
 			caster.addChatMessage(new ChatComponentTranslation("am2.slash.cooling"));
 			return false;
 		}
+		// told before drawing, not after: the shortest line already costs this
+		float least = SlashRules.mana(0, golden, AMCore.config.worldSlashManaCost());
+		if (golden && !caster.capabilities.isCreativeMode && ExtendedProperties.For(caster).getCurrentMana() < least){
+			caster.addChatMessage(new ChatComponentTranslation("am2.slash.noManaOpen", (int)Math.ceil(least)));
+			return false;
+		}
 		// the real values of the modifiers, so that Solar and Lunar count too, each in units of its plain modifier
 		double range = levelOf(stack, caster, SpellModifiers.RANGE, 4.0D);
 		double radius = levelOf(stack, caster, SpellModifiers.RADIUS, 0.7D);
@@ -315,7 +321,7 @@ public final class SlashCasting {
 			caster.addChatMessage(new ChatComponentTranslation("am2.slash.empty"));
 			return;
 		}
-		float cost = SlashRules.mana(total, session.golden);
+		float cost = SlashRules.mana(total, session.golden, AMCore.config.worldSlashManaCost());
 		if (!caster.capabilities.isCreativeMode){
 			ExtendedProperties props = ExtendedProperties.For(caster);
 			if (props.getCurrentMana() < cost){

@@ -1394,6 +1394,7 @@ death.attack.worldSlash=%1$s foi cortado ao meio pelo Corte do Mundo de %2$s
 am2.slash.empty=O corte ficou curto demais: nada foi cortado.
 am2.slash.cooling=O corte ainda não está pronto.
 am2.slash.noMana=Mana insuficiente para um corte tão longo.
+am2.slash.noManaOpen=Mana insuficiente: este corte gasta pelo menos %s.
 am2.slash.hint=Desenhe o corte com o mouse
 am2.slash.hintGolden=Desenhe um único corte longo com o mouse
 am2.slash.hintKeys=Segure o botão esquerdo e trace um corte, solte para cortar. Traço longo demais ou rabiscado termina sozinho. Os arcos marcam quem você vai cortar, e seus animais são poupados. Esc cancela.
