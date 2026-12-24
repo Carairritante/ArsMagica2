@@ -2282,21 +2282,7 @@
     </boss>
     <boss id="BossEarthGuardian">
       <name>Earth Guardian</name>
-      <desc>
-				Formed out of a core of stone, the Earth Guardian is a
-				hardy opponent that can withstand incredible amounts of
-				physical attacks. With whirling attacks and strength of
-				the earth itself, be prepared for a fight. !l
-				Recommended level: 25 !p To summon the Earth Guardian,
-				first build a 3x3 obsidian platform with a chiseled
-				stone brick at the centre. On top of the obsidian, build
-				an iron inlay ring. Off of each side, on the same level
-				as the inlays, place a vinteum torch. Then throw in a
-				blue topaz, an emerald, and a chimerite. !d Upon
-				summoning, the Earth Guardian will cleave out a large
-				area of the surrounding blocks, so it would be wise to
-				summon somewhere other than your basement.
-			</desc>
+      <desc>A golem raised from the heart of the mountain, it can withstand incredible amounts of physical attacks. !l Recommended level: 25 !p Every blow is announced: a red seal on the ground marks where it will land, and a red strip shows where the fissure will tear. When it smashes the ground a wave of stone runs out in a circle: jump as it passes. !p At half of its life its core breaks open and it fights enraged, with triple fissures and a rain of monoliths. If it starts to raise a mountain over its head, attack without pause: four good hits break the boulder and leave it stunned. !p To summon the Earth Guardian, first build a 3x3 obsidian platform with a chiseled stone brick at the centre. On top of the obsidian, build an iron inlay ring. Off of each side, on the same level as the inlays, place a vinteum torch. Then throw in a blue topaz, an emerald, and a chimerite. !d It leaps high and throws boulders: choose an open place, not the basement of your house.</desc>
       <relatedEntries></relatedEntries>
     </boss>
     <boss id="BossWaterGuardian">

@@ -12,7 +12,14 @@ public enum BossActions{
 	LONG_CASTING(-1),
 	LAUNCHING(20),
 	CLONE(30),
-	CHARGE(-1);
+	CHARGE(-1),
+	RISING(-1),
+	ENRAGING(-1),
+	LEAPING(-1),
+	FISSURE(-1),
+	ROCK_RAIN(-1),
+	JUDGEMENT(-1),
+	STAGGERED(-1);
 
 	private final int maxActionTime;
 

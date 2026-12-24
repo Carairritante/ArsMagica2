@@ -10,6 +10,7 @@ import am2.bosses.EntityLightningGuardian;
 import am2.bosses.EntityNatureGuardian;
 import am2.bosses.EntityWaterGuardian;
 import am2.bosses.EntityWinterGuardian;
+import am2.bosses.earth.EarthRules;
 import am2.cinematics.AMCinematics;
 import am2.playerextensions.ExtendedProperties;
 import com.google.gson.JsonArray;
@@ -107,13 +108,15 @@ public final class GuardianVictoryTrigger {
         final UUID player;
         final Guardian guardian;
         final double x, z;
-        int wait = DELAY_TICKS;
+        int wait;
 
         Pending(UUID player, Guardian guardian, double x, double z) {
             this.player = player;
             this.guardian = guardian;
             this.x = x;
             this.z = z;
+            // o Guardião da Terra se desfaz devagar: a cena espera ele terminar
+            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : DELAY_TICKS;
         }
     }
 
