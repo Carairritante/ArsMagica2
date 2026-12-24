@@ -8,7 +8,7 @@
 - **Altura do mundo**: blocos abaixo de Y 1 e acima de Y 255 não eram cortados com o Akashic Bellow. Agora vale a altura real do mundo.
 - **Limpeza**: tela aberta, desenho pendente e espera ficavam guardados ao sair, trocar de dimensão, renascer ou fechar o mundo. Agora são limpos (a espera só ao sair).
 - **Queda do jogo**: perder a conexão com a tela de desenho aberta derrubava o cliente. Corrigido.
-- **Custo do Fim do Mundo**: o traço mais longo gasta 8000 de mana (antes 142) e o mais curto 4000 (antes 40), além dos 120 do componente. Só é cobrado ao cortar; sem o mínimo, a tela não abre e o chat avisa. Ajustável em `World_Slash_Mana_Cost`. O Cortar (Prata) não mudou.
+- **Custo do Fim do Mundo**: o traço mais longo gasta 32000 de mana (antes 142) e o mais curto 16000 (antes 40), além dos 120 do componente. Só é cobrado ao cortar; sem o mínimo, a tela não abre e o chat avisa. Ajustável em `World_Slash_Mana_Cost`. O Cortar (Prata) não mudou.
 - Dano, alcance e sons não mudaram.
 - Testado em jogo num cliente pequeno (AM2.5, FTB Chunks, Akashic Bellow e bibliotecas), em mundo de um jogador: os defeitos foram reproduzidos no JAR anterior e conferidos de novo no corrigido. Testes novos para a geometria do corte.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
