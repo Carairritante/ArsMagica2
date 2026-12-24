@@ -939,8 +939,9 @@ public class AMConfig extends Configuration{
 		return PassageEnabled;
 	}
 
+	/** Whoever turned off the flashes of the cut does not want these either. */
 	public boolean passageScreenEffects(){
-		return PassageScreenEffects;
+		return PassageScreenEffects && SlashImpactFrames;
 	}
 
 	public double passageManaCost(){

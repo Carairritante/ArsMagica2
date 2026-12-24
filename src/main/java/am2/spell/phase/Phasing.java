@@ -15,6 +15,7 @@ import am2.playerextensions.ExtendedProperties;
 import am2.spell.ClaimGuard;
 import am2.spell.flight.FlightPhysics;
 import am2.spell.flight.FlightToggle;
+import am2.utility.WorldHeight;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
@@ -52,8 +53,8 @@ public final class Phasing {
 	private static final int LINGER = 8;
 	/** Claim answers of the current update, by chunk: claims are per chunk and the tube asks a lot. */
 	private static final Map<Long, Boolean> CLAIMS = new HashMap<Long, Boolean>();
-	/** Lowest layer of the world of the current update. */
-	private static int floorY;
+	/** Lowest layer of the world of the current update, and the first one above its highest. */
+	private static int floorY, topY;
 	/** Ticks between closing a position and resending the real block, so the closing animation can finish. */
 	private static final int RESYNC_DELAY = 15;
 
@@ -144,19 +145,10 @@ public final class Phasing {
 		return boxes;
 	}
 
-	/** The world's lowest layer: 0, or below it with AkashicBellow. Found by name, the mod is optional. */
-	private static int lowestLayer(World world){
-		try{
-			return (Integer)Class.forName("com.akashiic.bellow.api.BellowAPI").getMethod("getMinY", World.class).invoke(null, world);
-		}catch (Throwable absent){
-			return 0;
-		}
-	}
-
 	private static boolean passable(EntityPlayerMP player, int x, int y, int z, double floorTop){
 		World world = player.worldObj;
 		// the lowest layer stays: under it is the void
-		if (y <= floorY || y > 255 || !world.blockExists(x, y, z)) return false;
+		if (y <= floorY || y >= topY || !world.blockExists(x, y, z)) return false;
 		Block block = world.getBlock(x, y, z);
 		if (block.getMaterial() == Material.air || block.getBlockHardness(world, x, y, z) < 0
 				|| block.hasTileEntity(world.getBlockMetadata(x, y, z))) return false;
@@ -238,7 +230,8 @@ public final class Phasing {
 		double speed = measureSpeed(state);
 		boolean flying = flying(player);
 		CLAIMS.clear();
-		floorY = lowestLayer(player.worldObj);
+		floorY = WorldHeight.min(player.worldObj);
+		topY = WorldHeight.max(player.worldObj);
 		Set<ChunkPosition> next;
 		if (flying){
 			next = openAhead(state, speed);
