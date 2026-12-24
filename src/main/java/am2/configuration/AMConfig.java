@@ -72,6 +72,7 @@ public class AMConfig extends Configuration{
 	private final String KEY_TelekinesisSpellsNotReturned = "Telekinesis_Spells_Not_Returned";
 	private final String KEY_TelekinesisMaxBlockHardness = "Telekinesis_Max_Block_Hardness";
 	private final String KEY_PassageEnabled = "Passage_Enabled";
+	private final String KEY_PassageScreenEffects = "Passage_Screen_Effects";
 	private final String KEY_PassageManaCost = "Passage_Mana_Cost";
 	private final String KEY_PassageManaPerSecond = "Passage_Mana_Per_Second";
 	private final String KEY_PassageBurnout = "Passage_Burnout";
@@ -300,7 +301,7 @@ public class AMConfig extends Configuration{
 	private boolean TelekinesisSpells;
 	private String TelekinesisSpellsNotReturned;
 	private double TelekinesisMaxBlockHardness;
-	private boolean ArsenalEnabled, PassageEnabled;
+	private boolean ArsenalEnabled, PassageEnabled, PassageScreenEffects;
 	private double PassageManaCost, PassageManaPerSecond, PassageBurnout;
 	private double ArsenalManaCost, ArsenalBurnout;
 	private int ArsenalCooldown, ArsenalCooldownInfinity, ArsenalMaxTypes;
@@ -474,6 +475,7 @@ public class AMConfig extends Configuration{
 		TelekinesisBlocks = get(CATEGORY_GENERAL, KEY_TelekinesisBlocks, true, "Whether the Telekinesis hand lifts and throws plain blocks (full cubes without contents).").getBoolean(true);
 		TelekinesisMaxBlockHardness = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxBlockHardness, 10.0, "Hardest block the Telekinesis hand lifts: stone is 1.5, iron block 5, obsidian 50. Unbreakable blocks are never lifted.").getDouble(10.0)));
 		PassageEnabled = get(CATEGORY_GENERAL, KEY_PassageEnabled, true, "Arcane Passage (Golden spell): a switch that lets the caster walk and fly through blocks. False turns it off.").getBoolean(true);
+		PassageScreenEffects = get(CATEGORY_GENERAL, KEY_PassageScreenEffects, true, "Client: the Arcane Passage flashes a ring of negative colours, stretches the picture and draws speed lines on the caster's screen. False leaves only a soft glow at the edges: use it if flashing pictures bother you.").getBoolean(true);
 		PassageManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_PassageManaCost, 1500.0, "Arcane Passage: mana of the component when it is turned on (turning it off is free).").getDouble(1500.0)));
 		PassageManaPerSecond = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageManaPerSecond, 30.0, "Arcane Passage: mana taken from the caster's own bar every second while it is on. It ends when the mana is gone. 0 is free.").getDouble(30.0)));
 		PassageBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageBurnout, 100.0, "Arcane Passage: burnout of the component when it is turned on.").getDouble(100.0)));
@@ -935,6 +937,11 @@ public class AMConfig extends Configuration{
 
 	public boolean passageEnabled(){
 		return PassageEnabled;
+	}
+
+	/** Whoever turned off the flashes of the cut does not want these either. */
+	public boolean passageScreenEffects(){
+		return PassageScreenEffects && SlashImpactFrames;
 	}
 
 	public double passageManaCost(){

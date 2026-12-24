@@ -25,6 +25,19 @@
 - Compilação (`gradlew build`), testes automáticos, verificadores do JAR e verificador do Compêndio passaram no CI em 24/12/2026 (commit `14057f3`).
 - Não testado: servidor dedicado, LAN com outro jogador e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 24/12/2026 (Passagem Arcana: visual de anime)
+
+- **Abrir**: um selo de runas gira sob o conjurador com coluna de luz e onda de choque; na tela dele, um anel de cores invertidas corre do centro para as bordas, com linhas de velocidade e zoom.
+- **Parede**: os blocos saltam para os lados um depois do outro, com arestas acesas, e ficam flutuando em volta do caminho. O buraco ganha contorno de luz que treme como desenho à mão, soltando fragmentos, e as paredes de dentro mostram linhas arcanas com ondas de luz. Ao voltar ao lugar, cada bloco brilha e apaga.
+- **Atravessar**: anéis, faíscas e som a cada superfície; na tela, a imagem estica com linhas de velocidade. Dentro da parede, a borda da visão brilha e as runas do selo giram nela. A pé, o conjurador deixa imagens de luz para trás (vistas em terceira pessoa e pelos outros) e um selo pequeno segue os pés.
+- **Fechar**: o selo gira ao contrário e some num clarão. Em voo, tudo segue a cor da asa. Os sons são os do Portal de Recall, em outro tom.
+- Nova opção de cliente `Passage_Screen_Effects` (ligada): desligue se for sensível a luz piscando. Fica só o brilho suave nas bordas. Desligar `Slash_Impact_Frames` (do Cortar) também tira os clarões daqui. Partículas em "Reduzidas" simplificam os efeitos; em "Mínimas", só os blocos se mexem.
+- **Paredes presas abertas**: se o conjurador se afastasse mais de 96 blocos ou mudasse de dimensão, quem ficou por perto podia continuar vendo a parede aberta. Agora o aviso de fim vai para onde a magia estava, e o cliente fecha sozinho depois de 6 segundos sem notícia do servidor.
+- **Altura do mundo**: com o Akashic Bellow, blocos acima de Y 255 não se abriam. Agora vale a altura real do mundo.
+- Custo de mana, alcance, duração e proteções não mudaram. O pacote da travessia mudou: servidor e jogadores precisam do mesmo JAR, como sempre.
+- Testado em jogo num cliente pequeno (AM2.5 e bibliotecas), em mundo de um jogador: a pé, em voo, desligar dentro da parede, fim da mana, troca de dimensão, partículas reduzidas e mínimas, opção desligada e conjurador que some (simulado). Testes novos para a geometria do contorno.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, Futura3D, som e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 15/12/2026 (Mão Arcana em feitiços e cajado, Mão do Colosso, Cortar e Fim do Mundo, Passagem Arcana, Escudo de Mana)
 
 - **Mão Arcana** vira magia Prata própria (Telecinese volta a ser só uma parte de Utilidade). Funciona por feitiço (Toque, Projétil, Raio, Onda, Muralha, Zona/Runa, Corrente, Contingência de Queda) e a partir de um cajado; Raio (AoE) segura um punhado e solta; Zona vira prisão com anel de mãos; até 24 alvos chegam ao cliente. Clique de arremesso e roda funcionam em seguras com tempo. Jogador seguro só é solto pulando 8 vezes. Desenhar a aura nunca derruba o jogo e jogadores com modelo trocado (Futura3D) não são desenhados duas vezes. Arremessos em grupo não se acertam entre si e blocos só quebram no clique de arremesso. O modificador Raio leva vizinhos (criaturas e blocos); AoE não é aceito e a mesa de inscrição recusa.

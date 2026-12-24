@@ -146,7 +146,7 @@ final class PhaseBubble {
 		tessellator.draw();
 	}
 
-	private static float[] colour(WingKind kind){
+	static float[] colour(WingKind kind){
 		switch (kind){
 			case FIRE:
 				return new float[]{1F, 0.45F, 0.12F};
