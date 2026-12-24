@@ -57,9 +57,13 @@ public class ContainerInscriptionTable extends Container{
 			ItemStack itemstack1 = slot.getStack();
 			itemstack = itemstack1.copy();
 			if (i < PLAYER_INVENTORY_START){
-				if (!mergeItemStack(itemstack1, PLAYER_INVENTORY_START, PLAYER_ACTION_BAR_END, true)){
+				if (inventoryPlayer.getFirstEmptyStack() < 0){
 					return null;
 				}
+				// Taking the book out is what writes the recipe into it, so that comes before the merge, which copies the stack.
+				slot.putStack(null);
+				slot.onPickupFromSlot(par1EntityPlayer, itemstack1);
+				mergeItemStack(itemstack1, PLAYER_INVENTORY_START, PLAYER_ACTION_BAR_END, true);
 			}else if (i >= PLAYER_INVENTORY_START && i < PLAYER_ACTION_BAR_START) //from player inventory
 			{
 				if (!mergeSpecialItems(itemstack1, slot)){

@@ -8,6 +8,8 @@ public final class VerifyItemFrameWatcherJar {
         try(JarFile jar=new JarFile(args[0])){
             checkRoute(read(jar,"am2/proxy/tick/ClientTickHandler.class"),Opcodes.ICONST_1);
             checkRoute(read(jar,"am2/proxy/tick/ServerTickHandler.class"),Opcodes.ICONST_0);
+            // The integrated server never registers ServerTickHandler, so the client handler must run its half too.
+            checkRoute(read(jar,"am2/proxy/tick/ClientTickHandler.class"),Opcodes.ICONST_0);
             ClassNode watcher=read(jar,"am2/ItemFrameWatcher.class");boolean api=false,loaded=false;
             for(MethodNode m:watcher.methods){
                 if(m.name.equals("checkWatchedFrames")&&m.desc.equals("()V"))api=true;

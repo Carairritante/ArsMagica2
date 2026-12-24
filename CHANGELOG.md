@@ -9,8 +9,20 @@
 - **Limpeza**: tela aberta, desenho pendente e espera ficavam guardados ao sair, trocar de dimensão, renascer ou fechar o mundo. Agora são limpos (a espera só ao sair).
 - **Queda do jogo**: perder a conexão com a tela de desenho aberta derrubava o cliente. Corrigido.
 - Custo de mana, dano, alcance e sons não mudaram.
-- Testado em jogo num cliente pequeno (AM2.5, FTB Chunks, Akashic Bellow e bibliotecas), em mundo de um jogador, com um mod de teste que aciona o tick do corte: os defeitos foram reproduzidos no JAR anterior e refeitos no novo. Testes novos para a geometria do corte.
-- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som e o pack completo. Em mundo de um jogador o corte só termina com a correção do tick que está no PR 1. Nome CR-47 mantido; identificar pelo SHA-256.
+- Testado em jogo num cliente pequeno (AM2.5, FTB Chunks, Akashic Bellow e bibliotecas), em mundo de um jogador: os defeitos foram reproduzidos no JAR anterior e conferidos de novo no corrigido. Testes novos para a geometria do corte.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 24/12/2026 (mesa de inscrição, altar e primeiro Compêndio)
+
+- **Mesa de inscrição, receita perdida**: tirar o livro com Shift+clique devolvia um livro sem a receita, porque só o clique normal finalizava. Agora os dois finalizam. Com o inventário cheio, o livro fica na mesa com a receita intacta.
+- **Mesa de inscrição, feitiço grátis**: o servidor confia no botão "criar feitiço" só de quem está no criativo e com receita válida. Antes, um cliente alterado criava feitiços na sobrevivência, e uma receita vazia causava erro no servidor.
+- **Altar de criação**: um altar salvo no meio da criação (sair do mundo, reiniciar, chunk descarregado) voltava com outras partes, porque a leitura usava a posição na lista no lugar do id da parte. O que estava gravado era o correto; um altar que já tinha sido recarregado e salvo de novo com as partes trocadas continua errado.
+- **Primeiro Compêndio em mundo de um jogador e LAN**: o livro na moldura ao lado do Etherium líquido nunca virava Compêndio desde o CR-19, porque a parte do servidor só rodava em servidor dedicado. O tick do servidor integrado agora a executa, e também o do Cortar/Fim do Mundo, que tinha a mesma falta. O servidor dedicado não muda.
+- `VerifyItemFrameWatcherJar` passa a exigir que o tick do servidor integrado chame a metade de servidor das molduras.
+- Testado em jogo, em mundo de um jogador, com um JAR compilado localmente (cliente pequeno, só o AM2.5 e suas bibliotecas): livro na moldura, Shift+clique com inventário livre e cheio, botão na sobrevivência e no criativo, e altar salvo em 12 de 17 itens, recarregado e concluído com as partes certas. O Shift+clique foi repetido com o Playground 0.12.1 CR4 carregado. No corte, só foi visto que o desenho passa a ser processado até o fim; acerto e dano não foram conferidos.
+- CI: o Java 8 e o 17 passam a vir do Azul Zulu, porque o Adoptium está fora do ar desde 24/12 e o CI parava antes de compilar. As versões do Java, a compilação e os nomes dos arquivos não mudam.
+- Compilação (`gradlew build`), testes automáticos, verificadores do JAR e verificador do Compêndio passaram no CI em 24/12/2026 (commit `14057f3`).
+- Não testado: servidor dedicado, LAN com outro jogador e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 15/12/2026 (Mão Arcana em feitiços e cajado, Mão do Colosso, Cortar e Fim do Mundo, Passagem Arcana, Escudo de Mana)
 
