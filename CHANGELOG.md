@@ -8,7 +8,8 @@
 - **Primeiro Compêndio em mundo de um jogador e LAN**: o livro na moldura ao lado do Etherium líquido nunca virava Compêndio desde o CR-19, porque a parte do servidor só rodava em servidor dedicado. O tick do servidor integrado agora a executa, e também o do Cortar/Fim do Mundo, que tinha a mesma falta. O servidor dedicado não muda.
 - `VerifyItemFrameWatcherJar` passa a exigir que o tick do servidor integrado chame a metade de servidor das molduras.
 - Testado em jogo, em mundo de um jogador, com um JAR compilado localmente (cliente pequeno, só o AM2.5 e suas bibliotecas): livro na moldura, Shift+clique com inventário livre e cheio, botão na sobrevivência e no criativo, e altar salvo em 12 de 17 itens, recarregado e concluído com as partes certas. O Shift+clique foi repetido com o Playground 0.12.1 CR4 carregado. No corte, só foi visto que o desenho passa a ser processado até o fim; acerto e dano não foram conferidos.
-- Não testado: servidor dedicado, LAN com outro jogador e o pack completo. Os testes automáticos e verificadores não rodaram: o CI parou ao baixar o Java 8 (Adoptium fora do ar em 24/12). Nome CR-47 mantido; identificar pelo SHA-256.
+- Compilação local, testes automáticos e verificadores do JAR rodados fora do Gradle em 24/12/2026: 302 de 305 testes passaram e os 9 verificadores e o do Compêndio deram certo. Os outros 3 testes (`TornadoSafetyTest`, `ManaShieldTransformerTest` e `TornadoSpellTest`, um caso de cada) não puderam rodar, pois usam o Minecraft que o Gradle gera; falham igual no código anterior.
+- Não testado: servidor dedicado, LAN com outro jogador e o pack completo. O CI ainda não passou: ele para ao baixar o Java 8, com o Adoptium fora do ar em 24/12. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 15/12/2026 (Mão Arcana em feitiços e cajado, Mão do Colosso, Cortar e Fim do Mundo, Passagem Arcana, Escudo de Mana)
 
