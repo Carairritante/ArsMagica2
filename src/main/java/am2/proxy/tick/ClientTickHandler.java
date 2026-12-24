@@ -340,8 +340,14 @@ public class ClientTickHandler{
 		}
 	}
 
+	/** ServerTickHandler is only registered on a dedicated server: singleplayer and LAN hosts do its work here. */
+	private void localServerTick_Start(){
+		AMCore.proxy.itemFrameWatcher.checkWatchedFrames(false);
+	}
+
 	private void localServerTick_End(){
 		BossSpawnHelper.instance.tick();
+		am2.spell.slash.SlashCasting.tick();
 	}
 
 	@SubscribeEvent
@@ -447,7 +453,9 @@ public class ClientTickHandler{
 
 	@SubscribeEvent
 	public void onServerTick(TickEvent.ServerTickEvent event){
-		if (event.phase == TickEvent.Phase.END){
+		if (event.phase == TickEvent.Phase.START){
+			localServerTick_Start();
+		}else if (event.phase == TickEvent.Phase.END){
 			localServerTick_End();
 		}
 	}

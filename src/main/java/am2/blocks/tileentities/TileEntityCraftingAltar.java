@@ -1227,7 +1227,7 @@ public class TileEntityCraftingAltar extends TileEntityAMPower implements IMulti
 		ArrayList<KeyValuePair<ISpellPart, byte[]>> list = new ArrayList<KeyValuePair<ISpellPart, byte[]>>();
 		for (int i = 0; i < ids.length; ++i){
 			int partID = ids[i];
-			ISkillTreeEntry part = SkillManager.instance.getSkill(i);
+			ISkillTreeEntry part = SkillManager.instance.getSkill(partID);
 			byte[] partMeta = compound.getByteArray("meta_" + i);
 			if (part instanceof ISpellPart){
 				list.add(new KeyValuePair<ISpellPart, byte[]>((ISpellPart)part, partMeta));
