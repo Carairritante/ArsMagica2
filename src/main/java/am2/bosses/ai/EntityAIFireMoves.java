@@ -20,7 +20,7 @@ public class EntityAIFireMoves extends EntityAIBase{
 	@Override
 	public boolean shouldExecute(){
 		EntityLivingBase target = boss.getAttackTarget();
-		return target != null && target.isEntityAlive() && (boss.getCurrentAction() == BossActions.IDLE || FireRules.length(boss.getCurrentAction(), false, false) > 0);
+		return target != null && target.isEntityAlive() && (boss.getCurrentAction() == BossActions.IDLE || FireRules.length(boss.getCurrentAction(), 0, false) > 0);
 	}
 
 	@Override
@@ -62,7 +62,7 @@ public class EntityAIFireMoves extends EntityAIBase{
 			return;
 		}
 		last = next;
-		pause = FireRules.pause(boss.isEnraged());
+		pause = FireRules.pause(boss.life());
 		boss.drift(0, 0);
 		boss.getMoves().begin(next, target);
 	}

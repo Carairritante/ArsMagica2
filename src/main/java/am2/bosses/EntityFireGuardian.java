@@ -25,13 +25,14 @@ import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 /**
  * The Fire Guardian: a furnace that walks. Fire feeds him and the cold melts before it touches him, but every other
  * magic takes some of his heat, water most of all; without it he is only black stone, for a while, and that is when the
- * cold breaks him. At half of his life he dies like a coal and is born again blue. The moves are in FireMoves; how he
+ * cold breaks him. At half of his life he dies like a coal and is born again blue, and near his
+ * end he is all light, a white star that burns itself up. The moves are in FireMoves; how he
  * looks is drawn by am2.client.guardian.
  */
 public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 	/** Data watcher: see the values below. HEATS: tenths of his heat, 0 while he is out, and what it is when full, times 256. MELTED: 1 while his own brand melts him. */
 	private static final int STAGE = 20, HEATS = 21, MELTED = 22, ARENA = 23;
-	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2, STAGE_STAR = 3;
 
 	private FireMoves moves;
 	private BossArena arena;
@@ -101,9 +102,28 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		return dataWatcher.getWatchableObjectByte(STAGE);
 	}
 
-	/** Second phase: below half of his life. */
+	/** Below half of his life: his fire is blue, and in the end white. */
 	public boolean isEnraged(){
-		return stage() == STAGE_ENRAGED;
+		return stage() >= STAGE_ENRAGED;
+	}
+
+	/** His third and last life. */
+	public boolean isStar(){
+		return stage() >= STAGE_STAR;
+	}
+
+	/** 0 the first of his lives, 1 the blue one, 2 the white star. */
+	public int life(){
+		return Math.max(0, stage() - STAGE_WHOLE);
+	}
+
+	/** Client: which fire burns in him now, as life(); while he changes it is still the old one. */
+	public int fire(double tick){
+		return currentAction == BossActions.ENRAGING && tick < FireRules.ENRAGE_BURST ? Math.max(0, life() - 1) : life();
+	}
+
+	public int fire(){
+		return fire(ticksInCurrentAction);
 	}
 
 	public int getDyingTicks(){
@@ -186,6 +206,17 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		stagger();
 	}
 
+	/** Server: all of his magic was taken from him at once. */
+	public void putOut(SpellElement element){
+		cool(element, FireRules.HEAT_MOST);
+	}
+
+	/** Server: he gave away nearly all of his heat. */
+	public void spend(float left){
+		setHeat(Math.min(heat, left));
+		warm = 0;
+	}
+
 	private void stagger(){
 		getMoves().interrupted();
 		setCurrentAction(BossActions.STAGGERED);
@@ -233,6 +264,17 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		BossActions doing = currentAction;
 		cool(element, FireRules.cools(element));
 		if (isOut() || stunned || currentAction != doing) return true;
+		if (getMoves().dimNova(element)){
+			putOut(element);
+			return true;
+		}
+		// water while he flies brings him down
+		if (doing == BossActions.LEAPING && element == SpellElement.WATER){
+			getMoves().show(FireShow.GREAT, posX, posY, posZ, FireShow.Great.FALL);
+			sound("impact", 5.0F, 0.7F);
+			stun();
+			return true;
+		}
 		// water down his throat, spells at his sun, blows at whatever swims under the ground
 		if (doing == BossActions.LONG_CASTING && element == SpellElement.WATER && ticksInCurrentAction < FireRules.BREATH_STOP || getMoves().dim(element)) stun();
 		else getMoves().struckInDive();
@@ -325,6 +367,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		super.onUpdate();
 		// what can be hit of him goes with him into the air
 		if (currentAction == BossActions.SPINNING && getHealth() > 0) parts[0].setPosition(posX, posY + Math.max(0, FireRules.diveHeight(ticksInCurrentAction)), posZ);
+		if (currentAction == BossActions.LEAPING && getHealth() > 0 && FireRules.flight(ticksInCurrentAction, FireRules.flights(life())) >= 0) parts[0].setPosition(posX, posY + FireRules.flightHeight(FireRules.flown(ticksInCurrentAction)) - 1.5D, posZ);
 		if (worldObj.isRemote){
 			// whoever comes near later was not told what he is doing, but the watcher says that he is up
 			if (currentAction == BossActions.RISING && stage() != STAGE_RISING) currentAction = BossActions.IDLE;
@@ -337,8 +380,9 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		if (isDead || getHealth() <= 0) return;
 		if (fed > 0) fed--;
 		if (melted > 0 && --melted == 0) dataWatcher.updateObject(MELTED, (byte)0);
-		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && currentAction != BossActions.SPINNING){
-			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+		byte next = stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F ? STAGE_ENRAGED : stage() == STAGE_ENRAGED && getHealth() <= getMaxHealth() * FireRules.STAR ? STAGE_STAR : 0;
+		if (next > 0 && currentAction != BossActions.SPINNING && currentAction != BossActions.LEAPING && currentAction != BossActions.ENRAGING){
+			dataWatcher.updateObject(STAGE, next);
 			getMoves().interrupted();
 			setHeat(FireRules.HEAT_MOST);
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());

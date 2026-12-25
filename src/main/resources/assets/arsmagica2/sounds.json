@@ -817,6 +817,18 @@
 			"guardian/fire/forge"
 		]
 	},
+	"guardian.fire.eruption": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/eruption"
+		]
+	},
+	"guardian.fire.nova": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/nova"
+		]
+	},
 	"guardian.fire.sun": {
 		"category": "hostile",
 		"sounds": [

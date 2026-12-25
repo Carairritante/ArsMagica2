@@ -297,4 +297,31 @@ def phoenix():
     save('phoenix', room(x, 1.8, .4), 1.5, .92)
 
 
-for make in (rise, roar, quench, gather, burst, ignite, bolt, hit, claw, breath, whoosh, impact, burrow, forge, sun, stagger, shatter, dying, phoenix): make()
+def eruption():
+    """The ground tears from one end to the other, and fire stands up in it."""
+    s = 2.6
+    x = np.zeros(int(s * RATE))
+    put(x, boom(2.0, 82, 22, .16, .7), 0, 1.2)
+    put(x, noise(1.2, 60, 900, .4) * env(T(1.2), .004, .3), 0, 1.0)
+    for i in range(9): put(x, boom(.5, rnd.uniform(90, 160), 38, .04, .12) + .6 * noise(.5, 300, 4000) * env(T(.5), .001, .05), .03 + .055 * i, .55)
+    put(x, sweep(2.2, 160, 1300, .9, .5) * env(T(2.2), .06, .7), .05, .8)
+    put(x, fire(2.4, 40) * env(T(2.4), .05, .8), .05, .9)
+    save('eruption', room(x, 1.6, .3), 2.1)
+
+
+def nova():
+    """156 ticks and what goes before a star falls into itself: a chord that is pulled higher, wind that runs inwards, a heart that beats faster, and silence."""
+    s = 7.8
+    t = T(s)
+    k = t / s
+    x = fire(s, 10) * (.2 + .5 * k)
+    x += sum(tone(f * 2 ** (1.2 * k ** 4) * (1 + .004 * np.sin(2 * np.pi * (4 + 6 * k) * t + f))) * g for f, g in ((49, .8), (73.4, .5), (98, .4), (146.8, .3), (196, .25), (293.7, .15))) * (.2 + .6 * k)
+    x += sweep(s, 120, 6000, .6, 2.4) * k ** 3 * .9
+    at = .3
+    while at < 7.2:
+        put(x, boom(.6, 70, 34, .05, .16), at, .5 + .7 * at / 7.2)
+        at += .85 - .68 * (at / 7.2) ** .8
+    save('nova', x * np.minimum(1, t / .5) * np.clip((7.55 - t) / .12, 0, 1), 1.7, .93)
+
+
+for make in (rise, roar, quench, gather, burst, ignite, bolt, hit, claw, breath, whoosh, impact, burrow, forge, sun, stagger, shatter, dying, phoenix, eruption, nova): make()

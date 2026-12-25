@@ -55,40 +55,66 @@ public final class FireRules {
 	/** The little sun: PILLARS of stone rise to give shade, and whoever is not in it burns. */
 	public static final int SUN_PILLARS = 16, SUN_BURST = 120, SUN_END = 144, SUN_BREAK = 7, PILLARS = 5;
 	public static final double SUN_UP = 11.0D, SUN_SIZE = 3.4D, SUN_REACH = 30.0D, PILLAR_AT = 7.0D, PILLAR_HALF = 1.3D, PILLAR_TALL = 6.5D;
+	/** Eruption: the ground tears open from him to the end of the arena, again and again, each time where it was whole. */
+	public static final int ERUPT_FIRST = 14, ERUPT_WARN = 26, ERUPT_EVERY = 32, ERUPT_ARMS = 6;
+	public static final double ERUPT_REACH = 21.0D;
+	/** Flight of the great bird: he takes off, crosses the arena along a line that shows before, turns, and crosses it again. */
+	public static final int FLY_UP = 14, FLY_WARN = 24, FLY_CROSS = 12, FLY_LAND = 16;
+	public static final double FLY_HALF = 4.0D, FLY_HEIGHT = 2.2D, FLY_ARC = 11.0D, FLY_RADIUS = 16.0D;
+	/** Supernova: he pulls everyone in, and bursts, unless NOVA_BREAK of magic puts him out before. */
+	public static final int NOVA_PULL = 18, NOVA_BURST = 156, NOVA_END = 182, NOVA_BREAK = 9;
+	public static final double NOVA_UP = 4.5D, NOVA_SIZE = 5.0D, NOVA_REACH = 30.0D;
+	/** His third life: from this much of his life down. In it a rock falls every so many ticks, whatever he does. */
+	public static final float STAR = 0.30F;
+	public static final int STAR_RAIN = 46;
 	/** The heat of his body, as always. */
 	public static final double AURA = 3.0D;
 
-	public static final int DIVE_WAIT = 300, RAIN_WAIT = 340, BRAND_WAIT = 260, SUN_WAIT = 700;
+	public static final int DIVE_WAIT = 300, RAIN_WAIT = 340, BRAND_WAIT = 260, SUN_WAIT = 700, ERUPT_WAIT = 420, FLY_WAIT = 520, NOVA_WAIT = 900;
 
 	private FireRules(){}
 
 	/** How long a move lasts, or -1 for what has no end of its own. out: he is staggered because his fire went out. */
-	public static int length(BossActions action, boolean enraged, boolean out){
+	public static int length(BossActions action, int life, boolean out){
 		switch (action){
 		case RISING: return RISE_END;
 		case ENRAGING: return ENRAGE_END;
 		case STAGGERED: return out ? OUT_END : STUN_END;
-		case VOLLEY: return BOLT_FIRST + BOLT_EVERY * bolts(enraged) + 12;
+		case VOLLEY: return BOLT_FIRST + BOLT_EVERY * bolts(life) + 12;
 		case STRIKE: return CLAW_END;
 		case LONG_CASTING: return BREATH_END;
 		case SPINNING: return DIVE_END;
 		case CHARGE: return BRAND_END;
 		case ROCK_RAIN: return RAIN_END;
 		case JUDGEMENT: return SUN_END;
+		case FISSURE: return ERUPT_FIRST + ERUPT_EVERY * waves(life) + 14;
+		case LEAPING: return FLY_UP + (FLY_WARN + FLY_CROSS) * flights(life) + FLY_LAND;
+		case DOMAIN: return NOVA_END;
 		default: return -1;
 		}
 	}
 
-	public static int bolts(boolean enraged){
-		return enraged ? 9 : 5;
+	/** life: 0 the first, 1 the blue one, 2 the white star. */
+	public static int bolts(int life){
+		return life == 0 ? 5 : 9;
 	}
 
-	public static int meteors(boolean enraged){
-		return enraged ? 18 : 11;
+	public static int meteors(int life){
+		return life == 0 ? 11 : 18;
 	}
 
-	public static int pause(boolean enraged){
-		return enraged ? 10 : 20;
+	public static int pause(int life){
+		return life == 0 ? 20 : life == 1 ? 10 : 6;
+	}
+
+	/** How many times the ground opens. */
+	public static int waves(int life){
+		return 2 + life;
+	}
+
+	/** How many times the great bird crosses the arena. */
+	public static int flights(int life){
+		return life < 2 ? 2 : 4;
 	}
 
 	/** How much heat a blow takes from him. Fire takes none, wind only fans it. */
@@ -123,16 +149,17 @@ public final class FireRules {
 
 	/** Which long moves are ready. */
 	public static final class State {
-		public boolean enraged, dive, rain, brand, sun;
+		public boolean enraged, dive, rain, brand, sun, eruption, flight, nova;
 	}
 
 	/** What he does next. roll is 0..1. Never the same move twice in a row. Null: too far, he comes closer. */
 	public static BossActions choose(double distance, State s, BossActions last, double roll){
 		if (distance > 32.0D) return null;
+		if (s.nova) return BossActions.DOMAIN;
 		if (s.enraged && s.sun) return BossActions.JUDGEMENT;
 		boolean near = distance < CLAW_REACH, breath = distance < BREATH_LENGTH - 2.0D;
-		BossActions[] moves = {BossActions.VOLLEY, BossActions.STRIKE, BossActions.LONG_CASTING, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN};
-		double[] weights = {near ? 1 : 4, near ? 6 : 0, breath ? 3 : 0, s.dive ? 4 : 0, s.brand && !near ? 4 : 0, s.rain ? 4 : 0};
+		BossActions[] moves = {BossActions.VOLLEY, BossActions.STRIKE, BossActions.LONG_CASTING, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.FISSURE, BossActions.LEAPING};
+		double[] weights = {near ? 1 : 4, near ? 6 : 0, breath ? 3 : 0, s.dive ? 4 : 0, s.brand && !near ? 4 : 0, s.rain ? 4 : 0, s.eruption ? 6 : 0, s.enraged && s.flight ? 7 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;
@@ -178,6 +205,50 @@ public final class FireRules {
 	/** Under the ground: he cannot be seen, only the trail. */
 	public static boolean under(double tick){
 		return tick >= DIVE_IN && tick < DIVE_OUT;
+	}
+
+	/** Whether someone stands on ground that opens: arms from the middle outwards, wider and wider. */
+	public static boolean torn(double px, double pz, double x, double z, double turn, int arms, double extra){
+		double dx = px - x, dz = pz - z, far = Math.hypot(dx, dz);
+		if (far > ERUPT_REACH) return false;
+		if (far < 1.5D) return true;
+		for (int i = 0; i < arms; i++){
+			double a = turn + Math.PI * 2 * i / arms;
+			if (dx * Math.cos(a) + dz * Math.sin(a) > 0 && Math.abs(dx * Math.sin(a) - dz * Math.cos(a)) < tear(far) + extra) return true;
+		}
+		return false;
+	}
+
+	/** Half of the width of an arm, this far from him. */
+	public static double tear(double far){
+		return 0.7D + 0.10D * far;
+	}
+
+	/** The great bird: which flight this is, or -1 before the first and after the last. */
+	public static int flight(double tick, int flights){
+		int i = (int)Math.floor((tick - FLY_UP) / (FLY_WARN + FLY_CROSS));
+		return tick < FLY_UP || i >= flights ? -1 : i;
+	}
+
+	/** Ticks since that flight was shown. */
+	public static double flown(double tick){
+		return (tick - FLY_UP) % (FLY_WARN + FLY_CROSS);
+	}
+
+	/** How high he is above the ground, so long after his flight was shown: around in an arc, and then low over the ground. */
+	public static double flightHeight(double flown){
+		return FLY_HEIGHT + (flown >= FLY_WARN ? 0 : FLY_ARC * Math.sin(Math.PI * clamp(flown / FLY_WARN)));
+	}
+
+	/** The two ends of a line through a point, inside of a circle. */
+	public static double[] chord(double px, double pz, double angle, double cx, double cz, double r){
+		double dx = Math.cos(angle), dz = Math.sin(angle), along = (cx - px) * dx + (cz - pz) * dz, mx = px + dx * along, mz = pz + dz * along;
+		double half = Math.sqrt(Math.max(r * r * 0.25D, r * r - (mx - cx) * (mx - cx) - (mz - cz) * (mz - cz)));
+		return new double[]{mx - dx * half, mz - dz * half, mx + dx * half, mz + dz * half};
+	}
+
+	public static float novaDamage(double distance){
+		return (float)lerp(28.0D, 12.0D, clamp((distance - 4.0D) / 14.0D));
 	}
 
 	/** The foot of a pillar that gives shade: x, z. */

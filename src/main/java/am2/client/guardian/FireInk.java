@@ -11,11 +11,12 @@ import java.util.List;
  * drawings a second. Many shapes are drawn one colour at a time, so that they melt into a single flame.
  */
 final class FireInk {
-	/** From the rim to the heart: his fire, and the fire of his second life. */
+	/** From the rim to the heart: his fire, the fire of his second life, and that of the last. */
 	static final float[][] HOT = {{0.40F, 0.04F, 0.02F}, {0.94F, 0.20F, 0.03F}, {1.00F, 0.56F, 0.08F}, {1.00F, 0.94F, 0.58F}},
-			BLUE = {{0.03F, 0.05F, 0.36F}, {0.08F, 0.30F, 0.96F}, {0.32F, 0.70F, 1.00F}, {0.90F, 1.00F, 1.00F}};
-	/** The same two as light, and the grey of steam and ash. */
-	static final float[] EMBER = {1.00F, 0.45F, 0.08F}, AZURE = {0.25F, 0.58F, 1.00F}, STEAM = {0.86F, 0.88F, 0.90F}, ASH = {0.30F, 0.28F, 0.29F};
+			BLUE = {{0.03F, 0.05F, 0.36F}, {0.08F, 0.30F, 0.96F}, {0.32F, 0.70F, 1.00F}, {0.90F, 1.00F, 1.00F}},
+			STAR = {{0.86F, 0.40F, 0.04F}, {1.00F, 0.78F, 0.22F}, {1.00F, 0.95F, 0.68F}, {1.00F, 1.00F, 1.00F}};
+	/** The same as light, and the grey of steam and ash. */
+	static final float[] EMBER = {1.00F, 0.45F, 0.08F}, AZURE = {0.25F, 0.58F, 1.00F}, DAWN = {1.00F, 0.84F, 0.46F}, STEAM = {0.86F, 0.88F, 0.90F}, ASH = {0.30F, 0.28F, 0.29F};
 	private static final double[] WIDE = {1.0D, 0.80D, 0.55D, 0.28D}, TALL = {1.0D, 0.86D, 0.64D, 0.38D}, ROUND = {1.0D, 0.86D, 0.62D, 0.36D};
 	/** How cold a puff may be and still have each colour. */
 	private static final double[] LASTS = {1.0D, 0.80D, 0.55D, 0.28D};
@@ -28,16 +29,16 @@ final class FireInk {
 
 	private final List<Shape> shapes = new ArrayList<Shape>();
 
-	static float[][] of(boolean blue){
-		return blue ? BLUE : HOT;
+	static float[][] of(int hue){
+		return hue == 0 ? HOT : hue == 1 ? BLUE : STAR;
 	}
 
-	static float[] light(boolean blue){
-		return blue ? AZURE : EMBER;
+	static float[] light(int hue){
+		return hue == 0 ? EMBER : hue == 1 ? AZURE : DAWN;
 	}
 
 	static float[] light(EntityFireGuardian boss){
-		return light(boss != null && boss.isEnraged());
+		return light(boss == null ? 0 : boss.fire());
 	}
 
 	static long frame(){

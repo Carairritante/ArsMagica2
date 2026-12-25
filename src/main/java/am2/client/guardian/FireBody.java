@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class FireBody {
 	private static final int LEAST = 9 << 4;
-	private static final double UNIT = 1.0D / 16.0D, BLEND = 4.0D;
+	private static final double UNIT = 1.0D / 16.0D, BLEND = 4.0D, GROWN = 1.25D;
 	static final int TAIL = 7;
 	/** Ticks: when the first piece of him leaves the ground and when the last one is in its place. */
 	static final double FIRST = 22.0D, LAST = 66.0D, SNAP = 9.0D;
@@ -197,13 +197,24 @@ public final class FireBody {
 			if (FireRules.under(tick)) return;
 			y += FireRules.diveHeight(tick);
 		}
+		if (!dying && action == BossActions.LEAPING){
+			// the bird is drawn by FireScenes
+			double land = tick - FireRules.length(action, boss.life(), false) + FireRules.FLY_LAND;
+			if (tick >= FireRules.FLY_UP && land < 0) return;
+			y += FireRules.FLY_HEIGHT * (land < 0 ? GuardianShapes.easeIn(tick / FireRules.FLY_UP) : 1 - GuardianShapes.smooth(land / FireRules.FLY_LAND));
+		}
+		if (!dying && action == BossActions.DOMAIN){
+			// and so is the star he is in
+			if (tick > 50 && tick < FireRules.NOVA_BURST + 4) return;
+			y += (FireRules.NOVA_UP - 2.2D) * (tick < 60 ? GuardianShapes.smooth(tick / FireRules.NOVA_PULL) : 1 - GuardianShapes.smooth((tick - FireRules.NOVA_BURST - 6) / 18.0D));
+		}
 		boolean out = real && !dying && boss.isOut();
 		Look look = look(boss, action, age, dying);
 		double turn = real ? boss.prevBodyYaw + MathHelper.wrapAngleTo180_float(boss.bodyYaw - boss.prevBodyYaw) * partial : yaw;
 		if (action == BossActions.SPINNING && !dying) turn += tick > FireRules.DIVE_UP && tick < FireRules.DIVE_IN ? 540 * GuardianShapes.smooth((tick - FireRules.DIVE_UP) / (FireRules.DIVE_IN - FireRules.DIVE_UP)) : tick >= FireRules.DIVE_OUT ? 360 * GuardianShapes.easeOut((tick - FireRules.DIVE_OUT) / 12.0D) : 0;
 		float[] pose = pose(boss, look, action, tick, dying, death, age, real, out);
-		boolean blue = boss.isEnraged() && (action != BossActions.ENRAGING || tick >= FireRules.ENRAGE_BURST);
-		float[] light = FireInk.light(blue);
+		int hue = real ? boss.fire(tick) : 0;
+		float[] light = FireInk.light(hue);
 		// ---- how hot he looks
 		double heat = !real ? 1 : out ? 0 : 0.42D + 0.58D * boss.getHeat();
 		if (action == BossActions.RISING) heat = tick < FireRules.RISE_BURST ? 0.35D * GuardianShapes.smooth((tick - 56) / 30.0D) : 1;
@@ -216,7 +227,7 @@ public final class FireBody {
 		// ---- where everything is
 		double shiver = action == BossActions.ENRAGING && tick < FireRules.ENRAGE_BURST ? 0.05D * tick / 30.0D : action == BossActions.LONG_CASTING && tick > FireRules.BREATH_FIRE && tick < FireRules.BREATH_STOP ? 0.02D : out && tick > FireRules.OUT_END - 26 ? 0.04D : dying && death > 70 ? 0.04D : 0;
 		double[] body = GuardianShapes.at(x + shake(shiver), y + (pose[FirePose.Y] + (out ? 0 : 1.8D * Math.sin(age * 0.09D))) * UNIT + shake(shiver), z + shake(shiver));
-		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT);
+		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT * (hue < 2 ? 1 : 1.0D + (GROWN - 1.0D) * (action == BossActions.ENRAGING ? GuardianShapes.overshoot((tick - FireRules.ENRAGE_BURST) / 10.0D) : 1)));
 		body = GuardianShapes.moved(GuardianShapes.turned(GuardianShapes.moved(body, 0, 34, 0), 0, pose[FirePose.PITCH]), 0, -34, 0);
 		double[][] bones = model.bones(body, turns(boss, pose, age, turn, real));
 		int count = model.boxes.size();
@@ -249,7 +260,7 @@ public final class FireBody {
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(LEAST + (int)(80 * heat), bx), by);
 			boolean cold = heat < 0.2D;
 			IIcon stone = cold ? Blocks.stone.getIcon(0, 0) : Blocks.coal_block.getIcon(0, 0), gold = Blocks.gold_block.getIcon(0, 0), dead = Blocks.stone.getIcon(0, 0);
-			float[] rock = cold ? new float[]{0.50F, 0.47F, 0.49F} : new float[]{1.0F, 0.97F, 1.0F}, trim = GuardianDraw.mix(new float[]{0.34F, 0.30F, 0.27F}, blue ? new float[]{0.80F, 0.78F, 0.82F} : new float[]{0.92F, 0.66F, 0.42F}, 0.25D + 0.75D * heat);
+			float[] rock = cold ? new float[]{0.50F, 0.47F, 0.49F} : new float[]{1.0F, 0.97F, 1.0F}, trim = GuardianDraw.mix(new float[]{0.34F, 0.30F, 0.27F}, hue == 0 ? new float[]{0.92F, 0.66F, 0.42F} : hue == 1 ? new float[]{0.80F, 0.78F, 0.82F} : new float[]{1.0F, 0.92F, 0.70F}, 0.25D + 0.75D * heat);
 			float[] hurt = {1, 0.72F, 0.62F};
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++){
@@ -270,7 +281,7 @@ public final class FireBody {
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			if (heat >= 0.2D){
-				IIcon molten = blue ? Blocks.water.getIcon(1, 0) : Blocks.lava.getIcon(1, 0);
+				IIcon molten = hue == 0 ? Blocks.lava.getIcon(1, 0) : hue == 1 ? Blocks.water.getIcon(1, 0) : Blocks.glowstone.getIcon(1, 0);
 				double k = 0.35D + 0.65D * heat;
 				t.startDrawingQuads();
 				for (int i = 0; i < count; i++) if (model.boxes.get(i).material >= GuardianModel.CRYSTAL) sides(t, at[i], model.boxes.get(i), 0, molten, new float[]{(float)k, (float)(k * (0.7D + 0.3D * heat)), (float)k}, light, 0, false);
@@ -284,7 +295,7 @@ public final class FireBody {
 			for (int i = 0; i < count; i++){
 				GuardianModel.Box box = model.boxes.get(i);
 				if (box.material < GuardianModel.CRYSTAL) continue;
-				double on = box.material == GuardianModel.EYE ? eyes(action, tick, dying, death, out) : box.material == GuardianModel.CORE ? 0.75D * heat * beat : (blue ? 0.55D : 0.22D) * heat * beat, white = box.material == GuardianModel.EYE ? 0.7D : box.material == GuardianModel.CORE ? 0.45D : 0.1D;
+				double on = box.material == GuardianModel.EYE ? eyes(action, tick, dying, death, out) : box.material == GuardianModel.CORE ? 0.75D * heat * beat : (hue == 0 ? 0.22D : hue == 1 ? 0.55D : 0.70D) * heat * beat, white = box.material == GuardianModel.EYE ? 0.7D : box.material == GuardianModel.CORE ? 0.45D : 0.1D;
 				GuardianModel.sides(t, at[i], box, 0.05D, false, light[0] + (1 - light[0]) * white, light[1] + (1 - light[1]) * white, light[2] + (1 - light[2]) * white, on);
 			}
 			t.draw();
@@ -292,7 +303,7 @@ public final class FireBody {
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			GuardianDraw.normal();
 			double whole = action == BossActions.RISING && tick < FireRules.RISE_BURST || action == BossActions.ENRAGING && tick < FireRules.ENRAGE_BURST ? 0 : 1;
-			if (whole > 0 && heat > 0.12D) flames(t, boss, bones, pose, heat, blue, real, dying ? 1 - GuardianShapes.smooth((death - 24) / 40.0D) : 1);
+			if (whole > 0 && heat > 0.12D) flames(t, boss, bones, pose, heat, hue, real, dying ? 1 - GuardianShapes.smooth((death - 24) / 40.0D) : 1);
 			GuardianDraw.additive();
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			halos(t, at, light, heat, beat, action, tick, dying, death, out);
@@ -444,7 +455,7 @@ public final class FireBody {
 	// ---------------------------------------------------------------- fire
 
 	/** All his flames as one drawing: mane, back, arms, tail, and in his second life the wings. */
-	private static void flames(Tessellator t, EntityFireGuardian boss, double[][] bones, float[] pose, double heat, boolean blue, boolean real, double strength){
+	private static void flames(Tessellator t, EntityFireGuardian boss, double[][] bones, float[] pose, double heat, int hue, boolean real, double strength){
 		double size = heat * pose[FirePose.FLARE] * strength;
 		if (size < 0.06D) return;
 		FireInk ink = new FireInk();
@@ -464,15 +475,30 @@ public final class FireBody {
 			double[] side = GuardianShapes.unit(GuardianShapes.cross(up, p));
 			ink.flame(p[0], p[1], p[2], side, up, r.half * UNIT * (0.55D + 0.45D * Math.min(1.4D, size)), tall, (r2 - 0.5D) * tall * 0.9D);
 		}
-		if (blue && pose[FirePose.WING] > 0.03D) for (int s = -1; s <= 1; s += 2) wing(ink, bones[model.bone(s > 0 ? "wingL" : "wingR")], s, pose[FirePose.WING], Math.min(1.25D, 0.55D + 0.45D * size), frame);
-		ink.draw(t, FireInk.of(blue), 1);
+		if (hue > 0 && pose[FirePose.WING] > 0.03D) for (int s = -1; s <= 1; s += 2){
+			double[] m = bones[model.bone(s > 0 ? "wingL" : "wingR")];
+			wing(ink, m, s, pose[FirePose.WING], Math.min(1.25D, 0.55D + 0.45D * size), 1, frame);
+			if (hue > 1) wing(ink, m, s, pose[FirePose.WING] * 0.75D, Math.min(1.1D, 0.45D + 0.4D * size), -0.8D, frame);
+		}
+		if (hue > 1){
+			// the crown of a star, behind his shoulders
+			double[] m = bones[model.bone("chest")];
+			for (int i = 0; i < 18; i++){
+				double a = Math.PI * 2 * i / 18 + GuardianDraw.now() * 0.4D, r = 17;
+				double[] p = GuardianShapes.apply(m, Math.cos(a) * r, 52 + Math.sin(a) * r, -13), q = GuardianShapes.apply(m, Math.cos(a) * (r + 10), 52 + Math.sin(a) * (r + 10), -14);
+				double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+				ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.24D * size, (i % 3 == 0 ? 1.7D : 0.8D) * Math.min(1.3D, size) * (0.85D + 0.3D * GuardianShapes.hash(frame, i, 31)), 0);
+				ink.puff(p[0], p[1], p[2], 0.20D * Math.min(1.2D, size), 0, i + 60);
+			}
+		}
+		ink.draw(t, FireInk.of(hue), 1);
 	}
 
 	/** One wing: feathers of flame from an arm that nobody sees. */
-	private static void wing(FireInk ink, double[] m, int s, double open, double size, long frame){
+	private static void wing(FireInk ink, double[] m, int s, double open, double size, double lift, long frame){
 		int n = 10;
 		for (int i = 0; i < n; i++){
-			double k = i / (n - 1.0D), out = 3 + 34 * k * open, high = 47 + 25 * Math.sin(k * 2.2D) * open, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D));
+			double k = i / (n - 1.0D), out = 3 + 34 * k * open, high = (lift > 0 ? 47 : 40) + 25 * Math.sin(k * 2.2D) * open * lift, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D)) * lift;
 			double[] p = GuardianShapes.apply(m, s * (5 + out), high, -8 - 5 * k), q = GuardianShapes.apply(m, s * (5 + out + Math.cos(a) * 10 * (0.35D + k)), high + Math.sin(a) * 10, -9.5D - 7 * k);
 			double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
 			double tall = (1.3D + 1.35D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));

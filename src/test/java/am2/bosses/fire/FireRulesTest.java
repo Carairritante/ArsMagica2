@@ -60,10 +60,15 @@ public class FireRulesTest {
 
 	@Test
 	public void everyMoveEndsAfterItsLastBlow(){
-		for (boolean enraged : new boolean[]{false, true}) assertTrue(FireRules.length(BossActions.VOLLEY, enraged, false) > FireRules.leaves(FireRules.bolts(enraged) - 1));
+		for (int life = 0; life < 3; life++){
+			assertTrue(FireRules.length(BossActions.VOLLEY, life, false) > FireRules.leaves(FireRules.bolts(life) - 1));
+			assertTrue(FireRules.length(BossActions.FISSURE, life, false) > FireRules.ERUPT_FIRST + (FireRules.waves(life) - 1) * FireRules.ERUPT_EVERY + FireRules.ERUPT_WARN);
+			// an action that lasts more than this is ended by AM2Boss
+			for (BossActions a : BossActions.values()) assertTrue(a + " " + life, FireRules.length(a, life, true) <= 200);
+		}
 		assertTrue(FireRules.CLAW_END > FireRules.CLAWS[2]);
-		assertTrue(FireRules.length(BossActions.STAGGERED, false, true) > FireRules.length(BossActions.STAGGERED, false, false));
-		assertEquals(-1, FireRules.length(BossActions.IDLE, false, false));
+		assertTrue(FireRules.length(BossActions.STAGGERED, 0, true) > FireRules.length(BossActions.STAGGERED, 0, false));
+		assertEquals(-1, FireRules.length(BossActions.IDLE, 0, false));
 	}
 
 	@Test
@@ -106,10 +111,43 @@ public class FireRulesTest {
 	}
 
 	@Test
+	public void theGroundOpensNextWhereItWasWhole(){
+		double step = Math.PI / FireRules.ERUPT_ARMS;
+		for (int i = 0; i < FireRules.ERUPT_ARMS; i++){
+			double a = 0.4D + Math.PI * 2 * i / FireRules.ERUPT_ARMS, x = 5 + Math.cos(a) * 12, z = 9 + Math.sin(a) * 12;
+			assertTrue(FireRules.torn(x, z, 5, 9, 0.4D, FireRules.ERUPT_ARMS, 0.3D));
+			assertFalse(FireRules.torn(x, z, 5, 9, 0.4D + step, FireRules.ERUPT_ARMS, 0.3D));
+		}
+	}
+
+	@Test
+	public void theGreatBirdCrossesTheArenaThroughItsPrey(){
+		double[] c = FireRules.chord(4, -3, 1.1D, 0, 0, FireRules.FLY_RADIUS);
+		assertEquals(FireRules.FLY_RADIUS, Math.hypot(c[0], c[1]), 1.0E-6D);
+		assertEquals(FireRules.FLY_RADIUS, Math.hypot(c[2], c[3]), 1.0E-6D);
+		double dx = c[2] - c[0], dz = c[3] - c[1], length = Math.hypot(dx, dz);
+		assertEquals("on the line", 0, ((4 - c[0]) * dz - (-3 - c[1]) * dx) / length, 1.0E-6D);
+		assertEquals(-1, FireRules.flight(FireRules.FLY_UP - 1, 2));
+		assertEquals(0, FireRules.flight(FireRules.FLY_UP, 2));
+		assertEquals(-1, FireRules.flight(FireRules.FLY_UP + 2 * (FireRules.FLY_WARN + FireRules.FLY_CROSS), 2));
+		assertEquals(FireRules.FLY_HEIGHT, FireRules.flightHeight(FireRules.FLY_WARN), 0.01D);
+	}
+
+	@Test
+	public void onlyTheStarBurstsItself(){
+		FireRules.State s = ready(true);
+		s.nova = true;
+		assertEquals(EnumSet.of(BossActions.DOMAIN), all(10, s, BossActions.IDLE));
+		s = ready(false);
+		s.flight = s.eruption = true;
+		assertTrue(all(10, s, BossActions.IDLE).contains(BossActions.FISSURE) && !all(10, s, BossActions.IDLE).contains(BossActions.LEAPING));
+	}
+
+	@Test
 	public void hisKindsAreHisOwnAndFitInAByte() throws Exception{
 		Set<Integer> seen = new java.util.HashSet<Integer>();
 		for (java.lang.reflect.Field f : FireShow.class.getDeclaredFields()){
-			if (f.isSynthetic() || f.getName().equals("LAST")) continue;
+			if (f.isSynthetic() || f.getType() != int.class || f.getName().equals("LAST")) continue;
 			int kind = f.getInt(null);
 			assertTrue(f.getName(), kind >= Byte.MIN_VALUE && kind <= FireShow.LAST && seen.add(kind));
 		}

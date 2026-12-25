@@ -95,6 +95,24 @@ final class FirePose {
 		key(k, FireRules.SUN_BURST + 1, 'i', "y -6 cx 58 hx -20 j 50 aL -40 0 10 fL -4 aR -40 0 -10 fR -4 g 70 t 30 w 0.4 s 1.6");
 		key(k, FireRules.SUN_BURST + 10, 's', "y -6 cx 54 hx -14 j 20 aL -36 0 10 fL -10 aR -36 0 -10 fR -10 g 60 t 28 w 0.3");
 		key(k, FireRules.SUN_END, 's', "");
+		k = move(BossActions.FISSURE);
+		key(k, 9, 'o', "y 16 cx -28 hx -20 j 40 aL -172 0 14 fL -30 aR -172 0 -14 fR -30 g 70 w 1.1 s 1.5");
+		key(k, FireRules.ERUPT_FIRST + 1, 'i', "y -12 cx 62 hx -34 j 50 aL -62 0 8 fL -8 aR -62 0 -8 fR -8 g 70 t 28 w 0.5 s 1.4");
+		for (int i = 0; i < 4; i++){
+			int at = FireRules.ERUPT_FIRST + i * FireRules.ERUPT_EVERY;
+			key(k, at + 14, 's', "y -10 cx 56 hx -20 j 20 aL -58 0 10 fL -14 aR -58 0 -10 fR -14 g 70 t 26 w 0.4 s 1.1");
+			key(k, at + FireRules.ERUPT_WARN + 2, 'i', "y 6 cx 4 hx -40 j 54 aL -30 0 62 fL -30 aR -30 0 -62 fR -30 g -20 t 16 w 1.2 s 1.8");
+			key(k, at + FireRules.ERUPT_EVERY + 3, 's', "y -10 cx 56 hx -24 j 30 aL -60 0 10 fL -10 aR -60 0 -10 fR -10 g 70 t 26 w 0.4 s 1.2");
+		}
+		k = move(BossActions.LEAPING);
+		key(k, 7, 'o', "y -10 cx 50 hx 10 aL 30 0 30 fL -40 aR 30 0 -30 fR -40 g 40 t 32 w 0.1");
+		key(k, FireRules.FLY_UP, 'i', "y 8 rp 14 cx -12 hx -40 j 40 aL -60 0 90 fL -10 aR -60 0 -90 fR -10 t 6 w 1.3 s 2");
+		k = move(BossActions.DOMAIN);
+		key(k, FireRules.NOVA_PULL, 'o', "y 4 cx -20 hx -50 j 30 aL -70 0 80 fL -20 aR -70 0 -80 fR -20 g -20 t 12 w 1.3 s 1.8");
+		key(k, 44, 's', "y 4 cx 40 hx 30 j 10 aL -70 0 -30 fL -90 aR -70 0 30 fR -90 g 60 t 34 w 0.4 s 1.6");
+		key(k, FireRules.NOVA_BURST, 's', "y 4 cx -20 hx -50 j 50 aL -60 0 80 fL -20 aR -60 0 -80 fR -20 g -20 t 12 w 1.2 s 1.6");
+		key(k, FireRules.NOVA_BURST + 14, 's', "y -6 cx 44 hx 24 j 24 aL -40 0 10 fL -10 aR -40 0 -10 fR -10 g 20 t 26 w 0.1 s 0.7");
+		key(k, FireRules.NOVA_END, 's', "");
 		k = move(BossActions.ENRAGING);
 		key(k, 5, 'o', "y 4 cx -30 hx -40 j 40 aL -40 0 70 fL -20 aR -30 0 -66 fR -20 g -20 s 0.7");
 		key(k, 18, 'i', CURLED);

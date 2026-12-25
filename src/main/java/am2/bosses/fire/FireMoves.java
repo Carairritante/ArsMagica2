@@ -63,9 +63,11 @@ public final class FireMoves {
 	private final List<Meteor> meteors = new ArrayList<Meteor>();
 	private Brand brand;
 	private EntityLivingBase target;
-	private int diveWait = 100, rainWait = 160, brandWait = 80, sunWait, rain, rainTick, diveStruck, sunLeft;
+	private int diveWait = 100, rainWait = 160, brandWait = 80, sunWait, eruptWait = 240, flyWait = 200, novaWait = 120, novaLeft, rain, rainTick, diveStruck, sunLeft;
 	private double[] breath, from, to;
-	private double sunTurn;
+	private double sunTurn, eruptTurn;
+	/** The flight he is on, x and z of its two ends; and where he was before it. */
+	private double[] lane, before;
 
 	public FireMoves(EntityFireGuardian boss){
 		this.boss = boss;
@@ -78,6 +80,9 @@ public final class FireMoves {
 		s.rain = rainWait <= 0;
 		s.brand = brandWait <= 0 && brand == null;
 		s.sun = sunWait <= 0;
+		s.eruption = eruptWait <= 0;
+		s.flight = flyWait <= 0;
+		s.nova = boss.isStar() && novaWait <= 0;
 		return s;
 	}
 
@@ -85,7 +90,7 @@ public final class FireMoves {
 	public void begin(BossActions action, EntityLivingBase against){
 		target = against;
 		breath = null;
-		from = to = null;
+		from = to = lane = before = null;
 		boss.getNavigator().clearPathEntity();
 		boss.setCurrentAction(action);
 		switch (action){
@@ -93,6 +98,9 @@ public final class FireMoves {
 		case ROCK_RAIN: rainWait = FireRules.RAIN_WAIT; break;
 		case CHARGE: brandWait = FireRules.BRAND_WAIT; break;
 		case JUDGEMENT: sunWait = FireRules.SUN_WAIT; sunLeft = FireRules.SUN_BREAK; break;
+		case FISSURE: eruptWait = FireRules.ERUPT_WAIT; break;
+		case LEAPING: flyWait = FireRules.FLY_WAIT; break;
+		case DOMAIN: novaWait = FireRules.NOVA_WAIT; novaLeft = FireRules.NOVA_BREAK; break;
 		default: break;
 		}
 		show(FireShow.CALL, boss.posX, boss.posY, boss.posZ, action.ordinal());
@@ -104,6 +112,14 @@ public final class FireMoves {
 		if (rainWait > 0) rainWait--;
 		if (brandWait > 0) brandWait--;
 		if (sunWait > 0) sunWait--;
+		if (eruptWait > 0) eruptWait--;
+		if (flyWait > 0) flyWait--;
+		if (novaWait > 0 && boss.isStar()) novaWait--;
+		if (boss.isStar() && rain <= 0 && boss.ticksExisted % FireRules.STAR_RAIN == 0 && boss.getCurrentAction() != BossActions.ENRAGING && boss.getCurrentAction() != BossActions.DOMAIN){
+			// a star sheds its fire all the time
+			rain = 1;
+			rainTick = 0;
+		}
 		bolts();
 		crescents();
 		brand();
@@ -122,9 +138,12 @@ public final class FireMoves {
 		case CHARGE: forge(tick); break;
 		case ROCK_RAIN: call(tick); break;
 		case JUDGEMENT: sun(tick); break;
+		case FISSURE: eruption(tick); break;
+		case LEAPING: flights(tick); break;
+		case DOMAIN: nova(tick); break;
 		default: break;
 		}
-		int length = FireRules.length(boss.getCurrentAction(), boss.isEnraged(), boss.isOut());
+		int length = FireRules.length(boss.getCurrentAction(), boss.life(), boss.isOut());
 		if (length > 0 && boss.getTicksInCurrentAction() >= length) boss.finish();
 	}
 
@@ -143,6 +162,7 @@ public final class FireMoves {
 		switch (boss.getCurrentAction()){
 		case LONG_CASTING: show(FireShow.BREATH_END, boss.posX, boss.posY, boss.posZ); break;
 		case JUDGEMENT: show(FireShow.SUN_END, boss.posX, boss.posY, boss.posZ, 0); break;
+		case DOMAIN: great(FireShow.Great.NOVA_END, 0); break;
 		default: break;
 		}
 	}
@@ -176,22 +196,25 @@ public final class FireMoves {
 	private void enraging(int tick){
 		if (tick == 1){
 			clear();
-			show(FireShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
+			if (boss.isStar()) great(FireShow.Great.DAWN);
+			else show(FireShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
 			sound("quench", 3.0F, 0.7F);
 			sound("gather", 4.0F, 1.0F);
 		}
 		if (tick == FireRules.ENRAGE_BURST){
-			show(FireShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
+			if (boss.isStar()) great(FireShow.Great.STAR);
+			else show(FireShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
 			sound("roar", 5.0F, 1.25F);
 			sound("burst", 5.0F, 0.7F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 9.0D, 5.0D)) push(e, boss.posX, boss.posZ, 1.4D, 0.5D);
-			sunWait = 60;
+			sunWait = boss.isStar() ? 500 : 60;
+			if (boss.isStar()) eruptWait = Math.min(eruptWait, 40);
 		}
 	}
 
 	/** Whoever stands right by him burns, as always; not while his fire is out or he is under the ground. */
 	private void aura(){
-		if (boss.getCurrentAction() == BossActions.RISING || boss.getCurrentAction() == BossActions.STAGGERED || boss.isUnder()) return;
+		if (boss.getCurrentAction() == BossActions.RISING || boss.getCurrentAction() == BossActions.STAGGERED || boss.getCurrentAction() == BossActions.LEAPING || boss.isUnder()) return;
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.AURA, FireRules.AURA)) if (e instanceof EntityPlayer) attack(e, 2, 0);
 	}
 
@@ -199,7 +222,7 @@ public final class FireMoves {
 
 	private void volley(int tick){
 		face(target, 12);
-		int count = FireRules.bolts(boss.isEnraged());
+		int count = FireRules.bolts(boss.life());
 		if (tick == 2){
 			show(FireShow.BOLTS, boss.posX, boss.posY, boss.posZ, count);
 			sound("ignite", 2.5F, 1.0F);
@@ -476,7 +499,7 @@ public final class FireMoves {
 		if (tick == 1) sound("gather", 3.0F, 1.1F);
 		if (tick != FireRules.RAIN_CALL) return;
 		sound("roar", 3.5F, 1.4F);
-		rain = FireRules.meteors(boss.isEnraged());
+		rain = FireRules.meteors(boss.life());
 		rainTick = 0;
 	}
 
@@ -546,6 +569,135 @@ public final class FireMoves {
 		}
 		sound("quench", 5.0F, 0.8F);
 		return true;
+	}
+
+	// ---------------------------------------------------------------- the great moves
+
+	private void great(int which, double... more){
+		double[] values = new double[more.length + 4];
+		values[0] = boss.posX;
+		values[1] = boss.posY;
+		values[2] = boss.posZ;
+		values[3] = which;
+		System.arraycopy(more, 0, values, 4, more.length);
+		show(FireShow.GREAT, values);
+	}
+
+	/** The arena tears open from his fists to its end. What was whole opens next. */
+	private void eruption(int tick){
+		if (tick == 1){
+			eruptTurn = boss.getRNG().nextDouble() * Math.PI * 2;
+			sound("gather", 4.0F, 0.7F);
+		}
+		int since = tick - FireRules.ERUPT_FIRST, wave = since < 0 ? -1 : since / FireRules.ERUPT_EVERY, at = since < 0 ? -1 : since % FireRules.ERUPT_EVERY;
+		if (wave < 0 || wave >= FireRules.waves(boss.life())) return;
+		double turn = eruptTurn + wave * Math.PI / FireRules.ERUPT_ARMS;
+		if (at == 0){
+			great(FireShow.Great.ERUPTION, turn, FireRules.ERUPT_ARMS);
+			sound("forge", 4.0F, 0.6F + 0.08F * wave);
+		}
+		if (at != FireRules.ERUPT_WARN) return;
+		sound("eruption", 7.0F, 0.95F + 0.06F * wave);
+		List<double[]> walls = walls();
+		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.ERUPT_REACH, 7.0D)){
+			if (!FireRules.torn(e.posX, e.posZ, boss.posX, boss.posZ, turn, FireRules.ERUPT_ARMS, e.width / 2.0D) || shielded(walls, boss.posX, e.boundingBox.minY, boss.posZ, e)) continue;
+			if (attack(e, 13, 6)) fling(e, 0, 0.9D, 0);
+		}
+	}
+
+	/** He is the great bird: lane after lane across the arena, and each stays burning for a while. */
+	private void flights(int tick){
+		if (tick < FireRules.FLY_UP - 2) face(target, 14);
+		if (tick == 2) sound("gather", 4.0F, 1.5F);
+		int all = FireRules.flights(boss.life()), which = FireRules.flight(tick, all);
+		if (which < 0) return;
+		int at = (int)FireRules.flown(tick);
+		if (at == 0){
+			before = new double[]{boss.posX, boss.posZ};
+			BossArena a = boss.getArena();
+			double px = target == null ? boss.posX : target.posX, pz = target == null ? boss.posZ : target.posZ, turn = boss.getRNG().nextDouble() * Math.PI * 2;
+			lane = FireRules.chord(px, pz, turn, a.isOpen() ? a.x() : px, a.isOpen() ? a.z() : pz, FireRules.FLY_RADIUS);
+			// from the end that is nearer to him
+			if (Math.hypot(lane[2] - boss.posX, lane[3] - boss.posZ) < Math.hypot(lane[0] - boss.posX, lane[1] - boss.posZ)) lane = new double[]{lane[2], lane[3], lane[0], lane[1]};
+			great(FireShow.Great.FLIGHT, lane[0], lane[1], lane[2], lane[3], which == all - 1 ? 1 : 0);
+			sound("phoenix", 5.0F, 1.1F + 0.1F * which);
+		}
+		if (lane == null) return;
+		double[] was = {boss.posX, boss.posZ}, now;
+		if (at < FireRules.FLY_WARN){
+			double k = FireRules.smooth(at / (double)FireRules.FLY_WARN);
+			now = new double[]{before[0] + (lane[0] - before[0]) * k, before[1] + (lane[1] - before[1]) * k};
+		}else {
+			double k = (at - FireRules.FLY_WARN + 1) / (double)FireRules.FLY_CROSS;
+			now = new double[]{lane[0] + (lane[2] - lane[0]) * k, lane[1] + (lane[3] - lane[1]) * k};
+		}
+		if (at == 0) return;
+		boss.setPosition(now[0], ground(now[0], boss.posY, now[1]), now[1]);
+		boss.turnTo(lane[2] * 2 - lane[0], lane[3] * 2 - lane[1], 40);
+		if (at == FireRules.FLY_WARN) sound("whoosh", 7.0F, 0.6F);
+		if (at < FireRules.FLY_WARN) return;
+		double dx = lane[2] - lane[0], dz = lane[3] - lane[1], length = Math.max(0.1D, Math.hypot(dx, dz));
+		dx /= length;
+		dz /= length;
+		double step = Math.hypot(now[0] - was[0], now[1] - was[1]);
+		for (EntityLivingBase e : near(now[0], boss.posY, now[1], FireRules.FLY_HALF + step, 5.0D)){
+			double ex = e.posX - now[0], ez = e.posZ - now[1], along = ex * dx + ez * dz, side = ex * -dz + ez * dx;
+			if (along > 1.5D || along < -step - 0.5D || Math.abs(side) > FireRules.FLY_HALF) continue;
+			if (attack(e, 14, 6)) fling(e, dx * 0.5D - dz * Math.signum(side) * 0.7D, 0.6D, dz * 0.5D + dx * Math.signum(side) * 0.7D);
+		}
+		if (at % 2 == 0){
+			Meteor m = new Meteor();
+			m.x = now[0];
+			m.y = boss.posY;
+			m.z = now[1];
+			m.pool = 70;
+			meteors.add(m);
+		}
+	}
+
+	/** He becomes a star that is too heavy for itself. */
+	private void nova(int tick){
+		BossArena a = boss.getArena();
+		if (a.isOpen() && tick <= FireRules.NOVA_PULL){
+			double k = 0.25D, x = boss.posX + (a.x() - boss.posX) * k, z = boss.posZ + (a.z() - boss.posZ) * k;
+			boss.setPosition(x, ground(x, boss.posY, z), z);
+		}
+		if (tick == 1){
+			great(FireShow.Great.NOVA);
+			sound("nova", 8.0F, 1.0F);
+		}
+		if (tick < FireRules.NOVA_PULL) return;
+		if (tick < FireRules.NOVA_BURST){
+			double k = (tick - FireRules.NOVA_PULL) / (double)(FireRules.NOVA_BURST - FireRules.NOVA_PULL), size = FireRules.NOVA_SIZE * k;
+			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.NOVA_REACH, 14.0D)){
+				double far = Math.hypot(e.posX - boss.posX, e.posZ - boss.posZ);
+				if (far < 1.0D + size && tick % 10 == 0) attack(e, 5, 3);
+				if (tick % 2 == 0 && far > 1.5D) push(e, boss.posX, boss.posZ, -(0.05D + 0.075D * k), 0);
+			}
+			return;
+		}
+		if (tick != FireRules.NOVA_BURST) return;
+		great(FireShow.Great.NOVA_END, 1);
+		sound("burst", 10.0F, 0.45F);
+		sound("eruption", 10.0F, 0.6F);
+		Vec3 centre = Vec3.createVectorHelper(boss.posX, boss.posY + 3.0D, boss.posZ);
+		List<double[]> walls = walls();
+		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.NOVA_REACH, 16.0D)){
+			if (shielded(walls, boss.posX, e.boundingBox.minY, boss.posZ, e) || boss.worldObj.rayTraceBlocks(centre, Vec3.createVectorHelper(e.posX, e.boundingBox.minY + e.height * 0.7D, e.posZ)) != null) continue;
+			if (attack(e, FireRules.novaDamage(Math.hypot(e.posX - boss.posX, e.posZ - boss.posZ)), 8)) push(e, boss.posX, boss.posZ, 1.6D, 0.6D);
+		}
+		// he gave it all: one spell more and he is out
+		boss.spend(1.0F);
+	}
+
+	/** A spell found the star. True when nothing holds it together any more. */
+	public boolean dimNova(SpellElement element){
+		int tick = boss.getTicksInCurrentAction();
+		if (boss.getCurrentAction() != BossActions.DOMAIN || tick >= FireRules.NOVA_BURST) return false;
+		novaLeft -= FireRules.dims(element);
+		if (novaLeft <= 0) return true;
+		great(FireShow.Great.NOVA_DIM, novaLeft / (double)FireRules.NOVA_BREAK);
+		return false;
 	}
 
 	// ---------------------------------------------------------------- helpers

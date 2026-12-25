@@ -28,8 +28,8 @@ public class FireBodyTest {
 
 	@Test
 	public void everyPoseIsReadAndNoneJumps(){
-		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.VOLLEY, BossActions.STRIKE, BossActions.LONG_CASTING, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.JUDGEMENT, BossActions.STAGGERED};
-		for (BossActions move : moves) smooth(move, false, FireRules.length(move, true, false));
+		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.VOLLEY, BossActions.STRIKE, BossActions.LONG_CASTING, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.JUDGEMENT, BossActions.FISSURE, BossActions.LEAPING, BossActions.DOMAIN, BossActions.STAGGERED};
+		for (BossActions move : moves) smooth(move, false, FireRules.length(move, 2, false));
 		smooth(BossActions.STAGGERED, true, FireRules.OUT_END);
 		smooth(null, false, FireRules.DIE_END);
 	}

@@ -42,5 +42,27 @@ public final class FireShow {
 	/** x, y, z, which move he calls */
 	public static final int CALL = -106;
 
+	/** x, y, z, which of the great moves below, and what that one needs */
+	public static final int GREAT = -105;
+	/** The great moves. */
+	public static final class Great {
+		/** the wounds of the ground that open next. turn of the first, how many */
+		public static final int ERUPTION = 0;
+		/** one flight of the great bird. from x, z, to x, z, 1 when it is the last */
+		public static final int FLIGHT = 1;
+		/** something knocked him out of the air */
+		public static final int FALL = 2;
+		/** he becomes a star */
+		public static final int NOVA = 3;
+		/** 0..1, how much is left of what holds the star together */
+		public static final int NOVA_DIM = 4;
+		/** 1 it burst, 0 it was put out */
+		public static final int NOVA_END = 5;
+		/** his third life begins, and is there */
+		public static final int DAWN = 6, STAR = 7;
+
+		private Great(){}
+	}
+
 	private FireShow(){}
 }
