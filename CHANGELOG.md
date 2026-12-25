@@ -11,7 +11,7 @@
 - **Defeito antigo**: em mundo de um jogador, os itens jogados nos rituais eram vigiados pela parte do cliente. Agora é a do servidor, como no servidor dedicado. Vale para todos os rituais que usam itens.
 - Compêndio: a página explica a armadura, as respostas, o aprendizado e a arena, em português e inglês.
 - Base comum para outros chefes em `am2/bosses/magic` (elementos, memória, arena e ritual).
-- Testado em jogo num cliente pequeno, em mundo de um jogador: ritual completo e cancelado, cada resposta mágica com e sem a magia (só o Passo Etéreo contra o salto; o voo não), golpe de fora ignorado, Guardião preso na arena, salvar e reler a armadura e a arena, luta só com fogo, e uma luta inteira do ritual aos prêmios com os blocos intactos. Testes novos para as regras da armadura.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: ritual completo e cancelado, cada resposta mágica com e sem a magia (contra o salto, Passo Etéreo e voo), golpe de fora ignorado, Guardião preso na arena, salvar e reler a armadura e a arena, luta só com fogo, e uma luta inteira do ritual aos prêmios com os blocos intactos. Testes novos para as regras da armadura.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 24/12/2026 (Guardião da Terra: visual de anime e luta nova)
