@@ -11,11 +11,13 @@ import am2.network.AMNetHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -53,6 +55,11 @@ public final class NatureMoves {
 	private int spinWait = 60, chargeWait, burrowWait = 80, bloomWait, harvestWait = 120, treeWait, reapWait, disarmed, frozen, broken, recover, bloomLeft, sown;
 	private double[] way, out;
 	private double[] tree;
+	/** What is still to be torn out of the ground: x, z, radius, depth. A little every tick. */
+	private final ArrayDeque<double[]> digging = new ArrayDeque<double[]>();
+	private final Set<Long> dug = new HashSet<Long>();
+	/** How far the snow has come, -1 when it does not fall. */
+	private double snow = -1;
 	private double base;
 	private int slices;
 	private double spinX, spinZ;
@@ -112,6 +119,7 @@ public final class NatureMoves {
 		crescents();
 		roots();
 		blossoms();
+		ground();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
@@ -182,6 +190,7 @@ public final class NatureMoves {
 			boss.growShield();
 			bloomWait = 0;
 			treeWait = 0;
+			if (boss.isWinter()) snow = 0;
 			reapWait = 60;
 		}
 	}
@@ -506,6 +515,7 @@ public final class NatureMoves {
 		if (tick != NatureRules.HARVEST_CUT || way == null) return;
 		show(NatureShow.HARVEST_CUT, boss.posX, boss.posY, boss.posZ, way[0], way[1]);
 		sound("harvest", 8.0F, 1.0F);
+		for (double[] d : lines()) trench(boss.posX, boss.posZ, d[0], d[1], 3.0D, 1.5D);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, NatureRules.HARVEST_FAR, 16.0D)){
 			for (double[] d : lines()){
 				double[] l = NatureRules.line(e.posX, e.posZ, boss.posX, boss.posZ, d[0], d[1]);
@@ -544,6 +554,10 @@ public final class NatureMoves {
 			}
 			if (tick != NatureRules.SLAMS[i]) continue;
 			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.root", 8.0F, 0.5F);
+			for (int j = 0; j < 8; j++) if ((slices >> j & 1) != 0){
+				double a = Math.toRadians(base + j * NatureRules.SLICE);
+				trench(tree[0], tree[2], Math.sin(a), Math.cos(a), 6.5D, 1.9D);
+			}
 			for (EntityLivingBase e : near(tree[0], tree[1], tree[2], NatureRules.TREE_FAR, 6.0D)){
 				double dx = e.posX - tree[0], dz = e.posZ - tree[2];
 				if ((slices >> NatureRules.slice(dx, dz, base) & 1) != 0 && cut(e, 16)) push(e, tree[0], tree[2], 0.7D, 0.8D);
@@ -569,6 +583,7 @@ public final class NatureMoves {
 		double from = NatureRules.reap(tick - 1), to = NatureRules.reap(tick);
 		if (from == to || tick == NatureRules.REAP_SECOND) return;
 		if (tick % 6 == 0) sound("whirl", 4.0F, 0.6F);
+		mow(from, to);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, NatureRules.REAP_FAR, 5.0D)){
 			double dx = e.posX - boss.posX, dz = e.posZ - boss.posZ;
 			if (Math.hypot(dx, dz) < NatureRules.REAP_NEAR || !NatureRules.reaped(Math.toDegrees(Math.atan2(dx, dz)) - base, from, to)) continue;
@@ -576,6 +591,52 @@ public final class NatureMoves {
 			if (e.boundingBox.minY - ground(e.posX, e.boundingBox.minY, e.posZ) >= NatureRules.REAP_JUMP) continue;
 			if (cut(e, 16)) push(e, boss.posX, boss.posZ, 0.8D, 0.5D);
 		}
+	}
+
+	// ---------------------------------------------------------------- the field
+
+	/** A furrow from a point to the barrier. Only inside of an arena, that puts it all back. */
+	private void trench(double x, double z, double dx, double dz, double from, double radius){
+		if (!boss.getArena().isOpen()) return;
+		for (double d = from; d < BossArena.RADIUS * 2; d += radius * 1.3D){
+			double px = x + dx * d, pz = z + dz * d;
+			if (Math.hypot(px - boss.getArena().x(), pz - boss.getArena().z()) < BossArena.RADIUS - 1.0D && dug.add((long)MathHelper.floor_double(px / 2) << 32 ^ MathHelper.floor_double(pz / 2) & 0xFFFFFFFFL)) digging.add(new double[]{px, pz, radius, 2});
+		}
+	}
+
+	/** What stands in the way of the great scythe is cut down: two blocks above the ground he stands on. */
+	private void mow(double from, double to){
+		if (!boss.getArena().isOpen()) return;
+		int y = MathHelper.floor_double(boss.posY + 0.1D);
+		for (double r = NatureRules.REAP_NEAR; r < NatureRules.REAP_FAR; r += 0.9D) for (double a = Math.min(from, to); a <= Math.max(from, to); a += 50.0D / r){
+			double q = Math.toRadians(base + a);
+			int x = MathHelper.floor_double(boss.posX + Math.sin(q) * r), z = MathHelper.floor_double(boss.posZ + Math.cos(q) * r);
+			for (int i = 0; i < 2; i++) if (!boss.worldObj.isAirBlock(x, y + i, z)) boss.getArena().take(x, y + i, z);
+		}
+	}
+
+	private void ground(){
+		BossArena arena = boss.getArena();
+		if (!arena.isOpen()){
+			digging.clear();
+			dug.clear();
+			snow = -1;
+			return;
+		}
+		for (int i = 0; i < 4 && !digging.isEmpty(); i++){
+			double[] d = digging.poll();
+			arena.crater(d[0], ground(d[0], arena.y(), d[1]), d[1], d[2], d[3]);
+		}
+		if (snow < 0) return;
+		double before = snow;
+		snow += 0.45D;
+		for (int x = MathHelper.floor_double(-snow); x <= snow; x++) for (int z = MathHelper.floor_double(-snow); z <= snow; z++){
+			double far = Math.hypot(x, z);
+			if (far < before || far >= snow || boss.getRNG().nextInt(6) == 0) continue;
+			int bx = MathHelper.floor_double(arena.x()) + x, bz = MathHelper.floor_double(arena.z()) + z, by = MathHelper.floor_double(ground(bx + 0.5D, arena.y(), bz + 0.5D) + 0.1D) - 1;
+			arena.put(bx, by, bz, Blocks.snow, 0);
+		}
+		if (snow > BossArena.RADIUS) snow = -1;
 	}
 
 	/** A spell got to him: some of them stop what he is doing. */

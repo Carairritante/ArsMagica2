@@ -1358,11 +1358,11 @@ final class NatureScenes {
 			float r1 = tint[0], g1 = tint[1], b1 = tint[2];
 			if (k > 0.01D){
 				double r = 6.4D * GuardianShapes.overshoot(age / 1.2D);
-				GL11.glColor4f(r1, g1 * 0.7F, b1 * 0.8F, (float)(0.75D * k));
+				GL11.glColor4f(r1 * (season == 2 ? 0.5F : 1), g1 * 0.7F, b1 * 0.8F, (float)(0.75D * k));
 				sickle(t, cam, view, r, 0.42D, 0);
 				GL11.glColor4f(r1 * 0.5F + 0.5F, g1 * 0.5F + 0.5F, b1 * 0.5F + 0.3F, (float)(0.8D * k));
 				sickle(t, cam, view, r, 0.10D, 0);
-				GL11.glColor4f(r1, g1 * 0.7F, b1, (float)(0.18D * k));
+				GL11.glColor4f(r1 * (season == 2 ? 0.5F : 1), g1 * 0.7F, b1, (float)(0.18D * k));
 				sickle(t, cam, view, r, 0.42D, 0.7D);
 			}
 			if (aimed >= 0 && cut < 0 && broken < 0) for (double[][] l : lines) lane(t, cam, lx, lz, l[0][0], l[0][1], l[1], NatureRules.HARVEST_FAR, NatureRules.HARVEST_HALF, (age - aimed) / wait);
@@ -1435,9 +1435,9 @@ final class NatureScenes {
 			tint = NatureBody.FROST;
 			life = NatureRules.TREE_END / 20.0D + 1.5D;
 			bark = bark(world, x, y + 1, z);
-			bark.r = 0.62F;
-			bark.g = 0.62F;
-			bark.b = 0.68F;
+			bark.r = 1.45F;
+			bark.g = 1.55F;
+			bark.b = 1.90F;
 			double[] p = {0, -1, 0};
 			for (int i = 0; i < 9; i++){
 				double[] q = {0.9D * Math.sin(i * 0.8D + 1), -1 + 2.2D * (i + 1), 0.9D * Math.cos(i * 1.1D)};
