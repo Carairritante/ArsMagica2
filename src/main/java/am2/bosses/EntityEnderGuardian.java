@@ -443,12 +443,6 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		}
 	}
 
-	/** How far his voice reaches, 16 blocks for each 1: with the usual 1 it was almost gone at the edge of the arena. */
-	@Override
-	protected float getSoundVolume(){
-		return 4.0F;
-	}
-
 	@Override
 	protected String getHurtSound(){
 		return "arsmagica2:mob.enderguardian.hit";

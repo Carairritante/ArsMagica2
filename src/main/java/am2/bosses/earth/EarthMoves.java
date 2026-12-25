@@ -287,7 +287,7 @@ public final class EarthMoves {
 			boss.moveEntity(look[0] * 0.28D, 0.0D, look[1] * 0.28D);
 		}
 		if (tick != EarthRules.PUNCH_ONE && tick != EarthRules.PUNCH_TWO) return;
-		sound(boss.getAttackSound(), 1.0F, 1.0F);
+		sound(boss.getAttackSound(), 4.0F, 1.0F);
 		double[] look = look();
 		for (EntityLivingBase e : near(boss.posX + look[0] * 2.4D, boss.posY + 1.0D, boss.posZ + look[1] * 2.4D, 2.9D, 3.0D))
 			if (attack(e, tick == EarthRules.PUNCH_ONE ? 5 : 6)) push(e, boss.posX, boss.posZ, tick == EarthRules.PUNCH_ONE ? 0.35D : 0.95D, 0.25D);
@@ -308,7 +308,7 @@ public final class EarthMoves {
 		if (tick == EarthRules.ROCK_LIFT) sound("guardian.earth.crack", 1.6F, 1.1F);
 		if (tick != EarthRules.ROCK_THROW || target == null) return;
 		sound("guardian.earth.whoosh", 2.0F, 0.7F);
-		sound(boss.getAttackSound(), 1.0F, 1.0F);
+		sound(boss.getAttackSound(), 4.0F, 1.0F);
 		double[] look = look();
 		Boulder b = new Boulder();
 		b.from = new double[]{boss.posX + look[0] * 1.6D, boss.posY + 4.4D, boss.posZ + look[1] * 1.6D};

@@ -1,259 +1,85 @@
 #!/usr/bin/env python3
-"""Synthesises the Lightning Guardian's sounds. Needs numpy and ffmpeg. Nothing is sampled: noise, sines and filters.
-His voice is thunder: cracks that tear the air, the hum of a wire and the skin of six old drums.
+"""The Lightning Guardian's sounds: claps of thunder, discharges, war drums and a lion. How, and what it needs: recorded.py."""
+from recorded import S, air, chord, main, sound, sub
 
-usage: lightning_sounds.py   (writes assets/arsmagica2/sounds/guardian/lightning/*.ogg, mono so that they have a place in the world)
-"""
-import os
-import subprocess
-import numpy as np
+G, M = 'guardian/lightning/', 'mob/lightningguardian/'
 
-RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds/guardian/lightning')
-rnd = np.random.default_rng(70)
+CLAP = [.12, 3.0] # the recorded crack without what comes before it
 
 
-def T(s): return np.arange(int(s * RATE)) / RATE
+def sparks(gain, at, dur, rate, to=None, pitch=0):
+    """Discharges: short bits of a buzzing cable, a fly and a dead bulb, by the dozen."""
+    more = dict(rate_to=to) if to else {}
+    return [S('glitch/crush', pitch - 5, gain, at, cut=[0, .12], scatter=dict(rate=rate, dur=dur, pitch=7, gain=10, **more)),
+            S('whip/crack', pitch + 4, gain - 2, at, cut=[.18, .26], fade_out=.03, scatter=dict(rate=rate * .7, dur=dur, pitch=6, gain=10, **({'rate_to': to * .7} if to else {})))]
 
 
-def noise(s, low, high, slope=0.0):
-    """Noise between two frequencies; a slope above 0 is darker."""
-    n = int(s * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    spec = np.fft.rfft(rnd.standard_normal(n))
-    gain = 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4) / np.maximum(f, 30) ** slope
-    x = np.fft.irfft(spec * gain, n)
-    return x / np.abs(x).max()
+sound(G + 'bolt', *[[
+    S('thunder/crack', 2 - s, 0, 0, seed=s, cut=[(.16, .12, .2)[s], 3.0], fade_out=1.4), S('explosion/near', 0, -1, 0), S('whip/crack', -2, -1, 0, cut=[.19, .8], fade_out=.2), S('thunder/clap', -1, -4, 0, cut=[0, 2.6], fade_out=1.6), *sparks(-7, .03, .5, 30, 6), sub(95, 30, .9, -3)] for s in (0, 1, 2)],
+    lufs=-7, seconds=2.9, space='hall', over=.4)
+sound(G + 'drum', *[[
+    S('timpani/hit', -5 - s, 0, 0, cut=[0, 1.4], fade_out=1.1), S('bass_drum/orchestral', -1, 0, 0, seed=s, cut=[0, 1.2], fade_out=.8), S('tom/floor', -4, -2, 0), S('hit/wood', -6, -6, 0), S('thunder/distant', 3, -9, .05, cut=[.2, 1.8], fade_out=1.2)] for s in (0, 1)],
+    lufs=-9, seconds=1.7, space='hall', over=.6)
+# it climbs until 1.7 s, and stops
+sound(G + 'gather', [
+    *sparks(-3, 0, 1.75, 5, 45), S('laser/beam', -12, -6, 0, dur=1.8, fade_in=1.2, fade_out=.04), S('riser/tension', 0, -5, cut=[1.0, 2.8], ends=1.8), S('thunder/crack', 0, 0, reverse=True, cut=[.2, 1.6], fade_in=1, ends=1.8), S('rise/breath', 2, -2, cut=[.1, 1.5], ends=1.8)],
+      lufs=-9, seconds=1.85, fade=.04)
+# the last blow is called: fourteen drums, faster and faster, a storm that grows, and nothing at 7.3 s
+sound(G + 'judge', [
+    S('bass_drum/orchestral', -1, 0, .3, cut=[0, .7], fade_out=.4, events=dict(count=14, gap=.75, faster=.945, softer=.5)), S('timpani/hit', -7, -2, .3, cut=[0, .7], fade_out=.4, events=dict(count=14, gap=.75, faster=.945, softer=.5)), S('hit/wood', -6, -8, .3, events=dict(count=14, gap=.75, faster=.945, softer=.6)), S('wind/gale', -2, -4, 0, cut=[12, 18.5], fade_in=5, fade_out=.04), S('thunder/distant', 0, -3, .2, cut=[0, 7], fade_in=2, fade_out=.3),
+    S('swell/cymbal', -2, -4, cut=[0, 4.8], ends=7.3), S('riser/shepard', -7, -7, cut=[0, 3.6], ends=7.3), S('thunder/crack', -4, 0, reverse=True, cut=[.2, 1.8], fade_in=1.4, ends=7.3), S('roll/drum', 0, 0, cut=[.2, 4.8], ends=7.3), *sparks(-8, 2, 5.2, 3, 40)],
+      lufs=-7.5, seconds=7.35, space='hall', over=.45, fade=.04)
+sound(G + 'lift', [
+    S('laser/beam', -14, -1, 0, dur=3, fade_in=.4, fade_out=.6), S('swell/air', 0, -2, 0, cut=[0, 3.1], fade_in=.2, fade_out=1), S('rumble/quake', 1, -2, 0, dur=3, fade_in=.3, fade_out=1), S('break/rock', -6, -4, .1, events=dict(count=5, gap=.5, loose=.6, softer=-.5)), *sparks(-7, .1, 2.6, 14), S('riser/air', -3, -7, 0)],
+      lufs=-9, seconds=3.2)
+# half a second of warning
+sound(G + 'mark', *[[
+    *sparks(-8, 0, .2, 14, 30, 2 + s), *sparks(-1, .2, .3, 40, 70, 2 + s), S('pro_zip/up', -7 + 2 * s, -5, .2), S('laser/beam', -5, -4, 0, dur=.5, fade_in=.45, fade_out=.03)] for s in (0, 1)],
+    lufs=-13, seconds=.55, fade=.04)
+sound(G + 'ring', [
+    S('explosion/far', -2, 0, 0, seed=1, fade_out=1), S('thunder/crack', 0, -1, 0, seed=1, cut=CLAP, fade_out=1.6), S('whoosh_big/jet', -4, 0, 0, cut=[.35, 1.36]), S('hit/metal', -8, -4, 0), S('note/church_bell', -4, -8, 0, cut=[0, 1.8], fade_out=1.4), *sparks(-6, .05, 1.6, 30, 8), sub(90, 30, 1, -3)],
+      lufs=-8, seconds=2.4, space='hall')
+# it grows until 3.3 s; its drums and its roar have their own sounds
+sound(G + 'rise', [
+    S('thunder/distant', 0, -1, 0, cut=[0, 5.4], fade_in=.4, fade_out=1.6), S('wind/gale', -2, -5, 0, cut=[14.5, 17.6], fade_in=2, fade_out=.1), *sparks(-5, .4, 2.9, 3, 40), S('riser/tension', 0, -6, ends=3.3), S('thunder/crack', -2, 0, reverse=True, cut=[.2, 1.5], fade_in=1.1, ends=3.3), S('rise/breath', 1, -2, cut=[.2, 1.5], ends=3.3), S('thunder/clap', -3, 0, 3.3, cut=[0, 2.3], fade_out=1.6), S('explosion/far', -3, -2, 3.3, seed=1)],
+      lufs=-8.5, seconds=5.8, space='hall')
+sound(G + 'roar', [
+    S('lion/roar', -4, 0, .02, seed=2, cut=[.08, 1.7], fade_out=.6), S('lion/roar', -9, -1, .05, seed=1, cut=[.08, 1.6], fade_out=.8), S('elephant/trumpet', -10, -3, .05, seed=1, cut=[.02, 1.1], fade_out=.6), S('scream/person', -10, -9, .1, cut=[.2, 1.1], fade_out=.8, lowpass=3600), S('thunder/clap', -2, -2, 0, cut=[0, 4], fade_out=2), S('thunder/crack', 0, -2, 0, seed=1, cut=CLAP, fade_out=1.4), *sparks(-9, .1, 2.6, 22, 5)],
+      lufs=-6.5, seconds=4.6, space='hall', over=.3)
+sound(G + 'rune', [
+    S('stamp/press', -5, 0, 0), S('note/hand_bell', -5, -6, 0, cut=[0, 1.4], fade_out=1.1), *sparks(-1, 0, .9, 40, 8), S('laser/beam', -9, -8, 0, dur=1.1, fade_out=.8), S('explosion/small', -7, -2, 0)],
+      lufs=-10, seconds=1.5)
+# the current finds the ground and dies
+sound(G + 'short', [
+    S('bulb/burst', -4, 0, 0), S('explosion/near', -1, -1, 0), *sparks(0, 0, 1.4, 60, 5), S('power_down/synth', -10, -5, .05), S('laser/beam', -12, -5, 0, dur=1.2, fade_out=1), S('water/sizzle', -5, -6, .2, fade_out=.6), S('lion/roar', -4, -5, .05, seed=2, cut=[.2, 1.0], fade_out=.5)],
+      lufs=-9, seconds=2.2)
+# one great clap and its long echo
+sound(G + 'spear', [
+    S('explosion/huge', -2, 0, 0, cut=[0, 3.8], fade_out=2), S('thunder/crack', -3, 1, 0, seed=1, cut=[.12, 4.4], fade_out=2.6), S('thunder/clap', -4, 0, 0, cut=[0, 5], fade_out=2.6), S('explosion/near', -1, 0, 0), S('whip/crack', -5, -1, 0, cut=[.19, .9], fade_out=.3), S('explosion/far', -5, -2, .6, cut=[0, 3.4], fade_out=1.6), *sparks(-7, .05, 1.6, 50, 8), S('break/rock', -5, -5, .3, events=dict(count=5, gap=.3, softer=-2, loose=.6)), sub(70, 26, 2, -1)],
+      lufs=-6, seconds=5.8, space='hall', over=.45)
+# it grows for 5.5 s and lets go
+sound(G + 'static', [
+    *sparks(-1, 0, 5.4, 5, 50), S('laser/beam', -12, -4, 0, dur=5.5, fade_in=4.4, fade_out=.04), S('fly/buzz', -9, -7, 0, cut=[.2, 2.9], fade_in=1.5, fade_out=.2), S('rumble/quake', 0, -6, 0, dur=5.5, fade_in=4.5, fade_out=.04), S('riser/shepard', -4, -6, cut=[0, 3.6], ends=5.5), S('thunder/crack', -2, -1, reverse=True, cut=[.2, 1.6], fade_in=1.1, ends=5.5)],
+      lufs=-9, seconds=5.55, fade=.04)
+# a zip, and the clap .12 s after it
+sound(G + 'step', *[[
+    S('whoosh_fast/tight', 2, -1, 0, cut=[0, .3]), S('pro_zip/down', -3, -7, 0), S('thunder/crack', 3 - s, 0, .12, seed=1, cut=[.12, 1.8], fade_out=1), S('explosion/near', 1, -1, .12), S('whip/crack', 0, -1, .12, cut=[.19, .7], fade_out=.2), *sparks(-7, .12, .7, 36, 6), sub(110, 36, .5, -4, .12)] for s in (0, 2)],
+    lufs=-8.5, seconds=1.7)
+# the storm leaves him until 5.6 s, a breath from 4.5 s; then one last clap far away
+sound(G + 'dying', [
+    S('lion/roar', -7, 0, .03, seed=1, glide=-12), S('elephant/trumpet', -10, -4, .05, glide=-14), S('thunder/clap', -2, -1, 0, cut=[0, 5], fade_out=1.5), *sparks(-4, .1, 5.3, 8, 45), S('bass_drum/orchestral', -2, -1, 1.2, cut=[0, .8], fade_out=.5, events=dict(count=5, gap=.85, faster=.9)),
+    S('rise/breath', 0, -1, cut=[.2, 1.5], ends=5.6), S('thunder/crack', -2, 0, reverse=True, cut=[.2, 1.5], fade_in=1.1, ends=5.6), S('explosion/huge', -2, 2, 5.6, cut=[0, 2.4], fade_out=1.6), S('thunder/crack', -2, 2, 5.6, seed=1, cut=CLAP, fade_out=2)],
+      lufs=-7, seconds=8.4, space='hall')
 
+sound(M + 'idle',
+      [S('lion/roar', -9, 0, 0, seed=2, cut=[.4, 1.2], fade_in=.25, fade_out=.5), *sparks(-6, .1, 1.3, 14), S('thunder/distant', 2, -7, 0, cut=[.2, 2.2], fade_in=.2, fade_out=1)],
+      [S('bear/growl', -6, 0, 0, cut=[2.9, 3.8], fade_in=.2, fade_out=.5), *sparks(-5, 0, 1.2, 20, 6), S('timpani/hit', -9, -6, .1, cut=[0, 1.2], fade_out=.9)],
+      lufs=-12, seconds=2.0, space='hall')
+sound(M + 'hit', *[[
+    S('punch/body', -3, -1, 0, seed=s), S('lion/roar', 1 - s, 0, .02, seed=s, cut=[.1 + .3 * (s - 1), .4 + .3 * (s - 1)], fade_out=.15), S('bulb/burst', -3, -5, 0), *sparks(-3, 0, .4, 40, 10)] for s in (1, 2, 3)],
+    lufs=-11, seconds=.8)
+sound(M + 'death', [
+    S('lion/roar', -6, 0, 0, seed=2, glide=-12), S('elephant/trumpet', -9, -5, .1, seed=2, glide=-15), S('thunder/crack', -1, -2, .1, seed=1, cut=CLAP, fade_out=1.6), *sparks(-6, .1, 2, 30, 4)],
+      lufs=-7.5, seconds=3.2, space='hall')
 
-def tone(f, phase=0.0):
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE + phase)
-
-
-def env(t, attack, decay): return np.minimum(1, t / attack) * np.exp(-np.maximum(0, t - attack) / decay)
-
-
-def put(into, sound, at, gain=1.0):
-    i = int(at * RATE)
-    n = min(len(sound), len(into) - i)
-    if n > 0: into[i:i + n] += sound[:n] * gain
-
-
-def boom(s, start=95, end=32, drop=0.09, decay=0.5):
-    t = T(s)
-    return tone(end + (start - end) * np.exp(-t / drop)) * env(t, .003, decay)
-
-
-def sweep(s, a, b, wide=.5, power=1.0):
-    """Noise whose pitch goes from a to b."""
-    t = T(s)
-    k = (t / s) ** power
-    f = a * (b / a) ** k
-    p = 2 * np.pi * np.cumsum(f) / RATE
-    slow = noise(s, 1, max(30, min(a, b) * wide * .5))
-    quad = noise(s, 1, max(30, min(a, b) * wide * .5))
-    x = slow * np.cos(p) + quad * np.sin(p)
-    return x / np.abs(x).max()
-
-
-def room(x, seconds=1.1, wet=.28):
-    n = int(seconds * RATE)
-    tail = noise(seconds, 90, 2400, .3) * np.exp(-np.arange(n) / RATE / (seconds * .28))
-    size = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(tail, size), size)
-    y /= np.abs(y).max() + 1e-9
-    out = np.concatenate([x, np.zeros(n)])
-    return out + wet * np.abs(x).max() * y
-
-
-def save(name, x, drive=1.6, peak=.95):
-    x = np.tanh(x / np.abs(x).max() * drive)
-    x *= peak / np.abs(x).max()
-    fade = min(len(x), int(.08 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-c:a', 'libvorbis', '-q:a', '1', os.path.join(OUT, name + '.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
-
-
-def crackle(s, rate=90, low=900, high=9000, shape=lambda k: 1):
-    """Small discharges, one after another, never in time."""
-    x = np.zeros(int(s * RATE))
-    for _ in range(int(s * rate)):
-        at = rnd.random()
-        if rnd.random() > shape(at): continue
-        d = rnd.uniform(.004, .03)
-        put(x, noise(d, low, high) * env(T(d), .0004, d * .3), at * s, rnd.uniform(.2, 1) ** 2)
-    return x
-
-
-def clap(s=1.6, bright=1.0):
-    """The crack of a near bolt: the tear, the blow, and what rolls away from it."""
-    x = np.zeros(int(s * RATE))
-    for i in range(5): put(x, noise(.09, 700, 12000) * env(T(.09), .0006, .018), .013 * i * rnd.uniform(.6, 1.4), bright * (1 - .13 * i))
-    put(x, noise(.4, 90, 2600, .4) * env(T(.4), .002, .11), .01, 1.0)
-    put(x, boom(min(1.2, s), 130, 30, .06, .35), .012, 1.1)
-    t = T(s)
-    put(x, noise(s, 30, 420, .7) * env(t, .05, s * .32) * (.6 + .4 * noise(s, 1, 9)), .03, .9)
-    return x
-
-
-def hum(s, f=100, buzz=.6):
-    """A wire that carries too much."""
-    t = T(s)
-    x = sum(tone(np.full(len(t), f * n), n * .7) / n ** buzz for n in range(1, 24))
-    return x / np.abs(x).max() * (.8 + .2 * np.sin(2 * np.pi * 13 * t))
-
-
-def skin(f=92, s=.9):
-    """A drum of thunder."""
-    t = T(s)
-    x = tone(f * (1 + .7 * np.exp(-t / .018))) * env(t, .002, .26) + .35 * tone(np.full(len(t), f * 1.59)) * env(t, .002, .12)
-    return x + .35 * noise(s, 200, 2500) * env(t, .001, .02)
-
-
-def drum():
-    x = np.zeros(int(1.0 * RATE))
-    put(x, skin(), 0, 1)
-    put(x, crackle(.4, 120, shape=lambda k: 1 - k), .02, .4)
-    save('drum', room(x, .7, .25), 1.7, .9)
-
-
-def bolt(): save('bolt', room(clap(1.7), 1.2, .3), 2.3)
-
-
-def mark():
-    s = .5
-    k = T(s) / s
-    x = crackle(s, 160, 1800, 10000, lambda q: .3 + .7 * q) * .8 + sweep(s, 900, 3800, .3) * k ** 2 * .4
-    save('mark', x, 1.3, .7)
-
-
-def short():
-    x = np.zeros(int(1.5 * RATE))
-    put(x, clap(1.0), 0, .8)
-    put(x, crackle(1.3, 170, shape=lambda k: (1 - k) ** 1.5), 0, .9)
-    t = T(1.2)
-    put(x, tone(60 + 520 * np.exp(-t / .28)) * env(t, .003, .4) * np.sign(np.sin(2 * np.pi * 47 * t)), 0, .5)
-    save('short', room(x, .7, .22), 1.9)
-
-
-def rune():
-    x = np.zeros(int(.9 * RATE))
-    for i, f in enumerate((294, 440, 587)): put(x, hum(.3, f, 1.0) * env(T(.3), .004, .09), .06 * i, .5)
-    put(x, crackle(.7, 110, shape=lambda k: 1 - k), .05, .7)
-    put(x, skin(120, .4), 0, .6)
-    save('rune', room(x, .6, .25), 1.4, .85)
-
-
-def lift():
-    s = 2.4
-    t = T(s)
-    x = hum(s, 73) * (.4 + .6 * t / s) * .8 + crackle(s, 90) * .5
-    x += tone(110 * 2 ** (1.6 * t / s)) * .35 * t / s
-    x *= np.minimum(1, t / .03) * np.clip((s - t) / .25, 0, 1)
-    put(x, clap(.8), 0, .9)
-    save('lift', room(x, .8, .25), 1.8, .9)
-
-
-def static():
-    """112 ticks; the discharges at 3.75 s and after are played as bolts."""
-    s = 5.5
-    t = T(s)
-    k = t / s
-    x = hum(s, 60, .8) * k ** 1.3 * .8 + crackle(s, 130, shape=lambda q: .1 + .9 * q) * .7
-    x += noise(s, 25, 260, .5) * (.4 + .6 * k) * (.6 + .4 * noise(s, 1, 6)) * .8
-    save('static', x * np.minimum(1, t / .4) * np.clip((s - t) / .3, 0, 1), 1.5, .85)
-
-
-def gather():
-    s = 1.8
-    k = T(s) / s
-    x = sweep(s, 160, 4600, .5, 1.5) * k ** 2 * .8 + hum(s, 55, .8) * k * .6 + crackle(s, 150, shape=lambda q: q) * .7
-    save('gather', x * np.minimum(1, (s - T(s)) / .05), 1.5, .85)
-
-
-def ring():
-    s = 1.6
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, clap(1.0, .6), 0, .8)
-    wobble = tone(420 * 2 ** (-1.2 * t / s) * (1 + .12 * np.sin(2 * np.pi * 9 * t)))
-    put(x, wobble * np.sign(np.sin(2 * np.pi * 31 * t)) * env(t, .01, .5), 0, .55)
-    put(x, sweep(1.2, 2600, 260, .6) * env(T(1.2), .01, .4), 0, .7)
-    save('ring', room(x, .8, .25), 1.7, .9)
-
-
-def step():
-    x = np.zeros(int(1.2 * RATE))
-    put(x, sweep(.2, 700, 9000, .6) * (T(.2) / .2) ** 1.5, 0, .7)
-    put(x, clap(1.0), .12, 1.1)
-    put(x, crackle(.6, 150, shape=lambda k: 1 - k), .2, .5)
-    save('step', room(x, .7, .22), 2.1, .93)
-
-
-def throat(s, f):
-    """Thunder that has a voice."""
-    t = T(s)
-    p = 2 * np.pi * np.cumsum(f * (1 + .03 * noise(s, 1, 25))) / RATE
-    x = sum(np.sin(p * n + n) / n ** .55 * np.exp(-((np.log2(np.maximum(1, f * n / 520))) / 1.5) ** 2) for n in range(1, 40))
-    return x / np.abs(x).max() * (.7 + .3 * np.sin(2 * np.pi * 27 * t))
-
-
-def roar():
-    s = 3.0
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    f = 62 + 46 * np.exp(-((t - .35) / .5) ** 2)
-    put(x, throat(s, f) * env(t, .06, .95), 0, 1.0)
-    put(x, clap(2.4), 0, 1.0)
-    put(x, noise(s, 30, 380, .6) * env(t, .1, 1.0) * (.5 + .5 * noise(s, 1, 8)), 0, 1.0)
-    put(x, crackle(1.6, 110, shape=lambda k: 1 - k), .05, .5)
-    save('roar', room(x, 1.6, .35), 2.1)
-
-
-def rise():
-    """Drums from .7 s every .45 s, the body at 3.3 s, his name at 4.5 s: those have their own sounds over this."""
-    s = 5.8
-    t = T(s)
-    swell = np.clip(t / 3.3, 0, 1) ** 1.6 * np.where(t < 3.3, 1, np.exp(-(t - 3.3) / .9))
-    x = noise(s, 25, 300, .6) * (.3 + .7 * swell) * (.5 + .5 * noise(s, 1, 5)) * 1.1
-    x += hum(s, 55, .8) * swell * .5 + crackle(s, 90, shape=lambda k: .15 + .85 * min(1, k * 1.7) * (k < .6)) * .5
-    put(x, sweep(1.1, 200, 5200, .5) * (T(1.1) / 1.1) ** 2.4, 2.2, .8)
-    save('rise', x * np.minimum(1, t / .5) * np.clip((s - t) / .8, 0, 1), 1.6, .9)
-
-
-def judge():
-    """The spear falls at 7.3 s, which is another sound: this one grows until then and stops."""
-    s = 7.3
-    t = T(s)
-    k = t / s
-    x = noise(s, 25, 320, .5) * (.35 + .65 * k) * (.5 + .5 * noise(s, 1, 6))
-    x += hum(s, 49, .8) * k ** 1.5 * .7 + tone(98 * 2 ** (2 * k ** 2)) * k ** 2 * .3 + crackle(s, 110, shape=lambda q: .1 + .9 * q ** 2) * .6
-    for i in range(14): put(x, skin(74 + 2 * i, .6), s * (i / 14) ** .72, .35 + .03 * i)
-    save('judge', x * np.minimum(1, t / .2) * np.minimum(1, (s - t) / .05), 1.7, .93)
-
-
-def spear():
-    s = 3.6
-    x = np.zeros(int(s * RATE))
-    put(x, clap(3.2, 1.4), 0, 1.3)
-    put(x, clap(2.0), .09, .9)
-    put(x, boom(3.0, 95, 22, .2, 1.0), 0, 1.6)
-    put(x, crackle(2.2, 130, shape=lambda k: (1 - k) ** 2), .1, .6)
-    save('spear', room(x, 2.2, .4), 2.4)
-
-
-def dying():
-    """132 ticks: the drums burst with their own sound; what is under them is the storm that comes to take him, until 5.6 s."""
-    s = 7.2
-    t = T(s)
-    hold = np.clip(t / 5.4, 0, 1) ** 1.4 * np.clip((5.6 - t) / .05, 0, 1)
-    x = noise(s, 25, 300, .5) * (.25 + .75 * hold) * np.clip((s - t) / 1.6, 0, 1) * (.5 + .5 * noise(s, 1, 5))
-    x += hum(s, 41, .8) * hold * .7 + crackle(s, 90, shape=lambda k: .8 * (k < .77)) * .5
-    put(x, throat(2.0, np.linspace(96, 44, int(2.0 * RATE))) * env(T(2.0), .05, .8), 0, .8)
-    put(x, sweep(1.1, 220, 6800, .5) * (T(1.1) / 1.1) ** 2.5, 4.5, .9)
-    save('dying', room(x, 1.2, .25), 1.7)
-
-
-for make in (rise, drum, bolt, roar, gather, mark, static, lift, short, rune, ring, step, judge, spear, dying): make()
+main()

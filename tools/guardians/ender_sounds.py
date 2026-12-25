@@ -1,115 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the Ender Guardian's sounds out of recordings: beasts, thunder, blasts, cloth, stone and ice, slowed, turned
-backwards and laid over each other. The recordings come from earshot (https://github.com/Leonxlnx/earshot, MIT), which
-renders them from public domain (CC0) recordings and lets what it renders be used freely; sources in ender_sounds.md.
-
-What is heard on a phone or a laptop is above 250 Hz, so the bass of every sound also gets overtones up there (weight).
-
-usage: ender_sounds.py [name ...]   (writes assets/arsmagica2/sounds/guardian/ender and mob/enderguardian, mono so that they have a place in the world)
-needs: ffmpeg, pip install "earshot @ git+https://github.com/Leonxlnx/earshot@613c867"
-"""
-import os
-import subprocess
-import sys
-import numpy as np
-from scipy.signal import butter, sosfilt, sosfiltfilt
-from earshot import recipe
-from earshot.synth import master
-
-RATE = 48000
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds')
-
-
-def S(sound, pitch=0, gain=0, at=0, **more):
-    """A recording: semitones lower or higher, dB against the others, when it starts in seconds. Of `more`, cut is the part
-    used, in the recording's own seconds (played backwards or not), and ends says when it ends instead of when it starts."""
-    return dict(sound=sound, pitch=pitch, gain=gain, at=at, **more)
-
-
-def laid(layer, seed):
-    """What earshot understands: it cuts after it has changed the pitch and turned the recording round."""
-    layer = dict(layer)
-    ends, slower = layer.pop('ends', None), 2 ** (-layer.get('pitch', 0) / 12)
-    if 'cut' in layer:
-        a, b = layer['cut']
-        if layer.get('reverse'):
-            whole = len(recipe._take(layer['sound'], seed + layer.get('seed', 0), {})[0]) / RATE
-            a, b = whole - b, whole - a
-        layer['cut'] = [max(0, a * slower), b * slower]
-        if ends is not None: layer['at'] = max(0, ends - (b - a) * slower)
-    return layer
-
-
-def sub(hz, to, dur, gain=0, at=0, decay=None):
-    return dict(source='sine', hz=hz, to=to, dur=dur, gain=gain, at=at, decay=decay or dur * .8)
-
-
-def air(dur, low, high, gain=0, at=0, **more):
-    return dict(source='noise', dur=dur, highpass=low, lowpass=high, gain=gain, at=at, **more)
-
-
-def band(x, low, high):
-    return sosfiltfilt(butter(2, [low, high], 'band', fs=RATE, output='sos'), x)
-
-
-def weight(x, amount):
-    """Overtones of the bass, where small speakers can play them."""
-    low = band(x, 32, 170)
-    over = band(np.tanh(low / (np.abs(low).max() + 1e-9) * 5) + .5 * np.abs(low) / (np.abs(low).max() + 1e-9), 180, 1100)
-    return x + amount * np.abs(x).max() * over / (np.abs(over).max() + 1e-9)
-
-
-def measured(x):
-    """LUFS of its loudest 400 ms."""
-    return master.loudness(np.stack([x, x], 1) / np.sqrt(2))
-
-
-def clear(x, under=4.0, most=10.0):
-    """What small speakers can play, brought up to `under` dB below the whole."""
-    split = butter(2, 250, 'high', fs=RATE, output='sos')
-    for _ in range(4):
-        high = sosfiltfilt(split, x)
-        lacks = measured(x) - under - measured(high)
-        if lacks < .3 or most <= 0: break
-        step = min(lacks, most, 4)
-        most -= step
-        x = x + high * (10 ** (step / 20) - 1)
-    return x
-
-
-def loud(x, lufs, peak=.93):
-    """Up to the loudness, the tops rounded instead of cut."""
-    for _ in range(6):
-        x = x * 10 ** ((lufs - measured(x)) / 20)
-        top = np.abs(x) > .6 * peak
-        x[top] = np.sign(x[top]) * (.6 * peak + .4 * peak * np.tanh((np.abs(x[top]) - .6 * peak) / (.4 * peak)))
-    return x
-
-
-def build(name, layers, lufs, seconds, space='room', over=.35, seed=0):
-    y, meta = recipe.render(dict(name=name.replace('/', '_'), layers=[laid(l, seed) for l in layers], space=space), seed=seed)
-    x = np.asarray(y, float)
-    x = x.mean(axis=1) if x.ndim > 1 else x
-    x = x[:int(seconds * RATE)].copy()
-    x = sosfilt(butter(2, 30, 'high', fs=RATE, output='sos'), x)
-    x = loud(clear(weight(x, over)), lufs)
-    fade = min(len(x) // 3, int(.35 * RATE)) if len(x) >= int(seconds * RATE) else int(.02 * RATE)
-    x[-fade:] *= np.linspace(1, 0, fade) ** 2
-    x[:48] *= np.linspace(0, 1, 48)
-    path = os.path.join(OUT, name + '.ogg')
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', path], input=x.astype('<f4').tobytes(), check=True)
-    print(name, '%.2f s' % (len(x) / RATE), *meta['checks']['warnings'])
-
+"""The Ender Guardian's sounds: beasts, thunder, blasts, cloth, stone and ice. How, and what it needs: recorded.py."""
+from recorded import S, air, main, sound, sub
 
 G, M = 'guardian/ender/', 'mob/enderguardian/'
-SOUNDS = {}
-
-
-def sound(name, *takes, **how):
-    """One sound; more than one take of it are played at random by the game."""
-    for i, layers in enumerate(takes): SOUNDS[name + (str(i + 1) if len(takes) > 1 else '')] = (layers, dict(how, seed=i))
-
 
 # ---------------------------------------------------------------- his voice: a lion, an elephant and a scream in one throat. The game plays it slower still.
 
@@ -185,7 +78,7 @@ sound(G + 'hands', [
 sound(G + 'eye', [
     S('bass_drum/orchestral', -5, -2, 0, cut=[0, .9], fade_out=.6), S('heart/beat', -3, -2, .3, cut=[0, .32], events=dict(count=4, gap=.5, faster=.75, softer=1)), S('cymbal/reverse', -3, -4, cut=[.35, 1.5], ends=1.7),
     S('scream/person', -14, -6, reverse=True, cut=[.2, .8], fade_in=.6, lowpass=3000, ends=1.7), S('note/wine_glass', -9, -12, reverse=True, cut=[0, .85], fade_in=.6, ends=1.7)],
-      lufs=-9.5, seconds=1.8)
+      lufs=-9.5, seconds=1.8, fade=0.05)
 sound(G + 'gaze', [
     S('thunder/crack', 2, 0, 0, seed=2, cut=[.15, 2.6], fade_out=1.2), S('explosion/near', -2, -2, 0), S('laser/beam', -7, -9, 0, fade_out=.8), S('glass/break', -4, -5, 0), S('scream/person', -7, -9, .03, cut=[.25, 1.0], fade_out=.8),
     sub(120, 32, .9, -3)],
@@ -197,6 +90,4 @@ sound(G + 'rise', [
     S('bear/growl', -9, -3, 2.0, cut=[2.3, 3.75], fade_in=.8, fade_out=.1), S('rumble/quake', -3, -8, 1.6, dur=2.0, fade_in=.6), S('thunder/crack', -3, -5, reverse=True, cut=[.2, 1.2], fade_in=.6, ends=4.42)],
       lufs=-8, seconds=5.4, space='hall')
 
-if __name__ == '__main__':
-    for name, (layers, how) in SOUNDS.items():
-        if len(sys.argv) < 2 or any(w in name for w in sys.argv[1:]): build(name, layers, **how)
+main()
