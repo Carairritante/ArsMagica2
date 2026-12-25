@@ -872,12 +872,15 @@ final class ArcaneScenes {
 
 	/** His library, without end: a night of ink around, shelves that turn, and his seals in the sky. */
 	static final class Domain extends EarthScenes.Scene {
+		private final int boss;
+		private double alone;
 		private final double radius;
 		private final List<double[]> floor = new ArrayList<double[]>();
 		private final GuardianRock.Look shelf = new GuardianRock.Look(), wood = new GuardianRock.Look();
 		private double ending;
 
-		Domain(World world, double x, double y, double z, double radius, double last, float[] tint){
+		Domain(World world, int boss, double x, double y, double z, double radius, double last, float[] tint){
+			this.boss = boss;
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -925,6 +928,9 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
+			// he was taken away in the middle of it: his library goes too
+			if (ArcaneScenes.boss(boss) != null) alone = age();
+			else if (age() - alone > 1.5D) shatter();
 			for (int i = GuardianBits.many(3); i > 0; i--){
 				double a = random() * Math.PI * 2, r = radius * Math.sqrt(random());
 				GuardianBits.mote(x + Math.cos(a) * r, y + 0.2D, z + Math.sin(a) * r, 0, 0.9D, 0, 2.4D, 0.05D, i == 1 ? ArcaneBody.PALE : tint);

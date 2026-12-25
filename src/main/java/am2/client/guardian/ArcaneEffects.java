@@ -96,7 +96,7 @@ public final class ArcaneEffects {
 			EarthEffects.add(ArcaneScenes.Pages.thrown(x, y + 2, z, 30, 4, 2, 2.6D, tint));
 			break;
 		case ArcaneShow.DOMAIN:
-			EarthEffects.add(new ArcaneScenes.Domain(world, x, y, z, v[3], v[4] / 20.0D, tint));
+			EarthEffects.add(new ArcaneScenes.Domain(world, id, x, y, z, v[3], v[4] / 20.0D, tint));
 			GuardianScreen.hit(x, y + 2.5D, z, 1.0D * near, tint);
 			break;
 		case ArcaneShow.DOMAIN_BREAK:

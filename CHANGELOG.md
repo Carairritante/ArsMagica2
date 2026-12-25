@@ -1,5 +1,21 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião Arcano: duelo de contramagia, visual de anime e ritual)
+
+- **Corpo**: um manto vazio com capuz, cajado e livro aberto, com três cartas girando em volta. A energia é violeta na primeira fase e magenta na segunda, e as cartas mostram a afinidade da proteção.
+- **Proteção elemental**: tem 6 pontos. A afinidade oposta tira 2 e fere com força total; as outras tiram 1 e ferem metade; a mesma afinidade o cura em 3. Lâminas passam 35% e ele empurra quem chega perto. Sem pontos, ela se parte e ele fica atordoado por 3,5 segundos, recebendo 25% a mais. Onze segundos depois ele veste a afinidade que mais o feriu, menos a que acabou de se partir.
+- **Lanças de Akasha** (5, ou 8 na segunda fase; 6 de dano): saem de selos atrás dele e param em blocos. Refletir devolve todas as de uma leva, e cada uma tira 4 de vida e 1 ponto da proteção.
+- **Corte de Selos** (3 ou 5 linhas; 10 de dano): cada linha aparece no chão quase 1 segundo antes de cortar.
+- **Contramágica**: por 2 segundos, quem conjurar a até 26 blocos perde a magia, leva 6 de dano e fica em silêncio por 3 segundos. Um golpe de arma nesse tempo o atordoa.
+- **Véu**: se alguém chega perto, ele some, reaparece longe e deixa um selo que explode (7 de dano).
+- **Segunda fase**, com metade da vida: Três Reflexos (dois são falsos; bater num falso devolve 5 de dano, acertar o verdadeiro desfaz os outros e o atordoa; com Visão Verdadeira os falsos não aparecem), Expansão de Domínio (14 segundos numa biblioteca de 18 blocos de raio, com colunas de luz de 8 de dano; Dissipar ou quebrar a proteção a desfaz) e Juízo Arcano (raio que segue o alvo devagar, 5 por acerto; três magias certeiras ou Refletir o quebram).
+- **Ritual**: a receita é a mesma. O atril e as estantes se acendem, o selo se abre e o Guardião surge dentro da mesma barreira do Guardião da Terra, em violeta. O livro do atril e os blocos ficam no lugar. Aparição de 5,6 segundos e morte de 6,4 segundos.
+- Vida (115), armadura, limite de 7 por golpe e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- 19 sons novos, feitos por `tools/guardians/arcane_sounds.py`. Corpo e texturas vêm de `tools/guardians/arcane_guardian.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página explica a proteção, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, Contramágica com magia de verdade e com espada, proteção com a afinidade oposta, neutra e igual, Refletir contra as lanças e o raio, três magias contra o raio, reflexo falso e verdadeiro, Visão Verdadeira, Dissipar no Domínio, borda do Domínio, ritual completo com os blocos do altar intactos, gravar e reler a fase e a proteção, luta inteira com a inteligência dele ligada, prêmios, página do Compêndio, partículas mínimas e o disfarce da Caixa de Ilusões, que continua com o visual antigo. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Terra: combate de magia, ritual e morte)
 
 - **Armadura de pedra**: seis placas cobrem o Guardião. A espada quebra um quarto de placa por golpe, a magia uma, terra uma e meia, gelo duas e raio meia. Sem placas, o núcleo fica exposto por 6 segundos e ele recebe o dano inteiro, sem armadura; com placas, só metade. Depois as placas voltam. Na segunda fase elas racham um quarto mais devagar.

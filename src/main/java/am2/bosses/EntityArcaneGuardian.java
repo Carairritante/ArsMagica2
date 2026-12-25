@@ -191,8 +191,6 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 		if (worldObj.isRemote || absolute || getHealth() <= 0 || by == null && source.getEntity() == null) return super.attackEntityFrom(source, amount);
 		if (!arena.holds(source.getEntity() == null ? by : source.getEntity())) return false;
 		boolean open = currentAction == BossActions.STAGGERED;
-		// half a second or so between two blows, less while he is staggered
-		if (hurtResistantTime > (open ? 24 : 30)) hurtResistantTime = open ? 24 : 30;
 		if (hurtResistantTime > maxHurtResistantTime / 2.0F) return false;
 		Affinity element = element(source);
 		if (element == null && !source.isProjectile() && getMoves().pierced()) open = true;
@@ -361,6 +359,9 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
+		// a little over a second between two blows that count, less while he is staggered
+		int guard = maxHurtResistantTime / 2 + (currentAction == BossActions.STAGGERED ? ArcaneRules.PAUSE_OPEN : ArcaneRules.PAUSE);
+		if (hurtResistantTime > guard) hurtResistantTime = guard;
 		if (isIllusion() && (original == null || original.isDead || original.getHealth() <= 0)){
 			vanish(ArcaneShow.MIRROR_FOUND);
 			return;

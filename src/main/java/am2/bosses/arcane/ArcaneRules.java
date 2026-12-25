@@ -14,6 +14,8 @@ public final class ArcaneRules {
 	public static final int ENRAGE_END = 54, ENRAGE_BURST = 34;
 	public static final int DIE_END = 128, DIE_BURST = 108;
 	public static final int STAGGER_END = 70;
+	/** Ticks between two blows that count: usually, and while he is staggered. */
+	public static final int PAUSE = 22, PAUSE_OPEN = 16;
 
 	/** Lances: the seals open behind him one by one, and each throws its own. */
 	public static final int VOLLEY_OPEN = 3, VOLLEY_FIRST = 20, VOLLEY_EVERY = 4;

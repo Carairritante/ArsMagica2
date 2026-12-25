@@ -1,5 +1,7 @@
 package am2.bosses.renderers;
 
+import am2.buffs.BuffList;
+import net.minecraft.client.Minecraft;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.models.ModelArcaneGuardian;
 import am2.client.guardian.ArcaneBody;
@@ -23,11 +25,13 @@ public class RenderArcaneGuardian extends RenderBoss{
 		this.shadowSize = 0.9F;
 	}
 
-	/** The body is drawn by ArcaneBody; the old boxes stay as the model for whatever asks this renderer for one. */
+	/** The body is drawn by ArcaneBody; the old boxes stay as the model of the Box of Illusions, which calls the other doRender. */
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float yaw, float partial){
 		EntityArcaneGuardian boss = (EntityArcaneGuardian)entity;
 		if (boss.playerCanSee && boss.addedToChunk && !boss.isIllusion()) BossStatus.setBossStatus(boss, true);
+		// True Sight sees no reflections, only him
+		if (boss.isIllusion() && Minecraft.getMinecraft().thePlayer.isPotionActive(BuffList.trueSight.id)) return;
 		if (MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Pre((EntityLivingBase)entity, this, x, y, z))) return;
 		if (boss.addedToChunk) ArcaneBody.render(boss, x, y, z, yaw, partial);
 		else {
