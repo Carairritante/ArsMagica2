@@ -215,10 +215,9 @@ public class BossSpawnHelper{
 		if (itemsInRange.get(0).getEntityItem().getItem() != ItemsCommonProxy.essence || itemsInRange.get(0).getEntityItem().getItemDamage() != ItemsCommonProxy.essence.META_AIR)
 			return;
 
-		itemsInRange.get(0).setDead();
-		EntityAirGuardian guardian = new EntityAirGuardian(world);
-		guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-		queuedBosses.put(guardian, world);
+		// the ring lights up around the essence, one piece of gold after another
+		int[][] ring = {{x - 1, y, z - 1}, {x, y, z - 1}, {x + 1, y, z - 1}, {x + 1, y, z}, {x + 1, y, z + 1}, {x, y, z + 1}, {x - 1, y, z + 1}, {x - 1, y, z}};
+		BossRitual.start(world, x, y, z, new EntityAirGuardian(world), 0x5CFFD6, itemsInRange, ring);
 	}
 
 	private void checkForArcaneGuardianSpawn(World world, int x, int y, int z){

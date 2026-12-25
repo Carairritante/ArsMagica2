@@ -1,5 +1,23 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião do Ar: concentração, tornados e ritual)
+
+- **Como o antigo**: continua o chefe que voa, solta redemoinhos e faz o furacão, imune a vento e fraco a raio. Vida (220), armadura (14), limite de 7 por golpe, receita, prêmios e o dano do furacão (12) não mudaram.
+- **Corpo**: porcelana e ouro, cachecol de vento e oito penas de cristal nas costas, que são a concentração dele. A energia é verde-água na primeira fase e azul-tempestade na segunda.
+- **Concentração**: cada golpe apaga uma pena e raio apaga três; durante o Furacão e o Olho do Furacão, uma a mais. Magias que não são raio ferem metade. Sem penas, ele cai atordoado por 3,7 segundos, a magia fere com força total e ele recebe 25% a mais. Depois as penas voltam.
+- **Redemoinhos** (2, ou 3 na segunda fase; 4 de dano): perseguem, levantam e às vezes arrancam uma peça da armadura. Repelir devolve cada um, e cada um tira 4 de vida e 2 penas.
+- **Lâminas de Vento** (3, ou 5; 8 de dano): cortes em pé e deitados que voam em linha.
+- **Passo do Vento** (1, ou 3; 9 de dano): a linha aparece no chão antes de ele atravessar.
+- **Furacão**: puxa para perto e explode com 12 de dano, jogando para o alto. O aviso vermelho mostra onde ele alcança.
+- **Segunda fase**, com metade da vida: Queda do Falcão (ele some no céu, a marca segue o alvo e trava, 12 de dano) e Olho do Furacão (tempestade na arena inteira, 3 de dano a cada meio segundo fora do olho; Atrair o derruba).
+- Poço gravitacional impede que o vento levante o jogador.
+- **Queda da plataforma**: com a arena aberta, uma corrente de ar traz de volta quem cair, por 6 de dano. Antes a queda era morte certa.
+- **Ritual**: a receita é a mesma. A barreira é a dos outros Guardiões, em verde-água, e o anel de ouro fica no lugar. Aparição e morte novas.
+- 15 sons novos, feitos por `tools/guardians/air_sounds.py`. Ele era mudo: os três sons que o código antigo pedia nunca existiram no JAR. Corpo e texturas vêm de `tools/guardians/air_guardian.py`. Quase todo o efeito é desenhado por código. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página explica a concentração, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, cada tipo de dano contra a concentração, Repelir, Atrair, atordoamento, segunda fase, gravar e reler, ritual completo, queda da plataforma e 75 segundos de luta com a inteligência dele ligada.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião do Relâmpago: tambores de trovão, visual de anime e ritual)
 
 - **Corpo**: um senhor da tempestade sem pernas, feito de relâmpago e preso em bronze, com os mesmos braceletes grandes do antigo e seis tambores de trovão girando às costas. É azul na primeira fase e dourado na segunda. As duas texturas antigas (uns 250 KB) saíram; as novas somam 17 KB, e os efeitos são desenhados por código, com o raio novo do Lightning Strike.
