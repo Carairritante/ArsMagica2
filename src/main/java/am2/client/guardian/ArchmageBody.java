@@ -17,9 +17,10 @@ import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
@@ -37,7 +38,7 @@ public final class ArchmageBody extends ModelBiped {
 	private static final ResourceLocation SKIN = new ResourceLocation("arsmagica2", "textures/guardian/archmage_armor.png"),
 			CIRCLE = new ResourceLocation("arsmagica2", "textures/guardian/arcane_ring.png");
 	private static final int LEAST = 5 << 4;
-	private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
+	private static final FloatBuffer MATRIX = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
 	private static final ArchmageBody[] PIECES = new ArchmageBody[4];
 
 	private static GuardianModel model;
