@@ -7,7 +7,8 @@ import am2.bosses.BossActions;
  * Times are in ticks since the move began. The server hurts by them and the client draws by them.
  * His moves are the old ones, under the names they always had in BossActions: SPINNING is Shadowstep, STRIKE the wave,
  * LAUNCHING the bolts, SMASH the torrent, LONG_CASTING the roar, SHIELD_BASH the cocoon, CHARGE the rush, CASTING the
- * Hands of the Dead, which had been left out of the game. JUDGEMENT is the Eye of the End, of his second phase.
+ * Hands of the Dead, which had been left out of the game. JUDGEMENT is the Eye of the End, of his second phase, as are
+ * RUNE_CUT, the Claws of the Abyss, and VOLLEY, the Fall of the Pillars. DOMAIN, the End of All, is of his third.
  */
 public final class EnderRules {
 	/** Appearing: untouchable. He roars, and his name is said, at RISE_OPEN. */
@@ -49,6 +50,22 @@ public final class EnderRules {
 	public static final int EYE_FIRST = 14, EYE_OPEN = 34, EYE_EVERY = 48, EYE_COUNT = 3;
 	public static final double EYE_ANGLE = 50.0D, EYE_HIGH = 5.5D;
 
+	/** Three gashes as long as the arena, side by side; each time they come from another side. */
+	public static final int GASH_FIRST = 16, GASH_EVERY = 30, GASH_WARN = 24, GASH_COUNT = 3, GASH_LINES = 3;
+	public static final double GASH_HALF = 20.0D, GASH_WIDTH = 1.7D, GASH_APART = 6.5D;
+	/** The pillars of the End fall where their circles are. */
+	public static final int PILLAR_FIRST = 18, PILLAR_EVERY = 5, PILLAR_COUNT = 12, PILLAR_WARN = 30, PILLAR_STANDS = 34;
+	public static final double PILLAR_RADIUS = 2.8D;
+	/** The End of All: he goes up in the middle, four pillars fall and stay, and what is not behind one of them is gone. */
+	public static final int LAST_UP = 28, LAST_PILLARS = 34, LAST_PULL = 70, LAST_BLAST = 190, LAST_END = 216, LAST_SHELTERS = 4, LAST_BREAK = 5;
+	public static final double LAST_HOVER = 4.5D, LAST_HIGH = 17.0D, LAST_REACH = 26.0D, SHELTER_FAR = 9.0D, SHELTER_WIDTH = 1.7D;
+	/** In his last phase the hands are giants'. */
+	public static final int HANDS_BIG_WARN = 34;
+	public static final double HANDS_BIG = 5.0D;
+	/** From this part of his life on he is in his last phase. */
+	public static final float LAST_PHASE = 0.25F;
+
+	public static final int GASH_WAIT = 340, PILLAR_WAIT = 420, LAST_WAIT = 1100;
 	public static final int HOLE_WAIT = 520, ROAR_WAIT = 260, COCOON_WAIT = 400, RUSH_WAIT = 200, HANDS_WAIT = 180, EYE_WAIT = 620;
 
 	private EnderRules(){}
@@ -83,6 +100,9 @@ public final class EnderRules {
 		case SHIELD_BASH: return COCOON_END;
 		case CHARGE: return stuck(enraged) + RUSH_STUCK;
 		case CASTING: return HANDS_FIRST + HANDS_EVERY * hands(enraged) + HANDS_WARN;
+		case RUNE_CUT: return GASH_FIRST + GASH_EVERY * (GASH_COUNT - 1) + GASH_WARN + 14;
+		case VOLLEY: return PILLAR_FIRST + PILLAR_EVERY * (PILLAR_COUNT - 1) + PILLAR_WARN + 10;
+		case DOMAIN: return LAST_END;
 		case JUDGEMENT: return EYE_FIRST + EYE_EVERY * EYE_COUNT + 6;
 		default: return -1;
 		}
@@ -126,7 +146,7 @@ public final class EnderRules {
 
 	/** Which moves are ready, and what just happened. */
 	public static final class State {
-		public boolean enraged, hole, roar, cocoon, rush, hands, eye;
+		public boolean enraged, hole, roar, cocoon, rush, hands, eye, gash, pillars, last;
 		/** Struck in the last two seconds. */
 		public boolean struck;
 	}
@@ -134,10 +154,11 @@ public final class EnderRules {
 	/** What he does next. roll is 0..1. Never the same move twice in a row. Null: he is too far, he comes closer. */
 	public static BossActions choose(double distance, State s, BossActions last, double roll){
 		if (distance > 32.0D) return null;
+		if (s.enraged && s.last) return BossActions.DOMAIN;
 		if (s.enraged && s.eye) return BossActions.JUDGEMENT;
 		boolean near = distance < 5.0D;
-		BossActions[] moves = {BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING};
-		double[] weights = {near ? 3 : 6, near ? 2 : 4, near ? 1 : 4, s.hole ? 5 : 0, s.roar && distance < ROAR_REACH ? near ? 6 : 3 : 0, s.cocoon && s.struck ? 6 : 0, s.rush && distance > 4.0D ? 5 : 0, s.hands ? 4 : 0};
+		BossActions[] moves = {BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING, BossActions.RUNE_CUT, BossActions.VOLLEY};
+		double[] weights = {near ? 3 : 6, near ? 2 : 4, near ? 1 : 4, s.hole ? 5 : 0, s.roar && distance < ROAR_REACH ? near ? 6 : 3 : 0, s.cocoon && s.struck ? 6 : 0, s.rush && distance > 4.0D ? 5 : 0, s.hands ? 4 : 0, s.enraged && s.gash ? 9 : 0, s.enraged && s.pillars ? 8 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;
@@ -155,6 +176,11 @@ public final class EnderRules {
 	public static boolean meets(double lx, double ly, double lz, double dx, double dy, double dz){
 		double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		return length < 0.01D || (lx * dx + ly * dy + lz * dz) / length > Math.cos(Math.toRadians(EYE_ANGLE));
+	}
+
+	/** Whether a pillar at sx, sz stands between the middle and someone, near enough to the straight way to hide them. */
+	public static boolean sheltered(double px, double pz, double cx, double cz, double sx, double sz){
+		return Math.hypot(px - cx, pz - cz) > Math.hypot(sx - cx, sz - cz) - 0.5D && off(sx, sz, cx, cz, px, pz) < SHELTER_WIDTH;
 	}
 
 	/** Distance from a point to a segment, on the ground plane. */

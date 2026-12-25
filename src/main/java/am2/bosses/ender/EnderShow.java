@@ -34,5 +34,16 @@ public final class EnderShow {
 	/** x, y, z: what the cocoon held in goes out */
 	public static final int BURST = 125;
 
+	/** x, y, z, which of the kinds below, and what it needs */
+	public static final int MORE = 126;
+	/** direction x, z of three gashes, ticks until they open */
+	public static final int GASHES = 1;
+	/** ticks until it lands, ticks it stands */
+	public static final int PILLAR = 2;
+	/** the End of All begins; it was broken; it came */
+	public static final int ALL = 3, LAST_BREAK = 4, LAST_BLAST = 5;
+	/** his last phase: he gathers, and then he is it */
+	public static final int UNBINDING = 6, UNBOUND = 7;
+
 	private EnderShow(){}
 }

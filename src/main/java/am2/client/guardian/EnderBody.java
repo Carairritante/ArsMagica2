@@ -24,8 +24,8 @@ import java.util.List;
  * of an end portal, which stays still behind him however he moves.
  */
 public final class EnderBody {
-	/** His purple, and the pearl green of his second phase. */
-	static final float[] PURPLE = {0.68F, 0.22F, 1.00F}, PEARL = {0.10F, 0.96F, 0.80F}, PALE = {0.90F, 0.80F, 1.00F};
+	/** His purple, the pearl green of his second phase, and the red of his last. */
+	static final float[] PURPLE = {0.68F, 0.22F, 1.00F}, PEARL = {0.10F, 0.96F, 0.80F}, CRIMSON = {1.00F, 0.10F, 0.40F}, PALE = {0.90F, 0.80F, 1.00F};
 	private static final int LEAST = 9 << 4;
 	private static final ResourceLocation PLATE = new ResourceLocation("textures/blocks/obsidian.png"), BONE = new ResourceLocation("textures/blocks/end_stone.png"),
 			SKY = new ResourceLocation("textures/environment/end_sky.png"), STARS = new ResourceLocation("textures/entity/end_portal.png");
@@ -58,7 +58,7 @@ public final class EnderBody {
 	}
 
 	static float[] tint(EntityEnderGuardian boss){
-		return boss != null && boss.isEnraged() ? PEARL : PURPLE;
+		return boss == null || !boss.isEnraged() ? PURPLE : boss.isUnbound() ? CRIMSON : PEARL;
 	}
 
 	/** The colour of what he remembers, as light. A blade is white. */
@@ -97,7 +97,9 @@ public final class EnderBody {
 		double sunk = dying ? 0 : sunk(action, tick);
 		if (sunk >= 1) return;
 		float[] pose = pose(boss, action, tick, dying, death, age, real, enraged);
-		float[] light = GuardianDraw.mix(PURPLE, PEARL, enraged ? action == BossActions.ENRAGING ? (tick - 12) / 20.0D : 1.0D : 0.0D);
+		boolean unbound = boss.isUnbound();
+		double turning = action == BossActions.ENRAGING ? GuardianShapes.clamp((tick - 12) / 20.0D) : 1.0D, grown = unbound ? action == BossActions.ENRAGING ? GuardianShapes.overshoot((tick - EnderRules.ENRAGE_BURST + 4) / 8.0D) : 1.0D : 0;
+		float[] light = unbound ? GuardianDraw.mix(PEARL, CRIMSON, turning) : GuardianDraw.mix(PURPLE, PEARL, enraged ? turning : 0.0D);
 		if (dying) light = GuardianDraw.mix(light, PALE, death / 80.0D);
 		double rage = rage(boss, action, tick, dying, death, enraged), flash = boss.hurtTime > 0 && !dying ? (boss.hurtTime - partial) / 10.0D : 0;
 
@@ -106,7 +108,7 @@ public final class EnderBody {
 		double hover = 8 + pose[EnderPose.Y] + 2.0D * Math.sin(age * 0.08D) + lift - DEEP * sunk;
 		if (action == BossActions.CHARGE && tick >= EnderRules.stuck(enraged) || action == BossActions.STAGGERED) hover -= 2.0D * Math.sin(age * 0.08D);
 		double[] body = GuardianShapes.at(x + shake(shiver), y + hover * UNIT + shake(shiver), z + shake(shiver));
-		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT);
+		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT * (1 + 0.35D * grown));
 		body = GuardianShapes.moved(GuardianShapes.turned(GuardianShapes.moved(body, 0, 36, 0), 0, pose[EnderPose.PITCH]), 0, -36, 0);
 		double[] heart = GuardianShapes.apply(body, 0, 45, 0);
 		// drawn into his own chest at the end
@@ -124,12 +126,17 @@ public final class EnderBody {
 			at[i] = GuardianShapes.times(GuardianShapes.moved(bones[box.bone], box.x, box.y, box.z), box.turn);
 		}
 		double beat = pose[EnderPose.WA] * Math.sin(age * (action == BossActions.IDLE ? 0.185D : 0.3D));
-		double[][][] wings = new double[2][][];
+		double[][][] wings = new double[grown > 0.05D ? 4 : 2][][];
 		List<double[]> skin = new ArrayList<double[]>(), edge = new ArrayList<double[]>();
-		for (int w = 0; w < 2; w++){
+		float[] under = pose.clone();
+		under[EnderPose.WF] = pose[EnderPose.WF] * 0.6F - 46;
+		under[EnderPose.WW] = pose[EnderPose.WW] - 14;
+		for (int w = 0; w < wings.length; w++){
 			// dying, one breaks and then the other
-			if (dying && death > (w == 0 ? 24 : 44)) continue;
-			wings[w] = wing(bones[model.bone(w == 0 ? "wingL" : "wingR")], w == 0 ? 1 : -1, pose, beat, age, skin, edge);
+			if (dying && death > (w % 2 == 0 ? 24 : 44)) continue;
+			double[] root = bones[model.bone(w % 2 == 0 ? "wingL" : "wingR")];
+			// the second pair comes out from under the first
+			wings[w] = wing(w < 2 ? root : GuardianShapes.moved(GuardianShapes.scaled(GuardianShapes.moved(root, 0, 44, -4), 0.72D * GuardianShapes.clamp(grown)), 0, -49, 4), w % 2 == 0 ? 1 : -1, w < 2 ? pose : under, w < 2 ? beat : -beat, age, skin, edge);
 		}
 
 		// ---- drawing
@@ -210,6 +217,7 @@ public final class EnderBody {
 			for (double[] e : edge) GuardianDraw.line(t, e, new double[]{e[3], e[4], e[5]}, 0.11D, 0.11D);
 			t.draw();
 			if (dying) rays(t, heart, light, death);
+			if (grown > 0.05D && gone <= 0) crown(t, bones[model.bone("chest")], light, age, GuardianShapes.clamp(grown), pulse);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			halos(t, at, light, core, pulse, eyes, action, tick, dying, death, known != null);
 		} finally {
@@ -454,6 +462,27 @@ public final class EnderBody {
 				GuardianDraw.colour(t, light, 0.25D, 0.85D * eyes);
 			}
 			GuardianDraw.sprite(t, view, p[3] + n[0] * off, p[7] + n[1] * off, p[11] + n[2] * off, s, 0);
+		}
+		t.draw();
+	}
+
+	/** What he wears behind his head in his last phase: the ring around a hole, and blades that turn with it. */
+	private static void crown(Tessellator t, double[] m, float[] light, double age, double size, double pulse){
+		t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+		for (int i = 0; i <= 48; i++){
+			double a = Math.PI * 2 * i / 48, c = Math.cos(a), s = Math.sin(a);
+			double[] p = GuardianShapes.apply(m, c * 23 * size, 70 + s * 23 * size, -13), q = GuardianShapes.apply(m, c * 25.5D * size, 70 + s * 25.5D * size, -13);
+			GuardianDraw.colour(t, light, 0.8D, 0.95D * pulse);
+			t.addVertex(p[0], p[1], p[2]);
+			GuardianDraw.colour(t, light, 0, 0.3D);
+			t.addVertex(q[0], q[1], q[2]);
+		}
+		t.draw();
+		t.startDrawingQuads();
+		for (int i = 0; i < 12; i++){
+			double a = Math.PI * 2 * i / 12 + age * 0.018D, c = Math.cos(a), s = Math.sin(a), far = (i % 3 == 0 ? 44 : 34) * size;
+			GuardianDraw.colour(t, light, 0.35D, 0.9D);
+			GuardianDraw.line(t, GuardianShapes.apply(m, c * 27 * size, 70 + s * 27 * size, -13), GuardianShapes.apply(m, c * far, 70 + s * far, -13), 0.10D * size, 0.005D);
 		}
 		t.draw();
 	}

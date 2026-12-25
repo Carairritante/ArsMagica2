@@ -46,15 +46,23 @@ public final class EnderMoves {
 	private static final class Hands {
 		double x, y, z;
 		int left;
+		boolean big;
+	}
+
+	/** One of the pillars of the End, on its way down and then where it stands. */
+	private static final class Pillar {
+		double x, y, z;
+		int falls, stands;
 	}
 
 	private final EntityEnderGuardian boss;
 	private final List<Flying> flying = new ArrayList<Flying>();
 	private final List<Hands> hands = new ArrayList<Hands>();
+	private final List<Pillar> pillars = new ArrayList<Pillar>();
 	private final Set<Integer> struck = new HashSet<Integer>();
 	private EntityLivingBase target;
-	private int holeWait = 200, roarWait = 100, cocoonWait, rushWait = 60, handsWait, eyeWait, holeStruck;
-	private double[] step, lane, eye;
+	private int holeWait = 200, roarWait = 100, cocoonWait, rushWait = 60, handsWait, eyeWait, gashWait, pillarWait = 160, lastWait, holeStruck;
+	private double[] step, lane, eye, gash, middle, left;
 
 	public EnderMoves(EntityEnderGuardian boss){
 		this.boss = boss;
@@ -69,6 +77,9 @@ public final class EnderMoves {
 		s.rush = rushWait <= 0;
 		s.hands = handsWait <= 0;
 		s.eye = eyeWait <= 0;
+		s.gash = gashWait <= 0;
+		s.pillars = pillarWait <= 0;
+		s.last = boss.isUnbound() && lastWait <= 0;
 		s.struck = boss.getTicksSinceLastAttack() < 40;
 		return s;
 	}
@@ -76,7 +87,7 @@ public final class EnderMoves {
 	/** Begins a move against someone. */
 	public void begin(BossActions action, EntityLivingBase against){
 		target = against;
-		step = lane = eye = null;
+		step = lane = eye = gash = middle = null;
 		boss.getNavigator().clearPathEntity();
 		boss.setCurrentAction(action);
 		switch (action){
@@ -86,6 +97,9 @@ public final class EnderMoves {
 		case CHARGE: rushWait = EnderRules.RUSH_WAIT; break;
 		case CASTING: handsWait = EnderRules.HANDS_WAIT; break;
 		case JUDGEMENT: eyeWait = EnderRules.EYE_WAIT; break;
+		case RUNE_CUT: gashWait = EnderRules.GASH_WAIT; break;
+		case VOLLEY: pillarWait = EnderRules.PILLAR_WAIT; break;
+		case DOMAIN: lastWait = EnderRules.LAST_WAIT; holeStruck = 0; break;
 		default: break;
 		}
 		if (EnderRules.length(action, false) > 0 && action != BossActions.RISING && action != BossActions.ENRAGING && action != BossActions.STAGGERED) show(EnderShow.CALL, boss.posX, boss.posY, boss.posZ, action.ordinal());
@@ -99,8 +113,12 @@ public final class EnderMoves {
 		if (rushWait > 0) rushWait--;
 		if (handsWait > 0) handsWait--;
 		if (eyeWait > 0) eyeWait--;
+		if (gashWait > 0) gashWait--;
+		if (pillarWait > 0) pillarWait--;
+		if (lastWait > 0) lastWait--;
 		flying();
 		close();
+		pillars();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
@@ -115,6 +133,9 @@ public final class EnderMoves {
 		case CHARGE: rush(tick); break;
 		case CASTING: hands(tick); break;
 		case JUDGEMENT: eye(tick); break;
+		case RUNE_CUT: gashes(tick); break;
+		case VOLLEY: fall(tick); break;
+		case DOMAIN: last(tick); break;
 		default: break;
 		}
 		int length = EnderRules.length(boss.getCurrentAction(), boss.isEnraged());
@@ -125,6 +146,8 @@ public final class EnderMoves {
 	public void clear(){
 		flying.clear();
 		hands.clear();
+		pillars.clear();
+		if (boss.getCurrentAction() == BossActions.DOMAIN) more(EnderShow.LAST_BREAK, boss.posX, boss.posY, boss.posZ);
 		if (boss.getCurrentAction() == BossActions.SMASH) show(EnderShow.HOLE_BREAK, boss.posX, boss.posY, boss.posZ);
 	}
 
@@ -155,16 +178,23 @@ public final class EnderMoves {
 	}
 
 	private void enraging(int tick){
+		boolean last = boss.isUnbound();
 		if (tick == 1){
-			show(EnderShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
+			if (last) more(EnderShow.UNBINDING, boss.posX, boss.posY, boss.posZ);
+			else show(EnderShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
 			sound("hole", 4.0F, 1.5F);
 		}
 		if (tick == EnderRules.ENRAGE_BURST){
-			show(EnderShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
-			roarSound(6.0F, 0.65F);
+			if (last) more(EnderShow.UNBOUND, boss.posX, boss.posY, boss.posZ);
+			else show(EnderShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
+			roarSound(6.0F, last ? 0.5F : 0.65F);
 			sound("tear", 5.0F, 0.7F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 10.0D, 4.0D)) push(e, boss.posX, boss.posZ, 1.4D, 0.5D);
-			eyeWait = 0;
+			// what he begins the phase with
+			if (last){
+				lastWait = 0;
+				eyeWait = 300;
+			}else eyeWait = 0;
 		}
 	}
 
@@ -377,6 +407,15 @@ public final class EnderMoves {
 
 	/** A spell reached him while the hole is there: it cannot hold them all. */
 	public void struckBySpell(){
+		if (boss.getCurrentAction() == BossActions.DOMAIN && boss.getTicksInCurrentAction() < EnderRules.LAST_BLAST){
+			if (++holeStruck < EnderRules.LAST_BREAK) return;
+			double[] at = middle == null ? new double[]{boss.posX, boss.posY, boss.posZ} : middle;
+			more(EnderShow.LAST_BREAK, at[0], at[1], at[2]);
+			sound("tear", 8.0F, 0.9F);
+			place(at);
+			boss.stagger();
+			return;
+		}
 		if (boss.getCurrentAction() != BossActions.SMASH || boss.getTicksInCurrentAction() >= EnderRules.HOLE_STOP || ++holeStruck < EnderRules.HOLE_BREAK) return;
 		show(EnderShow.HOLE_BREAK, boss.posX, boss.posY, boss.posZ);
 		sound("tear", 5.0F, 1.2F);
@@ -504,9 +543,10 @@ public final class EnderMoves {
 		h.x = target.posX + (target.posX - target.lastTickPosX) * lead;
 		h.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
 		h.y = ground(h.x, target.posY, h.z);
-		h.left = EnderRules.HANDS_WARN;
+		h.big = boss.isUnbound();
+		h.left = h.big ? EnderRules.HANDS_BIG_WARN : EnderRules.HANDS_WARN;
 		hands.add(h);
-		show(EnderShow.HANDS, h.x, h.y, h.z, EnderRules.HANDS_RADIUS, EnderRules.HANDS_WARN);
+		show(EnderShow.HANDS, h.x, h.y, h.z, h.big ? EnderRules.HANDS_BIG : EnderRules.HANDS_RADIUS, h.left);
 	}
 
 	private void close(){
@@ -514,10 +554,11 @@ public final class EnderMoves {
 			Hands h = it.next();
 			if (--h.left > 0) continue;
 			it.remove();
-			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.ender.claw", 2.0F, 0.7F);
-			for (EntityLivingBase e : near(h.x, h.y, h.z, EnderRules.HANDS_RADIUS, 3.0D)){
+			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.ender.claw", h.big ? 4.0F : 2.0F, h.big ? 0.5F : 0.7F);
+			double size = h.big ? EnderRules.HANDS_BIG / EnderRules.HANDS_RADIUS : 1;
+			for (EntityLivingBase e : near(h.x, h.y, h.z, EnderRules.HANDS_RADIUS * size, 4.0D)){
 				// they only reach whoever stands on the ground
-				if (e.boundingBox.minY > h.y + EnderRules.HANDS_HIGH || !attack(e, 7)) continue;
+				if (e.boundingBox.minY > h.y + EnderRules.HANDS_HIGH * size || !attack(e, h.big ? 14 : 7)) continue;
 				e.addPotionEffect(new BuffEffectEntangled(30, 0));
 			}
 		}
@@ -562,7 +603,137 @@ public final class EnderMoves {
 		boss.worldObj.playSoundEffect(eye[0], eye[1], eye[2], "arsmagica2:guardian.ender.gaze", 5.0F, met ? 0.8F : 1.1F);
 	}
 
+	// ---------------------------------------------------------------- the Claws of the Abyss
+
+	private void gashes(int tick){
+		int since = tick - EnderRules.GASH_FIRST;
+		if (gash == null) face(target, 20);
+		if (since < 0) return;
+		if (since % EnderRules.GASH_EVERY == 0 && since / EnderRules.GASH_EVERY < EnderRules.GASH_COUNT){
+			// the one in the middle goes through the target, each set from another side
+			double a = gash == null ? boss.getRNG().nextDouble() * Math.PI : Math.atan2(gash[4], gash[3]) + Math.PI / 3 + boss.getRNG().nextDouble() * Math.PI / 3;
+			double[] m = target == null ? new double[]{boss.posX, boss.posY, boss.posZ} : new double[]{target.posX, target.posY, target.posZ};
+			gash = new double[]{m[0], ground(m[0], m[1], m[2]), m[2], Math.cos(a), Math.sin(a)};
+			more(EnderShow.GASHES, gash[0], gash[1], gash[2], gash[3], gash[4], EnderRules.GASH_WARN);
+			sound("step", 4.0F, 0.6F);
+		}
+		int open = since - EnderRules.GASH_WARN;
+		if (gash == null || open < 0 || open % EnderRules.GASH_EVERY != 0) return;
+		boss.worldObj.playSoundEffect(gash[0], gash[1], gash[2], "arsmagica2:guardian.ender.tear", 6.0F, 0.75F);
+		boss.worldObj.playSoundEffect(gash[0], gash[1], gash[2], "arsmagica2:guardian.ender.claw", 6.0F, 0.55F);
+		for (EntityLivingBase e : near(gash[0], gash[1], gash[2], EnderRules.GASH_HALF, 7.0D)){
+			double aside = (e.posX - gash[0]) * -gash[4] + (e.posZ - gash[2]) * gash[3], line = Math.max(-1, Math.min(1, Math.rint(aside / EnderRules.GASH_APART))), off = aside - line * EnderRules.GASH_APART;
+			if (Math.abs(off) > EnderRules.GASH_WIDTH + e.width / 2 || !attack(e, 18)) continue;
+			double side = off < 0 ? -1 : 1;
+			fling(e, -gash[4] * side * 0.7D, 0.7D, gash[3] * side * 0.7D);
+		}
+	}
+
+	// ---------------------------------------------------------------- the pillars
+
+	private void fall(int tick){
+		face(target, 8);
+		if (tick == 2) sound("hands", 4.0F, 0.6F);
+		int since = tick - EnderRules.PILLAR_FIRST;
+		if (since < 0 || since % EnderRules.PILLAR_EVERY != 0 || since / EnderRules.PILLAR_EVERY >= EnderRules.PILLAR_COUNT) return;
+		double x = target == null ? boss.posX : target.posX, z = target == null ? boss.posZ : target.posZ, y = target == null ? boss.posY : target.posY;
+		if (since / EnderRules.PILLAR_EVERY % 3 != 0 || target == null) for (int i = 0; i < 12; i++){
+			double a = boss.getRNG().nextDouble() * Math.PI * 2, r = 4.0D + 10.0D * boss.getRNG().nextDouble(), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+			if (!within(px, pz)) continue;
+			x = px;
+			z = pz;
+			break;
+		}
+		pillar(x, y, z, EnderRules.PILLAR_WARN, EnderRules.PILLAR_STANDS);
+	}
+
+	private void pillar(double x, double y, double z, int falls, int stands){
+		Pillar p = new Pillar();
+		p.x = x;
+		p.y = EarthShow.ground(boss.worldObj, x, y, z, 4, 8);
+		p.z = z;
+		p.falls = falls;
+		p.stands = stands;
+		pillars.add(p);
+		more(EnderShow.PILLAR, p.x, p.y, p.z, falls, stands);
+	}
+
+	private void pillars(){
+		for (Iterator<Pillar> it = pillars.iterator(); it.hasNext(); ){
+			Pillar p = it.next();
+			if (p.falls > 0){
+				if (--p.falls > 0) continue;
+				boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.earth.impact", 4.0F, 0.65F + 0.15F * boss.getRNG().nextFloat());
+				for (EntityLivingBase e : near(p.x, p.y, p.z, EnderRules.PILLAR_RADIUS, 5.0D)) if (attack(e, 16)) push(e, p.x, p.z, 1.1D, 0.5D);
+			}else if (--p.stands <= 0){
+				it.remove();
+				boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.earth.shatter", 2.0F, 0.8F);
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- the End of All
+
+	private void last(int tick){
+		if (middle == null){
+			boolean open = boss.getArena().isOpen();
+			double x = open ? boss.getArena().x() : boss.posX, z = open ? boss.getArena().z() : boss.posZ;
+			left = new double[]{boss.posX, boss.posY, boss.posZ};
+			middle = new double[]{x, EarthShow.ground(boss.worldObj, x, open ? boss.getArena().y() : boss.posY, z, 4, 8), z};
+			more(EnderShow.ALL, middle[0], middle[1], middle[2]);
+			sound("hole", 9.0F, 0.6F);
+			roarSound(8.0F, 0.6F);
+		}
+		face(target, 3);
+		if (tick < EnderRules.LAST_BLAST + 6){
+			double k = Math.min(1.0D, tick / (double)EnderRules.LAST_UP), s = k * k * (3 - 2 * k);
+			boss.setPosition(left[0] + (middle[0] - left[0]) * s, left[1] + (middle[1] + EnderRules.LAST_HOVER - left[1]) * s, left[2] + (middle[2] - left[2]) * s);
+			boss.motionY = 0;
+			boss.fallDistance = 0;
+		}
+		if (tick == EnderRules.LAST_PILLARS){
+			double a = boss.getRNG().nextDouble() * Math.PI * 2;
+			for (int i = 0; i < EnderRules.LAST_SHELTERS; i++){
+				double w = a + Math.PI * 2 * i / EnderRules.LAST_SHELTERS;
+				pillar(middle[0] + Math.cos(w) * EnderRules.SHELTER_FAR, middle[1], middle[2] + Math.sin(w) * EnderRules.SHELTER_FAR, EnderRules.PILLAR_WARN, EnderRules.LAST_BLAST - EnderRules.LAST_PILLARS - EnderRules.PILLAR_WARN + 3);
+			}
+		}
+		if (tick < EnderRules.LAST_PULL || tick > EnderRules.LAST_BLAST) return;
+		if (tick % 40 == 0) sound("hole", 9.0F, 0.6F + 0.4F * (tick - EnderRules.LAST_PULL) / (EnderRules.LAST_BLAST - EnderRules.LAST_PULL));
+		boolean blast = tick == EnderRules.LAST_BLAST;
+		if (blast){
+			more(EnderShow.LAST_BLAST, middle[0], middle[1], middle[2]);
+			sound("tear", 10.0F, 0.5F);
+			sound("dash", 10.0F, 0.5F);
+		}
+		for (EntityLivingBase e : near(middle[0], middle[1], middle[2], EnderRules.LAST_REACH, 20.0D)){
+			if (hidden(e)) continue;
+			if (blast){
+				if (attack(e, 40)) push(e, middle[0], middle[2], 2.2D, 0.9D);
+				continue;
+			}
+			if (tick % 2 == 0 && Math.hypot(e.posX - middle[0], e.posZ - middle[2]) > 2.0D) push(e, middle[0], middle[2], -0.09D, 0);
+			if (tick % 20 == 0 && e instanceof EntityPlayer && !((EntityPlayer)e).capabilities.isCreativeMode) ExtendedProperties.For(e).deductMana(ExtendedProperties.For(e).getMaxMana() * 0.05F);
+		}
+	}
+
+	/** Behind one of the pillars, as seen from the middle. */
+	private boolean hidden(EntityLivingBase e){
+		for (Pillar p : pillars) if (p.falls <= 0 && EnderRules.sheltered(e.posX, e.posZ, middle[0], middle[2], p.x, p.z)) return true;
+		return false;
+	}
+
 	// ---------------------------------------------------------------- helpers
+
+	private void more(int which, double x, double y, double z, double... values){
+		double[] all = new double[4 + values.length];
+		all[0] = x;
+		all[1] = y;
+		all[2] = z;
+		all[3] = which;
+		System.arraycopy(values, 0, all, 4, values.length);
+		show(EnderShow.MORE, all);
+	}
 
 	private static double square(double v){
 		return v * v;

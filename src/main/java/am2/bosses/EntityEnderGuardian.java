@@ -40,7 +40,7 @@ import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimatedEntity{
 	/** Data watcher. MEMORY is SpellElement id + 1 (0: nothing) and, from bit 8 on, how often it was swallowed. */
 	private static final int ATTACK_TARGET = 20, STAGE = 21, MEMORY = 22, ARENA = 23;
-	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2, STAGE_UNBOUND = 3;
 
 	private EnderMoves moves;
 	private BossArena arena;
@@ -106,7 +106,12 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 
 	/** Second phase: below half of his life. */
 	public boolean isEnraged(){
-		return stage() == STAGE_ENRAGED;
+		return stage() >= STAGE_ENRAGED;
+	}
+
+	/** Third phase: his last quarter. He is larger, and has four wings. */
+	public boolean isUnbound(){
+		return stage() == STAGE_UNBOUND;
 	}
 
 	public int getDyingTicks(){
@@ -288,6 +293,10 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		}
 		super.onUpdate();
 		if (spawn == null) spawn = new AMVector3(this);
+		if (isUnbound()){
+			parts[0].width = 2.0F;
+			parts[0].height = 4.8F;
+		}
 		wingFlapTime++;
 		ticksSinceLastAttack++;
 		if (worldObj.isRemote){
@@ -303,9 +312,10 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		int guard = maxHurtResistantTime / 2 + (currentAction == BossActions.STAGGERED ? EnderRules.PAUSE_OPEN : EnderRules.PAUSE);
 		if (hurtResistantTime > guard) hurtResistantTime = guard;
 		if (!remembered.isEmpty() && --forgets <= 0) remember(null, 0);
-		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && !EnderRules.away(currentAction, ticksInCurrentAction, false)){
+		boolean half = stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F, last = stage() == STAGE_ENRAGED && getHealth() <= getMaxHealth() * EnderRules.LAST_PHASE;
+		if ((half || last) && !untouchable() && !EnderRules.away(currentAction, ticksInCurrentAction, last)){
 			getMoves().clear();
-			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+			dataWatcher.updateObject(STAGE, half ? STAGE_ENRAGED : STAGE_UNBOUND);
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
 		}
 		if (currentAction != BossActions.IDLE) motionX = motionZ = 0;

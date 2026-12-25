@@ -128,9 +128,53 @@ final class EnderEffects {
 			EarthEffects.add(new EarthScenes.Shout(x, y + 2.8D, z, GuardianDraw.WHITE, 0.6D));
 			GuardianScreen.hit(x, y + 2.8D, z, 0.6D * near, GuardianDraw.WHITE);
 			break;
+		case EnderShow.MORE:
+			more(mc, world, (int)v[3], id, seed, v, x, y, z, near, tint);
+			break;
 		case EnderShow.CALL:
 			if ((int)v[3] == BossActions.LAUNCHING.ordinal()) EarthEffects.add(new EnderScenes.Gathered(id, x, y, z, EnderRules.pearls(enraged), tint));
 			if (near > 0) call((int)v[3], tint);
+			break;
+		default:
+			break;
+		}
+	}
+
+	/** What came with his last phase and the largest of his moves. */
+	private static void more(Minecraft mc, World world, int which, int id, int seed, double[] v, double x, double y, double z, double near, float[] tint){
+		switch (which){
+		case EnderShow.GASHES:
+			for (int i = -1; i <= 1; i++) EarthEffects.add(new EnderScenes.Gash(seed + i, x - v[5] * i * EnderRules.GASH_APART, y, z + v[4] * i * EnderRules.GASH_APART, v[4], v[5], v[6], tint));
+			break;
+		case EnderShow.PILLAR:
+			EarthEffects.add(new EnderScenes.Pillar(seed, x, y, z, v[4], v[5], tint));
+			break;
+		case EnderShow.ALL:
+			EarthEffects.add(new EnderScenes.Hole(id, x, y, z, tint, true));
+			break;
+		case EnderShow.LAST_BREAK:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof EnderScenes.Hole) ((EnderScenes.Hole)s).end();
+			for (int i = 0; i < 3; i++) EarthEffects.add(new ArcaneScenes.Shards(x, y + EnderRules.LAST_HIGH, z, 2.0D + 2.5D * i, 90, 16 + 6 * i, 0.7D, 2.2D, i == 1 ? EnderBody.PALE : tint));
+			EarthEffects.add(new EarthScenes.Shout(x, y + EnderRules.LAST_HIGH, z, EnderBody.PALE, 2.0D));
+			GuardianScreen.hit(x, y + EnderRules.LAST_HIGH, z, near, EnderBody.PALE);
+			break;
+		case EnderShow.LAST_BLAST:
+			EarthEffects.add(new EnderScenes.Blast(x, y, z, tint));
+			EarthEffects.add(new EarthScenes.Shout(x, y + 4, z, tint, 2.4D));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 20, 18, tint, 6));
+			EarthEffects.add(new ArcaneScenes.Shards(x, y + 4, z, 2.0D, 160, 30, 0.6D, 1.8D, tint));
+			for (int i = 0; i < 6; i++) GuardianBits.burst(world, x + Math.cos(i * 1.05D) * 7, y, z + Math.sin(i * 1.05D) * 7, 1.0D, tint);
+			GuardianScreen.hit(x, y + 4, z, 1.3D * near, tint);
+			break;
+		case EnderShow.UNBINDING:
+			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, EnderRules.ENRAGE_BURST / 20.0D, EnderBody.CRIMSON));
+			EarthEffects.add(new EnderScenes.Pool(x, EarthShow.ground(world, x, y, z, 2, 5), z, 6.5D, 1.4D, 0.9D, 0.6D, EnderBody.CRIMSON));
+			break;
+		case EnderShow.UNBOUND:
+			opened(x, y, z, near, EnderBody.CRIMSON, 1.7D);
+			EarthEffects.add(new EnderScenes.Slit(x, y + 7, z, 9.0D, 2.6D, 1.4D, EnderBody.CRIMSON));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 15, 14, EnderBody.CRIMSON, 5));
+			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.ender.unbound"), StatCollector.translateToLocal("am2.guardian.ender.unbound.title"), EnderBody.CRIMSON);
 			break;
 		default:
 			break;

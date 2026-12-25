@@ -112,6 +112,33 @@ final class EnderPose {
 		key(k, EnderRules.EYE_FIRST, 'b', gaze);
 		key(k, EnderRules.length(BossActions.JUDGEMENT, true) - 8, 's', gaze);
 		key(k, EnderRules.length(BossActions.JUDGEMENT, true), 's', "");
+		k = move(BossActions.RUNE_CUT);
+		key(k, 8, 'o', "y 10 cx -30 cy 30 hx -20 j 30 aR -160 0 -34 fR -30 aL -30 0 60 fL -40 ws 1 wf 46 ww -40 wa 0 tx 36");
+		for (int i = 0; i < EnderRules.GASH_COUNT; i++){
+			double at = EnderRules.GASH_FIRST + i * EnderRules.GASH_EVERY + EnderRules.GASH_WARN;
+			boolean left = i % 2 == 1;
+			key(k, at - 5, 's', "y 14 cx -34 cy " + (left ? -40 : 40) + " hx -20 j 34 " + (left ? "aL -166 0 34 fL -30 aR -20 0 -60 fR -40" : "aR -166 0 -34 fR -30 aL -20 0 60 fL -40") + " ws 1 wf 50 ww -44 wa 0 tx 38");
+			key(k, at + 1, 'o', "y -6 cx 54 cy " + (left ? 46 : -46) + " hx -34 j 50 " + (left ? "aL -30 0 -34 fL -4 aR 40 0 -50 fR -30" : "aR -30 0 34 fR -4 aL 40 0 50 fL -30") + " lL -56 sL 80 lR 10 sR 40 ws 1 wf -20 ww -30 wa 0 tx -8");
+			key(k, at + 8, 's', "y -4 cx 48 cy " + (left ? 38 : -38) + " hx -30 j 30 " + (left ? "aL -26 0 -30 fL -8 aR 36 0 -46 fR -30" : "aR -26 0 30 fR -8 aL 36 0 46 fL -30") + " lL -50 sL 76 lR 10 sR 40 ws 1 wf -12 ww -30 wa 0 tx -4");
+		}
+		key(k, EnderRules.length(BossActions.RUNE_CUT, true), 's', "");
+		k = move(BossActions.VOLLEY);
+		String called = "y 30 cx -26 hx -50 j 44 aL -166 0 34 fL -6 aR -166 0 -34 fR -6 lL -4 sL 14 lR 6 sR 24 ws 1 wf 40 ww -10 wa 5 tx 36 ";
+		key(k, 8, 'o', "y -4 cx 36 hx 24 j 0 aL -20 0 20 fL -60 aR -20 0 -20 fR -60 lL -40 sL 70 lR -30 sR 66 ws 0.5 wf 10 wa 0 tx 40");
+		key(k, EnderRules.PILLAR_FIRST, 'b', called);
+		key(k, EnderRules.PILLAR_FIRST + EnderRules.PILLAR_EVERY * EnderRules.PILLAR_COUNT, 's', called);
+		key(k, EnderRules.PILLAR_FIRST + EnderRules.PILLAR_EVERY * EnderRules.PILLAR_COUNT + 6, 'o', "y 4 cx 36 hx -20 j 40 aL -34 0 40 fL -8 aR -34 0 -40 fR -8 lL -20 sL 40 lR -10 sR 40 ws 1 wf -20 ww 10 wa 0 tx 0");
+		key(k, EnderRules.length(BossActions.VOLLEY, true), 's', "");
+		k = move(BossActions.DOMAIN);
+		String crossed = "cx 30 hx 40 j 0 aL -64 0 -44 fL -84 aR -64 0 44 fR -84 lL -30 sL 60 lR -24 sR 56 ws 0.4 wf 10 ww 24 wc 1.8 wa 1 tx 50 ", opened = "cx -22 hx -40 j 36 aL -96 0 88 fL -10 aR -96 0 -88 fR -10 lL 4 sL 14 lR 12 sR 26 ws 1 wf 24 ww -6 wa 3 tx 34 ";
+		key(k, 8, 'o', crossed);
+		key(k, EnderRules.LAST_UP, 's', crossed);
+		key(k, EnderRules.LAST_PILLARS + 6, 'b', opened);
+		key(k, EnderRules.LAST_BLAST - 24, 's', opened);
+		key(k, EnderRules.LAST_BLAST - 3, 's', crossed + "cx 44 wc 3.4");
+		key(k, EnderRules.LAST_BLAST + 2, 'o', TERROR);
+		key(k, EnderRules.LAST_BLAST + 14, 's', TERROR);
+		key(k, EnderRules.LAST_END, 's', "");
 		k = move(BossActions.ENRAGING);
 		key(k, 8, 'o', "y -6 cx 46 hx 30 j 0 aL -110 0 -30 fL -100 aR -110 0 30 fR -100 lL -50 sL 90 lR -44 sR 86 ws 0.5 wf 0 ww 20 wc 2 wa 0 tx 50");
 		key(k, EnderRules.ENRAGE_BURST - 3, 's', "y -8 cx 54 hx 34 j 0 aL -116 0 -34 fL -108 aR -116 0 34 fR -108 lL -56 sL 96 lR -50 sR 92 ws 0.46 wf 0 ww 24 wc 2.6 wa 0 tx 54");
