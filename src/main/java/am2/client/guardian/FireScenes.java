@@ -1397,7 +1397,8 @@ final class FireScenes {
 				if (g <= 0 || g >= 1) continue;
 				double a = h(seed, i, 2) * Math.PI * 2 + g * (3 + 2 * h(seed, i, 3)) + age() * 0.4D, r = GuardianShapes.lerp(16, 1.5D, GuardianShapes.easeIn(g)), high = FireRules.NOVA_UP * GuardianShapes.easeOut(g) + 3 * (h(seed, i, 4) - 0.3D) * Math.sin(Math.PI * g);
 				double[] m = GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.at(x + Math.cos(a) * r - cam[0], y + high - cam[1], z + Math.sin(a) * r - cam[2]), 1, g * 500), 0, g * 380);
-				double s = (0.25D + 0.6D * h(seed, i, 5)) * Math.min(1, g * 8) * (1 - 0.6D * g);
+				double s = (0.25D + 0.6D * h(seed, i, 5)) * Math.min(1, g * 8) * (1 - 0.6D * g) * GuardianShapes.clamp((Math.sqrt(m[3] * m[3] + m[7] * m[7] + m[11] * m[11]) - 2.0D) / 6.0D);
+				if (s < 0.02D) continue;
 				GuardianRock.cube(t, m, s, s * 0.8D, s * 0.9D, FireScenes.rock(i % 2 == 0), true);
 			}
 		}

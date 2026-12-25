@@ -62,7 +62,7 @@ public final class FireRules {
 	public static final int FLY_UP = 14, FLY_WARN = 24, FLY_CROSS = 12, FLY_LAND = 16;
 	public static final double FLY_HALF = 4.0D, FLY_HEIGHT = 2.2D, FLY_ARC = 11.0D, FLY_RADIUS = 16.0D;
 	/** Supernova: he pulls everyone in, and bursts, unless NOVA_BREAK of magic puts him out before. */
-	public static final int NOVA_PULL = 18, NOVA_BURST = 156, NOVA_END = 182, NOVA_BREAK = 9;
+	public static final int NOVA_PULL = 18, NOVA_BURST = 156, NOVA_END = 182, NOVA_BREAK = 7;
 	public static final double NOVA_UP = 4.5D, NOVA_SIZE = 5.0D, NOVA_REACH = 30.0D;
 	/** His third life: from this much of his life down. In it a rock falls every so many ticks, whatever he does. */
 	public static final float STAR = 0.30F;
