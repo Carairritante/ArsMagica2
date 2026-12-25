@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Armadura da Terra em estilo anime)
+
+- **Visual**: peitoral novo, feito da mesma rocha, ouro e cristal do Guardião da Terra, com contorno de tinta, runas que brilham, cristais nos ombros e nas costas, manoplas e quatro placas flutuantes. Tudo é desenhado por código com a textura que o Guardião já tem, sem imagem nova no JAR.
+- **Mais forte**: segura 80% do dano (era 70%), com prioridade própria no cálculo do Forge, para multiplicar com as outras peças em vez de somar até a imunidade. Mais 10 corações, conserta-se sozinha e nunca quebra.
+- **Placas de pedra** (4): cada golpe de 2 ou mais quebra uma, que segura 60% dele e devolve estilhaços (8) a até 5 blocos. Uma volta a cada 5 segundos. Com uma de pé, nada empurra quem a usa.
+- **Punhos da Montanha**, de mão vazia: mais 12 de dano (era 4). O terceiro soco seguido causa mais 26 e uma onda de 14 em volta. Os dois primeiros empurram pouco, para dar tempo do terceiro; correndo, o soco continua jogando longe.
+- **Mergulho**: no ar, a 3 blocos ou mais do chão, olhar para baixo e agachar. Cai como um meteoro sem ferir quem mergulha, com 12 a 60 de dano conforme a queda.
+- **Coração da Montanha**: um golpe mortal não mata. A vida volta à metade, as placas voltam e a armadura arde por 10 segundos, com metade do dano recebido e 50% a mais nos golpes. Descansa por 2 minutos, contados no item e no jogador, então um segundo peitoral não salva de novo. Não vale para a queda no vazio.
+- As ondas só ferem monstros, quem está atacando o jogador e, com PVP ligado, outros jogadores. Animais, aldeões e invocações do próprio jogador ficam de fora.
+- Compêndio e dica do item atualizados em português e inglês. A dica mostra as placas e o descanso do coração.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano dos três socos e da onda, vaca poupada, as quatro placas gastas uma a uma, estilhaços, vida e firmeza que saem com a peça, golpe de 4.000 que não mata, dano reduzido enquanto arde, segundo peitoral que não salva de novo, mergulho de 20 blocos sem ferir, visual de quatro lados, agachado, com espada na mão, no inventário e no Compêndio. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, PVP, Angelica/shaders, mods que trocam o modelo do jogador e o pack completo.
+
 ## CR-47 — 25/12/2026 (Guardião do Fogo: calor, golpes de anime, ritual e morte)
 
 - **Corpo**: a fornalha antiga continua, com rabo de fogo, orelhas e punhos grandes, agora em basalto, ouro e rocha derretida, com chamas desenhadas em código. Não há textura nova: ele usa ícones de blocos do próprio jogo.

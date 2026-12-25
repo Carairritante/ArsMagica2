@@ -293,7 +293,7 @@ public class CustomItemRenderer implements IItemRenderer{
 		else if (stack.getItem() == ItemsCommonProxy.fireEars)
 			ModelLibrary.instance.fireEars.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor)
-			ModelLibrary.instance.earthArmor.render(null, 0, 0, 0, 0, 0, 0.0625F);
+			am2.client.guardian.EarthArmorBody.INSTANCE.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == Item.getItemFromBlock(BlocksCommonProxy.caster))
 			ModelLibrary.instance.caster.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == ItemsCommonProxy.wardingCandle){
