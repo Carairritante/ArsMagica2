@@ -271,7 +271,7 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(290D);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(340D);
 	}
 
 	@Override

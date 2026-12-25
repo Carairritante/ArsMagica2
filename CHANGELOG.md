@@ -2,7 +2,7 @@
 
 ## CR-47 — 25/12/2026 (Guardião do Inverno: casca de gelo, punhos que voam, Zero Absoluto e a fase de titã)
 
-- **O que veio do antigo**: o golem de neve e gelo com elmo, as argolas que giram embaixo dele, os braços que se soltam, o frio que enfraquece quem chega perto, a cura na neve, a imunidade ao gelo e o fogo em dobro. Vida (290), armadura (23), prêmios e sons de voz não mudaram.
+- **O que veio do antigo**: o golem de neve e gelo com elmo, as argolas que giram embaixo dele, os braços que se soltam, o frio que enfraquece quem chega perto, a cura na neve, a imunidade ao gelo e o fogo em dobro. A vida subiu de 290 para 340, acima dos Bosses de orbe verde. Armadura (23), prêmios e sons de voz não mudaram. As lutas de teste abaixo foram com 290.
 - **Casca de gelo**: o fogo a derrete (quatro magias). Sem ela, por 6,5 segundos, ele fica sem armadura, tudo fere 35% a mais, o raio fere em dobro e uma magia de gelo causa choque térmico: dano triplo e atordoamento. O fogo também impede a cura na neve por 6 segundos.
 - **Punhos de Gelo** (5 de dano, mais 8 ao chegar; dois na segunda fase): o punho voa preso por uma corrente, tira 10% da mana e arrasta quem pegou. Passo Etéreo, Dissipar ou fogo soltam, Refletir devolve e uma Parede segura. Enquanto um punho está longe ele não usa os outros golpes.
 - **Outros golpes**: garras (6 e 6), punhos no chão (8, com quatro estradas de gelo de 4), Garras do Zero (2 ou 4 cortes de 7; os rasteiros se pulam) e Avalanche (10; bater numa Parede o atordoa).
