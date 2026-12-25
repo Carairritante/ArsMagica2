@@ -5,11 +5,17 @@ import am2.bosses.ai.EntityAIEarthMoves;
 import am2.bosses.earth.EarthMoves;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.magic.BossArena;
+import am2.bosses.magic.IArenaBoss;
+import am2.bosses.magic.SpellElement;
+import am2.bosses.magic.SpellMemory;
 import am2.damage.DamageSourceFrost;
 import am2.damage.DamageSourceLightning;
+import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
 import am2.playerextensions.ExtendedProperties;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -24,13 +30,23 @@ import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
  * The Earth Guardian. It puts itself together out of the ground, fights with the moves of EarthMoves, cracks open at
  * half of its life and comes apart when it dies. How it looks is drawn by am2.client.guardian.
  */
-public class EntityEarthGuardian extends AM2Boss{
+public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 	/** Data watcher: see the values below. */
 	private static final int STAGE = 20;
+	/** Data watchers: tenths of a plate left, 0 while the core is open; the element it has learnt, and how well, times 16; the arena. */
+	private static final int ARMOUR = 21, LEARNT = 22, ARENA = 23;
 	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
 
 	private EarthMoves moves;
 	private int dying;
+	private BossArena arena;
+	private final SpellMemory memory = new SpellMemory();
+	private float plates = EarthRules.PLATES;
+	/** Ticks the core stays open. */
+	private int open;
+	/** What the blow being dealt is made of, and whether it is Dig. */
+	private SpellElement struckBy = SpellElement.NONE;
+	private boolean digging;
 
 	/** Client: where the body points, turned smoothly. */
 	public float bodyYaw, prevBodyYaw;
@@ -49,6 +65,9 @@ public class EntityEarthGuardian extends AM2Boss{
 	protected void entityInit(){
 		super.entityInit();
 		this.dataWatcher.addObject(STAGE, STAGE_RISING);
+		this.dataWatcher.addObject(ARMOUR, (byte)(EarthRules.PLATES * 10));
+		this.dataWatcher.addObject(LEARNT, (byte)0);
+		this.arena = new BossArena(this, ARENA);
 	}
 
 	@Override
@@ -69,6 +88,74 @@ public class EntityEarthGuardian extends AM2Boss{
 	/** Second phase: below half of its life. */
 	public boolean isEnraged(){
 		return stage() == STAGE_ENRAGED;
+	}
+
+	@Override
+	public BossArena getArena(){
+		return arena;
+	}
+
+	/** Plates of its armour that are left, with the part of the one that is cracking. */
+	public float getPlates(){
+		return dataWatcher.getWatchableObjectByte(ARMOUR) / 10.0F;
+	}
+
+	/** Its armour is gone and its core can be hurt. */
+	public boolean isOpen(){
+		return dataWatcher.getWatchableObjectByte(ARMOUR) <= 0;
+	}
+
+	/** The element it was hit with last. */
+	public SpellElement getLearnt(){
+		return SpellElement.byId(dataWatcher.getWatchableObjectByte(LEARNT) & 15);
+	}
+
+	/** 0..3: how much it is used to that element. */
+	public int getLearntLevel(){
+		return dataWatcher.getWatchableObjectByte(LEARNT) >> 4;
+	}
+
+	private void setPlates(float left){
+		plates = Math.max(0.0F, Math.min(EarthRules.PLATES, left));
+		dataWatcher.updateObject(ARMOUR, (byte)Math.ceil(plates * 10.0F));
+	}
+
+	private void showLearnt(){
+		dataWatcher.updateObject(LEARNT, (byte)(memory.element().ordinal() | memory.level() << 4));
+	}
+
+	/** Server: its armour is whole again. */
+	private void harden(){
+		open = 0;
+		setPlates(EarthRules.PLATES);
+	}
+
+	/** Server: takes plates off. With the last one the core is open, and it reels. */
+	public void crack(float amount){
+		if (worldObj.isRemote || open > 0 || untouchable() || getHealth() <= 0) return;
+		int before = (int)Math.ceil(plates);
+		setPlates(plates - amount);
+		if (plates > 0.01F){
+			if ((int)Math.ceil(plates) < before) worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.crack", 2.5F, 0.9F);
+			return;
+		}
+		setPlates(0);
+		open = EarthRules.OPEN;
+		memory.clear();
+		showLearnt();
+		worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.shatter", 4.0F, 1.0F);
+		EarthShow.send(this, EarthShow.ANSWER, posX, posY + 3.2D, posZ, 0xFFD070);
+		getMoves().stun();
+	}
+
+	/** Server: Dig touched it. */
+	public boolean dig(EntityLivingBase by){
+		digging = true;
+		try {
+			return attackEntityFrom(DamageSources.causeEntityPhysicalDamage(by), 1.0F);
+		} finally {
+			digging = false;
+		}
 	}
 
 	public int getDyingTicks(){
@@ -110,11 +197,21 @@ public class EntityEarthGuardian extends AM2Boss{
 	public boolean attackEntityFrom(DamageSource source, float amount){
 		boolean absolute = source.canHarmInCreative() || source.getSourceOfDamage() instanceof EntityPlayer && ((EntityPlayer)source.getSourceOfDamage()).capabilities.isCreativeMode;
 		if (untouchable() && !absolute) return false;
-		// while it is stunned or gathers its boulder, blows land three times as often
-		if ((currentAction == BossActions.STAGGERED || currentAction == BossActions.JUDGEMENT) && hurtResistantTime > 20) hurtResistantTime = 20;
-		boolean hurt = super.attackEntityFrom(source, amount);
-		if (hurt && !worldObj.isRemote) getMoves().struck();
-		return hurt;
+		if (!worldObj.isRemote && !absolute && source.getEntity() != null && !arena.holds(source.getEntity())) return false;
+		// 10 of the ticks after a blow are the game's own: the rest is how long until the next one counts
+		int pause = 10 + (open > 0 ? EarthRules.PAUSE_OPEN : currentAction == BossActions.STAGGERED || currentAction == BossActions.JUDGEMENT ? EarthRules.PAUSE_STUNNED : EarthRules.PAUSE);
+		if (hurtResistantTime > pause) hurtResistantTime = pause;
+		SpellElement element = digging ? SpellElement.EARTH : SpellElement.of(source);
+		struckBy = element;
+		if (!super.attackEntityFrom(source, amount)) return false;
+		hurtResistantTime = pause;
+		if (worldObj.isRemote) return true;
+		float cracks = source.getEntity() == null ? 0 : EarthRules.cracks(element, memory.force(element), isEnraged()) * (digging ? 1.5F : 1.0F);
+		memory.take(element);
+		showLearnt();
+		getMoves().struck();
+		crack(cracks);
+		return true;
 	}
 
 	@Override
@@ -157,11 +254,22 @@ public class EntityEarthGuardian extends AM2Boss{
 		if (isDead || getHealth() <= 0) return;
 		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && currentAction != BossActions.LEAPING){
 			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+			harden();
+			memory.clear();
+			showLearnt();
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
 		}
 		if (currentAction != BossActions.IDLE && currentAction != BossActions.CASTING){
 			motionX = motionZ = 0;
 		}
+		if (open > 0 && --open == 0){
+			harden();
+			worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.gather", 2.0F, 1.7F);
+		}
+		int level = memory.level();
+		memory.tick();
+		if (memory.level() != level) showLearnt();
+		arena.tick();
 		getMoves().tick();
 	}
 
@@ -191,6 +299,9 @@ public class EntityEarthGuardian extends AM2Boss{
 	public void writeEntityToNBT(NBTTagCompound compound){
 		super.writeEntityToNBT(compound);
 		compound.setByte("EarthStage", stage());
+		compound.setFloat("EarthPlates", plates);
+		compound.setInteger("EarthOpen", open);
+		arena.write(compound);
 	}
 
 	/** One saved before this, or put in the world by a command, is already up. */
@@ -199,6 +310,9 @@ public class EntityEarthGuardian extends AM2Boss{
 		super.readEntityFromNBT(compound);
 		byte stage = compound.hasKey("EarthStage") ? compound.getByte("EarthStage") : STAGE_WHOLE;
 		dataWatcher.updateObject(STAGE, stage);
+		open = compound.getInteger("EarthOpen");
+		setPlates(open > 0 ? 0 : compound.hasKey("EarthPlates") ? compound.getFloat("EarthPlates") : EarthRules.PLATES);
+		arena.read(compound);
 		currentAction = stage == STAGE_RISING ? BossActions.RISING : BossActions.IDLE;
 	}
 
@@ -209,7 +323,7 @@ public class EntityEarthGuardian extends AM2Boss{
 
 	@Override
 	public int getTotalArmorValue(){
-		return 23;
+		return isOpen() ? 0 : 23;
 	}
 
 	@Override
@@ -233,11 +347,11 @@ public class EntityEarthGuardian extends AM2Boss{
 	@Override
 	protected float modifyDamageAmount(DamageSource source, float damageAmt){
 		if (source instanceof DamageSourceFrost){
-			return damageAmt * 2;
+			damageAmt *= 2;
 		}else if (source instanceof DamageSourceLightning){
-			return damageAmt / 4;
+			damageAmt /= 4;
 		}
-		return damageAmt;
+		return damageAmt * memory.force(struckBy) * (isOpen() ? EarthRules.OPENED : EarthRules.ARMOURED);
 	}
 
 	@Override

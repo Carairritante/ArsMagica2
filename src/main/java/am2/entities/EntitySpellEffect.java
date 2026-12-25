@@ -464,6 +464,13 @@ public class EntitySpellEffect extends Entity{
 		}
 	}
 
+	/** The two ends of a wall on the ground, x, z, x, z, or null for anything else. */
+	public double[] wallEnds(){
+		if (this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE) != TYPE_WALL) return null;
+		double yaw = Math.toRadians(rotationYaw), r = getRadius(), dx = Math.cos(yaw) * r, dz = Math.sin(yaw) * r;
+		return new double[]{posX - dx, posZ - dz, posX + dx, posZ + dz};
+	}
+
 	private void wallUpdate(){
 		if (worldObj.isRemote){
 			if (spellStack == null){

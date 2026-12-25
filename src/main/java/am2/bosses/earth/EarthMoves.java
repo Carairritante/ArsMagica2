@@ -2,7 +2,10 @@ package am2.bosses.earth;
 
 import am2.bosses.BossActions;
 import am2.bosses.EntityEarthGuardian;
+import am2.bosses.magic.SpellElement;
+import am2.buffs.BuffList;
 import am2.damage.DamageSources;
+import am2.entities.EntitySpellEffect;
 import am2.network.AMNetHandler;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,6 +16,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -32,6 +36,8 @@ public final class EarthMoves {
 		double[][] lines;
 		/** Ticks since the fist landed. */
 		int age;
+		/** How far each line runs: less when a wall stopped it. */
+		double[] ends;
 		final Set<Integer> hit = new HashSet<Integer>();
 	}
 
@@ -44,6 +50,8 @@ public final class EarthMoves {
 	private static final class Boulder {
 		double[] from, to;
 		double length, gone;
+		/** Whose magic sent it back at the Guardian, or null. */
+		EntityLivingBase returned;
 	}
 
 	private final EntityEarthGuardian boss;
@@ -56,6 +64,9 @@ public final class EarthMoves {
 	private double[] from, to;
 	private double height;
 	private double aimX, aimY, aimZ;
+	/** Meteor fist: where the target was in the last tick, and whether magic took it out of the way. */
+	private double[] seen;
+	private boolean escaped;
 	/** Blows taken since it began to gather the boulder. */
 	private int hurt;
 	private int judgementReady;
@@ -120,10 +131,96 @@ public final class EarthMoves {
 	/** It took a blow: enough of them break the boulder it is gathering. */
 	public void struck(){
 		if (boss.getCurrentAction() != BossActions.JUDGEMENT || boss.getTicksInCurrentAction() >= EarthRules.JUDGE_THROW) return;
-		if (++hurt < EarthRules.JUDGE_BREAK) return;
+		if (++hurt >= EarthRules.JUDGE_BREAK) shatter();
+	}
+
+	/** The boulder over its head breaks, and it reels. */
+	private void shatter(){
 		EarthShow.send(boss, EarthShow.SHATTER, boss.posX, boss.posY, boss.posZ);
 		sound("guardian.earth.shatter", 3.0F, 1.25F);
 		boss.setCurrentAction(BossActions.STAGGERED);
+	}
+
+	// ---------------------------------------------------------------- the magic that answers a move
+
+	/** It reels, unless it is in the air or doing what nothing interrupts. */
+	public void stun(){
+		BossActions now = boss.getCurrentAction();
+		if (now == BossActions.RISING || now == BossActions.ENRAGING || boss.getHealth() <= 0) return;
+		if (now == BossActions.LEAPING && boss.getTicksInCurrentAction() >= EarthRules.LEAP_JUMP && boss.getTicksInCurrentAction() < EarthRules.LEAP_LAND) return;
+		if (now == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() < EarthRules.JUDGE_THROW) shatter();
+		else boss.setCurrentAction(BossActions.STAGGERED);
+	}
+
+	/** The right magic met its move: it breaks plates and it reels. */
+	private void answered(double x, double y, double z, SpellElement element){
+		EarthShow.send(boss, EarthShow.ANSWER, x, y, z, element.colour);
+		boss.worldObj.playSoundEffect(x, y, z, "arsmagica2:guardian.earth.shatter", 2.5F, 1.5F);
+		stun();
+		boss.crack(EarthRules.ANSWER);
+	}
+
+	/** Dig, aimed along a look: breaks the boulder over its head or one in the air. */
+	public boolean dig(double[] eye, double[] dir){
+		if (boss.getHealth() <= 0) return false;
+		if (boss.getCurrentAction() == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() > 12 && boss.getTicksInCurrentAction() < EarthRules.JUDGE_THROW){
+			double[] at = {boss.posX, boss.posY + EarthRules.JUDGE_UP, boss.posZ};
+			if (EarthRules.passes(eye, dir, at, EarthRules.JUDGE_SIZE, EarthRules.DIG_REACH) >= 0){
+				answered(at[0], at[1], at[2], SpellElement.EARTH);
+				return true;
+			}
+		}
+		for (Iterator<Boulder> it = boulders.iterator(); it.hasNext(); ){
+			Boulder b = it.next();
+			double[] at = EarthRules.arc(b.gone / b.length, b.from, b.to, 0);
+			if (b.returned != null || EarthRules.passes(eye, dir, at, 2.0D, EarthRules.DIG_REACH) < 0) continue;
+			it.remove();
+			impact(at[0], at[1], at[2], 0.22D);
+			answered(at[0], at[1], at[2], SpellElement.EARTH);
+			return true;
+		}
+		return false;
+	}
+
+	/** The walls of magic around: their ends, and their height last. */
+	private List<double[]> walls(){
+		List<double[]> found = new ArrayList<double[]>();
+		for (Object o : boss.worldObj.getEntitiesWithinAABB(EntitySpellEffect.class, boss.boundingBox.expand(40, 12, 40))){
+			double[] ends = ((EntitySpellEffect)o).wallEnds();
+			if (ends != null) found.add(new double[]{ends[0], ends[1], ends[2], ends[3], ((EntitySpellEffect)o).posY});
+		}
+		return found;
+	}
+
+	/** Whether a wall of magic stands between two points near a height. */
+	private static boolean shielded(List<double[]> walls, double x, double y, double z, EntityLivingBase e){
+		double dx = e.posX - x, dz = e.posZ - z, length = Math.hypot(dx, dz);
+		if (length < 0.1D) return false;
+		for (double[] w : walls){
+			double at = EarthRules.meets(x, z, dx / length, dz / length, w);
+			if (at >= 0 && at < length && Math.abs(w[4] - y) < 4.0D) return true;
+		}
+		return false;
+	}
+
+	/** A reflecting target takes nothing from a stone, and its reflection is spent. */
+	private boolean reflects(EntityLivingBase e){
+		if (!e.isPotionActive(BuffList.spellReflect.id)) return false;
+		e.removePotionEffect(BuffList.spellReflect.id);
+		return true;
+	}
+
+	/** A stone goes back to who threw it. */
+	private void sendBack(EntityLivingBase by){
+		Boulder b = new Boulder();
+		b.returned = by;
+		b.from = new double[]{by.posX, by.boundingBox.minY + by.height * 0.6D, by.posZ};
+		b.to = new double[]{boss.posX, boss.posY + 3.2D, boss.posZ};
+		b.length = Math.max(1.0D, Math.sqrt((b.to[0] - b.from[0]) * (b.to[0] - b.from[0]) + (b.to[1] - b.from[1]) * (b.to[1] - b.from[1]) + (b.to[2] - b.from[2]) * (b.to[2] - b.from[2])));
+		boulders.add(b);
+		EarthShow.at(boss.worldObj, 0, EarthShow.ANSWER, b.from[0], b.from[1], b.from[2], SpellElement.ARCANE.colour);
+		EarthShow.send(boss, EarthShow.BOULDER, b.from[0], b.from[1], b.from[2], b.to[0], b.to[1], b.to[2], b.length / EarthRules.ROCK_SPEED);
+		boss.worldObj.playSoundEffect(b.from[0], b.from[1], b.from[2], "arsmagica2:guardian.earth.whoosh", 2.5F, 1.3F);
 	}
 
 	// ---------------------------------------------------------------- the moves
@@ -203,12 +300,20 @@ public final class EarthMoves {
 	}
 
 	private void boulders(){
+		List<EntityLivingBase> back = new ArrayList<EntityLivingBase>();
 		for (Iterator<Boulder> it = boulders.iterator(); it.hasNext(); ){
 			Boulder b = it.next();
 			double before = b.gone / b.length;
 			b.gone += EarthRules.ROCK_SPEED;
 			double after = Math.min(1.0D, b.gone / b.length);
 			double[] p = EarthRules.arc(before, b.from, b.to, 0), q = EarthRules.arc(after, b.from, b.to, 0);
+			if (b.returned != null){
+				if (after < 1.0D) continue;
+				it.remove();
+				impact(q[0], q[1], q[2], 0.35D);
+				if (boss.getDistanceSq(q[0], boss.posY, q[2]) < 16.0D) answered(q[0], q[1], q[2], SpellElement.ARCANE);
+				continue;
+			}
 			EntityLivingBase met = null;
 			for (EntityLivingBase e : near(q[0], q[1], q[2], EarthRules.ROCK_SPEED + 2.0D, 4.0D))
 				if (e.boundingBox.expand(0.7D, 0.7D, 0.7D).calculateIntercept(Vec3.createVectorHelper(p[0], p[1], p[2]), Vec3.createVectorHelper(q[0], q[1], q[2])) != null
@@ -216,10 +321,16 @@ public final class EarthMoves {
 			if (met == null && after < 1.0D) continue;
 			it.remove();
 			if (met != null) q = new double[]{met.posX, met.boundingBox.minY, met.posZ};
+			if (met != null && reflects(met)){
+				impact(q[0], q[1], q[2], 0.2D);
+				back.add(met);
+				continue;
+			}
 			impact(q[0], q[1], q[2], 0.3D);
 			// it breaks: whoever is beside it is hurt too, but less
 			for (EntityLivingBase e : near(q[0], q[1], q[2], 2.2D, 2.5D)) if (attack(e, e == met ? 10 : 5)) push(e, b.from[0], b.from[2], 0.7D, 0.35D);
 		}
+		for (EntityLivingBase e : back) sendBack(e);
 	}
 
 	private void leap(int tick){
@@ -228,6 +339,8 @@ public final class EarthMoves {
 			from = new double[]{boss.posX, boss.posY, boss.posZ};
 			to = landing();
 			height = Math.max(3.0D, room());
+			seen = null;
+			escaped = false;
 			EarthShow.send(boss, EarthShow.LEAP, from[0], from[1], from[2], to[0], to[1], to[2], height);
 			EarthShow.send(boss, EarthShow.AIM, to[0], to[1], to[2], EarthRules.LEAP_RADIUS, EarthRules.LEAP_LAND - tick);
 			EarthShow.send(boss, EarthShow.IMPACT, from[0], from[1], from[2], 0.25D);
@@ -240,12 +353,24 @@ public final class EarthMoves {
 			boss.motionX = boss.motionY = boss.motionZ = 0;
 			boss.fallDistance = 0;
 			boss.turnTo(to[0], to[2], 20);
+			if (target != null){
+				// a step of more than three blocks is no step
+				if (seen != null && Math.hypot(target.posX - seen[0], target.posZ - seen[1]) > 3.0D) escaped = true;
+				seen = new double[]{target.posX, target.posZ};
+			}
 		}
 		if (tick == EarthRules.LEAP_FALL) sound("guardian.earth.whoosh", 3.0F, 1.2F);
 		if (tick == EarthRules.LEAP_LAND){
 			impact(to[0], to[1], to[2], 1.0D);
-			for (EntityLivingBase e : near(to[0], to[1], to[2], EarthRules.LEAP_RADIUS, 2.5D)) if (attack(e, 12)) push(e, to[0], to[2], 0.6D, 0.9D);
+			boolean hit = false;
+			for (EntityLivingBase e : near(to[0], to[1], to[2], EarthRules.LEAP_RADIUS, 2.5D)){
+				hit |= e == target;
+				if (attack(e, 12)) push(e, to[0], to[2], 0.6D, 0.9D);
+			}
 			wave(to[0], to[1], to[2], 12.0D, 5);
+			// its fist is stuck in the ground, and whoever flew or teleported away has the time to strike
+			boolean flew = target != null && target.posY > to[1] + 2.5D && (target.isPotionActive(BuffList.flight.id) || target.isPotionActive(BuffList.levitation.id));
+			if (!hit && target != null && (escaped || flew)) answered(to[0], to[1] + 1.0D, to[2], SpellElement.WIND);
 		}
 	}
 
@@ -269,6 +394,8 @@ public final class EarthMoves {
 			f.y = ground(f.x, boss.posY, f.z);
 			f.age = tick - EarthRules.FISSURE_HIT;
 			f.lines = new double[boss.isEnraged() ? 3 : 1][];
+			f.ends = new double[f.lines.length];
+			Arrays.fill(f.ends, EarthRules.FISSURE_LENGTH + 1.0D);
 			for (int i = 0; i < f.lines.length; i++){
 				double a = Math.toRadians(EarthRules.FISSURE_FAN) * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1), c = Math.cos(a), s = Math.sin(a);
 				f.lines[i] = new double[]{look[0] * c - look[1] * s, look[0] * s + look[1] * c};
@@ -294,11 +421,23 @@ public final class EarthMoves {
 			if (f.age < EarthRules.FISSURE_WARNING) continue;
 			if (f.age % 4 == 0) boss.worldObj.playSoundEffect(f.x + f.lines[0][0] * f.age, f.y, f.z + f.lines[0][1] * f.age, "arsmagica2:guardian.earth.crack", 1.6F, 1.1F + 0.3F * boss.getRNG().nextFloat());
 			double front = (f.age - EarthRules.FISSURE_WARNING) * EarthRules.FISSURE_SPEED;
+			boolean stopped = false;
+			for (double[] w : walls()) for (int i = 0; i < f.lines.length && Math.abs(w[4] - f.y) < 4.0D; i++){
+				double[] line = f.lines[i];
+				double at = EarthRules.meets(f.x, f.z, line[0], line[1], w);
+				if (at < 0 || at >= f.ends[i] || Math.abs(at - front) > EarthRules.FISSURE_SPEED * 1.5D) continue;
+				f.ends[i] = at;
+				stopped = true;
+				EarthShow.at(boss.worldObj, boss.getEntityId(), EarthShow.STOPPED, f.x, f.y, f.z, line[0], line[1], at);
+				impact(f.x + line[0] * at, f.y, f.z + line[1] * at, 0.3D);
+			}
+			if (stopped) answered(boss.posX, boss.posY + 1.5D, boss.posZ, SpellElement.ARCANE);
 			for (EntityLivingBase e : near(f.x, f.y, f.z, EarthRules.FISSURE_LENGTH + 2.0D, 6.0D)){
 				if (f.hit.contains(e.getEntityId())) continue;
-				for (double[] line : f.lines){
+				for (int i = 0; i < f.lines.length; i++){
+					double[] line = f.lines[i];
 					double along = (e.posX - f.x) * line[0] + (e.posZ - f.z) * line[1];
-					if (along < -1.0D || along > EarthRules.FISSURE_LENGTH + 1.0D || Math.abs(along - front) > EarthRules.FISSURE_SPEED * 1.5D) continue;
+					if (along > f.ends[i] || along < -1.0D || along > EarthRules.FISSURE_LENGTH + 1.0D || Math.abs(along - front) > EarthRules.FISSURE_SPEED * 1.5D) continue;
 					if (EarthRules.off(e.posX, e.posZ, f.x, f.z, line[0], line[1], EarthRules.FISSURE_LENGTH) > EarthRules.FISSURE_WIDTH + e.width / 2.0D) continue;
 					double floor = ground(e.posX, f.y, e.posZ);
 					if (e.boundingBox.minY > floor + 2.0D || e.boundingBox.minY < floor - 1.0D) continue;
@@ -339,7 +478,11 @@ public final class EarthMoves {
 			if (--s.left > 0) continue;
 			it.remove();
 			impact(s.x, s.y, s.z, 0.3D);
-			for (EntityLivingBase e : near(s.x, s.y, s.z, EarthRules.RAIN_RADIUS, 2.5D)) if (attack(e, 8)) push(e, s.x, s.z, 0.5D, 0.5D);
+			boolean returned = false;
+			for (EntityLivingBase e : near(s.x, s.y, s.z, EarthRules.RAIN_RADIUS, 2.5D)) if (!returned && reflects(e)){
+				returned = true;
+				sendBack(e);
+			}else if (attack(e, 8)) push(e, s.x, s.z, 0.5D, 0.5D);
 		}
 	}
 
@@ -393,10 +536,13 @@ public final class EarthMoves {
 				it.remove();
 				continue;
 			}
+			List<double[]> walls = null;
 			for (EntityLivingBase e : near(w.x, w.y, w.z, r + 1.0D, 3.0D)){
 				if (w.hit.contains(e.getEntityId()) || Math.abs(Math.hypot(e.posX - w.x, e.posZ - w.z) - r) > 0.8D) continue;
 				if (e.boundingBox.minY > ground(e.posX, w.y, e.posZ) + 0.35D) continue;
 				w.hit.add(e.getEntityId());
+				if (walls == null) walls = walls();
+				if (shielded(walls, w.x, w.y, w.z, e)) continue;
 				if (attack(e, w.damage)) lift(e, 0.45D);
 			}
 		}

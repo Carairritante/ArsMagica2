@@ -26,15 +26,39 @@ public final class EarthShow {
 	/** x, y, z, radius, ticks */
 	public static final int AIM = 8;
 
+	/** The ritual that calls a Guardian (BossRitual). x, y, z, colour, how many offerings, item and damage of each, x, y, z of each anchor */
+	public static final int RITUAL = 15;
+	/** x, y, z: it was interrupted */
+	public static final int RITUAL_END = 16;
+	/** x, y, z, colour: the right magic met a move */
+	public static final int ANSWER = 17;
+	/** x, y, z, direction x, z, how far the fissure got before a wall stopped it */
+	public static final int STOPPED = 18;
+	/** From 40 on the kinds are of the Arcane Guardian. */
+
 	private static final double REACH = 96.0D;
 
 	private EarthShow(){}
 
 	public static void send(Entity boss, int kind, double... values){
 		if (boss.worldObj == null || boss.worldObj.isRemote) return;
-		AMDataWriter writer = new AMDataWriter().add((byte)kind).add(boss.getEntityId()).add(boss.worldObj.rand.nextInt()).add((byte)values.length);
+		send(boss.worldObj, boss.getEntityId(), kind, boss.posX, boss.posY, boss.posZ, values);
+	}
+
+	/** Of no Guardian, or of one that is not in the world yet: the place is the first three values. */
+	public static void at(World world, int id, int kind, double x, double y, double z, double... more){
+		double[] values = new double[more.length + 3];
+		values[0] = x;
+		values[1] = y;
+		values[2] = z;
+		System.arraycopy(more, 0, values, 3, more.length);
+		if (!world.isRemote) send(world, id, kind, x, y, z, values);
+	}
+
+	private static void send(World world, int id, int kind, double x, double y, double z, double[] values){
+		AMDataWriter writer = new AMDataWriter().add((byte)kind).add(id).add(world.rand.nextInt()).add((byte)values.length);
 		for (double v : values) writer.add(v);
-		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(boss.worldObj.provider.dimensionId, boss.posX, boss.posY, boss.posZ, REACH, AMPacketIDs.GUARDIAN_FX, writer.generate());
+		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(world.provider.dimensionId, x, y, z, REACH, AMPacketIDs.GUARDIAN_FX, writer.generate());
 	}
 
 	/** The top of the ground near a height: looks a little up and further down. The same height when there is none. */

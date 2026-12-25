@@ -1,6 +1,7 @@
 package am2.bosses.earth;
 
 import am2.bosses.BossActions;
+import am2.bosses.magic.SpellElement;
 
 /**
  * The timing, the reach and the choice of the Earth Guardian's moves, with nothing of the game in them so they can be
@@ -35,7 +36,48 @@ public final class EarthRules {
 	public static final int JUDGE_BREAK = 4;
 	public static final int JUDGE_COOLDOWN = 700;
 
+	/** Its stone armour: how many plates, how many ticks the core stays open once they are gone. */
+	public static final int PLATES = 6, OPEN = 150;
+	/** What gets through while the armour holds and while the core is open. */
+	public static final float ARMOURED = 0.5F, OPENED = 1.5F;
+	/** Ticks between two blows that count: usually, while the core is open, while it is stunned or gathers its boulder. */
+	public static final int PAUSE = 30, PAUSE_OPEN = 20, PAUSE_STUNNED = 10;
+	/** How many plates the right magic against a move breaks, and how far from the boulder's middle Dig may be aimed. */
+	public static final float ANSWER = 2.0F;
+	public static final double JUDGE_UP = 11.4D, JUDGE_SIZE = 4.6D, DIG_REACH = 28.0D;
+
 	private EarthRules(){}
+
+	/** Plates one blow breaks. force is how much of a repeated element gets through; enraged, the stone is harder. */
+	public static float cracks(SpellElement element, float force, boolean enraged){
+		float most;
+		switch (element){
+		case NONE: most = 0.25F; break;
+		case FROST: most = 2.0F; break;
+		case EARTH: most = 1.5F; break;
+		case LIGHTNING: most = 0.5F; break;
+		default: most = 1.0F;
+		}
+		return most * force * (enraged ? 0.75F : 1.0F);
+	}
+
+	/** Distance along a unit direction at which it passes within a radius of a point, or -1. */
+	public static double passes(double[] eye, double[] dir, double[] point, double radius, double reach){
+		double x = point[0] - eye[0], y = point[1] - eye[1], z = point[2] - eye[2], along = x * dir[0] + y * dir[1] + z * dir[2];
+		if (along < 0 || along > reach + radius) return -1;
+		x -= dir[0] * along;
+		y -= dir[1] * along;
+		z -= dir[2] * along;
+		return x * x + y * y + z * z <= radius * radius ? along : -1;
+	}
+
+	/** How far along a line from x, z, in a unit direction, it meets the segment a, or -1. */
+	public static double meets(double x, double z, double dx, double dz, double[] a){
+		double sx = a[2] - a[0], sz = a[3] - a[1], cross = dx * sz - dz * sx;
+		if (Math.abs(cross) < 1.0E-6D) return -1;
+		double px = a[0] - x, pz = a[1] - z, along = (px * sz - pz * sx) / cross, side = (px * dz - pz * dx) / cross;
+		return along >= 0 && side >= 0 && side <= 1 ? along : -1;
+	}
 
 	/** How long a move lasts, or -1 for what has no end of its own. */
 	public static int length(BossActions action){

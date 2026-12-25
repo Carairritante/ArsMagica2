@@ -2,6 +2,7 @@ package am2.bosses;
 
 import am2.blocks.BlocksCommonProxy;
 import am2.blocks.tileentities.TileEntityLectern;
+import am2.bosses.magic.BossRitual;
 import am2.entities.EntityDryad;
 import am2.items.ItemsCommonProxy;
 import net.minecraft.block.Block;
@@ -143,6 +144,7 @@ public class BossSpawnHelper{
 			}
 		}
 		queuedBosses.clear();
+		BossRitual.tickAll();
 	}
 
 	public void onItemInRing(EntityItem item, Block ringID){
@@ -296,13 +298,8 @@ public class BossSpawnHelper{
 		hasStructure &= world.getBlock(x, y, z + 2) == BlocksCommonProxy.vinteumTorch;
 
 		if (!world.isRemote && hasEmerald && hasTopaz && hasChimerite && hasStructure){
-			for (EntityItem item : itemsInRange){
-				item.setDead();
-			}
-
-			EntityEarthGuardian guardian = new EntityEarthGuardian(world);
-			guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-			queuedBosses.put(guardian, world);
+			BossRitual.start(world, x, y, z, new EntityEarthGuardian(world), 0x3DFF75, itemsInRange,
+					new int[][]{{x + 2, y, z}, {x, y, z + 2}, {x - 2, y, z}, {x, y, z - 2}});
 		}
 	}
 
@@ -333,18 +330,7 @@ public class BossSpawnHelper{
 	}
 
 	private void onBossSpawn(EntityLivingBase boss, World world, int x, int y, int z){
-		if (boss instanceof EntityEarthGuardian){
-			if (world.getGameRules().getGameRuleBooleanValue("mobGriefing")){
-				for (int i = -10; i <= 10; ++i){
-					for (int j = 0; j <= 4; ++j){
-						for (int k = -10; k <= 10; ++k){
-							if (world.getBlock(x + i, y + j, z + k) != Blocks.bedrock)
-								world.func_147478_e(x + i, y + j, z + k, true);
-						}
-					}
-				}
-			}
-		}else if (boss instanceof EntityFireGuardian){
+		if (boss instanceof EntityFireGuardian){
 			for (int i = -20; i <= 20; ++i){
 				for (int k = -20; k <= 20; ++k){
 					Block block = world.getBlock(x + i, y - 1, z + k);
