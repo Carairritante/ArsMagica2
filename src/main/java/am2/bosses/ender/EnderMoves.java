@@ -28,6 +28,7 @@ import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 
@@ -59,6 +60,8 @@ public final class EnderMoves {
 	private final List<Flying> flying = new ArrayList<Flying>();
 	private final List<Hands> hands = new ArrayList<Hands>();
 	private final List<Pillar> pillars = new ArrayList<Pillar>();
+	/** Blocks that are still to break: x, y, z. A few of them each tick. */
+	private final LinkedList<int[]> breaking = new LinkedList<int[]>();
 	private final Set<Integer> struck = new HashSet<Integer>();
 	private EntityLivingBase target;
 	private int holeWait = 200, roarWait = 100, cocoonWait, rushWait = 60, handsWait, eyeWait, gashWait, pillarWait = 160, lastWait, holeStruck;
@@ -119,6 +122,7 @@ public final class EnderMoves {
 		flying();
 		close();
 		pillars();
+		crumble();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
@@ -147,6 +151,7 @@ public final class EnderMoves {
 		flying.clear();
 		hands.clear();
 		pillars.clear();
+		breaking.clear();
 		if (boss.getCurrentAction() == BossActions.DOMAIN) more(EnderShow.LAST_BREAK, boss.posX, boss.posY, boss.posZ);
 		if (boss.getCurrentAction() == BossActions.SMASH) show(EnderShow.HOLE_BREAK, boss.posX, boss.posY, boss.posZ);
 	}
@@ -390,6 +395,7 @@ public final class EnderMoves {
 			// nobody broke it: what it swallowed comes out
 			show(EnderShow.BURST, boss.posX, boss.posY, boss.posZ);
 			sound("dash", 4.0F, 0.7F);
+			bowl(boss.posX, boss.posY, boss.posZ, 4.0D, 2);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 8.0D, 5.0D)) if (sees(h, e) && attack(e, 9)) push(e, boss.posX, boss.posZ, 1.1D, 0.45D);
 			return;
 		}
@@ -621,6 +627,7 @@ public final class EnderMoves {
 		if (gash == null || open < 0 || open % EnderRules.GASH_EVERY != 0) return;
 		boss.worldObj.playSoundEffect(gash[0], gash[1], gash[2], "arsmagica2:guardian.ender.tear", 6.0F, 0.75F);
 		boss.worldObj.playSoundEffect(gash[0], gash[1], gash[2], "arsmagica2:guardian.ender.claw", 6.0F, 0.55F);
+		for (int i = -1; i <= 1; i++) trench(i);
 		for (EntityLivingBase e : near(gash[0], gash[1], gash[2], EnderRules.GASH_HALF, 7.0D)){
 			double aside = (e.posX - gash[0]) * -gash[4] + (e.posZ - gash[2]) * gash[3], line = Math.max(-1, Math.min(1, Math.rint(aside / EnderRules.GASH_APART))), off = aside - line * EnderRules.GASH_APART;
 			if (Math.abs(off) > EnderRules.GASH_WIDTH + e.width / 2 || !attack(e, 18)) continue;
@@ -664,6 +671,7 @@ public final class EnderMoves {
 			if (p.falls > 0){
 				if (--p.falls > 0) continue;
 				boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.earth.impact", 4.0F, 0.65F + 0.15F * boss.getRNG().nextFloat());
+				bowl(p.x, p.y, p.z, EnderRules.PILLAR_RADIUS, 2);
 				for (EntityLivingBase e : near(p.x, p.y, p.z, EnderRules.PILLAR_RADIUS, 5.0D)) if (attack(e, 16)) push(e, p.x, p.z, 1.1D, 0.5D);
 			}else if (--p.stands <= 0){
 				it.remove();
@@ -705,6 +713,11 @@ public final class EnderMoves {
 			more(EnderShow.LAST_BLAST, middle[0], middle[1], middle[2]);
 			sound("tear", 10.0F, 0.5F);
 			sound("dash", 10.0F, 0.5F);
+			// outwards, as the wave goes
+			for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 3 + 3 * ring; i++){
+				double a = boss.getRNG().nextDouble() * 0.6D + Math.PI * 2 * i / (3 + 3 * ring), r = 2.5D + 5.0D * ring;
+				bowl(middle[0] + Math.cos(a) * r, middle[1], middle[2] + Math.sin(a) * r, 2.5D + 1.5D * boss.getRNG().nextDouble(), 3);
+			}
 		}
 		for (EntityLivingBase e : near(middle[0], middle[1], middle[2], EnderRules.LAST_REACH, 20.0D)){
 			if (hidden(e)) continue;
@@ -714,6 +727,45 @@ public final class EnderMoves {
 			}
 			if (tick % 2 == 0 && Math.hypot(e.posX - middle[0], e.posZ - middle[2]) > 2.0D) push(e, middle[0], middle[2], -0.09D, 0);
 			if (tick % 20 == 0 && e instanceof EntityPlayer && !((EntityPlayer)e).capabilities.isCreativeMode) ExtendedProperties.For(e).deductMana(ExtendedProperties.For(e).getMaxMana() * 0.05F);
+		}
+	}
+
+	// ---------------------------------------------------------------- the ground breaks, and comes back when it is over
+
+	/** A bowl in the ground, no deeper than one can climb out of. Nothing happens outside the arena of his ritual. */
+	private void bowl(double x, double y, double z, double radius, int deep){
+		if (!boss.getArena().isOpen()) return;
+		int r = MathHelper.ceiling_double_int(radius);
+		for (int far = 0; far <= r; far++) for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++){
+			if (Math.max(Math.abs(dx), Math.abs(dz)) != far) continue;
+			double k = Math.hypot(dx, dz) / radius + 0.15D * boss.getRNG().nextDouble();
+			if (k < 1) column(x + dx, y, z + dz, (int)Math.ceil(deep * (1 - k * k)));
+		}
+	}
+
+	/** Two deep along the middle of a claw mark, one at its sides. */
+	private void trench(int side){
+		if (!boss.getArena().isOpen()) return;
+		double ox = gash[0] - gash[4] * side * EnderRules.GASH_APART, oz = gash[2] + gash[3] * side * EnderRules.GASH_APART;
+		Set<Long> done = new HashSet<Long>();
+		for (int deep = 2; deep > 0; deep--) for (double f = -EnderRules.GASH_HALF; f <= EnderRules.GASH_HALF; f += 0.7D) for (int w = deep - 2; w <= 2 - deep; w++){
+			double x = ox + gash[3] * f - gash[4] * w, z = oz + gash[4] * f + gash[3] * w;
+			if (done.add((long)MathHelper.floor_double(x) << 32 ^ MathHelper.floor_double(z) & 0xFFFFFFFFL)) column(x, gash[1], z, deep);
+		}
+	}
+
+	private void column(double x, double y, double z, int deep){
+		if (!within(x, z)) return;
+		int by = MathHelper.floor_double(EarthShow.ground(boss.worldObj, x, y, z, 3, 5) + 0.01D) - 1;
+		for (int i = 0; i < deep; i++) breaking.add(new int[]{MathHelper.floor_double(x), by - i, MathHelper.floor_double(z)});
+	}
+
+	private void crumble(){
+		int least = MathHelper.floor_double(boss.getArena().isOpen() ? boss.getArena().y() : 0) - 4;
+		for (int i = 0; i < 60 && !breaking.isEmpty(); i++){
+			int[] b = breaking.removeFirst();
+			// the islands of the End are thin: there is always a floor left under what breaks
+			if (b[1] >= least && EarthShow.solid(boss.worldObj, b[0], b[1] - 1, b[2]) && EarthShow.solid(boss.worldObj, b[0], b[1] - 2, b[2])) boss.getArena().take(b[0], b[1], b[2]);
 		}
 	}
 

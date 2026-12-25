@@ -30,7 +30,7 @@ public class EnderBodyTest {
 	@Test
 	public void everyMoveHasPoses(){
 		for (boolean enraged : new boolean[]{false, true}){
-			for (BossActions move : new BossActions[]{BossActions.RISING, BossActions.ENRAGING, BossActions.STAGGERED, BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING, BossActions.JUDGEMENT}) moves(move, enraged, EnderRules.length(move, enraged));
+			for (BossActions move : new BossActions[]{BossActions.RISING, BossActions.ENRAGING, BossActions.STAGGERED, BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING, BossActions.JUDGEMENT, BossActions.RUNE_CUT, BossActions.VOLLEY, BossActions.DOMAIN}) moves(move, enraged, EnderRules.length(move, enraged));
 		}
 		moves(null, false, EnderRules.DIE_END);
 	}

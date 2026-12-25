@@ -16,7 +16,7 @@ public class EnderRulesTest {
 	private static EnderRules.State ready(boolean enraged){
 		EnderRules.State s = new EnderRules.State();
 		s.enraged = enraged;
-		s.hole = s.roar = s.cocoon = s.rush = s.hands = s.eye = s.struck = true;
+		s.hole = s.roar = s.cocoon = s.rush = s.hands = s.eye = s.struck = s.gash = s.pillars = true;
 		return s;
 	}
 
@@ -43,6 +43,30 @@ public class EnderRulesTest {
 		EnderRules.State s = ready(true);
 		s.eye = false;
 		assertFalse(all(8, s, BossActions.IDLE).contains(BossActions.JUDGEMENT));
+		assertTrue(all(8, s, BossActions.IDLE).containsAll(EnumSet.of(BossActions.RUNE_CUT, BossActions.VOLLEY)));
+	}
+
+	@Test
+	public void theEndOfAllComesBeforeEverythingElse(){
+		EnderRules.State s = ready(true);
+		s.last = true;
+		assertEquals(EnumSet.of(BossActions.DOMAIN), all(8, s, BossActions.IDLE));
+	}
+
+	@Test
+	public void onlyWhatIsBehindAPillarIsHidden(){
+		assertTrue(EnderRules.sheltered(12, 0, 0, 0, 9, 0));
+		assertTrue(EnderRules.sheltered(12, 1, 0, 0, 9, 0));
+		assertFalse("before it", EnderRules.sheltered(6, 0, 0, 0, 9, 0));
+		assertFalse("beside it", EnderRules.sheltered(12, 6, 0, 0, 9, 0));
+		assertFalse("on the other side", EnderRules.sheltered(-12, 0, 0, 0, 9, 0));
+	}
+
+	@Test
+	public void thereIsRoomBetweenTheClawsAndTimeToReachAPillar(){
+		assertTrue(EnderRules.GASH_APART > 2 * EnderRules.GASH_WIDTH + 1);
+		assertTrue(EnderRules.LAST_PILLARS + EnderRules.PILLAR_WARN < EnderRules.LAST_PULL);
+		assertTrue(EnderRules.LAST_BLAST - EnderRules.LAST_PULL > 80);
 	}
 
 	@Test
@@ -66,6 +90,9 @@ public class EnderRulesTest {
 		assertTrue(EnderRules.HOLE_OPEN < EnderRules.HOLE_STOP && EnderRules.HOLE_STOP < EnderRules.HOLE_END);
 		assertTrue(EnderRules.ROAR_AT < EnderRules.ROAR_END && EnderRules.COCOON_BURST < EnderRules.COCOON_END);
 		assertTrue(EnderRules.EYE_FIRST + EnderRules.EYE_EVERY * (EnderRules.EYE_COUNT - 1) + EnderRules.EYE_OPEN < EnderRules.length(BossActions.JUDGEMENT, true));
+		assertTrue(EnderRules.GASH_FIRST + EnderRules.GASH_EVERY * (EnderRules.GASH_COUNT - 1) + EnderRules.GASH_WARN < EnderRules.length(BossActions.RUNE_CUT, true));
+		assertTrue(EnderRules.PILLAR_FIRST + EnderRules.PILLAR_EVERY * (EnderRules.PILLAR_COUNT - 1) + EnderRules.PILLAR_WARN < EnderRules.length(BossActions.VOLLEY, true));
+		assertTrue(EnderRules.LAST_BLAST < EnderRules.length(BossActions.DOMAIN, true));
 		assertTrue(EnderRules.EYE_OPEN < EnderRules.EYE_EVERY && EnderRules.DIE_BURST < EnderRules.DIE_END);
 	}
 
