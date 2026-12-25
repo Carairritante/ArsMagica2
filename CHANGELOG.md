@@ -1,5 +1,19 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião da Terra: combate de magia, ritual e morte)
+
+- **Armadura de pedra**: seis placas cobrem o Guardião. A espada quebra um quarto de placa por golpe, a magia uma, terra uma e meia, gelo duas e raio meia. Sem placas, o núcleo fica exposto por 6 segundos e ele recebe o dano inteiro, sem armadura; com placas, só metade. Depois as placas voltam. Na segunda fase elas racham um quarto mais devagar.
+- **Cada golpe tem uma resposta mágica**, que quebra duas placas e o deixa atordoado: Refletir devolve a rocha arremessada, uma Parede segura a fissura e a onda no chão, Passo Etéreo ou voo escapam do salto no último instante, e Escavar mirado na rocha gigante a despedaça. Quem não tem essas magias ainda pode desviar de tudo, como antes.
+- **Ele aprende**: repetir o mesmo elemento baixa a força da magia para 70% e depois 35%, e o núcleo fica da cor desse elemento. Ele esquece com o tempo, ou quando outro elemento o acerta.
+- **Ritual**: a receita é a mesma. As três oferendas flutuam, as tochas se acendem uma a uma, o selo se abre e o Guardião surge. Quebrar uma tocha antes do fim cancela e devolve as oferendas; fechar o servidor no meio também devolve. O ritual não destrói mais o terreno.
+- **Arena**: uma barreira de 18 blocos de raio cerca a luta, segura o Guardião e empurra de volta quem tenta sair. Golpes de fora não o ferem, e ele não quebra blocos ali dentro. Some no fim, ou depois de 30 segundos sem ninguém vivo dentro.
+- **Morte**: a armadura que resta cai, o chão se ergue em volta dele, a luz do último elemento que o feriu escapa pelas rachaduras e, no estouro, as três oferendas sobem e viram estrelas.
+- **Defeito antigo**: em mundo de um jogador, os itens jogados nos rituais eram vigiados pela parte do cliente. Agora é a do servidor, como no servidor dedicado. Vale para todos os rituais que usam itens.
+- Compêndio: a página explica a armadura, as respostas, o aprendizado e a arena, em português e inglês.
+- Base comum para outros chefes em `am2/bosses/magic` (elementos, memória, arena e ritual).
+- Testado em jogo num cliente pequeno, em mundo de um jogador: ritual completo e cancelado, cada resposta mágica com e sem a magia (só o Passo Etéreo contra o salto; o voo não), golpe de fora ignorado, Guardião preso na arena, salvar e reler a armadura e a arena, luta só com fogo, e uma luta inteira do ritual aos prêmios com os blocos intactos. Testes novos para as regras da armadura.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 24/12/2026 (Guardião da Terra: visual de anime e luta nova)
 
 - **Corpo**: golem de pedra novo, com contorno de tinta, moldura de ouro, núcleo de luz e cristais. Braços e mãos articulados, com poses próprias em cada golpe. A energia é verde na primeira fase e cor de brasa na segunda.

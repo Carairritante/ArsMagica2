@@ -176,7 +176,7 @@ public final class EarthBody {
 			if (rage > 0.02D) marks(t, CRACKS, at, light, Math.min(1.0D, rage) * beat, 0.05D);
 			if (plates != null) for (int p = 0; p < plates.length; p++) if (plates[p] > 0) cracked(t, at, p, plates[p] * (0.75D + 0.25D * beat));
 			if (flash > 0) marks(t, CRACKS, at, GuardianDraw.WHITE, flash * 0.8D, 0.06D);
-			halos(t, at, light, rage + (open ? 0.9D : 0), beat, action, tick, dying, death, size);
+			halos(t, at, light, rage, open ? 2.0D + 0.35D * Math.sin(age * 0.45D) : 1.0D, beat, action, tick, dying, death, size);
 			if (action == BossActions.THROWING_ROCK && !dying) held(boss, t, bones, tick, size);
 			if (action == BossActions.STRIKE && !dying) swings(t, x, y + size * 34.0D, z, turn, tick, light);
 		} finally {
@@ -340,7 +340,7 @@ public final class EarthBody {
 	}
 
 	/** A soft star over the core and the eyes. */
-	private static void halos(Tessellator t, double[][] at, float[] light, double rage, double beat, BossActions action, double tick, boolean dying, double death, double size){
+	private static void halos(Tessellator t, double[][] at, float[] light, double rage, double open, double beat, BossActions action, double tick, boolean dying, double death, double size){
 		double[][] view = GuardianDraw.view();
 		Minecraft.getMinecraft().getTextureManager().bindTexture(GuardianDraw.STAR);
 		t.startDrawingQuads();
@@ -350,11 +350,11 @@ public final class EarthBody {
 			double[] p = at[i], n = GuardianShapes.unit(new double[]{-p[3], -p[7], -p[11]});
 			double s, a;
 			if (m == GuardianModel.CORE){
-				s = (0.9D + 0.7D * rage) * beat;
+				s = (0.9D + 0.7D * rage) * beat * open;
 				if (action == BossActions.RISING) s *= 0.6D + 1.4D * GuardianShapes.clamp((tick - OUT) / 20.0D) * (1.0D - 0.5D * GuardianShapes.clamp((tick - LAST) / 10.0D));
 				if (dying) s += 4.5D * GuardianShapes.easeIn((death - 40) / 58.0D);
 				a = 0.75D;
-				GuardianDraw.colour(t, GuardianDraw.mix(GuardianDraw.GOLD, light, 0.4D), 0.25D, a);
+				GuardianDraw.colour(t, GuardianDraw.mix(GuardianDraw.GOLD, light, 0.4D), open > 1 ? 0.5D : 0.25D, a);
 			}else{
 				double on = eyes(action, tick, dying, death);
 				if (on < 0.3D) continue;

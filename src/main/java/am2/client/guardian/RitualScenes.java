@@ -338,9 +338,9 @@ final class RitualScenes {
 			this.z = z;
 			life = 2.6D;
 			look = GuardianRock.stone(world, x, y, z, 1);
-			look.r = 0.50F;
-			look.g = 0.56F;
-			look.b = 0.66F;
+			look.r = 0.78F;
+			look.g = 0.87F;
+			look.b = 1.0F;
 		}
 
 		/** m is where it is in the world. Its halves are in the units of m. */

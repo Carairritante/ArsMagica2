@@ -95,6 +95,12 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		return arena;
 	}
 
+	/** The place of its ritual stays as it was. */
+	@Override
+	protected boolean breaksBlocks(){
+		return !arena.isOpen();
+	}
+
 	/** Plates of its armour that are left, with the part of the one that is cracking. */
 	public float getPlates(){
 		return dataWatcher.getWatchableObjectByte(ARMOUR) / 10.0F;

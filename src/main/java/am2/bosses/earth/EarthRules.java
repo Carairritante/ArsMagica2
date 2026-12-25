@@ -37,11 +37,11 @@ public final class EarthRules {
 	public static final int JUDGE_COOLDOWN = 700;
 
 	/** Its stone armour: how many plates, how many ticks the core stays open once they are gone. */
-	public static final int PLATES = 6, OPEN = 150;
+	public static final int PLATES = 6, OPEN = 120;
 	/** What gets through while the armour holds and while the core is open. */
-	public static final float ARMOURED = 0.5F, OPENED = 1.5F;
+	public static final float ARMOURED = 0.5F, OPENED = 1.0F;
 	/** Ticks between two blows that count: usually, while the core is open, while it is stunned or gathers its boulder. */
-	public static final int PAUSE = 30, PAUSE_OPEN = 20, PAUSE_STUNNED = 10;
+	public static final int PAUSE = 30, PAUSE_OPEN = 24, PAUSE_STUNNED = 10;
 	/** How many plates the right magic against a move breaks, and how far from the boulder's middle Dig may be aimed. */
 	public static final float ANSWER = 2.0F;
 	public static final double JUDGE_UP = 11.4D, JUDGE_SIZE = 4.6D, DIG_REACH = 28.0D;

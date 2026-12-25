@@ -38,6 +38,7 @@ public final class EarthMoves {
 		int age;
 		/** How far each line runs: less when a wall stopped it. */
 		double[] ends;
+		boolean answered;
 		final Set<Integer> hit = new HashSet<Integer>();
 	}
 
@@ -431,7 +432,10 @@ public final class EarthMoves {
 				EarthShow.at(boss.worldObj, boss.getEntityId(), EarthShow.STOPPED, f.x, f.y, f.z, line[0], line[1], at);
 				impact(f.x + line[0] * at, f.y, f.z + line[1] * at, 0.3D);
 			}
-			if (stopped) answered(boss.posX, boss.posY + 1.5D, boss.posZ, SpellElement.ARCANE);
+			if (stopped && !f.answered){
+				f.answered = true;
+				answered(boss.posX, boss.posY + 1.5D, boss.posZ, SpellElement.ARCANE);
+			}
 			for (EntityLivingBase e : near(f.x, f.y, f.z, EarthRules.FISSURE_LENGTH + 2.0D, 6.0D)){
 				if (f.hit.contains(e.getEntityId())) continue;
 				for (int i = 0; i < f.lines.length; i++){

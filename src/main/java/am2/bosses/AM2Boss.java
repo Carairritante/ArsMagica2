@@ -236,7 +236,7 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 		}
 
 		// break all non-unbreakable blocks to prevent guardian from being locked up and farmed
-		for (int x = -1; x <= 1; x++){
+		if (breaksBlocks()) for (int x = -1; x <= 1; x++){
 			for (int y = 0; y <= 2; y++){
 				for (int z = -1; z <= 1; z++){
 					Block block = this.worldObj.getBlock((int)this.posX + x, (int)this.posY + y, (int)this.posZ + z);
@@ -258,6 +258,10 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 		}
 
 		super.onUpdate();
+	}
+
+	protected boolean breaksBlocks(){
+		return true;
 	}
 
 	private ArrayList<Block> disallowedBlocks = new ArrayList<Block>();
