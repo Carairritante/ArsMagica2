@@ -84,6 +84,8 @@ public final class ArenaGround extends WorldSavedData{
 		final Map<Long, Piece> pieces = new LinkedHashMap<Long, Piece>();
 		/** Ticks since its Guardian was last heard of. */
 		int quiet;
+		/** Of its arena, as its Guardian tells. */
+		double radius = BossArena.RADIUS;
 		boolean over;
 		/** While it comes back: how many blocks a tick, and what is back already. */
 		int rate, wait;
@@ -158,7 +160,7 @@ public final class ArenaGround extends WorldSavedData{
 	// ---------------------------------------------------------------- breaking
 
 	/** Puts a block, or air, in the place of one, in the arena around ax, ay, az. False when that one has to stay. */
-	boolean change(int ax, int ay, int az, int x, int y, int z, Block block, int meta){
+	boolean change(int ax, int ay, int az, double radius, int x, int y, int z, Block block, int meta){
 		if (!world.getGameRules().getGameRuleBooleanValue("mobGriefing")) return false;
 		if (block != Blocks.air && (block.getMaterial().isLiquid() || block.getMaterial() == Material.fire || block instanceof BlockFalling || block.hasTileEntity(meta))) return false;
 		Fight f = fight(ax, ay, az);
@@ -166,6 +168,7 @@ public final class ArenaGround extends WorldSavedData{
 			f = new Fight(ax, ay, az);
 			fights.add(f);
 		}
+		f.radius = radius;
 		f.over = false;
 		f.quiet = 0;
 		List<int[]> also = new ArrayList<int[]>();
@@ -191,7 +194,7 @@ public final class ArenaGround extends WorldSavedData{
 
 	/** Whether a block may go. also: what hangs on it and goes with it. */
 	private boolean may(Fight f, int x, int y, int z, boolean gone, List<int[]> also, int deep){
-		if (Math.hypot(x - f.x, z - f.z) > BossArena.RADIUS || y < f.y - DEEP || y > f.y + HIGH || deep > 12) return false;
+		if (Math.hypot(x - f.x, z - f.z) > f.radius || y < f.y - DEEP || y > f.y + HIGH || deep > 12) return false;
 		if (!loaded(x, z)) return false;
 		Block now = world.getBlock(x, y, z);
 		Piece known = piece(x, y, z);
@@ -246,7 +249,7 @@ public final class ArenaGround extends WorldSavedData{
 		boolean free = !ClaimGuard.isForeignClaim(world, x, y, z, null);
 		for (Object o : free ? Collections.emptyList() : world.playerEntities){
 			EntityPlayer p = (EntityPlayer)o;
-			if (Math.hypot(p.posX - f.x, p.posZ - f.z) <= BossArena.RADIUS + 3 && !ClaimGuard.isForeignClaim(world, x, y, z, p)){
+			if (Math.hypot(p.posX - f.x, p.posZ - f.z) <= f.radius + 3 && !ClaimGuard.isForeignClaim(world, x, y, z, p)){
 				free = true;
 				break;
 			}

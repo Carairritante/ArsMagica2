@@ -79,6 +79,8 @@ public final class BossRitual{
 			v.add((double)stack.getItemDamage());
 		}
 		for (int[] a : anchors) for (int n : a) v.add((double)n);
+		// how far the barrier is going to reach
+		v.add(boss instanceof IArenaBoss ? ((IArenaBoss)boss).getArena().radius() : BossArena.RADIUS);
 		double[] all = new double[v.size()];
 		for (int i = 0; i < all.length; i++) all[i] = v.get(i);
 		EarthShow.at(world, 0, EarthShow.RITUAL, x + 0.5D, y, z + 0.5D, all);
