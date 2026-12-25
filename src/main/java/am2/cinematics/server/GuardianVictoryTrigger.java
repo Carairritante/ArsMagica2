@@ -13,6 +13,7 @@ import am2.bosses.EntityWinterGuardian;
 import am2.bosses.air.AirRules;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.earth.EarthRules;
+import am2.bosses.winter.WinterRules;
 import am2.bosses.life.LifeRules;
 import am2.bosses.lightning.LightningRules;
 import am2.cinematics.AMCinematics;
@@ -120,7 +121,7 @@ public final class GuardianVictoryTrigger {
             this.x = x;
             this.z = z;
             // os Guardiões refeitos se desfazem devagar: a cena espera eles terminarem
-            this.wait = guardian == Guardian.LIFE ? LifeRules.DIE_END + 6 : guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : guardian == Guardian.LIGHTNING ? LightningRules.DIE_END + 6 : guardian == Guardian.AIR ? AirRules.DIE_END + 6 : guardian == Guardian.NATURE ? am2.bosses.nature.NatureRules.DIE_END + 6 : DELAY_TICKS;
+            this.wait = guardian == Guardian.LIFE ? LifeRules.DIE_END + 6 : guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : guardian == Guardian.LIGHTNING ? LightningRules.DIE_END + 6 : guardian == Guardian.WINTER ? WinterRules.DIE_END + 6 : guardian == Guardian.AIR ? AirRules.DIE_END + 6 : guardian == Guardian.NATURE ? am2.bosses.nature.NatureRules.DIE_END + 6 : DELAY_TICKS;
         }
     }
 
