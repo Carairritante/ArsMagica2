@@ -38,7 +38,7 @@ public final class StructurePreviewRegistry {
 			"chromaticraft_pylon_gray", "chromaticraft_pylon_pink", "chromaticraft_pylon_lime",
 			"chromaticraft_pylon_yellow", "chromaticraft_pylon_lightblue", "chromaticraft_pylon_magenta",
 			"chromaticraft_pylon_orange", "chromaticraft_pylon_white",
-			"chromaticraft_cavern", "chromaticraft_burrow", "chromaticraft_ocean",
+			"chromaticraft_cavern", "chromaticraft_ocean",
 			"chromaticraft_desert", "chromaticraft_snowstruct", "chromaticraft_biomefrag",
 			"wizardry_wizard_tower",
 			"thaumcraft_mound", "thaumcraft_eldritch_ring", "thaumcraft_hilltop_stones",
@@ -96,8 +96,6 @@ public final class StructurePreviewRegistry {
 
 	public static String resolvePreviewKey(String id) {
 		String clean = sanitizeKey(id);
-        // The studio capture contains only its stone support, not the Burrow.
-        if ("chromaticraft_burrow".equals(clean)) return null;
 		if (KNOWN_KEYS.contains(clean)) {
 			return clean;
 		}

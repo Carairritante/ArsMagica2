@@ -182,7 +182,6 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	private int updateFlags;
 	private static final int syncTickDelay = 50; //2.5 seconds
 	private int ticksToSync;
-	public int redGlint = 0;
 	private final BurnoutSafety burnoutSafety = new BurnoutSafety();
 
 	public ExtendedProperties(){
