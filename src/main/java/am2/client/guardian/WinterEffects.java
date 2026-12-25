@@ -50,7 +50,7 @@ final class WinterEffects {
 			double power = m[0];
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, power, tint));
 			if (power > 0.25D){
-				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 1.6D + 5.5D * power, 5 + (int)(6 * power), tint, 2.2D + 1.6D * power));
+				EarthEffects.add(new WinterScenes.LateCracks(seed, x, y, z, 1.6D + 5.5D * power, 5 + (int)(6 * power), tint, 2.2D + 1.6D * power, boss != null && boss.isTitan() ? 0.3D : 0));
 				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 1.2D + 3.4D * power));
 			}
 			WinterScenes.puff(x, y + 0.5D, z, (int)(14 + 60 * power), 4 + 8 * power, tint);
@@ -167,7 +167,7 @@ final class WinterEffects {
 				break;
 			}
 			EarthEffects.add(new EarthScenes.Shout(x, y + 4, z, WinterScenes.AURORA, 2.2D));
-			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 14, 13, WinterScenes.AURORA, 7));
+			EarthEffects.add(new WinterScenes.LateCracks(seed, x, y, z, 14, 13, WinterScenes.AURORA, 7, 0.45D));
 			GuardianScreen.hit(x, y + 2, z, 1.4D * near, WinterScenes.PALE);
 			break;
 		case WinterShow.TITAN_FIST:

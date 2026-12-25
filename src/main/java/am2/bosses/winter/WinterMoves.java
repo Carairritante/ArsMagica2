@@ -14,9 +14,11 @@ import am2.network.AMNetHandler;
 import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
@@ -72,7 +74,27 @@ public final class WinterMoves {
 		int left;
 	}
 
+	/** What happens to the ground a little after a blow, so that not everything breaks in the same tick. */
+	private static final class Ruin {
+		final int kind;
+		final double x, y, z, much, depth;
+		int wait;
+
+		Ruin(int kind, int wait, double x, double y, double z, double much, double depth){
+			this.kind = kind;
+			this.wait = wait;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.much = much;
+			this.depth = depth;
+		}
+	}
+
+	private static final int CRATER = 0, BALL = 1, FROST = 2, STAR = 3;
+
 	private final EntityWinterGuardian boss;
+	private final List<Ruin> ruins = new ArrayList<Ruin>();
 	private final List<Fist> fists = new ArrayList<Fist>();
 	private final List<Road> roads = new ArrayList<Road>();
 	private final List<Cut> cuts = new ArrayList<Cut>();
@@ -130,6 +152,7 @@ public final class WinterMoves {
 		hail();
 		rings();
 		slams();
+		ruins();
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
 		case RISING: rising(tick); break;
@@ -252,6 +275,11 @@ public final class WinterMoves {
 		sound("roar", 5.0F, boss.isTitan() ? 0.6F : 0.8F);
 		sound("shatter", 4.0F, 0.8F);
 		away(1.2D);
+		if (boss.isTitan()){
+			// the ground gives way under its weight
+			ruins.add(new Ruin(CRATER, 0, boss.posX, floor(boss.posX, boss.posY, boss.posZ), boss.posZ, 6.0D, 1.6D));
+			ruins.add(new Ruin(FROST, 2, boss.posX, floor(boss.posX, boss.posY, boss.posZ), boss.posZ, 8.0D, 0.55D));
+		}
 		star(boss.posX, boss.posY, boss.posZ, look(), 8, 5);
 	}
 
@@ -283,13 +311,14 @@ public final class WinterMoves {
 		if (tick < WinterRules.SMASH_HIT - 4) face(target, 12);
 		if (tick != WinterRules.SMASH_HIT) return;
 		double[] look = look();
-		double x = boss.posX + look[0] * 1.8D, z = boss.posZ + look[1] * 1.8D, y = ground(x, boss.posY, z);
+		double x = boss.posX + look[0] * 1.8D, z = boss.posZ + look[1] * 1.8D, y = floor(x, boss.posY, z);
 		impact(x, y, z, 0.6D);
 		sound(boss.getAttackSound(), 1.0F, 0.8F);
-		for (EntityLivingBase e : near(x, y, z, 4.0D, 2.5D)) if (attack(e, 8)){
+		for (EntityLivingBase e : near(x, y, z, 4.0D, 3.5D)) if (attack(e, 8)){
 			chill(e, 60, 1);
 			fling(e, 0, 1.1D, 0);
 		}
+		if (boss.isTitan()) ruins.add(new Ruin(CRATER, 0, x, y, z, 2.8D, 1.0D));
 		star(x, y, z, look, boss.isEnraged() ? 8 : 4, 4);
 	}
 
@@ -493,6 +522,7 @@ public final class WinterMoves {
 		if (boss.getCurrentAction() == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() < WinterRules.MOON_LAND) breakMoon();
 		rings.clear();
 		slams.clear();
+		ruins.clear();
 		fists.clear();
 		boss.setArm(0, true);
 		boss.setArm(1, true);
@@ -592,13 +622,19 @@ public final class WinterMoves {
 	private double[] middle(){
 		boolean closed = boss.getArena().isOpen();
 		double x = closed ? boss.getArena().x() : boss.posX, z = closed ? boss.getArena().z() : boss.posZ;
-		return new double[]{x, ground(x, boss.posY, z), z};
+		return new double[]{x, floor(x, boss.posY, z), z};
+	}
+
+	/** The ground there, or the floor of the arena over a hole in it: a sign at the bottom of a crater would not be seen, and the next crater would only go deeper. */
+	private double floor(double x, double y, double z){
+		double ground = ground(x, y, z);
+		return boss.getArena().isOpen() ? Math.max(ground, boss.getArena().y()) : ground;
 	}
 
 	private void glacier(int tick){
 		int count = WinterRules.rings(boss.phase()), every = WinterRules.ringsEvery(boss.phase());
 		if (tick == 1){
-			source = new double[]{boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ};
+			source = new double[]{boss.posX, floor(boss.posX, boss.posY, boss.posZ), boss.posZ};
 			gaps = new double[count];
 			double[] told = new double[count + 2];
 			told[0] = count;
@@ -633,6 +669,7 @@ public final class WinterMoves {
 				it.remove();
 				continue;
 			}
+			freezeUnder(r, front);
 			for (EntityLivingBase e : near(r.x, r.y, r.z, front + 2.0D, 8.0D)){
 				double dx = e.posX - r.x, dz = e.posZ - r.z, off = Math.hypot(dx, dz);
 				if (r.hit.contains(e.getEntityId()) || Math.abs(off - front) > WinterRules.GLACIER_THICK + e.width / 2.0D || off < 0.5D) continue;
@@ -658,7 +695,7 @@ public final class WinterMoves {
 		}
 		if (moon == null) return;
 		if (tick == WinterRules.MOON_AIM){
-			if (target != null) moon = new double[]{target.posX, ground(target.posX, target.posY, target.posZ), target.posZ};
+			if (target != null) moon = new double[]{target.posX, floor(target.posX, target.posY, target.posZ), target.posZ};
 			show(WinterShow.MOON_AIMS, moon[0], moon[1], moon[2], WinterRules.MOON_RADIUS, WinterRules.MOON_LAND - WinterRules.MOON_AIM);
 		}
 		if (tick == WinterRules.MOON_FALL) sound("roar", 6.0F, 0.6F);
@@ -674,7 +711,13 @@ public final class WinterMoves {
 				push(e, moon[0], moon[2], 1.4D, 0.9D);
 			}
 		}
-		star(moon[0], moon[1], moon[2], look(), 12, 6);
+		// a great bowl made of smaller ones, then ice over all of it
+		double x = moon[0], y = moon[1], z = moon[2];
+		ruins.add(new Ruin(BALL, 0, x, y + 4.5D, z, 6.0D, 0));
+		ruins.add(new Ruin(CRATER, 1, x, y, z, 5.5D, 4.0D));
+		for (int i = 0; i < 7; i++) ruins.add(new Ruin(CRATER, 2 + i / 2, x + Math.cos(i * 0.898D) * 5.8D, y, z + Math.sin(i * 0.898D) * 5.8D, 3.4D, 2.2D));
+		ruins.add(new Ruin(FROST, 6, x, y, z, 11.5D, 0.85D));
+		ruins.add(new Ruin(STAR, 7, x, y, z, 12, 6));
 	}
 
 	/** Its moon comes apart in the air. */
@@ -697,7 +740,7 @@ public final class WinterMoves {
 		double lead = number == 0 ? 0 : 12.0D;
 		s.x = target.posX + (target.posX - target.lastTickPosX) * lead;
 		s.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
-		s.y = ground(s.x, target.posY, s.z);
+		s.y = floor(s.x, target.posY, s.z);
 		s.left = WinterRules.TITAN_FLIGHT;
 		slams.add(s);
 		show(WinterShow.TITAN_FIST, s.x, s.y, s.z, WinterRules.TITAN_RADIUS, s.left, number % 2);
@@ -713,8 +756,62 @@ public final class WinterMoves {
 				chill(e, 60, 1);
 				push(e, s.x, s.z, 0.8D, 0.8D);
 			}
-			star(s.x, s.y, s.z, look(), 4, 5);
+			ruins.add(new Ruin(BALL, 0, s.x, s.y + 2.5D, s.z, 3.0D, 0));
+			ruins.add(new Ruin(CRATER, 0, s.x, s.y, s.z, 3.6D, 2.4D));
+			ruins.add(new Ruin(FROST, 2, s.x, s.y, s.z, 4.8D, 0.75D));
+			ruins.add(new Ruin(STAR, 3, s.x, s.y, s.z, 4, 5));
 		}
+	}
+
+	// ---------------------------------------------------------------- the ground, which comes back after the fight
+
+	private void ruins(){
+		for (Ruin r : new ArrayList<Ruin>(ruins)){
+			if (--r.wait >= 0) continue;
+			ruins.remove(r);
+			if (r.kind == CRATER) boss.getArena().crater(r.x, r.y, r.z, r.much, r.depth);
+			else if (r.kind == BALL) boss.getArena().ball(r.x, r.y, r.z, r.much);
+			else if (r.kind == STAR) star(r.x, r.y, r.z, look(), (int)r.much, (float)r.depth);
+			else for (int x = MathHelper.floor_double(r.x - r.much); x <= r.x + r.much; x++) for (int z = MathHelper.floor_double(r.z - r.much); z <= r.z + r.much; z++){
+				double off = Math.hypot(x + 0.5D - r.x, z + 0.5D - r.z) / r.much;
+				if (off < 1 && WinterRules.patch(x, z) < r.depth * (1.3D - 0.8D * off)) freeze(x, r.y, z);
+			}
+		}
+	}
+
+	/** A ring of the glacier leaves the ground it passed frozen, and torn up when a titan sent it. The ways through stay as they were. */
+	private void freezeUnder(Ring r, double front){
+		if (!boss.getArena().isOpen()) return;
+		int steps = (int)Math.ceil(front * 9);
+		Set<Long> done = new HashSet<Long>();
+		for (int i = 0; i < steps; i++){
+			double a = Math.PI * 2 * i / steps;
+			if (WinterRules.through(a, r.gap)) continue;
+			int x = MathHelper.floor_double(r.x + Math.cos(a) * front), z = MathHelper.floor_double(r.z + Math.sin(a) * front);
+			if (!done.add((long)x << 32 ^ z & 0xFFFFFFFFL)) continue;
+			double patch = WinterRules.patch(x, z);
+			if (patch < 0.4D) freeze(x, r.y, z);
+			else if (patch > 0.86D && boss.isTitan()){
+				int y = top(x, r.y, z);
+				if (y > 0) boss.getArena().take(x, y, z);
+			}
+		}
+	}
+
+	private void freeze(int x, double floor, int z){
+		int y = top(x, floor, z);
+		if (y <= 0) return;
+		// a flower or a layer of snow does not stand on ice
+		if (!boss.worldObj.isAirBlock(x, y + 1, z) && !boss.getArena().take(x, y + 1, z)) return;
+		boss.getArena().put(x, y, z, Blocks.packed_ice, 0);
+	}
+
+	/** The height of the block somebody would stand on, or -1. */
+	private int top(int x, double floor, int z){
+		int y = MathHelper.floor_double(floor + 0.01D);
+		for (int down = 1; down > -6; down--) if (boss.worldObj.getBlock(x, y + down, z).getMaterial().blocksMovement())
+			return boss.worldObj.getBlock(x, y + down + 1, z).getMaterial().blocksMovement() ? -1 : y + down;
+		return -1;
 	}
 
 	// ---------------------------------------------------------------- the hail of great icicles
@@ -734,7 +831,7 @@ public final class WinterMoves {
 		Hail h = new Hail();
 		h.x = x;
 		h.z = z;
-		h.y = ground(x, y, z);
+		h.y = floor(x, y, z);
 		h.left = WinterRules.HAIL_FLIGHT;
 		hail.add(h);
 		show(WinterShow.HAIL, h.x, h.y, h.z, WinterRules.HAIL_RADIUS, h.left);
@@ -747,7 +844,7 @@ public final class WinterMoves {
 			it.remove();
 			impact(h.x, h.y, h.z, 0.3D);
 			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.winter.spikes", 2.0F, 1.2F);
-			for (EntityLivingBase e : near(h.x, h.y, h.z, WinterRules.HAIL_RADIUS, 2.5D)) if (!reflects(e) && attack(e, 8)){
+			for (EntityLivingBase e : near(h.x, h.y, h.z, WinterRules.HAIL_RADIUS, 4.5D)) if (!reflects(e) && attack(e, 8)){
 				chill(e, 60, 1);
 				push(e, h.x, h.z, 0.4D, 0.45D);
 			}
@@ -763,7 +860,7 @@ public final class WinterMoves {
 			double x = closed ? boss.getArena().x() : boss.posX, z = closed ? boss.getArena().z() : boss.posZ, turn = boss.getRNG().nextDouble() * Math.PI / 2;
 			for (int i = 0; i < 4; i++){
 				double[] p = WinterRules.pillar(x, z, turn, i);
-				pillars.add(new double[]{p[0], ground(p[0], boss.posY, p[1]), p[1]});
+				pillars.add(new double[]{p[0], floor(p[0], boss.posY, p[1]), p[1]});
 			}
 			show(WinterShow.ZERO, x, boss.posY, z, turn);
 			sound("zero", 5.0F, 1.0F);

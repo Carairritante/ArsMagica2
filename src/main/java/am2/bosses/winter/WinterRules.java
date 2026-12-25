@@ -209,4 +209,11 @@ public final class WinterRules {
 	public static double spikes(double distance){
 		return distance / SPIKES_SPEED;
 	}
+
+	/** 0..1, always the same for a place: which blocks the cold takes. */
+	public static double patch(int x, int z){
+		int h = x * 374761393 + z * 668265263;
+		h = (h ^ h >>> 13) * 1274126177;
+		return ((h ^ h >>> 16) & 0xFFFF) / 65536.0D;
+	}
 }

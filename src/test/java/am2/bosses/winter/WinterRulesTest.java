@@ -117,4 +117,16 @@ public class WinterRulesTest {
 		assertTrue(WinterRules.MOON_LAND - WinterRules.MOON_AIM >= 55);
 		assertTrue(WinterRules.TITAN_FIRST + (WinterRules.TITAN_COUNT - 1) * WinterRules.TITAN_EVERY + WinterRules.TITAN_FLIGHT < WinterRules.TITAN_END);
 	}
+
+	@Test
+	public void theColdTakesTheSameBlocksEveryTimeAndAboutAsManyAsItSays(){
+		int few = 0;
+		for (int x = -50; x < 50; x++) for (int z = -50; z < 50; z++){
+			double patch = WinterRules.patch(x, z);
+			assertTrue(patch >= 0 && patch < 1);
+			assertEquals(patch, WinterRules.patch(x, z), 0);
+			if (patch < 0.4) few++;
+		}
+		assertTrue(few > 3500 && few < 4500);
+	}
 }

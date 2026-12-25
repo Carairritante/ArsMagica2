@@ -150,6 +150,31 @@ final class WinterScenes {
 
 	// ---------------------------------------------------------------- the ritual, appearing
 
+	/** Cracks where the ground has just been torn up: they wait for its new shape, or they would hang over the hole. */
+	static final class LateCracks extends EarthScenes.Scene {
+		private final int seed, count;
+		private final double reach, lasts;
+
+		LateCracks(int seed, double x, double y, double z, double reach, int count, float[] tint, double lasts, double wait){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.seed = seed;
+			this.reach = reach;
+			this.count = count;
+			this.tint = tint;
+			this.lasts = lasts;
+			life = wait;
+		}
+
+		@Override
+		void tick(World world){
+			if (age() < life - 0.06D) return;
+			life = -1;
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, reach, count, tint, lasts));
+		}
+	}
+
 	/** The three blocks of the effigy leave the ground, turn around each other and close into one. The ritual itself draws the seal. */
 	static final class Effigy extends EarthScenes.Scene {
 		private final GuardianRock.Look topaz = new GuardianRock.Look(), ice = new GuardianRock.Look();

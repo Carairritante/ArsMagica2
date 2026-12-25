@@ -359,12 +359,12 @@ public final class WinterBody {
 	/** The great snowflake that turns behind it, with two more within. */
 	private static void crown(Tessellator t, double[] body, double size, double grown, double age){
 		GuardianDraw.additive();
-		double[] c = GuardianShapes.apply(body, 0, 44, 15);
+		double[] c = GuardianShapes.apply(body, 0, 52, -17);
 		double[] a = GuardianShapes.unit(new double[]{body[0], body[4], body[8]}), b = GuardianShapes.unit(new double[]{body[1], body[5], body[9]});
 		t.startDrawingQuads();
 		for (int i = 0; i < 3; i++){
 			GuardianDraw.colour(t, i == 1 ? WinterScenes.STORM : WinterScenes.AURORA, i == 2 ? 0.9D : 0.25D, (i == 0 ? 0.55D : 0.8D) * GuardianShapes.clamp(grown));
-			WinterScenes.flake(t, c, a, b, size * (i == 0 ? 62 : i == 1 ? 46 : 60) * grown, age * (i == 1 ? -0.022D : 0.013D), 1, i == 0 ? 2.4D : 0.9D, i == 1 ? 9 : 4);
+			WinterScenes.flake(t, c, a, b, size * (i == 0 ? 80 : i == 1 ? 58 : 78) * grown, age * (i == 1 ? -0.022D : 0.013D), 1, i == 0 ? 2.4D : 0.9D, i == 1 ? 9 : 4);
 		}
 		t.draw();
 	}
