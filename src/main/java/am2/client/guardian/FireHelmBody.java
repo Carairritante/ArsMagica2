@@ -15,12 +15,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
@@ -34,7 +35,7 @@ public final class FireHelmBody {
 	private static final int LEAST = 9 << 4;
 	/** The two kinds of plate: the dark behind the eyes, and lacquer, that takes the colour of the fire. */
 	private static final int VOID = 0, LACQUER = 1;
-	private static final FloatBuffer VIEW = BufferUtils.createFloatBuffer(16);
+	private static final FloatBuffer VIEW = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
 	/** What a turned box needs where GuardianModel expects a place on a texture. */
 	private static final String NO_SKIN = new String(new char[24]).replace("\0", " 0");
 	/** Of the mane: x, y, z, half its width, how tall, how much it leans back. */
