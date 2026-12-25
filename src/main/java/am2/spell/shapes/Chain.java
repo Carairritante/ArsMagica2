@@ -100,6 +100,9 @@ public class Chain implements ISpellShape{
 	}
 
 	private void spawnChainParticles(World world, double startX, double startY, double startZ, double endX, double endY, double endZ, ItemStack spellStack){
+		// drawn from the strike itself, for everyone who sees it
+		if (am2.spell.components.StrikeForm.carriedBy(spellStack)) return;
+
 		int color = getPFXColor(spellStack);
 
 		Affinity aff = SpellUtils.instance.mainAffinityFor(spellStack);
