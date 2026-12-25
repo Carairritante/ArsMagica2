@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Orbes de Água: a perneira do Guardião da Água em estilo anime)
+
+- **Visual**: calça de água funda, joelhos e fivela de ouro, cinto de duas cordas de água trançadas, um casaco de correntes que voa com a corrida e cinco Gotas girando em volta. Tudo é desenhado por código, sem imagem nova. O ícone, o item na mão e no chão usam o mesmo desenho.
+- **Proteção**: segura 40% do dano que uma armadura segura (antes, nada), dá 5 corações a mais, gasta metade da durabilidade e não gasta com fogo. A conta dela multiplica a das outras peças em vez de somar, para ninguém chegar à imunidade.
+- **Cinco Gotas**: cada golpe gasta uma e passa pela metade. Uma volta a cada 4 segundos, ou 1,75 na água e na chuva. Quando a última acaba, fica uma cópia falsa que atrai os monstros (uma a cada 15 segundos). As Gotas aparecem ao lado da barra de itens.
+- **Passo da Maré**: pular correndo e agachar no ar. Uma onda leva o jogador uns 10 blocos, nada o acerta por 0,6 segundo, e quem está no caminho leva 16 e é arrastado. Gasta uma Gota.
+- **Corpo d'Água**: o golpe que mataria não mata. O jogador fica com 40% da vida, as cinco Gotas de volta, 2,5 segundos sem levar dano e invisível, e duas cópias falsas. Descansa 2 minutos. O vazio e o comando de matar continuam matando.
+- **Cópias falsas**: duram 8 segundos ou 3 golpes e estouram com 14 de dano e lentidão. Chefes não são enganados. Animais, aldeões, bichos domados, invocações, aliados e terrenos protegidos ficam de fora dos golpes.
+- **Água**: andar sobre água parada (agachar mergulha), enxergar e minerar dentro dela, apagar o fogo do corpo, recuperar vida quando molhado e 30% menos mana em magias que têm água. Respirar e não ser empurrado continuam.
+- As perneiras do Arquimago não mudaram e ainda usam o modelo antigo por cima.
+- Compêndio e dicas do item em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: Gotas, volta delas, golpe mortal, cópias, Passo da Maré com zumbis, andar, mergulhar e subir da água, desconto de mana, ícone e barra. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
 
 - **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.

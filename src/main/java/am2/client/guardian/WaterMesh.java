@@ -35,6 +35,8 @@ final class WaterMesh {
 	Bend bend;
 	/** Drawn on a page of the book, not in the world. */
 	boolean page;
+	/** Right, up and towards the viewer when its places are not relative to the camera, or null. See of(). */
+	double[][] look;
 
 	/** A skin over rings of points. Every ring has as many points and the last joins the first. */
 	void loft(double[][][] rings, int material, double phase){
@@ -121,8 +123,8 @@ final class WaterMesh {
 	}
 
 	private void skin(Tessellator t, float[][] tones, double alpha, double grow, double time, double white){
-		double[][] view = page ? page() : GuardianDraw.view();
-		double[] back = page ? view[2] : GuardianShapes.cross(view[0], view[1]);
+		double[][] view = look != null ? look : page ? page() : GuardianDraw.view();
+		double[] back = view.length > 2 ? view[2] : GuardianShapes.cross(view[0], view[1]);
 		t.startDrawingQuads();
 		if (grow > 0) t.setColorRGBA_F(tones[4][0], tones[4][1], tones[4][2], (float)Math.min(1, alpha * 1.3D));
 		for (Shape s : shapes){
@@ -147,6 +149,17 @@ final class WaterMesh {
 		double[][] rows = new double[3][];
 		// a page grows downwards, so its up is the other way round
 		for (int i = 0; i < 3; i++) rows[i] = GuardianShapes.unit(new double[]{matrix.get(i) * (i == 1 ? -1 : 1), matrix.get(4 + i) * (i == 1 ? -1 : 1), matrix.get(8 + i) * (i == 1 ? -1 : 1)});
+		return rows;
+	}
+
+	/** For what is drawn as a part of a model: the same three, wherever the model is, on a mirrored screen too. */
+	static double[][] of(){
+		FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
+		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, matrix);
+		double[][] rows = new double[3][];
+		for (int i = 0; i < 3; i++) rows[i] = GuardianShapes.unit(new double[]{matrix.get(i), matrix.get(4 + i), matrix.get(8 + i)});
+		double[] c = GuardianShapes.cross(rows[0], rows[1]);
+		if (c[0] * rows[2][0] + c[1] * rows[2][1] + c[2] * rows[2][2] < 0) for (int i = 0; i < 3; i++) rows[1][i] = -rows[1][i];
 		return rows;
 	}
 
