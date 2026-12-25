@@ -154,7 +154,7 @@ public class EntityLifeGuardian extends AM2Boss implements IArenaBoss{
 		}
 		boolean open = currentAction == BossActions.STAGGERED || getMoves().heartBare();
 		if (!open && getMoves().shielded()){
-			getMoves().pass(source, Math.min(7.0F, amount));
+			getMoves().pass(source, amount);
 			return false;
 		}
 		if (!super.attackEntityFrom(source, amount)) return false;

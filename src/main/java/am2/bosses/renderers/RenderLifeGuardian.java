@@ -16,7 +16,7 @@ public class RenderLifeGuardian extends RenderBoss{
 
 	private static final ResourceLocation rLoc = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/life_guardian.png"));
 
-	private static final double PAGE = 0.36D;
+	private static final double PAGE = 0.25D;
 
 	public RenderLifeGuardian(){
 		super(new ModelLifeGuardian());

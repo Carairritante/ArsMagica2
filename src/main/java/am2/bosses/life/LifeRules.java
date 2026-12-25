@@ -27,7 +27,7 @@ public final class LifeRules {
 	public static final int THREAD_CUT = 160, THREAD_AGAIN = 400;
 	/** The life of a fallen child goes back to it in this time, unless someone touches it first. */
 	public static final int SOUL_TIME = 70;
-	public static final float SOUL_HEAL = 12, SOUL_GIFT = 4;
+	public static final float SOUL_HEAL = 6, SOUL_GIFT = 4;
 	public static final double SOUL_REACH = 1.7D;
 
 	/** Seeds: thrown one by one, each lands SEED_FLY ticks later. */
