@@ -10,6 +10,7 @@ import am2.bosses.EntityLightningGuardian;
 import am2.bosses.EntityNatureGuardian;
 import am2.bosses.EntityWaterGuardian;
 import am2.bosses.EntityWinterGuardian;
+import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.earth.EarthRules;
 import am2.cinematics.AMCinematics;
 import am2.playerextensions.ExtendedProperties;
@@ -77,7 +78,7 @@ public final class GuardianVictoryTrigger {
             if (entity instanceof EntityWaterGuardian) return ((EntityWaterGuardian) entity).isClone() ? null : WATER;
             if (entity instanceof EntityEarthGuardian) return EARTH;
             if (entity instanceof EntityAirGuardian) return AIR;
-            if (entity instanceof EntityArcaneGuardian) return ARCANE;
+            if (entity instanceof EntityArcaneGuardian) return ((EntityArcaneGuardian) entity).isIllusion() ? null : ARCANE;
             if (entity instanceof EntityLifeGuardian) return LIFE;
             if (entity instanceof EntityNatureGuardian) return NATURE;
             if (entity instanceof EntityLightningGuardian) return LIGHTNING;
@@ -115,8 +116,8 @@ public final class GuardianVictoryTrigger {
             this.guardian = guardian;
             this.x = x;
             this.z = z;
-            // o Guardião da Terra se desfaz devagar: a cena espera ele terminar
-            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : DELAY_TICKS;
+            // os Guardiões da Terra e Arcano se desfazem devagar: a cena espera eles terminarem
+            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : DELAY_TICKS;
         }
     }
 

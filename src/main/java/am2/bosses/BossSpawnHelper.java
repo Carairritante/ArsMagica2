@@ -256,10 +256,16 @@ public class BossSpawnHelper{
 		}
 
 		if (hasStructure && lectern != null && lectern.hasStack() && lectern.getStack().getItem() == ItemsCommonProxy.arcaneCompendium){
-			itemsInRange.get(0).setDead();
-			EntityArcaneGuardian guardian = new EntityArcaneGuardian(world);
-			guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-			queuedBosses.put(guardian, world);
+			// the lectern first, then the two pillars of books, from the floor up
+			int[][] anchors = new int[7][];
+			int lx = lectern.xCoord, lz = lectern.zCoord;
+			boolean alongX = lz != z;
+			anchors[0] = new int[]{lx, y, lz};
+			for (int i = 0; i < 6; ++i){
+				int side = i % 2 == 0 ? 1 : -1;
+				anchors[i + 1] = new int[]{alongX ? lx + side : lx, y + i / 2, alongX ? lz : lz + side};
+			}
+			BossRitual.start(world, x, y, z, new EntityArcaneGuardian(world), 0xB04CFF, itemsInRange, anchors);
 		}
 	}
 

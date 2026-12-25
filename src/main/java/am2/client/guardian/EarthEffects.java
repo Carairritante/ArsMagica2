@@ -2,6 +2,7 @@ package am2.client.guardian;
 
 import am2.AMCore;
 import am2.bosses.BossActions;
+import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
@@ -61,7 +62,7 @@ public final class EarthEffects {
 	}
 
 	/** A copy, for whoever may add another meanwhile. */
-	private static List<EarthScenes.Scene> showing(){
+	static List<EarthScenes.Scene> showing(){
 		return new ArrayList<EarthScenes.Scene>(SCENES);
 	}
 
@@ -89,11 +90,15 @@ public final class EarthEffects {
 	}
 
 	/** How strongly something this far is felt, 0..1. */
-	private static double felt(Minecraft mc, double x, double y, double z, double reach){
+	static double felt(Minecraft mc, double x, double y, double z, double reach){
 		return Math.max(0.0D, 1.0D - Math.sqrt(mc.thePlayer.getDistanceSq(x, y, z)) / reach);
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind >= ArcaneShow.FIRST){
+			ArcaneEffects.show(mc, kind, id, seed, v);
+			return;
+		}
 		EntityEarthGuardian boss = boss(id);
 		float[] tint = boss != null ? EarthBody.tint(boss) : GuardianDraw.JADE;
 		double x = v[0], y = v[1], z = v[2];

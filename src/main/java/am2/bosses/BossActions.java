@@ -19,7 +19,14 @@ public enum BossActions{
 	FISSURE(-1),
 	ROCK_RAIN(-1),
 	JUDGEMENT(-1),
-	STAGGERED(-1);
+	STAGGERED(-1),
+	VOLLEY(-1),
+	RUNE_CUT(-1),
+	COUNTER(-1),
+	VEIL(-1),
+	MIRRORS(-1),
+	DOMAIN(-1),
+	BEAM(-1);
 
 	private final int maxActionTime;
 
