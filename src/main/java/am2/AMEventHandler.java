@@ -1536,27 +1536,6 @@ public class AMEventHandler{
 		Entity entitySource = event.source.getSourceOfDamage();
 		if (entitySource instanceof EntityPlayer
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.earthGuardianArmor
-				&& ((EntityPlayer)entitySource).getCurrentEquippedItem() == null){
-			event.ammount += 4;
-
-			double deltaZ = event.entityLiving.posZ - entitySource.posZ;
-			double deltaX = event.entityLiving.posX - entitySource.posX;
-			double angle = Math.atan2(deltaZ, deltaX);
-			double speed = entitySource.isSprinting() ? 3 : 2;
-			double vertSpeed = entitySource.isSprinting() ? 0.5 : 0.325;
-
-			if (event.entityLiving instanceof EntityPlayer){
-				AMNetHandler.INSTANCE.sendVelocityAddPacket(event.entityLiving.worldObj, event.entityLiving, speed * Math.cos(angle), vertSpeed, speed * Math.sin(angle));
-			}else{
-				event.entityLiving.motionX += (speed * Math.cos(angle));
-				event.entityLiving.motionZ += (speed * Math.sin(angle));
-				event.entityLiving.motionY += vertSpeed;
-			}
-			event.entityLiving.worldObj.playSoundAtEntity(event.entityLiving, "arsmagica2:spell.cast.earth", 0.4f, event.entityLiving.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-		}
-		if (entitySource instanceof EntityPlayer && !am2.armor.archmage.ArchmagePower.striking()
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
 			event.ammount += am2.armor.archmage.ArchmageRules.FIST;
 

@@ -1496,7 +1496,7 @@
     </item>
     <item id="earth_armor">
       <name>Earth Armor</name>
-      <desc>The earth armor is the chest of the guardian of earth.  It offers significant physical damage resistance for a single piece of armor.  It adds a sizeable amount of damage (+4) and knockback to unarmed strikes (no item equipped).</desc>
+      <desc>The chest of the Earth Guardian, as alive as it was.  It stops 80% of all damage, gives 10 more hearts, mends itself and never breaks. !p #1Stone plates#0 !l Four plates float behind you.  Each strong blow breaks one, which stops 60% of it and throws shards at whoever struck.  They grow back one by one, every 5 seconds.  While one stands, nothing pushes you. !p #1Fists of the Mountain#0 !l With an empty hand a fist of rock follows each punch: +12 damage.  The third in a row deals +26, shakes the ground, hurts the enemies around and throws them away. !p #1Dive#0 !l In the air, 3 blocks or more above the ground, look down and sneak.  You fall like a meteor, unhurt, and the longer the fall, the greater the blow. !p #1Heart of the Mountain#0 !l A deadly blow does not kill you: half of your health returns, all the plates return and the armor burns for 10 seconds.  While it burns you take half damage, strike 50% harder and a plate returns every second.  The heart then rests for 2 minutes.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="water_orbs">

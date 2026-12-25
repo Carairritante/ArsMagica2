@@ -1460,7 +1460,7 @@
     </item>
     <item id="earth_armor">
       <name>Armadura da Terra</name>
-      <desc>É o peitoral do guardião da terra. Oferece grande resistência a dano físico para uma única peça e acrescenta bastante dano, mais 4, e repulsão aos golpes desarmados, sem item equipado.</desc>
+      <desc>É o peitoral do Guardião da Terra, vivo como ele. Segura 80% do dano, dá mais 10 corações, conserta-se sozinho e nunca quebra. !p #1Placas de pedra#0 !l Quatro placas flutuam nas suas costas. Cada golpe forte quebra uma, que segura 60% dele e joga estilhaços em quem bateu. Elas voltam uma a uma, a cada 5 segundos. Enquanto houver uma, nada empurra você. !p #1Punhos da Montanha#0 !l De mão vazia, um punho de rocha acompanha cada soco: mais 12 de dano. O terceiro seguido causa mais 26, abala o chão, fere os inimigos em volta e os joga longe. !p #1Mergulho#0 !l No ar, a 3 blocos ou mais do chão, olhe para baixo e agache. Você cai como um meteoro, sem se ferir, e quanto maior a queda, maior o estrago. !p #1Coração da Montanha#0 !l Um golpe mortal não mata você: a vida volta à metade, as placas voltam todas e a armadura arde por 10 segundos. Enquanto arde, você recebe metade do dano, bate 50% mais forte e as placas voltam a cada segundo. O coração descansa 2 minutos.</desc>
       <relatedEntries />
     </item>
     <item id="water_orbs">

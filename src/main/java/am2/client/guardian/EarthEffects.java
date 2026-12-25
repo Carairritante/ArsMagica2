@@ -155,6 +155,10 @@ public final class EarthEffects {
 			ArcaneEffects.show(mc, kind, id, seed, v);
 			return;
 		}
+		if (kind == EarthShow.ARMOR){
+			EarthArmorEffects.show(mc, id, seed, v);
+			return;
+		}
 		EntityEarthGuardian boss = boss(id);
 		float[] tint = boss != null ? EarthBody.tint(boss) : GuardianDraw.JADE;
 		double x = v[0], y = v[1], z = v[2];
@@ -304,6 +308,7 @@ public final class EarthEffects {
 			if (s.age() > s.life) it.remove();
 		}
 		arenas();
+		EarthArmorEffects.tick(world);
 		// a scene may add others while it is asked
 		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
