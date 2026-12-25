@@ -117,7 +117,7 @@ public final class GuardianVictoryTrigger {
             this.x = x;
             this.z = z;
             // os Guardiões da Terra e Arcano se desfazem devagar: a cena espera eles terminarem
-            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : DELAY_TICKS;
+            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : guardian == Guardian.ENDER ? am2.bosses.ender.EnderRules.DIE_END + 6 : DELAY_TICKS;
         }
     }
 

@@ -437,19 +437,9 @@ public class BossSpawnHelper{
 			return;
 
 		if (!world.isRemote){
-			world.setBlockToAir(x - 2, y, z);
-			world.setBlockToAir(x + 2, y, z);
-			world.setBlockToAir(x, y, z - 2);
-			world.setBlockToAir(x, y, z + 2);
-			world.setBlockToAir(x, y, z);
-
-			for (EntityItem item : itemsInRange){
-				item.setDead();
-			}
-
-			EntityEnderGuardian guardian = new EntityEnderGuardian(world);
-			guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-			world.spawnEntityInWorld(guardian);
+			// fires go out by themselves, so what holds the ritual is the Black Aurem and the coal; he takes the first with him
+			BossRitual.start(world, x, y, z, new EntityEnderGuardian(world), 0xA838FF, itemsInRange,
+					new int[][]{{x, y, z}, {x - 1, y - 1, z - 1}, {x + 1, y - 1, z - 1}, {x + 1, y - 1, z + 1}, {x - 1, y - 1, z + 1}});
 		}
 	}
 

@@ -847,6 +847,66 @@
 			"guardian/arcane/dying"
 		]
 	},
+	"guardian.ender.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/rise"
+		]
+	},
+	"guardian.ender.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/step"
+		]
+	},
+	"guardian.ender.claw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/claw"
+		]
+	},
+	"guardian.ender.pearl": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pearl"
+		]
+	},
+	"guardian.ender.tear": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/tear"
+		]
+	},
+	"guardian.ender.dash": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/dash"
+		]
+	},
+	"guardian.ender.hole": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/hole"
+		]
+	},
+	"guardian.ender.hands": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/hands"
+		]
+	},
+	"guardian.ender.eye": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/eye"
+		]
+	},
+	"guardian.ender.gaze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/gaze"
+		]
+	},
 	"guardian.earth.rise": {
 		"category": "hostile",
 		"sounds": [
