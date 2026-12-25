@@ -24,6 +24,12 @@
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe nas duas fases, Refletir contra crescentes, pérolas e olhar, garra interrompida com espada, três magias de verdade contra o Buraco Negro, Dissipar no Casulo, Visão Verdadeira e bloco no caminho do Rugido, Mãos desviadas no ar, rosto virado para o Olho, memória, cura e esquecimento, enderman que o ataca, ritual completo e cancelado, Guardião preso na arena, gravar e reler a segunda e a terceira fase, dano dos golpes gigantes, pilar que protege do Fim de Tudo, cinco magias que o interrompem, terreno do End que volta igual depois da luta (raio de 28), crescentes puladas nas duas fases, luta com a inteligência dele ligada (quatro trechos, de 180, 120, 60 e 20 segundos, os dois últimos até a morte), prêmios, página do Compêndio, partículas mínimas e o disfarce da Caixa de Ilusões, que continua com o visual antigo. Testes novos para as regras, as poses, as asas e o modelo.
 - Não testado: uma luta inteira sem interrupção (com magias fracas ela passa de 5 minutos), servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 25/12/2026 (Raio, Explosão e Escavar sem limite de conjurações)
+
+- O limite de 3 conjurações a cada 10 segundos, compartilhado por Raio, Explosão e Escavar, foi retirado, com a mensagem "3/3: aguarde".
+- Continuam como estavam: raios e explosões seguidos do mesmo conjurador se juntam num só, um raio por bloco em cada tick, Zonas dessas magias pulsam a cada 1,5 segundo e Ondas têm no máximo 3 pulsos.
+- Dano, custo de mana e exaustão não mudaram. O Compêndio foi atualizado em português e inglês.
+
 ## CR-47 — 25/12/2026 (Guardião do Fogo: calor, golpes de anime, ritual e morte)
 
 - **Corpo**: a fornalha antiga continua, com rabo de fogo, orelhas e punhos grandes, agora em basalto, ouro e rocha derretida, com chamas desenhadas em código. Não há textura nova: ele usa ícones de blocos do próprio jogo.

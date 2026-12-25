@@ -117,7 +117,7 @@
     </component>
     <component id="LightningStrike">
       <name>Lightning Strike</name>
-      <desc>Warning: Lightning Strike, Explosion, and Dig share a limit of 3 casts per player every 10 seconds. Further casts are blocked until the timer expires. Lightning Strike and Explosion zones pulse at most once every 30 ticks (1.5 seconds); Duration can add pulses. Large AoE/Zone spells can still cause heavy lag.</desc>
+      <desc>Warning: Zones with Lightning Strike, Explosion or Dig pulse at most once every 30 ticks (1.5 seconds); Duration can add pulses. Large AoE/Zone spells can still cause heavy lag.</desc>
       <modifiedBy></modifiedBy>
     </component>
     <component id="FireDamage">
@@ -132,7 +132,7 @@
     </component>
     <component id="Explosion">
       <name>Explosion</name>
-      <desc>Those are the sounds of the enemy fortresses falling apart. Their entire forces - crushed to bits. With this spell, your destructive power is, at last, indisputable. Warning: Explosion shares a limit of 3 casts per player every 10 seconds with Lightning Strike and Dig. In Zone spells, pulses occur no more often than once every 30 ticks (1.5 seconds); Duration can add pulses. Large AoE/Zone spells can still cause heavy lag.</desc>
+      <desc>Those are the sounds of the enemy fortresses falling apart. Their entire forces - crushed to bits. With this spell, your destructive power is, at last, indisputable. Warning: In Zone spells, pulses occur no more often than once every 30 ticks (1.5 seconds); Duration can add pulses. Large AoE/Zone spells can still cause heavy lag.</desc>
       <modifiedBy>MINING_POWER</modifiedBy>
     </component>
     <component id="Forge">
@@ -318,7 +318,7 @@
     </component>
     <component id="Dig">
       <name>Dig</name>
-      <desc>The ground shatters with a snap of your fingers. Harder blocks take more mana to break. Dig starts out equivalent to an Iron pickaxe, but can be upgraded with Mining Power. Warning: Dig shares a limit of 3 casts per player every 10 seconds with Lightning Strike and Explosion. This limit applies only to new casts; Dig does not change the Zone pulse rate.</desc>
+      <desc>The ground shatters with a snap of your fingers. Harder blocks take more mana to break. Dig starts out equivalent to an Iron pickaxe, but can be upgraded with Mining Power. In Zone spells, pulses occur no more often than once every 30 ticks (1.5 seconds).</desc>
       <modifiedBy>MINING_POWER,FORTUNE_LEVEL,SILKTOUCH_LEVEL</modifiedBy>
     </component>
     <component id="Light">
