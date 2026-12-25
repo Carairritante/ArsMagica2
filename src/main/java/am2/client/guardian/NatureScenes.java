@@ -69,6 +69,9 @@ final class NatureScenes {
 
 	/** A leaf, or a petal: a folded shape in two flat shades. Inside a batch of triangles. */
 	private static void leaf(Tessellator t, double x, double y, double z, double a, double b, double size, float[] c, double light, double alpha){
+		// one right before the eye would cover the fight
+		size *= GuardianShapes.clamp((Math.sqrt(x * x + y * y + z * z) - 0.9D) / 1.8D);
+		if (size <= 0) return;
 		double ux = Math.cos(a), uz = Math.sin(a), vx = -Math.sin(a) * Math.sin(b), vy = Math.cos(b), vz = Math.cos(a) * Math.sin(b);
 		double face = 0.82D + 0.18D * Math.sin(b * 2 + a);
 		for (int s = -1; s <= 1; s += 2){
@@ -1162,7 +1165,8 @@ final class NatureScenes {
 			this.y = y;
 			this.z = z;
 			this.count = count;
-			tint = count >= 4 ? NatureBody.AUTUMN : NatureBody.SPRING;
+			// the fourth is a warning: one more and he comes
+			tint = count >= 5 ? NatureBody.PETAL : count == 4 ? NatureBody.AUTUMN : NatureBody.SPRING;
 			life = count >= 5 ? 2.0D : 4.0D;
 		}
 

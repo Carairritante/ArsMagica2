@@ -126,6 +126,9 @@ public class BossSpawnHelper{
 		if (!world.isRemote){
 			EntityNatureGuardian eng = new EntityNatureGuardian(world);
 			eng.setPosition(x, y, z);
+			net.minecraft.entity.player.EntityPlayer near = world.getClosestPlayer(x, y, z, 24);
+			if (near != null) eng.turnTo(near.posX, near.posZ, 180);
+			eng.rotationYawHead = eng.rotationYaw;
 			queuedBosses.put(eng, world);
 		}
 	}
