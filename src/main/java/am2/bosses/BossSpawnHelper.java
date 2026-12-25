@@ -2,6 +2,7 @@ package am2.bosses;
 
 import am2.blocks.BlocksCommonProxy;
 import am2.blocks.tileentities.TileEntityLectern;
+import am2.bosses.life.LifeRules;
 import am2.bosses.magic.BossRitual;
 import am2.entities.EntityDryad;
 import am2.items.ItemsCommonProxy;
@@ -79,7 +80,8 @@ public class BossSpawnHelper{
 
 		if (!world.isRemote){
 			EntityLifeGuardian guardian = new EntityLifeGuardian(world);
-			guardian.setPosition(x, y, z);
+			guardian.setPosition(x + 0.5, y, z + 0.5);
+			guardian.getArena().open(x, y, z, LifeRules.COLOUR);
 			queuedBosses.put(guardian, world);
 		}
 	}

@@ -6,8 +6,11 @@ import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
+import am2.bosses.EntityLifeGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.life.LifeRules;
+import am2.bosses.life.LifeShow;
 import am2.bosses.magic.IArenaBoss;
 import am2.bosses.magic.SpellElement;
 import am2.network.AMDataReader;
@@ -100,6 +103,10 @@ public final class EarthEffects {
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind == LifeShow.KIND){
+			LifeEffects.show(mc, id, seed, v);
+			return;
+		}
 		if (kind >= ArcaneShow.FIRST){
 			ArcaneEffects.show(mc, kind, id, seed, v);
 			return;
@@ -206,6 +213,7 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
 				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
 	}
 
