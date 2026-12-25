@@ -428,7 +428,7 @@ public class SpellHelper{
 				}else if (armorSet == ArsMagicaArmorMaterial.BATTLEMAGE.getMaterialID()){
 					magnitude *= 1.025f;
 				}else if (armorSet == ArsMagicaArmorMaterial.ARCHMAGE.getMaterialID()){
-					magnitude *= 1.1f;
+					magnitude *= am2.armor.archmage.ArchmagePower.spells(dmgSrcPlayer);
 				}
 
 				ItemStack equipped = (dmgSrcPlayer).getCurrentEquippedItem();

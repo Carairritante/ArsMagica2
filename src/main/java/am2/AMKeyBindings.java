@@ -30,6 +30,9 @@ public class AMKeyBindings{
 	public static KeyBinding HandDismemberKey = new KeyBinding("key.HandDismember", -98, "key.am2.category");
 	private static KeyBinding SpellBookWheelKey = new KeyBinding("key.SpellBookWheel", Keyboard.KEY_LMENU, "key.am2.category");
 
+	/** The domain of whoever wears the whole armour of the Archmage. */
+	public static final KeyBinding ArchmageDomainKey = new KeyBinding("key.ArchmageDomain", Keyboard.KEY_G, "key.am2.category");
+
 	public AMKeyBindings(){
 		ClientRegistry.registerKeyBinding(ShapeGroupKey);
 		ClientRegistry.registerKeyBinding(SpellBookNextSpellKey);
@@ -40,6 +43,7 @@ public class AMKeyBindings{
 		ClientRegistry.registerKeyBinding(VoiceCastKey);
 		ClientRegistry.registerKeyBinding(SpellBookWheelKey);
 		ClientRegistry.registerKeyBinding(HandDismemberKey);
+		ClientRegistry.registerKeyBinding(ArchmageDomainKey);
 	}
 
 	@SubscribeEvent
@@ -55,6 +59,8 @@ public class AMKeyBindings{
 			}
 			return;
 		}
+
+		if (ArchmageDomainKey.isPressed() && am2.armor.archmage.ArchmageRules.full(clientPlayer)) AMNetHandler.INSTANCE.sendPacketToServer(am2.network.AMPacketIDs.ARCHMAGE_DOMAIN, new am2.network.AMDataWriter().generate());
 
 		if (ShapeGroupKey.isPressed()){
 			EntityPlayer player = Minecraft.getMinecraft().thePlayer;

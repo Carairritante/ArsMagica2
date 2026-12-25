@@ -100,4 +100,6 @@ public class AMPacketIDs{
 	public static final byte SLASH_OPEN = 100, SLASH_DRAW = 101, SLASH_FX = 102, SLASH_HIT = 103;
 	/** What a Guardian does, to show it to everyone near. */
 	public static final byte GUARDIAN_FX = 104;
+	/** The key of the Archmage's armour: open the domain. */
+	public static final byte ARCHMAGE_DOMAIN = 110;
 }

@@ -64,9 +64,9 @@ public enum ArsMagicaArmorMaterial{
 			0.2464095f, //infusion repair
 			//the following arrays match up to:
 			//[boots, leggings, chest, helmet]
-			new float[]{0.2f, 0.3f, 0.22f, 0.18f},
+			new float[]{0.21f, 0.31f, 0.24f, 0.20f},
 			new float[]{0.2f, 0.2f, 0.2f, 0.2f} //cooldown ticks of protection ( n / 20 -> time in seconds)
-	); //stable at L17, 90% DR w/ full set
+	); //96% DR w/ full set
 
 	private int maxDamageFactor;
 	private int damageReductionAmountArray[];

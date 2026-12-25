@@ -1555,7 +1555,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 						}else if (armorSet == ArsMagicaArmorMaterial.BATTLEMAGE.getMaterialID()){
 							regenTicks *= 0.95;
 						}else if (armorSet == ArsMagicaArmorMaterial.ARCHMAGE.getMaterialID()){
-							regenTicks *= 0.5;
+							regenTicks *= am2.armor.archmage.ArchmageRules.REGEN;
 						}
 
 						if (SkillData.For(player).isEntryKnown(SkillTreeManager.instance.getSkillTreeEntry(SkillManager.instance.getSkill("ManaRegenIII")))){

@@ -1512,18 +1512,8 @@ public class AMEventHandler{
 				event.setCanceled(true);
 				return;
 			}
-		} else if (!event.source.isMagicDamage() && event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3] != null && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3].getItem() == ItemsCommonProxy.archmageHood) {
-			Entity attacker = event.source.getEntity();
-			if (attacker != null) {
-				attacker.attackEntityFrom(new DamageSourceFire(event.entityLiving), event.entityLiving.worldObj.rand.nextInt(3));
-				attacker.setFire(8);
-			}
 		}
-
-
 	}
-
-	private double oldKnockbackValue = -1;
 
 	@SubscribeEvent
 	public void onEntityHurt(LivingHurtEvent event){
@@ -1533,26 +1523,6 @@ public class AMEventHandler{
 				event.setCanceled(true);
 				return;
 			}
-		} else if (event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3] != null && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3].getItem() == ItemsCommonProxy.archmageHood) {
-			if (event.source.getEntity() != null) {
-				event.source.getEntity().attackEntityFrom(new DamageSourceFire(event.entityLiving), event.entityLiving.worldObj.rand.nextInt(3));
-				event.source.getEntity().setFire(8);
-			}
-		}
-
-		if (event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[2] != null){
-			if (((EntityPlayer)event.entityLiving).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
-				if (oldKnockbackValue == -1) {
-					oldKnockbackValue = event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).getAttributeValue();
-				}
-				event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
-			} else {
-				event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(oldKnockbackValue);
-				oldKnockbackValue = -1;
-			}
-		} else {
-			event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(oldKnockbackValue);
-			oldKnockbackValue = -1;
 		}
 
 		PotionEffect magicShield = event.entityLiving.getActivePotionEffect(BuffList.magicShield);
@@ -1585,10 +1555,10 @@ public class AMEventHandler{
 			}
 			event.entityLiving.worldObj.playSoundAtEntity(event.entityLiving, "arsmagica2:spell.cast.earth", 0.4f, event.entityLiving.worldObj.rand.nextFloat() * 0.1F + 0.9F);
 		}
-		if (entitySource instanceof EntityPlayer
+		if (entitySource instanceof EntityPlayer && !am2.armor.archmage.ArchmagePower.striking()
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
-			event.ammount += 5;
+			event.ammount += am2.armor.archmage.ArchmageRules.FIST;
 
 			double deltaZ = event.entityLiving.posZ - entitySource.posZ;
 			double deltaX = event.entityLiving.posX - entitySource.posX;
@@ -1615,7 +1585,7 @@ public class AMEventHandler{
 			extendedProperties.procContingency(4, (event.source.getEntity() != null && event.source.getEntity() instanceof EntityLivingBase) ? (EntityLivingBase)event.source.getEntity() : null);
 		}
 
-		if (entitySource instanceof EntityPlayer
+		if (entitySource instanceof EntityPlayer && !am2.armor.archmage.ArchmagePower.striking()
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[3] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[1] != null

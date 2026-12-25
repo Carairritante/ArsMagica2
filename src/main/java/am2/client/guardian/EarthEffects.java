@@ -139,6 +139,10 @@ public final class EarthEffects {
 			AirEffects.show(mc, id, seed, v);
 			return;
 		}
+		if (kind == am2.armor.archmage.ArchmageShow.KIND){
+			ArchmageAura.show(mc, id, seed, v);
+			return;
+		}
 		if (kind == 70){
 			LightningEffects.show(mc, id, seed, v);
 			return;
@@ -320,7 +324,9 @@ public final class EarthEffects {
 
 	@SubscribeEvent
 	public void screen(RenderGameOverlayEvent.Pre event){
-		if (event.type == RenderGameOverlayEvent.ElementType.ALL) GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+		if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+		GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+		ArchmageAura.screen(Minecraft.getMinecraft(), event.resolution);
 	}
 
 	@SubscribeEvent
