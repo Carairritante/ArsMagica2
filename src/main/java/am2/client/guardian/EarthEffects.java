@@ -9,11 +9,14 @@ import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
+import am2.bosses.EntityFireGuardian;
 import am2.bosses.EntityWinterGuardian;
 import am2.bosses.EntityWaterGuardian;
-import am2.bosses.EntityLifeGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.fire.FireRules;
+import am2.bosses.fire.FireShow;
+import am2.bosses.EntityLifeGuardian;
 import am2.bosses.life.LifeRules;
 import am2.bosses.life.LifeShow;
 import am2.bosses.magic.IArenaBoss;
@@ -114,6 +117,10 @@ public final class EarthEffects {
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		if (kind >= am2.bosses.ender.EnderShow.FIRST){
 			EnderEffects.show(mc, kind, id, seed, v);
+			return;
+		}
+		if (kind <= FireShow.LAST){
+			FireEffects.show(mc, kind, id, seed, v);
 			return;
 		}
 		if (kind == WinterShow.KIND){
@@ -253,7 +260,8 @@ public final class EarthEffects {
 				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
 				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
 				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST
-				|| e instanceof EntityAirGuardian && ((EntityAirGuardian)e).getDyingTicks() < AirRules.DIE_BURST;
+				|| e instanceof EntityAirGuardian && ((EntityAirGuardian)e).getDyingTicks() < AirRules.DIE_BURST
+				|| e instanceof EntityFireGuardian && ((EntityFireGuardian)e).getDyingTicks() < FireRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */

@@ -106,6 +106,7 @@ public class CommonProxy{
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arenaGround);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.arcane.ArcaneDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.ender.EnderWatch());
+		MinecraftForge.EVENT_BUS.register(new am2.bosses.fire.FireAnswers());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.air.AirDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.lightning.LightningDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.life.LifeSpells());
