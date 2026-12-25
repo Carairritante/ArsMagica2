@@ -1315,6 +1315,114 @@
 			"guardian/arcane/dying"
 		]
 	},
+	"guardian.winter.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/rise"
+		]
+	},
+	"guardian.winter.roar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/roar"
+		]
+	},
+	"guardian.winter.spikes": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/spikes"
+		]
+	},
+	"guardian.winter.charge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/charge"
+		]
+	},
+	"guardian.winter.launch": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/launch"
+		]
+	},
+	"guardian.winter.grab": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/grab"
+		]
+	},
+	"guardian.winter.dock": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/dock"
+		]
+	},
+	"guardian.winter.cut": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/cut"
+		]
+	},
+	"guardian.winter.avalanche": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/avalanche"
+		]
+	},
+	"guardian.winter.zero": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/zero"
+		]
+	},
+	"guardian.winter.freeze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/freeze"
+		]
+	},
+	"guardian.winter.melt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/melt"
+		]
+	},
+	"guardian.winter.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/dying"
+		]
+	},
+	"guardian.winter.whoosh": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/whoosh"
+		]
+	},
+	"guardian.winter.impact": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/impact"
+		]
+	},
+	"guardian.winter.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/shatter"
+		]
+	},
+	"guardian.winter.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/gather"
+		]
+	},
+	"guardian.winter.stagger": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/crack"
+		]
+	},
 	"guardian.lightning.rise": {
 		"category": "hostile",
 		"sounds": [

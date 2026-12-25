@@ -10,6 +10,7 @@ import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.EntityFireGuardian;
+import am2.bosses.EntityWinterGuardian;
 import am2.bosses.EntityWaterGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
@@ -20,6 +21,8 @@ import am2.bosses.life.LifeRules;
 import am2.bosses.life.LifeShow;
 import am2.bosses.magic.IArenaBoss;
 import am2.bosses.magic.SpellElement;
+import am2.bosses.winter.WinterRules;
+import am2.bosses.winter.WinterShow;
 import am2.bosses.water.WaterRules;
 import am2.bosses.water.WaterShow;
 import am2.network.AMDataReader;
@@ -114,6 +117,10 @@ public final class EarthEffects {
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		if (kind <= FireShow.LAST){
 			FireEffects.show(mc, kind, id, seed, v);
+			return;
+		}
+		if (kind == WinterShow.KIND){
+			WinterEffects.show(mc, id, seed, v);
 			return;
 		}
 		if (kind == am2.bosses.nature.NatureShow.KIND){
@@ -242,6 +249,7 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof EntityWinterGuardian && ((EntityWinterGuardian)e).getDyingTicks() < WinterRules.DIE_BURST
 				|| e instanceof am2.bosses.EntityNatureGuardian && ((am2.bosses.EntityNatureGuardian)e).getDyingTicks() < am2.bosses.nature.NatureRules.DIE_BURST
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
 				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
