@@ -75,13 +75,16 @@ public final class WinterBody {
 		float[] pose = pose(boss, action, tick, dying, death, age, partial, real);
 		double shell = real ? shell(boss, age, dying) : 1, rage = action == BossActions.ENRAGING ? GuardianShapes.clamp((tick - 12) / 20.0D) : boss.isEnraged() ? 1 : 0;
 		boolean soft = real && !dying && boss.isSoft();
-		float[] light = GuardianDraw.mix(WinterScenes.FROST, WinterScenes.STORM, rage);
+		// the third phase: it grows, and the northern lights are in it
+		double titan = !real || !boss.isTitan() ? 0 : action == BossActions.ENRAGING && !dying ? GuardianShapes.overshoot((tick - WinterRules.ENRAGE_BURST + 3) / 9.0D) : 1;
+		if (boss.isTitan() && real) rage = 1;
+		float[] light = GuardianDraw.mix(GuardianDraw.mix(WinterScenes.FROST, WinterScenes.STORM, rage), WinterScenes.AURORA, 0.8D * titan);
 		if (soft) light = GuardianDraw.mix(light, WinterScenes.HEAT, 0.85D);
 		double white = dying ? GuardianShapes.smooth((death - 8) / (WinterRules.DIE_STILL - 8.0D)) : 0;
 
 		// ---- where everything is
 		double shiver = action == BossActions.ENRAGING && tick < WinterRules.ENRAGE_BURST ? 0.05D * tick / 30.0D : action == BossActions.DOMAIN && tick > 60 && tick < WinterRules.ZERO_FREEZE ? 0.03D : action == BossActions.CHARGE && tick > 8 && tick < WinterRules.CHARGE_GO ? 0.03D : dying && death > 80 ? 0.05D : 0;
-		double size = UNIT * (1.0D + 0.08D * rage);
+		double size = UNIT * (1.0D + 0.08D * rage + 0.52D * titan);
 		double[] body = GuardianShapes.at(x + shake(shiver), y + (pose[EarthPose.Y] + 2.2D + 2.0D * Math.sin(alive * 0.08D)) * UNIT + shake(shiver), z + shake(shiver));
 		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), size);
 		body = GuardianShapes.moved(GuardianShapes.turned(GuardianShapes.moved(body, 0, 36, 0), 0, pose[EarthPose.PITCH]), 0, -36, 0);
@@ -176,6 +179,7 @@ public final class WinterBody {
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			if (real && !dying && action != BossActions.RISING) winds(t, x, y, z, age, light, 0.35D + 0.65D * rage);
+			if (titan > 0.01D && !(dying && death > WinterRules.DIE_STILL)) crown(t, body, size, titan, alive);
 			if (real && !dying && (action == BossActions.STRIKE || action == BossActions.RUNE_CUT)) claws(t, x, y + size * 34.0D, z, turn, action, tick, light);
 		} finally {
 			GL11.glPopAttrib();
@@ -350,6 +354,19 @@ public final class WinterBody {
 			}
 			t.draw();
 		}
+	}
+
+	/** The great snowflake that turns behind it, with two more within. */
+	private static void crown(Tessellator t, double[] body, double size, double grown, double age){
+		GuardianDraw.additive();
+		double[] c = GuardianShapes.apply(body, 0, 44, 15);
+		double[] a = GuardianShapes.unit(new double[]{body[0], body[4], body[8]}), b = GuardianShapes.unit(new double[]{body[1], body[5], body[9]});
+		t.startDrawingQuads();
+		for (int i = 0; i < 3; i++){
+			GuardianDraw.colour(t, i == 1 ? WinterScenes.STORM : WinterScenes.AURORA, i == 2 ? 0.9D : 0.25D, (i == 0 ? 0.55D : 0.8D) * GuardianShapes.clamp(grown));
+			WinterScenes.flake(t, c, a, b, size * (i == 0 ? 62 : i == 1 ? 46 : 60) * grown, age * (i == 1 ? -0.022D : 0.013D), 1, i == 0 ? 2.4D : 0.9D, i == 1 ? 9 : 4);
+		}
+		t.draw();
 	}
 
 	/** Three lines side by side where its claws passed. */

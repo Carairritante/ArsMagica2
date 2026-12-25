@@ -28,6 +28,19 @@ public final class WinterRules {
 	/** Absolute zero: four pillars of ice fall first, and whoever stands behind one is not seen by the cold. */
 	public static final int ZERO_PILLARS = 12, ZERO_STAND = 32, ZERO_FREEZE = 98, ZERO_SHATTER = 122, ZERO_END = 144;
 	public static final int STAGGER_END = 56;
+	/** The glacier: rings of ice as tall as houses run out of it to the edge, each with two ways through. */
+	public static final int GLACIER_GO = 26, GLACIER_END = 104, GLACIER_EVERY = 26, GLACIER_EVERY_TITAN = 16;
+	public static final double GLACIER_SPEED = 0.50D, GLACIER_REACH = 20.0D, GLACIER_THICK = 0.9D, GLACIER_TALL = 5.0D, GLACIER_GAP = 0.46D;
+	/** The moon of ice: it forms over the place, chooses where at MOON_AIM and is there at MOON_LAND. */
+	public static final int MOON_FORM = 14, MOON_AIM = 48, MOON_FALL = 92, MOON_LAND = 108, MOON_END = 146, MOON_COOLDOWN = 620;
+	public static final double MOON_RADIUS = 13.0D, MOON_HEART = 6.0D, MOON_HIGH = 24.0D;
+	/** Heat that breaks it before it falls. */
+	public static final float MOON_BREAK = 4.5F;
+	/** The fists of the titan, out of the sky. */
+	public static final int TITAN_FIRST = 20, TITAN_EVERY = 13, TITAN_COUNT = 5, TITAN_FLIGHT = 22, TITAN_END = 118;
+	public static final double TITAN_RADIUS = 4.6D;
+	/** The part of its life at which the blizzard, and then the heart of winter, wake. */
+	public static final float SECOND = 0.5F, THIRD = 0.3F;
 
 	/** The four roads of ice of its smash. */
 	public static final double SPIKES_LENGTH = 11.0D, SPIKES_SPEED = 0.75D, SPIKES_WIDTH = 0.95D;
@@ -93,31 +106,38 @@ public final class WinterRules {
 		case CHARGE: return CHARGE_GO + CHARGE_MOST + CHARGE_REST;
 		case ROCK_RAIN: return HAIL_END;
 		case DOMAIN: return ZERO_END;
+		case FISSURE: return GLACIER_END;
+		case JUDGEMENT: return MOON_END;
+		case THROWING_ROCK: return TITAN_END;
 		case STAGGERED: return STAGGER_END;
 		default: return -1;
 		}
 	}
 
-	public static int pause(boolean enraged){
-		return enraged ? 11 : 24;
+	/** phase: 1, 2 or 3. */
+	public static int pause(int phase){
+		return phase == 3 ? 8 : phase == 2 ? 11 : 24;
 	}
 
 	/**
 	 * What it does next. roll is 0..1. Close it strikes and smashes, far it sends its fists, as it always did; it cuts and
-	 * charges besides. The second phase adds the hail and, when it is ready, absolute zero. fists: how many it has.
+	 * charges besides. The second phase adds the hail, the glacier and, when it is ready, absolute zero; the third the fists
+	 * of the titan and, when it is ready, the moon of ice. phase: 1, 2 or 3. fists: how many it has.
 	 * Null: nothing reaches, walk on.
 	 */
-	public static BossActions choose(double distance, boolean enraged, boolean zero, int fists, BossActions last, double roll){
+	public static BossActions choose(double distance, int phase, boolean zero, boolean moon, int fists, BossActions last, double roll){
 		if (distance > 30.0D || fists < 2 && distance > 4.5D) return null;
+		boolean enraged = phase >= 2, titan = phase >= 3;
+		if (titan && moon && fists == 2) return BossActions.JUDGEMENT;
 		if (enraged && zero && fists == 2) return BossActions.DOMAIN;
 		BossActions[] moves;
 		double[] weights;
 		if (distance < 4.5D){
-			moves = new BossActions[]{BossActions.STRIKE, BossActions.SMASH, BossActions.RUNE_CUT, BossActions.ROCK_RAIN};
-			weights = new double[]{fists > 0 ? 5 : 0, fists == 2 ? 4 : 0, fists == 2 ? 1 : 0, enraged && fists == 2 ? 1 : 0};
+			moves = new BossActions[]{BossActions.STRIKE, BossActions.SMASH, BossActions.RUNE_CUT, BossActions.ROCK_RAIN, BossActions.FISSURE, BossActions.THROWING_ROCK};
+			weights = new double[]{fists > 0 ? 5 : 0, fists == 2 ? 4 : 0, fists == 2 ? 1 : 0, enraged && fists == 2 ? 1 : 0, enraged && fists == 2 ? 2 : 0, titan && fists == 2 ? 3 : 0};
 		}else{
-			moves = new BossActions[]{BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN};
-			weights = new double[]{distance < FIST_REACH ? 5 : 0, distance < CUT_LENGTH ? 3 : 0, distance < 18 ? 3 : 0, enraged ? 3 : 0};
+			moves = new BossActions[]{BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.FISSURE, BossActions.THROWING_ROCK};
+			weights = new double[]{distance < FIST_REACH ? 5 : 0, distance < CUT_LENGTH ? 3 : 0, distance < 18 ? 3 : 0, enraged ? titan ? 1 : 3 : 0, enraged ? 3 : 0, titan ? 4 : 0};
 		}
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
@@ -168,6 +188,21 @@ public final class WinterRules {
 	/** How each cut is tilted: along the ground, upright, and in the second phase crossed. */
 	public static double tilt(int cut, boolean enraged){
 		return enraged ? new double[]{0, 38, -38, 90}[cut & 3] : cut % 2 == 0 ? 0 : 90;
+	}
+
+	/** How many rings the glacier has. */
+	public static int rings(int phase){
+		return phase >= 3 ? 3 : 2;
+	}
+
+	public static int ringsEvery(int phase){
+		return phase >= 3 ? GLACIER_EVERY_TITAN : GLACIER_EVERY;
+	}
+
+	/** Whether an angle, in radians from the middle, is in one of the two ways through a ring whose first way is at gap. */
+	public static boolean through(double angle, double gap){
+		double off = Math.abs(Math.IEEEremainder(angle - gap, Math.PI));
+		return off < GLACIER_GAP;
 	}
 
 	/** Tick, since the fists landed, at which the ice comes up this far along a road. */

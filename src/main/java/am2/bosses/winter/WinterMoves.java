@@ -59,6 +59,19 @@ public final class WinterMoves {
 		int left;
 	}
 
+	/** A ring of the glacier, on its way to the edge. */
+	private static final class Ring {
+		double x, y, z, gap;
+		int age;
+		final Set<Integer> hit = new HashSet<Integer>();
+	}
+
+	/** A fist of the titan that is falling. */
+	private static final class Slam {
+		double x, y, z;
+		int left;
+	}
+
 	private final EntityWinterGuardian boss;
 	private final List<Fist> fists = new ArrayList<Fist>();
 	private final List<Road> roads = new ArrayList<Road>();
@@ -73,7 +86,11 @@ public final class WinterMoves {
 	private final List<double[]> pillars = new ArrayList<double[]>();
 	private float warmed;
 	private final List<EntityLivingBase> frozen = new ArrayList<EntityLivingBase>();
-	private int zeroReady;
+	private int zeroReady, moonReady;
+	private final List<Ring> rings = new ArrayList<Ring>();
+	private final List<Slam> slams = new ArrayList<Slam>();
+	/** Where the glacier runs from, and the ways through its rings; where the moon falls. */
+	private double[] source, gaps, moon;
 
 	public WinterMoves(EntityWinterGuardian boss){
 		this.boss = boss;
@@ -83,6 +100,10 @@ public final class WinterMoves {
 		return zeroReady <= 0;
 	}
 
+	public boolean moonReady(){
+		return moonReady <= 0;
+	}
+
 	/** Begins a move against someone. */
 	public void begin(BossActions action, EntityLivingBase against){
 		target = against;
@@ -90,20 +111,25 @@ public final class WinterMoves {
 		met.clear();
 		warmed = 0;
 		pillars.clear();
+		moon = null;
 		boss.getNavigator().clearPathEntity();
 		boss.setCurrentAction(action);
 		if (action == BossActions.DOMAIN) zeroReady = WinterRules.ZERO_COOLDOWN;
+		if (action == BossActions.JUDGEMENT) moonReady = WinterRules.MOON_COOLDOWN;
 		if (action != BossActions.STRIKE && action != BossActions.SMASH && action != BossActions.ENRAGING) show(WinterShow.CALL, boss.posX, boss.posY, boss.posZ, action.ordinal());
 	}
 
 	/** Every tick, whatever it is doing. */
 	public void tick(){
 		if (zeroReady > 0) zeroReady--;
+		if (moonReady > 0) moonReady--;
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
 		fists();
 		roads();
 		cuts();
 		hail();
+		rings();
+		slams();
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
 		case RISING: rising(tick); break;
@@ -115,6 +141,9 @@ public final class WinterMoves {
 		case CHARGE: charge(tick); break;
 		case ROCK_RAIN: rain(tick); break;
 		case DOMAIN: zero(tick); break;
+		case FISSURE: glacier(tick); break;
+		case JUDGEMENT: moon(tick); break;
+		case THROWING_ROCK: titan(tick); break;
 		default: break;
 		}
 		int length = WinterRules.length(boss.getCurrentAction(), boss.isEnraged());
@@ -131,6 +160,13 @@ public final class WinterMoves {
 			return;
 		}
 		int tick = boss.getTicksInCurrentAction();
+		if (boss.getCurrentAction() == BossActions.JUDGEMENT && tick < WinterRules.MOON_FALL && element != SpellElement.FROST){
+			warmed += element == SpellElement.FIRE ? WinterRules.HEAT_FIRE : element == SpellElement.NONE ? 0.5F : 0.9F;
+			if (warmed < WinterRules.MOON_BREAK) return;
+			breakMoon();
+			answered(boss.posX, boss.posY + 4.0D, boss.posZ, SpellElement.FIRE);
+			return;
+		}
 		if (boss.getCurrentAction() != BossActions.DOMAIN || tick >= WinterRules.ZERO_FREEZE || element == SpellElement.FROST) return;
 		warmed += element == SpellElement.FIRE ? WinterRules.HEAT_FIRE : element == SpellElement.NONE ? 0.5F : 0.9F;
 		if (warmed < WinterRules.ZERO_BREAK) return;
@@ -144,6 +180,7 @@ public final class WinterMoves {
 		BossActions now = boss.getCurrentAction();
 		if (now == BossActions.RISING || now == BossActions.ENRAGING || boss.getHealth() <= 0) return;
 		if (now == BossActions.DOMAIN && boss.getTicksInCurrentAction() < WinterRules.ZERO_FREEZE && warmed < WinterRules.ZERO_BREAK) show(WinterShow.ZERO_ENDS, boss.posX, boss.posY, boss.posZ, 1);
+		if (now == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() < WinterRules.MOON_LAND) breakMoon();
 		for (Fist f : fists) f.held = null;
 		sound("stagger", 2.5F, 1.0F);
 		boss.setCurrentAction(BossActions.STAGGERED);
@@ -205,12 +242,14 @@ public final class WinterMoves {
 
 	private void enraging(int tick){
 		if (tick == 1){
-			show(WinterShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
+			show(boss.isTitan() ? WinterShow.TITAN_GATHER : WinterShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
 			sound("gather", 3.5F, 1.0F);
 		}
 		if (tick != WinterRules.ENRAGE_BURST) return;
-		show(WinterShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
-		sound("roar", 5.0F, 0.8F);
+		show(boss.isTitan() ? WinterShow.TITAN : WinterShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
+		// the moon does not wait long
+		if (boss.isTitan()) moonReady = 60;
+		sound("roar", 5.0F, boss.isTitan() ? 0.6F : 0.8F);
 		sound("shatter", 4.0F, 0.8F);
 		away(1.2D);
 		star(boss.posX, boss.posY, boss.posZ, look(), 8, 5);
@@ -449,8 +488,11 @@ public final class WinterMoves {
 		if (attack(f.held, 8)) push(f.held, boss.posX, boss.posZ, 1.3D, 0.55D);
 	}
 
-	/** Its arms are whole again, wherever the fists were. */
+	/** Its arms are whole again, wherever the fists were, and nothing of its moves is left in the air. */
 	public void recall(){
+		if (boss.getCurrentAction() == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() < WinterRules.MOON_LAND) breakMoon();
+		rings.clear();
+		slams.clear();
 		fists.clear();
 		boss.setArm(0, true);
 		boss.setArm(1, true);
@@ -541,6 +583,137 @@ public final class WinterMoves {
 		if (far <= 0){
 			impact(boss.posX + way[0] * 1.5D, ground(boss.posX, boss.posY, boss.posZ), boss.posZ + way[1] * 1.5D, 0.5D);
 			if (boss.isEnraged()) star(boss.posX, boss.posY, boss.posZ, way, 6, 4);
+		}
+	}
+
+	// ---------------------------------------------------------------- the glacier
+
+	/** The middle of the arena, or where it stands when there is none. */
+	private double[] middle(){
+		boolean closed = boss.getArena().isOpen();
+		double x = closed ? boss.getArena().x() : boss.posX, z = closed ? boss.getArena().z() : boss.posZ;
+		return new double[]{x, ground(x, boss.posY, z), z};
+	}
+
+	private void glacier(int tick){
+		int count = WinterRules.rings(boss.phase()), every = WinterRules.ringsEvery(boss.phase());
+		if (tick == 1){
+			source = new double[]{boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ};
+			gaps = new double[count];
+			double[] told = new double[count + 2];
+			told[0] = count;
+			told[1] = every;
+			double at = target == null ? boss.getRNG().nextDouble() * Math.PI : Math.atan2(target.posZ - source[2], target.posX - source[0]);
+			for (int i = 0; i < count; i++){
+				// never where the target already is, and never too far to run to
+				at += (boss.getRNG().nextBoolean() ? 1 : -1) * (0.65D + 0.35D * boss.getRNG().nextDouble());
+				gaps[i] = told[i + 2] = at;
+			}
+			show(WinterShow.GLACIER, source[0], source[1], source[2], told);
+			sound("gather", 4.0F, 0.7F);
+		}
+		int since = tick - WinterRules.GLACIER_GO;
+		if (source == null || since < 0 || since % every != 0 || since / every >= count) return;
+		Ring r = new Ring();
+		r.x = source[0];
+		r.y = source[1];
+		r.z = source[2];
+		r.gap = gaps[since / every];
+		rings.add(r);
+		impact(r.x, r.y, r.z, 0.9D);
+		sound("avalanche", 5.0F, 0.7F);
+		sound("spikes", 4.0F, 0.7F);
+	}
+
+	private void rings(){
+		for (Iterator<Ring> it = rings.iterator(); it.hasNext(); ){
+			Ring r = it.next();
+			double front = 1.5D + ++r.age * WinterRules.GLACIER_SPEED;
+			if (front > WinterRules.GLACIER_REACH){
+				it.remove();
+				continue;
+			}
+			for (EntityLivingBase e : near(r.x, r.y, r.z, front + 2.0D, 8.0D)){
+				double dx = e.posX - r.x, dz = e.posZ - r.z, off = Math.hypot(dx, dz);
+				if (r.hit.contains(e.getEntityId()) || Math.abs(off - front) > WinterRules.GLACIER_THICK + e.width / 2.0D || off < 0.5D) continue;
+				if (e.boundingBox.minY > ground(e.posX, r.y, e.posZ) + WinterRules.GLACIER_TALL) continue;
+				r.hit.add(e.getEntityId());
+				if (WinterRules.through(Math.atan2(dz, dx), r.gap) || wall(r.x, e.posY, r.z, dx / off, dz / off, 0, off + 1.5D) >= 0) continue;
+				if (attack(e, 14)){
+					chill(e, 80, 2);
+					fling(e, dx / off * 0.9D, 0.8D, dz / off * 0.9D);
+				}
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- the moon of ice
+
+	private void moon(int tick){
+		if (tick < WinterRules.MOON_AIM) face(target, 6);
+		if (tick == 1){
+			moon = middle();
+			show(WinterShow.MOON, moon[0], moon[1], moon[2]);
+			sound("zero", 6.0F, 0.75F);
+		}
+		if (moon == null) return;
+		if (tick == WinterRules.MOON_AIM){
+			if (target != null) moon = new double[]{target.posX, ground(target.posX, target.posY, target.posZ), target.posZ};
+			show(WinterShow.MOON_AIMS, moon[0], moon[1], moon[2], WinterRules.MOON_RADIUS, WinterRules.MOON_LAND - WinterRules.MOON_AIM);
+		}
+		if (tick == WinterRules.MOON_FALL) sound("roar", 6.0F, 0.6F);
+		if (tick != WinterRules.MOON_LAND) return;
+		show(WinterShow.MOON_ENDS, moon[0], moon[1], moon[2], 0);
+		impact(moon[0], moon[1], moon[2], 1.6D);
+		sound("freeze", 6.0F, 0.6F);
+		sound("shatter", 6.0F, 0.6F);
+		for (EntityLivingBase e : near(moon[0], moon[1], moon[2], WinterRules.MOON_RADIUS, 12.0D)){
+			double off = Math.hypot(e.posX - moon[0], e.posZ - moon[2]);
+			if (attack(e, off < WinterRules.MOON_HEART ? 26 : 16)){
+				chill(e, 100, 2);
+				push(e, moon[0], moon[2], 1.4D, 0.9D);
+			}
+		}
+		star(moon[0], moon[1], moon[2], look(), 12, 6);
+	}
+
+	/** Its moon comes apart in the air. */
+	private void breakMoon(){
+		if (moon == null) return;
+		show(WinterShow.MOON_ENDS, moon[0], moon[1], moon[2], 1);
+		sound("shatter", 6.0F, 0.8F);
+		moon = null;
+	}
+
+	// ---------------------------------------------------------------- the fists of the titan
+
+	private void titan(int tick){
+		face(target, 10);
+		if (tick == 3) sound("charge", 5.0F, 0.6F);
+		int since = tick - WinterRules.TITAN_FIRST, number = since / WinterRules.TITAN_EVERY;
+		if (since < 0 || since % WinterRules.TITAN_EVERY != 0 || number >= WinterRules.TITAN_COUNT || target == null) return;
+		Slam s = new Slam();
+		// the first where they are, the others where they are going
+		double lead = number == 0 ? 0 : 12.0D;
+		s.x = target.posX + (target.posX - target.lastTickPosX) * lead;
+		s.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
+		s.y = ground(s.x, target.posY, s.z);
+		s.left = WinterRules.TITAN_FLIGHT;
+		slams.add(s);
+		show(WinterShow.TITAN_FIST, s.x, s.y, s.z, WinterRules.TITAN_RADIUS, s.left, number % 2);
+	}
+
+	private void slams(){
+		for (Iterator<Slam> it = slams.iterator(); it.hasNext(); ){
+			Slam s = it.next();
+			if (--s.left > 0) continue;
+			it.remove();
+			impact(s.x, s.y, s.z, 1.0D);
+			for (EntityLivingBase e : near(s.x, s.y, s.z, WinterRules.TITAN_RADIUS, 5.0D)) if (attack(e, 15)){
+				chill(e, 60, 1);
+				push(e, s.x, s.z, 0.8D, 0.8D);
+			}
+			star(s.x, s.y, s.z, look(), 4, 5);
 		}
 	}
 

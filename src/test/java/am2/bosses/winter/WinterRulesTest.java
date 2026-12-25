@@ -14,12 +14,12 @@ import am2.bosses.BossActions;
 import am2.bosses.magic.SpellElement;
 
 public class WinterRulesTest {
-	private static final BossActions[] MOVES = {BossActions.STRIKE, BossActions.SMASH, BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.DOMAIN};
+	private static final BossActions[] MOVES = {BossActions.STRIKE, BossActions.SMASH, BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.DOMAIN, BossActions.FISSURE, BossActions.JUDGEMENT, BossActions.THROWING_ROCK};
 
 	private static Set<BossActions> all(double distance, boolean enraged, boolean zero, int fists, BossActions last){
 		Set<BossActions> found = EnumSet.noneOf(BossActions.class);
 		for (int i = 0; i <= 200; i++){
-			BossActions a = WinterRules.choose(distance, enraged, zero, fists, last, i / 200.0);
+			BossActions a = WinterRules.choose(distance, enraged ? 2 : 1, zero, true, fists, last, i / 200.0);
 			if (a != null) found.add(a);
 		}
 		return found;
@@ -48,7 +48,7 @@ public class WinterRulesTest {
 		}
 		assertEquals(EnumSet.of(BossActions.DOMAIN), all(8, true, true, 2, BossActions.IDLE));
 		assertTrue(all(8, true, false, 2, BossActions.IDLE).contains(BossActions.ROCK_RAIN));
-		assertNull(WinterRules.choose(31, true, true, 2, BossActions.IDLE, 0.5));
+		assertNull(WinterRules.choose(31, 3, true, true, 2, BossActions.IDLE, 0.5));
 	}
 
 	@Test
@@ -93,5 +93,28 @@ public class WinterRulesTest {
 		assertTrue(WinterRules.cuts(90, 0, 0.3, 1.0, 2.8));
 		assertFalse(WinterRules.cuts(90, 1.5, 0.3, 0, 1.8));
 		assertFalse(WinterRules.cuts(0, WinterRules.CUT_HALF + 1, 0.3, 0, 1.8));
+	}
+
+	@Test
+	public void theGreatMovesWaitForTheirPhase(){
+		for (double d : new double[]{3, 12}) for (int i = 0; i <= 200; i++){
+			BossActions one = WinterRules.choose(d, 1, true, true, 2, BossActions.IDLE, i / 200.0), two = WinterRules.choose(d, 2, false, true, 2, BossActions.IDLE, i / 200.0);
+			assertTrue(one != BossActions.FISSURE && one != BossActions.JUDGEMENT && one != BossActions.THROWING_ROCK);
+			assertTrue(two != BossActions.JUDGEMENT && two != BossActions.THROWING_ROCK);
+			assertEquals(BossActions.JUDGEMENT, WinterRules.choose(d, 3, true, true, 2, BossActions.IDLE, i / 200.0));
+		}
+		assertTrue(all(12, true, false, 2, BossActions.IDLE).contains(BossActions.FISSURE));
+	}
+
+	@Test
+	public void everyRingHasTwoWaysThroughAndTimeToReachThem(){
+		assertTrue(WinterRules.through(1.0, 1.0) && WinterRules.through(1.0 + Math.PI, 1.0) && WinterRules.through(1.0 - 3 * Math.PI, 1.0));
+		assertFalse(WinterRules.through(1.0 + Math.PI / 2, 1.0));
+		for (int phase = 2; phase <= 3; phase++){
+			double last = WinterRules.GLACIER_GO + (WinterRules.rings(phase) - 1) * WinterRules.ringsEvery(phase);
+			assertTrue(last + WinterRules.GLACIER_REACH / WinterRules.GLACIER_SPEED < WinterRules.GLACIER_END + 12);
+		}
+		assertTrue(WinterRules.MOON_LAND - WinterRules.MOON_AIM >= 55);
+		assertTrue(WinterRules.TITAN_FIRST + (WinterRules.TITAN_COUNT - 1) * WinterRules.TITAN_EVERY + WinterRules.TITAN_FLIGHT < WinterRules.TITAN_END);
 	}
 }

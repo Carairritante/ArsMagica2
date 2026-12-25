@@ -37,13 +37,13 @@ public class EntityAIWinterMoves extends EntityAIBase{
 		}
 		if (--pause > 0) return;
 		boolean sees = distance < 5.0D || boss.getEntitySenses().canSee(target);
-		BossActions next = sees ? WinterRules.choose(distance, boss.isEnraged(), boss.getMoves().zeroReady(), boss.arms(), last, boss.getRNG().nextDouble()) : null;
+		BossActions next = sees ? WinterRules.choose(distance, boss.phase(), boss.getMoves().zeroReady(), boss.getMoves().moonReady(), boss.arms(), last, boss.getRNG().nextDouble()) : null;
 		if (next == null){
 			pause = 10;
 			return;
 		}
 		last = next;
-		pause = WinterRules.pause(boss.isEnraged());
+		pause = WinterRules.pause(boss.phase());
 		boss.getMoves().begin(next, target);
 	}
 }

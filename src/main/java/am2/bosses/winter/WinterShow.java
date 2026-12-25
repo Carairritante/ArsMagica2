@@ -43,6 +43,19 @@ public final class WinterShow {
 	/** x, y, z, ticks: the effigy that called it, for as long as the ritual lasts */
 	public static final int EFFIGY = 24;
 
+	/** x, y, z: the third phase begins to gather, and is there */
+	public static final int TITAN_GATHER = 25, TITAN = 26;
+	/** x, y, z, how many rings, ticks between them, the angle of the first way through each */
+	public static final int GLACIER = 27;
+	/** x, y, z of where it hangs over: the moon forms */
+	public static final int MOON = 28;
+	/** x, y, z, radius, ticks: where it will fall */
+	public static final int MOON_AIMS = 29;
+	/** x, y, z, 1 when magic broke it in the air, 0 when it landed */
+	public static final int MOON_ENDS = 30;
+	/** x, y, z, radius, ticks, which hand: a fist of the titan */
+	public static final int TITAN_FIST = 31;
+
 	private WinterShow(){}
 
 	public static void send(Entity boss, int what, double x, double y, double z, double... more){

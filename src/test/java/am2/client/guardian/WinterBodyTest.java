@@ -33,7 +33,7 @@ public class WinterBodyTest {
 
 	@Test
 	public void everyPoseIsReadAndNoneJumps(){
-		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.SMASH, BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.DOMAIN, BossActions.STAGGERED, null};
+		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.SMASH, BossActions.LAUNCHING, BossActions.RUNE_CUT, BossActions.CHARGE, BossActions.ROCK_RAIN, BossActions.DOMAIN, BossActions.FISSURE, BossActions.JUDGEMENT, BossActions.THROWING_ROCK, BossActions.STAGGERED, null};
 		for (BossActions move : moves){
 			float[] before = move == null ? WinterPose.dying(0) : WinterPose.of(move, 0);
 			boolean moved = false;

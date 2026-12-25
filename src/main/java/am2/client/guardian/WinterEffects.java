@@ -139,6 +139,41 @@ final class WinterEffects {
 			GuardianScreen.hit(x, y, z, 0.6D * near, c);
 			break;
 		}
+		case WinterShow.TITAN_GATHER:
+			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, WinterRules.ENRAGE_BURST / 20.0D, WinterScenes.AURORA));
+			break;
+		case WinterShow.TITAN:
+			out(world, seed, x, y, z, near, WinterScenes.AURORA, 1.5D);
+			storm(boss);
+			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.winter.titan"), StatCollector.translateToLocal("am2.guardian.winter.titan.title"), WinterScenes.AURORA);
+			break;
+		case WinterShow.GLACIER:
+			EarthEffects.add(new WinterScenes.Glacier(world, seed, x, y, z, (int)m[1], Arrays.copyOfRange(m, 2, 2 + (int)m[0]), tint));
+			break;
+		case WinterShow.MOON:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) s.life = -1;
+			EarthEffects.add(new WinterScenes.Moon(id, seed, x, y, z));
+			break;
+		case WinterShow.MOON_AIMS:
+			EarthEffects.add(new EarthScenes.Aim(x, y, z, m[0], m[1] / 20.0D));
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) ((WinterScenes.Moon)s).aim(x, y, z);
+			break;
+		case WinterShow.MOON_ENDS:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) ((WinterScenes.Moon)s).end(world, m[0] > 0);
+			if (m[0] > 0){
+				// where it would have fallen is safe now
+				for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof EarthScenes.Aim && Math.hypot(s.x - x, s.z - z) < 0.5D) s.life = -1;
+				GuardianScreen.hit(x, y + 14, z, 0.9D * near, WinterScenes.HEAT);
+				break;
+			}
+			EarthEffects.add(new EarthScenes.Shout(x, y + 4, z, WinterScenes.AURORA, 2.2D));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 14, 13, WinterScenes.AURORA, 7));
+			GuardianScreen.hit(x, y + 2, z, 1.4D * near, WinterScenes.PALE);
+			break;
+		case WinterShow.TITAN_FIST:
+			EarthEffects.add(new EarthScenes.Aim(x, y, z, m[0], m[1] / 20.0D));
+			EarthEffects.add(new WinterScenes.TitanFist(seed, x, y, z, m[1] / 20.0D, (int)m[2], tint));
+			break;
 		case WinterShow.CALL:
 			if (near > 0) call((int)m[0], tint);
 			break;

@@ -87,6 +87,35 @@ final class WinterPose {
 		key(k, WinterRules.HAIL_FIRST - 2, 'b', "y 14 cx -22 a -166 0 34 f -16 hx -30");
 		for (int i = 0; i < WinterRules.HAIL_COUNT; i++) key(k, WinterRules.HAIL_FIRST + i * WinterRules.HAIL_EVERY, 's', i % 2 == 0 ? "y 14 cx -14 a -150 0 40 f -30 hx -24" : "y 16 cx -22 a -170 0 30 f -14 hx -30");
 		key(k, WinterRules.HAIL_END, 's', "");
+		k = move(BossActions.FISSURE);
+		key(k, 10, 'o', "y 8 cx -20 a -168 0 30 f -30 hx -20");
+		key(k, WinterRules.GLACIER_GO - 5, 's', "y 18 cx -30 a -182 0 24 f -34 hx -24");
+		for (int i = 0; i < 3; i++){
+			int at = WinterRules.GLACIER_GO + i * WinterRules.GLACIER_EVERY_TITAN;
+			key(k, at, 'i', "y -10 cx 48 a -58 0 30 f -6 hx -28");
+			key(k, at + 5, 's', "y -10 cx 46 a -56 0 34 f -6 hx -26");
+			if (i < 2) key(k, at + WinterRules.GLACIER_EVERY_TITAN - 5, 's', "y 6 cx -14 a -140 0 40 f -30 hx -20");
+		}
+		key(k, 80, 's', "y -6 cx 36 a -50 0 30 f -10 hx -20");
+		key(k, WinterRules.GLACIER_END, 's', "");
+		k = move(BossActions.JUDGEMENT);
+		key(k, WinterRules.MOON_FORM, 'o', "y -8 cx 26 a -30 0 -8 f -80 hx 10");
+		key(k, 34, 'b', "y 26 cx -26 a -172 0 40 f -14 hx -40");
+		key(k, WinterRules.MOON_FALL - 6, 's', "y 34 cx -32 a -184 0 34 f -20 hx -46");
+		key(k, WinterRules.MOON_FALL + 8, 'i', "y 0 cx 36 a -66 0 4 f -8 hx -20");
+		key(k, 126, 's', "y -2 cx 34 a -62 0 6 f -8 hx -16");
+		key(k, WinterRules.MOON_END, 's', "");
+		k = move(BossActions.THROWING_ROCK);
+		key(k, 12, 'b', "y 16 cx -20 a -170 0 28 f -30 hx -26");
+		for (int i = 0; i < WinterRules.TITAN_COUNT; i++){
+			// the arm falls with the fist in the sky
+			int at = WinterRules.TITAN_FIRST + i * WinterRules.TITAN_EVERY + WinterRules.TITAN_FLIGHT;
+			String up = i % 2 == 0 ? "aL -176 0 24 fL -30 aR -120 0 -30 fR -40" : "aR -176 0 -24 fR -30 aL -120 0 30 fL -40", down = i % 2 == 0 ? "aL -50 0 0 fL -6 aR -150 0 -30 fR -40" : "aR -50 0 0 fR -6 aL -150 0 30 fL -40";
+			key(k, at - 5, 's', "y 14 cx -16 hx -20 " + up);
+			key(k, at, 'i', "y 2 cx 22 hx -16 " + down);
+			key(k, at + 3, 's', "y 2 cx 22 hx -16 " + down);
+		}
+		key(k, WinterRules.TITAN_END, 's', "");
 		k = move(BossActions.DOMAIN);
 		key(k, 12, 'o', "y -6 cx 34 a -40 0 -10 f -100 hx 12");
 		key(k, 28, 'b', "y 30 cx -14 a -96 0 84 f -14 hx -20");

@@ -39,7 +39,7 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 	private static final int STAGE = 20;
 	/** Data watchers: tenths of the ice left, 0 while it is soft; which hands are on their arms (1 left, 2 right); the arena. */
 	private static final int ICE = 21, HANDS = 22, ARENA = 23;
-	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2, STAGE_TITAN = 3;
 
 	private WinterMoves moves;
 	private int dying;
@@ -88,7 +88,17 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 
 	/** Second phase: below half of its life. */
 	public boolean isEnraged(){
-		return stage() == STAGE_ENRAGED;
+		return stage() >= STAGE_ENRAGED;
+	}
+
+	/** Third phase: with less than a third of its life the heart of winter wakes, and it grows. */
+	public boolean isTitan(){
+		return stage() == STAGE_TITAN;
+	}
+
+	/** 1, 2 or 3. */
+	public int phase(){
+		return Math.max(1, stage());
 	}
 
 	@Override
@@ -286,6 +296,11 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	public void onUpdate(){
 		super.onUpdate();
+		if (isTitan() && parts != null && parts[0].width < 3.0F){
+			// what can be hit grows with it, what has to fit through doors does not
+			parts[0].width = 3.0F;
+			parts[0].height = 6.0F;
+		}
 		if (worldObj.isRemote){
 			// its fists are drawn with it, and they may be in sight when it is not
 			ignoreFrustumCheck = true;
@@ -299,8 +314,9 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
-		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F){
-			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+		// one blow may take it past both: the second phase comes first all the same
+		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() * WinterRules.SECOND || stage() == STAGE_ENRAGED && currentAction != BossActions.ENRAGING && getHealth() <= getMaxHealth() * WinterRules.THIRD){
+			dataWatcher.updateObject(STAGE, (byte)(stage() + 1));
 			freeze();
 			getMoves().recall();
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
