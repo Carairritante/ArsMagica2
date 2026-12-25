@@ -847,6 +847,96 @@
 			"guardian/arcane/dying"
 		]
 	},
+	"guardian.lightning.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/rise"
+		]
+	},
+	"guardian.lightning.drum": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/drum"
+		]
+	},
+	"guardian.lightning.bolt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/bolt"
+		]
+	},
+	"guardian.lightning.roar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/roar"
+		]
+	},
+	"guardian.lightning.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/gather"
+		]
+	},
+	"guardian.lightning.mark": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/mark"
+		]
+	},
+	"guardian.lightning.static": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/static"
+		]
+	},
+	"guardian.lightning.lift": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/lift"
+		]
+	},
+	"guardian.lightning.short": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/short"
+		]
+	},
+	"guardian.lightning.rune": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/rune"
+		]
+	},
+	"guardian.lightning.ring": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/ring"
+		]
+	},
+	"guardian.lightning.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/step"
+		]
+	},
+	"guardian.lightning.judge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/judge"
+		]
+	},
+	"guardian.lightning.spear": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/spear"
+		]
+	},
+	"guardian.lightning.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/dying"
+		]
+	},
 	"guardian.earth.rise": {
 		"category": "hostile",
 		"sounds": [

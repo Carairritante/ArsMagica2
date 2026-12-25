@@ -384,13 +384,18 @@ public class BossSpawnHelper{
 				else if (!world.canBlockSeeTheSky(x + i, y + 1, z + j))
 					return;
 
+		// the two bars of the rod, and the battery: one that holds power is not burnt, and drops by itself as it always did
+		List<EntityItem> offered = new java.util.ArrayList<EntityItem>();
+		for (int i = 0; i < 2; ++i) offered.add(new EntityItem(world, x + 0.5, y + 1, z + 0.5, new net.minecraft.item.ItemStack(Blocks.iron_bars)));
+		am2.blocks.tileentities.TileEntityManaBattery battery = (am2.blocks.tileentities.TileEntityManaBattery)world.getTileEntity(x, y, z);
+		if (battery == null || am2.power.PowerNodeRegistry.For(world).getPower(battery, battery.getPowerType()) == 0)
+			offered.add(new EntityItem(world, x + 0.5, y + 1, z + 0.5, new net.minecraft.item.ItemStack(BlocksCommonProxy.manaBattery)));
+		if (!BossRitual.start(world, x, y, z, new EntityLightningGuardian(world), 0x7FD8FF, offered, new int[][]{{x - 1, y, z - 1}, {x + 1, y, z - 1}, {x + 1, y, z + 1}, {x - 1, y, z + 1}}))
+			return;
+
 		world.setBlockToAir(x, y, z);
 		world.setBlockToAir(x, y + 1, z);
 		world.setBlockToAir(x, y + 2, z);
-
-		EntityLightningGuardian guardian = new EntityLightningGuardian(world);
-		guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-		world.spawnEntityInWorld(guardian);
 
 		world.thunderingStrength = 1.0f;
 	}

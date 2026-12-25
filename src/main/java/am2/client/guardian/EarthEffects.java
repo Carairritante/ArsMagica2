@@ -100,6 +100,10 @@ public final class EarthEffects {
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind == 70){
+			LightningEffects.show(mc, id, seed, v);
+			return;
+		}
 		if (kind >= ArcaneShow.FIRST){
 			ArcaneEffects.show(mc, kind, id, seed, v);
 			return;
@@ -206,7 +210,8 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
-				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
+				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */
