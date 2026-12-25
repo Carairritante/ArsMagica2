@@ -49,7 +49,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 
 	public EntityFireGuardian(World par1World){
 		super(par1World);
-		this.setSize(1.8f, 4.2f);
+		this.setSize((float)(1.8D * FireRules.GIANT), (float)(4.2D * FireRules.GIANT));
 		this.isImmuneToFire = true;
 		this.ignoreFrustumCheck = true;
 		this.currentAction = BossActions.RISING;
@@ -67,7 +67,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(250);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(FireRules.LIFE);
 	}
 
 	@Override

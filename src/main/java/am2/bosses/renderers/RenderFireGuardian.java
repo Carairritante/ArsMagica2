@@ -1,6 +1,7 @@
 package am2.bosses.renderers;
 
 import am2.bosses.EntityFireGuardian;
+import am2.bosses.fire.FireRules;
 import am2.bosses.models.ModelFireGuardian;
 import am2.client.guardian.FireBody;
 import am2.texture.ResourceManager;
@@ -15,11 +16,11 @@ import org.lwjgl.opengl.GL11;
 public class RenderFireGuardian extends RenderBoss{
 	private static final ResourceLocation rLoc = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/fire_guardian.png"));
 
-	private static final double PAGE = 0.44D;
+	private static final double PAGE = 0.44D / FireRules.GIANT;
 
 	public RenderFireGuardian(){
 		super(new ModelFireGuardian());
-		this.shadowSize = 0.9F;
+		this.shadowSize = 1.4F;
 	}
 
 	/** The body is drawn by FireBody; the old boxes stay as the model for whoever calls the other doRender. */

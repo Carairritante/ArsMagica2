@@ -38,8 +38,8 @@ public class EntityAIFireMoves extends EntityAIBase{
 			return;
 		}
 		double distance = boss.getDistanceToEntity(target);
-		boolean sees = distance < 5.0D || boss.getEntitySenses().canSee(target);
-		if (!sees || distance > 14.0D){
+		boolean sees = distance < 8.0D || boss.getEntitySenses().canSee(target);
+		if (!sees || distance > 20.0D){
 			boss.drift(0, 0);
 			if (--path <= 0){
 				path = 8;
@@ -52,7 +52,7 @@ public class EntityAIFireMoves extends EntityAIBase{
 				turn = 30 + boss.getRNG().nextInt(40);
 				side = -side;
 			}
-			double dx = (target.posX - boss.posX) / Math.max(0.1D, distance), dz = (target.posZ - boss.posZ) / Math.max(0.1D, distance), in = distance > 5.5D ? 1.0D : distance < 3.0D ? -0.4D : 0, speed = boss.isEnraged() ? 0.24D : 0.17D;
+			double dx = (target.posX - boss.posX) / Math.max(0.1D, distance), dz = (target.posZ - boss.posZ) / Math.max(0.1D, distance), in = distance > 7.5D ? 1.0D : distance < 4.5D ? -0.4D : 0, speed = boss.isEnraged() ? 0.30D : 0.22D;
 			boss.drift((dx * in - dz * side * 0.6D) * speed, (dz * in + dx * side * 0.6D) * speed);
 		}
 		if (--pause > 0) return;

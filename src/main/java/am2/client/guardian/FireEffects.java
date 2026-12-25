@@ -31,7 +31,7 @@ public final class FireEffects {
 			EarthEffects.add(new FireScenes.Rise(id, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z));
 			break;
 		case FireShow.NAME:
-			burst(world, seed, x, y, z, near, 0, 1.0D);
+			burst(world, seed, x, y, z, near, 0, 1.5D);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossFireGuardian.name"), StatCollector.translateToLocal("am2.guardian.fire.title"), tint);
 			break;
 		case FireShow.ENRAGE:
@@ -39,7 +39,7 @@ public final class FireEffects {
 			for (int i = GuardianBits.many(30); i > 0; i--) GuardianBits.dust(x + GuardianBits.jitter(1), y + 1 + GuardianBits.RANDOM.nextDouble() * 2, z + GuardianBits.jitter(1), GuardianBits.jitter(4), 2, GuardianBits.jitter(4), 1.1D, 0.5D, FireInk.ASH);
 			break;
 		case FireShow.ENRAGED:
-			burst(world, seed, x, y, z, near, 1, 1.25D);
+			burst(world, seed, x, y, z, near, 1, 1.8D);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.fire.enraged"), StatCollector.translateToLocal("am2.guardian.fire.enraged.title"), FireInk.AZURE);
 			break;
 		case FireShow.DEATH:
@@ -54,13 +54,13 @@ public final class FireEffects {
 			break;
 		case FireShow.BURST: {
 			double wide = v[3];
-			boolean large = wide > 2.5D;
+			boolean large = wide > 4.0D;
 			if (!large) for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Bolt && ((FireScenes.Bolt)s).ended(x, y, z)) break;
-			EarthEffects.add(new FireScenes.Bloom(x, y, z, large ? 1.0D : 0.30D, hue));
-			EarthEffects.add(new EarthScenes.Blow(x, y, z, large ? 0.75D : 0.15D, tint));
+			EarthEffects.add(new FireScenes.Bloom(x, y, z, large ? 1.5D : 0.48D, hue));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, large ? 1.1D : 0.25D, tint));
 			if (large){
-				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 5, 8, tint, 3.5D));
-				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3.2D));
+				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 7.5D, 10, tint, 3.5D));
+				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 4.8D));
 				GuardianBits.burst(world, x, y, z, 0.8D, tint);
 			}
 			GuardianScreen.hit(x, y, z, (large ? 0.8D : 0.25D) * near, tint);
@@ -81,21 +81,21 @@ public final class FireEffects {
 			break;
 		case FireShow.BREATH_END:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Breath && ((FireScenes.Breath)s).boss == id) ((FireScenes.Breath)s).end();
-			EarthEffects.add(new EarthScenes.Shout(x, y + 3, z, FireInk.STEAM, 0.7D));
-			steam(x, y + 3, z, 26);
+			EarthEffects.add(new EarthScenes.Shout(x, y + 4.5D, z, FireInk.STEAM, 1.0D));
+			steam(x, y + 4.5D, z, 40);
 			GuardianScreen.hit(x, y + 3, z, 0.6D * near, FireInk.STEAM);
 			break;
 		case FireShow.DIVE:
 			EarthEffects.add(new FireScenes.Dive(id, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, hue));
-			EarthEffects.add(new FireScenes.Bloom(x, y, z, 0.6D, hue));
+			EarthEffects.add(new FireScenes.Bloom(x, y, z, 0.9D, hue));
 			break;
 		case FireShow.DIVE_OUT: {
 			boolean thrown = v[3] > 0;
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Dive && ((FireScenes.Dive)s).boss == id) ((FireScenes.Dive)s).ended();
-			if (!thrown) EarthEffects.add(new FireScenes.Pillar(x, y, z, 1.0D, hue));
-			EarthEffects.add(new EarthScenes.Blow(x, y, z, thrown ? 0.4D : 0.8D, thrown ? FireInk.STEAM : tint));
-			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3.4D));
-			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 5.5D, 8, tint, 3.5D));
+			if (!thrown) EarthEffects.add(new FireScenes.Pillar(x, y, z, 1.5D, hue));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, thrown ? 0.6D : 1.2D, thrown ? FireInk.STEAM : tint));
+			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 5.4D));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 8.5D, 10, tint, 3.5D));
 			GuardianBits.burst(world, x, y, z, 0.9D, tint);
 			GuardianScreen.hit(x, y + 1, z, 0.9D * near, tint);
 			break;
@@ -112,7 +112,7 @@ public final class FireEffects {
 		case FireShow.BRAND_END: {
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Brand && ((FireScenes.Brand)s).boss == id) ((FireScenes.Brand)s).end();
 			boolean struck = v[3] > 0;
-			EarthEffects.add(new FireScenes.Bloom(x, y - 0.3D, z, struck ? 0.6D : 0.25D, hue));
+			EarthEffects.add(new FireScenes.Bloom(x, y - 0.3D, z, struck ? 0.9D : 0.4D, hue));
 			if (struck){
 				EarthEffects.add(new EarthScenes.Shout(x, y, z, GuardianDraw.GOLD, v[3] > 1 ? 0.9D : 0.5D));
 				for (int i = GuardianBits.many(40); i > 0; i--) GuardianBits.streak(x, y, z, GuardianBits.jitter(9), 1 + GuardianBits.jitter(7), GuardianBits.jitter(9), 0.7D, 0.07D, i % 2 == 0 ? GuardianDraw.WHITE : GuardianDraw.GOLD);
@@ -134,8 +134,8 @@ public final class FireEffects {
 			boolean burst = v[3] > 0;
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Sun && ((FireScenes.Sun)s).boss == id) ((FireScenes.Sun)s).end(burst);
 			if (burst){
-				EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.8D, tint));
-				EarthEffects.add(new FireScenes.Bloom(x, y, z, 2.0D, hue));
+				EarthEffects.add(new EarthScenes.Blow(x, y, z, 2.6D, tint));
+				EarthEffects.add(new FireScenes.Bloom(x, y, z, 3.0D, hue));
 				GuardianScreen.hit(x, y + 4, z, 1.4D * near, GuardianDraw.WHITE);
 			}else {
 				steam(x, y + FireRules.SUN_UP, z, 50);
@@ -164,7 +164,7 @@ public final class FireEffects {
 		switch ((int)v[3]){
 		case FireShow.Great.ERUPTION:
 			EarthEffects.add(new FireScenes.Eruption(world, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z, v[4], (int)v[5], hue));
-			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.6D, tint));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.0D, tint));
 			GuardianScreen.hit(x, y, z, 0.5D * near, tint);
 			break;
 		case FireShow.Great.FLIGHT:
@@ -175,8 +175,8 @@ public final class FireEffects {
 			steam(x, y + 2, z, 50);
 			EarthEffects.add(new EarthScenes.Shout(x, y + 2, z, FireInk.STEAM, 1.0D));
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.8D, FireInk.STEAM));
-			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3.6D));
-			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 6, 9, tint, 3.5D));
+			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 5.4D));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 9, 11, tint, 3.5D));
 			GuardianScreen.hit(x, y + 1, z, 1.0D * near, FireInk.STEAM);
 			break;
 		case FireShow.Great.NOVA:
@@ -191,11 +191,11 @@ public final class FireEffects {
 			boolean burst = v[4] > 0;
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Nova && ((FireScenes.Nova)s).boss == id) ((FireScenes.Nova)s).end(burst);
 			if (!burst) break;
-			EarthEffects.add(new EarthScenes.Blow(x, y, z, 2.4D, tint));
-			EarthEffects.add(new FireScenes.Pillar(x, y, z, 2.6D, hue));
-			EarthEffects.add(new FireScenes.Bloom(x, y, z, 2.6D, hue));
-			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 17, 13, tint, 7));
-			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 9));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, 3.4D, tint));
+			EarthEffects.add(new FireScenes.Pillar(x, y, z, 3.6D, hue));
+			EarthEffects.add(new FireScenes.Bloom(x, y, z, 3.6D, hue));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 26, 16, tint, 7));
+			EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 13));
 			GuardianBits.burst(world, x, y, z, 1.8D, tint);
 			GuardianScreen.hit(x, y + 4, z, 2.0D * near, GuardianDraw.WHITE);
 			break;
@@ -204,7 +204,7 @@ public final class FireEffects {
 			EarthEffects.add(new EarthScenes.Gathering(id, x, y - 0.8D, z, FireRules.ENRAGE_BURST / 20.0D, FireInk.DAWN));
 			break;
 		case FireShow.Great.STAR:
-			burst(world, seed, x, y, z, near, 2, 1.6D);
+			burst(world, seed, x, y, z, near, 2, 2.3D);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.fire.star"), StatCollector.translateToLocal("am2.guardian.fire.star.title"), FireInk.DAWN);
 			break;
 		default:
@@ -222,18 +222,18 @@ public final class FireEffects {
 		switch (what){
 		case 0:
 			// a hiss where it struck him
-			steam(x, y + 2.4D, z, element == SpellElement.WATER.ordinal() ? 16 : 5);
-			for (int i = GuardianBits.many(10); i > 0; i--) GuardianBits.streak(x, y + 2.4D, z, GuardianBits.jitter(8), 2 + GuardianBits.jitter(5), GuardianBits.jitter(8), 0.45D, 0.06D, c);
+			steam(x, y + 3.6D, z, element == SpellElement.WATER.ordinal() ? 16 : 5);
+			for (int i = GuardianBits.many(10); i > 0; i--) GuardianBits.streak(x, y + 3.6D, z, GuardianBits.jitter(8), 2 + GuardianBits.jitter(5), GuardianBits.jitter(8), 0.45D, 0.06D, c);
 			break;
 		case 1:
-			steam(x, y + 2.2D, z, 60);
+			steam(x, y + 3.4D, z, 60);
 			EarthEffects.add(new FireScenes.Steam(id, x, y, z));
-			EarthEffects.add(new EarthScenes.Shout(x, y + 2.4D, z, c, 1.0D));
+			EarthEffects.add(new EarthScenes.Shout(x, y + 3.6D, z, c, 1.0D));
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.6D, FireInk.STEAM));
-			GuardianScreen.hit(x, y + 2.4D, z, 0.9D * near, c);
+			GuardianScreen.hit(x, y + 3.6D, z, 0.9D * near, c);
 			break;
 		case 2:
-			for (int i = GuardianBits.many(30); i > 0; i--) GuardianBits.inward(x, y + 2.4D, z, 4, 0.4D, 0.07D, FireInk.light(hue));
+			for (int i = GuardianBits.many(30); i > 0; i--) GuardianBits.inward(x, y + 3.6D, z, 4, 0.4D, 0.07D, FireInk.light(hue));
 			break;
 		case 3:
 			EarthEffects.add(new FireScenes.Bloom(x, y + 0.6D, z, 0.9D, hue));
@@ -241,9 +241,9 @@ public final class FireEffects {
 			GuardianScreen.hit(x, y + 2, z, 0.5D * near, FireInk.light(hue));
 			break;
 		case 4:
-			EarthEffects.add(new ArcaneScenes.Shards(x, y + 2.3D, z, 0.9D, 46, 10, 0.34D, 1.1D, c));
-			EarthEffects.add(new EarthScenes.Shout(x, y + 2.3D, z, c, 0.7D));
-			GuardianScreen.hit(x, y + 2.3D, z, 0.7D * near, c);
+			EarthEffects.add(new ArcaneScenes.Shards(x, y + 3.5D, z, 0.9D, 46, 10, 0.34D, 1.1D, c));
+			EarthEffects.add(new EarthScenes.Shout(x, y + 3.5D, z, c, 0.7D));
+			GuardianScreen.hit(x, y + 3.5D, z, 0.7D * near, c);
 			break;
 		default:
 			break;
@@ -253,12 +253,12 @@ public final class FireEffects {
 	/** He opens his throat: rings of air, cracks that burn, and fire everywhere. */
 	private static void burst(World world, int seed, double x, double y, double z, double near, int hue, double power){
 		float[] tint = FireInk.light(hue);
-		EarthEffects.add(new EarthScenes.Shout(x, y + 3, z, tint, power));
+		EarthEffects.add(new EarthScenes.Shout(x, y + 4.5D, z, tint, power));
 		EarthEffects.add(new EarthScenes.Blow(x, y, z, power, tint));
 		EarthEffects.add(new FireScenes.Pillar(x, y, z, power, hue));
 		EarthEffects.add(new FireScenes.Bloom(x, y, z, power, hue));
-		EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 8 * power, 9, tint, 5));
-		EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 5));
+		EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 7 * power, 11, tint, 5));
+		EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 7.5D));
 		GuardianBits.burst(world, x, y, z, power, tint);
 		GuardianScreen.hit(x, y + 3, z, power * near, tint);
 	}

@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class FireBody {
 	private static final int LEAST = 9 << 4;
-	private static final double UNIT = 1.0D / 16.0D, BLEND = 4.0D, GROWN = 1.25D;
+	private static final double UNIT = FireRules.GIANT / 16.0D, BLEND = 4.0D, GROWN = 1.2D;
 	static final int TAIL = 7;
 	/** Ticks: when the first piece of him leaves the ground and when the last one is in its place. */
 	static final double FIRST = 22.0D, LAST = 66.0D, SNAP = 9.0D;
@@ -206,7 +206,7 @@ public final class FireBody {
 		if (!dying && action == BossActions.DOMAIN){
 			// and so is the star he is in
 			if (tick > 50 && tick < FireRules.NOVA_BURST + 4) return;
-			y += (FireRules.NOVA_UP - 2.2D) * (tick < 60 ? GuardianShapes.smooth(tick / FireRules.NOVA_PULL) : 1 - GuardianShapes.smooth((tick - FireRules.NOVA_BURST - 6) / 18.0D));
+			y += (FireRules.NOVA_UP - 3.3D) * (tick < 60 ? GuardianShapes.smooth(tick / FireRules.NOVA_PULL) : 1 - GuardianShapes.smooth((tick - FireRules.NOVA_BURST - 6) / 18.0D));
 		}
 		boolean out = real && !dying && boss.isOut();
 		Look look = look(boss, action, age, dying);
@@ -417,7 +417,7 @@ public final class FireBody {
 		double k = GuardianShapes.clamp((tick - FIRST - (LAST - FIRST) * order[i]) / SNAP);
 		if (k >= 1) return place;
 		if (k <= 0) return GuardianShapes.scaled(place, 0);
-		double e = GuardianShapes.smooth(k), a = GuardianShapes.hash(21, i, 1) * Math.PI * 2 + e * 2.4D, r = 3.6D * (1 - e);
+		double e = GuardianShapes.smooth(k), a = GuardianShapes.hash(21, i, 1) * Math.PI * 2 + e * 2.4D, r = 5.4D * (1 - e);
 		double[] out = spun(place, 1, (1 - e) * 300, 0, (1 - e) * 220, Math.min(1, k * 4));
 		out[3] = GuardianShapes.lerp(x, place[3], e) + Math.cos(a) * r;
 		out[7] = GuardianShapes.lerp(y - 0.4D, place[7], GuardianShapes.easeOut(k * 1.1D)) + 1.3D * Math.sin(Math.PI * k);
@@ -487,8 +487,8 @@ public final class FireBody {
 				double a = Math.PI * 2 * i / 18 + GuardianDraw.now() * 0.4D, r = 17;
 				double[] p = GuardianShapes.apply(m, Math.cos(a) * r, 52 + Math.sin(a) * r, -13), q = GuardianShapes.apply(m, Math.cos(a) * (r + 10), 52 + Math.sin(a) * (r + 10), -14);
 				double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-				ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.24D * size, (i % 3 == 0 ? 1.7D : 0.8D) * Math.min(1.3D, size) * (0.85D + 0.3D * GuardianShapes.hash(frame, i, 31)), 0);
-				ink.puff(p[0], p[1], p[2], 0.20D * Math.min(1.2D, size), 0, i + 60);
+				ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.36D * size, (i % 3 == 0 ? 2.6D : 1.2D) * Math.min(1.3D, size) * (0.85D + 0.3D * GuardianShapes.hash(frame, i, 31)), 0);
+				ink.puff(p[0], p[1], p[2], 0.30D * Math.min(1.2D, size), 0, i + 60);
 			}
 		}
 		ink.draw(t, FireInk.of(hue), 1);
@@ -501,9 +501,9 @@ public final class FireBody {
 			double k = i / (n - 1.0D), out = 3 + 34 * k * open, high = (lift > 0 ? 47 : 40) + 25 * Math.sin(k * 2.2D) * open * lift, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D)) * lift;
 			double[] p = GuardianShapes.apply(m, s * (5 + out), high, -8 - 5 * k), q = GuardianShapes.apply(m, s * (5 + out + Math.cos(a) * 10 * (0.35D + k)), high + Math.sin(a) * 10, -9.5D - 7 * k);
 			double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-			double tall = (1.3D + 1.35D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));
-			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.30D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
-			ink.puff(p[0], p[1], p[2], 0.17D * size * Math.min(1, open * 1.5D), 0, i);
+			double tall = (1.95D + 2.0D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));
+			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.45D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
+			ink.puff(p[0], p[1], p[2], 0.26D * size * Math.min(1, open * 1.5D), 0, i);
 		}
 	}
 
@@ -540,7 +540,7 @@ public final class FireBody {
 				s = 0.38D + (action == BossActions.RISING ? 2.2D * Math.max(0, 1 - Math.abs(tick - 80) / 4.0D) : 0);
 				GuardianDraw.colour(t, light, 0.45D, 0.85D * on);
 			}
-			GuardianDraw.sprite(t, view, p[3] + n[0] * 0.35D, p[7] + n[1] * 0.35D, p[11] + n[2] * 0.35D, s, 0);
+			GuardianDraw.sprite(t, view, p[3] + n[0] * 0.5D, p[7] + n[1] * 0.5D, p[11] + n[2] * 0.5D, s * FireRules.GIANT, 0);
 		}
 		t.draw();
 	}
