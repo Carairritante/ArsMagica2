@@ -91,12 +91,13 @@ public class NatureRulesTest {
 	}
 
 	@Test
-	public void theScytheComesBackToHisHandAndPassesBehindTheOther(){
+	public void theScytheComesBackToHisHandAndPassesOverTheOther(){
 		double[] from = {0, 1, 0}, to = {0, 1, 8};
 		for (double side = -1; side <= 1; side += 2){
 			double[] a = NatureRules.scythe(0, from, to, side), b = NatureRules.scythe(1, from, to, side), middle = NatureRules.scythe(0.5D, from, to, side);
 			for (int i = 0; i < 3; i++) assertTrue(Math.abs(a[i] - from[i]) + Math.abs(b[i] - from[i]) < 1.0E-6D);
-			assertEquals(11, middle[2], 1.0E-6D);
+			// whoever stands still is met halfway, whoever walks is not
+			assertEquals(8, middle[2], NatureRules.SCYTHE_RADIUS / 2);
 			assertEquals(0, middle[0], 1.0E-6D);
 			assertTrue(side * NatureRules.scythe(0.25D, from, to, side)[0] < -4);
 		}

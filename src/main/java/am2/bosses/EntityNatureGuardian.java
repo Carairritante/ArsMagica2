@@ -367,7 +367,8 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 
 	@Override
 	public int getTotalArmorValue(){
-		return 20;
+		// reeling, nothing covers him
+		return currentAction == BossActions.STAGGERED ? 0 : 20;
 	}
 
 	@Override

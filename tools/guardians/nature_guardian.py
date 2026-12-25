@@ -125,7 +125,7 @@ for i in range(7):
 
 # ---- the shield, on the left arm: a plate of steel in a frame of logs, and the beast that somebody painted on it
 BONES += [('shield', 'foreL', (14, 31, 3))]
-CX, CY, CZ = 14, 31, 6.4
+CX, CY, CZ = 14, 31, 10.2
 box('shield', 'steel', (CX, CY, CZ), (16, 27, 1.6), (0, 0, 0), 4)
 for s in (1, -1):
     seg('shield', 'bark', (CX + 9 * s, CY - 13, CZ - .2), (CX + 9.6 * s, CY + 13, CZ - .2), 3.6)
@@ -136,7 +136,7 @@ for s in (1, -1):
     for y in (11, -10): box('shield', 'ring', (CX + 9.4 * s, CY + y, CZ + 1.6), (2.6, 2.6, 1.6), (0, 0, 45))
 box('shield', 'crystal', (CX, CY + 15.6, CZ + 1.8), (3.2, 3.2, 1.8), (0, 0, 45))
 box('shield', 'petal', (CX + 7.6, CY + 14.8, CZ + 2.2), (2.8, 2.8, 2.4), (20, 20, 30))
-box('shield', 'bark', (CX, CY, CZ - 2), (4, 5, 3))
+box('shield', 'bark', (CX, CY, CZ - 3.6), (4, 5, 6.2))
 
 # ---- a skirt of long leaves
 for i in range(7):

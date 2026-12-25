@@ -335,7 +335,7 @@ final class NatureScenes {
 			bloomSeal(t, cx, cy, cz, 5.4D * GuardianShapes.overshoot(tick / 16.0D), age() * 0.7D, tint, NatureBody.PETAL, f);
 			GuardianDraw.wall(t, cx, cy, cz, 5.2D, 5.4D, 1.0D, tint, 0.1D, 0.35D * f, frame());
 			// light through the roots of the bud
-			double full = GuardianShapes.clamp((tick - 60) / 36.0D) * f;
+			double full = GuardianShapes.clamp((tick - 60) / 36.0D) * (1 - GuardianShapes.smooth((tick - NatureRules.RISE_OPEN) / 7.0D));
 			if (full > 0) GuardianDraw.wall(t, cx, cy, cz, 1.2D, 0.5D, 7 + 4 * full, NatureBody.PETAL, 0.2D, 0.5D * full, frame());
 			t.startDrawingQuads();
 			// the five of them, down a spiral
@@ -417,7 +417,7 @@ final class NatureScenes {
 				double q = Math.PI * (0.52D - 0.52D * a), up = 1.0D + r * Math.sin(q) * 0.95D, out = 0.6D + r * Math.cos(q);
 				return new double[]{x + fx * out - cam[0], y + Math.max(0.1D, up) - cam[1], z + fz * out - cam[2]};
 			}
-			double q = a * 1.95D * (which == 0 ? 1 : -1), tilt = (which == 0 ? 0.20D : -0.20D) * a;
+			double q = a * 1.95D * (which == 0 ? 1 : -1), tilt = (which == 0 ? 0.30D : -0.30D) * a;
 			return new double[]{x + (fx * Math.cos(q) + sx * Math.sin(q)) * r - cam[0], y + 1.5D + r * tilt - cam[1], z + (fz * Math.cos(q) + sz * Math.sin(q)) * r - cam[2]};
 		}
 
@@ -427,8 +427,9 @@ final class NatureScenes {
 			for (int i = 0; i <= n; i++){
 				double k = i / (double)n, a = from + (to - from) * k, w = wide * Math.pow(Math.sin(Math.PI * Math.min(1, 0.04D + 0.93D * k)), 0.8D) * (0.35D + 0.65D * k), reach = NatureRules.SWEEP_REACH + 0.2D;
 				double[] p = point(a, reach, cam), q = point(a, reach - w, cam);
-				t.addVertex(p[0], p[1], p[2]);
-				t.addVertex(q[0], q[1], q[2]);
+				// the inner edge hangs lower, so that it is seen from the side too
+				t.addVertex(p[0], p[1] + (which == 2 ? 0 : 0.10D * w), p[2]);
+				t.addVertex(q[0], q[1] - (which == 2 ? 0 : 0.42D * w), q[2]);
 			}
 			t.draw();
 		}

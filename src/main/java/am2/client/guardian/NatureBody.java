@@ -7,6 +7,7 @@ import am2.bosses.nature.EntityNatureBlossom;
 import am2.bosses.nature.NatureRules;
 import cpw.mods.fml.common.FMLLog;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -36,7 +37,7 @@ public final class NatureBody {
 	private static final int[] SEASONS = new int[3];
 	/** Of each box: whether it is a leaf or a flower, that winter takes. */
 	private static boolean[] leaf;
-	private static int scythe, shield;
+	private static int scythe, shield, grip;
 
 	private static final class Look {
 		BossActions action;
@@ -55,6 +56,7 @@ public final class NatureBody {
 				model = GuardianModel.load(new ResourceLocation("arsmagica2", "models/guardian/nature.txt"));
 				scythe = model.bone("scythe");
 				shield = model.bone("shield");
+				grip = model.bone("handL");
 				InputStream in = Minecraft.getMinecraft().getResourceManager().getResource(BODY).getInputStream();
 				BufferedImage picture;
 				try {
@@ -144,8 +146,10 @@ public final class NatureBody {
 			// both grow back, and are gone at once
 			double step = GuardianShapes.clamp((age - look.then) / 9.0D);
 			look.then = age;
-			look.scythe = !boss.hasScythe() ? 0 : Math.min(1, look.scythe + step);
-			look.shield = boss.shieldLeft() <= 0 ? 0 : Math.min(1, look.shield + step);
+			// what he holds comes out with him
+			boolean bud = action == BossActions.RISING && tick < NatureRules.RISE_OPEN;
+			look.scythe = bud || !boss.hasScythe() ? 0 : Math.min(1, look.scythe + step);
+			look.shield = bud || boss.shieldLeft() <= 0 ? 0 : Math.min(1, look.shield + step);
 		}
 		int count = model.boxes.size();
 		double[][] at = new double[count][];
@@ -154,6 +158,8 @@ public final class NatureBody {
 			at[i] = GuardianShapes.times(GuardianShapes.moved(bones[box.bone], box.x, box.y, box.z), box.turn);
 			double part = look == null || box.bone != scythe && box.bone != shield ? 1 : GuardianShapes.overshoot(box.bone == scythe ? look.scythe : look.shield);
 			if (part < 1) at[i] = GuardianShapes.scaled(at[i], Math.max(0, part));
+			// the hand behind the shield would come out through it
+			if (box.bone == grip && (look == null || look.shield > 0.3D)) at[i] = GuardianShapes.scaled(at[i], 0);
 			if (dying && leaf[i]) at[i] = fallen(at[i], i, death, y);
 		}
 
@@ -531,7 +537,7 @@ public final class NatureBody {
 		double ox = Math.cos(turn), oz = Math.sin(turn), sx = -oz, sz = ox;
 		double[] wide = {0.25D, 0.85D, 1.0D, 0.62D, 0.0D};
 		for (int layer = 0; layer < 3; layer++){
-			double grow = layer == 0 ? 0.05D : 0, back = layer == 0 ? -0.02D : 0;
+			double grow = layer == 0 ? 0.05D : 0;
 			for (int side = -1; side <= 1; side += 2){
 				if (layer == 2 && side < 0) continue;
 				t.startDrawing(GL11.GL_TRIANGLE_STRIP);
@@ -546,7 +552,9 @@ public final class NatureBody {
 					}
 					double pale = layer == 0 ? 1 : 0.72D + 0.4D * k + (layer == 2 ? 0.5D : 0);
 					t.setColorRGBA_F((float)Math.min(1, c[0] * shade * pale), (float)Math.min(1, c[1] * shade * pale), (float)Math.min(1, c[2] * shade * pale), 1);
-					double bx = px + ox * (back * up) , by = py - back * out + (layer == 2 ? 0.01D : 0), bz = pz + oz * (back * up);
+					// the ink lies behind the petal, and its rib before it, from wherever it is seen
+					double seen = ox * up * (px - ActiveRenderInfo.objectX) - out * (py - ActiveRenderInfo.objectY) + oz * up * (pz - ActiveRenderInfo.objectZ), back = (seen > 0 ? 1 : -1) * (layer == 0 ? 0.03D : layer == 2 ? -0.012D : 0);
+					double bx = px + ox * up * back, by = py - out * back, bz = pz + oz * up * back;
 					// the edges stand higher than the middle
 					double cup = 0.35D * w;
 					t.addVertex(bx, by, bz);

@@ -128,9 +128,9 @@ public final class NatureRules {
 
 	// ---------------------------------------------------------------- places
 
-	/** Where the thrown scythe is. k runs 0..1 from his hand and back to it; side is 1 or -1. */
+	/** Where the thrown scythe is: around on one side, over its aim halfway, and back on the other. k runs 0..1; side is 1 or -1. */
 	public static double[] scythe(double k, double[] from, double[] to, double side){
-		double dx = to[0] - from[0], dz = to[2] - from[2], length = Math.max(0.5D, Math.hypot(dx, dz)), far = Math.min(17.0D, length + 3.0D), out = Math.sin(Math.PI * k), aside = SCYTHE_WIDE * Math.sin(2.0D * Math.PI * k) * side;
+		double dx = to[0] - from[0], dz = to[2] - from[2], length = Math.max(0.5D, Math.hypot(dx, dz)), far = Math.min(18.0D, length + 0.6D), out = Math.sin(Math.PI * k), aside = SCYTHE_WIDE * Math.sin(2.0D * Math.PI * k) * side;
 		dx /= length;
 		dz /= length;
 		return new double[]{from[0] + dx * far * out - dz * aside, from[1] + (to[1] - from[1]) * Math.min(1.0D, out * 1.4D), from[2] + dz * far * out + dx * aside};
