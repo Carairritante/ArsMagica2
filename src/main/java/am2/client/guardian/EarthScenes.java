@@ -673,8 +673,8 @@ final class EarthScenes {
 		}
 
 		final int boss;
-		private static final int STONES = 74;
-		private static final double UP = 10.4D, SIZE = 3.1D;
+		private static final int STONES = 96;
+		private static final double UP = 11.4D, SIZE = 3.8D;
 		private final int seed;
 		private final GuardianRock.Look[] looks = new GuardianRock.Look[2];
 		private double[] target;
@@ -722,11 +722,11 @@ final class EarthScenes {
 
 		/** The stones glow more and more, as if they were about to melt. */
 		private void hot(){
-			double k = 0.75D * grown() * (0.85D + 0.15D * Math.sin(age() * 9));
+			double k = Math.min(1, 0.25D + grown()) * (0.85D + 0.15D * Math.sin(age() * 9));
 			for (GuardianRock.Look look : looks){
 				look.r = (float)GuardianShapes.lerp(0.80D, 1.0D, k);
-				look.g = (float)GuardianShapes.lerp(0.72D, 0.50D, k);
-				look.b = (float)GuardianShapes.lerp(0.67D, 0.22D, k);
+				look.g = (float)GuardianShapes.lerp(0.72D, 0.66D, k);
+				look.b = (float)GuardianShapes.lerp(0.67D, 0.40D, k);
 				look.light = look.light & 0xFFFF0000 | Math.max(look.light & 0xFFFF, (int)(15 * k) << 4);
 			}
 		}
@@ -758,10 +758,10 @@ final class EarthScenes {
 			int n = AMCore.config.LowGFX() ? STONES / 2 : STONES;
 			for (int i = 0; i < n; i++){
 				// spread evenly on a ball, the first ones deeper inside
-				double k = (i + 0.5D) / n, up = 1 - 2 * ((i * 0.6180339887D) % 1.0D), round = Math.sqrt(1 - up * up), a = i * 2.399963D, r = SIZE * (0.35D + 0.65D * Math.sqrt(k)) * (0.9D + 0.2D * h(seed, i, 0)) * (1 + squeeze);
+				double k = (i + 0.5D) / n, up = 1 - 2 * ((i * 0.7548776662D) % 1.0D), round = Math.sqrt(1 - up * up), a = i * 2.399963D, r = SIZE * (0.35D + 0.65D * Math.sqrt(k)) * (0.9D + 0.2D * h(seed, i, 0)) * (1 + squeeze);
 				double start = 0.45D + 3.0D * k, fly = GuardianShapes.clamp((age - start) / 0.65D), in = GuardianShapes.easeIn(fly);
 				if (fly <= 0) continue;
-				double s = (0.60D + 0.42D * h(seed, i, 1)) * (AMCore.config.LowGFX() ? 1.35D : 1);
+				double s = (0.66D + 0.46D * h(seed, i, 1)) * (AMCore.config.LowGFX() ? 1.35D : 1);
 				double[] m = GuardianShapes.moved(whole, Math.cos(a) * round * r, up * r, Math.sin(a) * round * r);
 				if (in < 1){
 					double b = h(seed, i, 2) * Math.PI * 2, far = 5 + 9 * h(seed, i, 3), gx = x + Math.cos(b) * far - cam[0], gz = z + Math.sin(b) * far - cam[2], gy = y - 0.6D - cam[1] + 3.0D * GuardianShapes.easeOut(fly * 1.6D);
@@ -814,7 +814,12 @@ final class EarthScenes {
 			double[] c = centre();
 			double g = grown(), beat = 1 + 0.12D * Math.sin(age() * 24);
 			GuardianDraw.colour(t, tint, 0.25D, 0.85D * GuardianShapes.clamp(age() * 2));
-			GuardianDraw.sprite(t, view, c[0] - cam[0], c[1] - cam[1], c[2] - cam[2], (1.5D + 7.5D * g) * beat, age() * 0.5D);
+			GuardianDraw.sprite(t, view, c[0] - cam[0], c[1] - cam[1], c[2] - cam[2], (1.5D + 9.0D * g) * beat, age() * 0.5D);
+			// and its heat, over the stones that are on this side
+			double[] near = GuardianShapes.unit(new double[]{cam[0] - c[0], cam[1] - c[1], cam[2] - c[2]});
+			double out = SIZE + 1.3D;
+			GuardianDraw.colour(t, tint, 0.0D, 0.55D * g * beat);
+			GuardianDraw.sprite(t, view, c[0] - cam[0] + near[0] * out, c[1] - cam[1] + near[1] * out, c[2] - cam[2] + near[2] * out, 4.6D * g * beat, 0);
 		}
 
 		@Override
@@ -824,7 +829,7 @@ final class EarthScenes {
 			t.startDrawingQuads();
 			GuardianDraw.colour(t, tint, 0.15D, 0.85D * (thrownAt < 0 ? 1 : 1 - GuardianShapes.clamp((age() - thrownAt) * 2)));
 			GuardianDraw.flat(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 8.5D * k, age() * 0.6D);
-			GuardianDraw.flat(t, x - cam[0], y + 6.4D - cam[1], z - cam[2], 4.6D * k * grown(), -age() * 1.4D);
+			GuardianDraw.flat(t, x - cam[0], y + 6.6D - cam[1], z - cam[2], 4.6D * k * grown(), -age() * 1.4D);
 			t.draw();
 		}
 

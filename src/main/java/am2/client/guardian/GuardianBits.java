@@ -99,7 +99,7 @@ final class GuardianBits {
 		b.drag = 0.4D;
 		b.look = look;
 		double far = b.life * 0.6D;
-		b.floor = Math.min(y, EarthShow.ground(world, x + vx * far, y, z + vz * far, 3, 8)) + b.size;
+		b.floor = Math.min(y, EarthShow.ground(world, x + vx * far, y, z + vz * far, 3, 20)) + b.size;
 		double h = Math.max(0.0D, y - b.floor);
 		b.falls = (vy + Math.sqrt(Math.max(0.0D, vy * vy + 2 * b.gravity * h))) / b.gravity;
 	}

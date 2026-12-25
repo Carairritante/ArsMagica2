@@ -10,10 +10,13 @@ import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.common.MinecraftForge;
+import org.lwjgl.opengl.GL11;
 
 public class RenderEarthGuardian extends RenderBoss{
 
 	private static final ResourceLocation rLoc = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/earth_guardian.png"));
+
+	private static final double PAGE = 0.40D;
 
 	public RenderEarthGuardian(){
 		super(new ModelEarthGuardian());
@@ -26,7 +29,14 @@ public class RenderEarthGuardian extends RenderBoss{
 		EntityEarthGuardian boss = (EntityEarthGuardian)entity;
 		if (boss.playerCanSee && boss.addedToChunk) BossStatus.setBossStatus(boss, true);
 		if (MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Pre((EntityLivingBase)entity, this, x, y, z))) return;
-		EarthBody.render(boss, x, y, z, yaw, partial);
+		if (boss.addedToChunk) EarthBody.render(boss, x, y, z, yaw, partial);
+		else {
+			// the book stretches it to the size of a door, as every boss: undo that, and make it fit the page
+			GL11.glPushMatrix();
+			GL11.glScaled(boss.width * PAGE, boss.height / 2.0D * PAGE, boss.width * PAGE);
+			EarthBody.render(boss, x, y, z, yaw, partial);
+			GL11.glPopMatrix();
+		}
 		MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Post((EntityLivingBase)entity, this, x, y, z));
 	}
 

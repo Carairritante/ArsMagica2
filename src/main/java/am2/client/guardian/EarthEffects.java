@@ -60,6 +60,11 @@ public final class EarthEffects {
 		if (SCENES.size() < 160 && (scene.warns() || !AMCore.config.NoGFX())) SCENES.add(scene);
 	}
 
+	/** A copy, for whoever may add another meanwhile. */
+	private static List<EarthScenes.Scene> showing(){
+		return new ArrayList<EarthScenes.Scene>(SCENES);
+	}
+
 	private static void arrive(Minecraft mc){
 		List<double[]> all;
 		synchronized (ARRIVED){
@@ -113,7 +118,7 @@ public final class EarthEffects {
 			break;
 		case EarthShow.IMPACT: {
 			double power = v[3];
-			for (EarthScenes.Scene s : SCENES) if (s instanceof EarthScenes.Boulder) ((EarthScenes.Boulder)s).broken(id, x, y, z);
+			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Boulder) ((EarthScenes.Boulder)s).broken(id, x, y, z);
 			add(new EarthScenes.Blow(x, y, z, power, tint));
 			if (power > 0.2D) add(new EarthScenes.Cracks(world, seed, x, y, z, 2.0D + 6.5D * power, 5 + (int)(6 * power), tint, 2.5D + 2.0D * power));
 			if (power > 0.25D) add(new EarthScenes.Slabs(world, seed, x, y, z, 1.4D + 4.2D * power));
@@ -146,10 +151,10 @@ public final class EarthEffects {
 			add(new EarthScenes.Judgement(world, id, seed, x, y, z));
 			break;
 		case EarthShow.THROW:
-			for (EarthScenes.Scene s : SCENES) if (s instanceof EarthScenes.Judgement && ((EarthScenes.Judgement)s).boss == id) ((EarthScenes.Judgement)s).thrown(new double[]{v[3], v[4], v[5]}, v[6] / 20.0D);
+			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Judgement && ((EarthScenes.Judgement)s).boss == id) ((EarthScenes.Judgement)s).thrown(new double[]{v[3], v[4], v[5]}, v[6] / 20.0D);
 			break;
 		case EarthShow.SHATTER:
-			for (EarthScenes.Scene s : SCENES) if (s instanceof EarthScenes.Judgement && ((EarthScenes.Judgement)s).boss == id) ((EarthScenes.Judgement)s).shatter(world);
+			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Judgement && ((EarthScenes.Judgement)s).boss == id) ((EarthScenes.Judgement)s).shatter(world);
 			GuardianScreen.hit(x, y + 9, z, 0.8D * felt(mc, x, y, z, 48), GuardianDraw.WHITE);
 			break;
 		case EarthShow.DEATH:
@@ -197,7 +202,7 @@ public final class EarthEffects {
 			if (s.age() > s.life) it.remove();
 		}
 		// a scene may add others while it is asked
-		for (EarthScenes.Scene s : new ArrayList<EarthScenes.Scene>(SCENES)){
+		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
 			double d = s.dark() * Math.min(1.0D, 1.6D * felt(mc, s.x, s.y, s.z, 56));
 			if (d > dark){
