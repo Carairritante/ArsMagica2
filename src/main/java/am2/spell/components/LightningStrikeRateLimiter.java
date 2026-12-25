@@ -27,6 +27,11 @@ public final class LightningStrikeRateLimiter {
 
 	/** Spawn at most one block lightning bolt per caster, spell stack, and block in a world tick. */
 	public static boolean spawnBlockBolt(Object world, int x, int y, int z, Object caster, Object stack){
+		return spawnBolt(world, x, y, z, caster, stack, null);
+	}
+
+	/** The same on a creature: target is only for the looks. */
+	public static boolean spawnBolt(Object world, int x, int y, int z, Object caster, Object stack, net.minecraft.entity.Entity target){
 		if (world == null) return false;
 		try {
 			long tick = getWorldTick(world);
@@ -63,14 +68,19 @@ public final class LightningStrikeRateLimiter {
 					}
 				}
 
+				am2.entities.EntitySpellEffect strike = activeFusion;
 				if (activeFusion != null){
 					activeFusion.addMergedLightning(x + 0.5, actualY, z + 0.5, x, y, z);
 				}else{
 					am2.entities.EntitySpellEffect fusion = new am2.entities.EntitySpellEffect(mcWorld);
 					fusion.setPosition(x + 0.5, actualY, z + 0.5);
 					fusion.setLightningFusion(livingCaster, itemStack, x + 0.5, actualY, z + 0.5, x, y, z);
+					fusion.setStrikeForm(StrikeForm.of(itemStack), livingCaster);
 					mcWorld.spawnEntityInWorld(fusion);
+					strike = fusion;
 				}
+				if (target != null) strike.addStrikePoint(target.posX, target.boundingBox.minY, target.posZ, true);
+				else strike.addStrikePoint(x + 0.5, actualY, z + 0.5, false);
 			}
 			return true;
 		} catch (Throwable error){
@@ -278,8 +288,9 @@ public static void configureZone(Object stack, Object zone){
 		return method == null ? null : method.invoke(player);
 	}
 
+	/** The ticks left, which fall while the item is held. func_71057_bx is the time held so far, which grows. */
 	private static int getItemUseCount(Object player) throws Exception{
-		Method method = findMethod(player.getClass(), new String[]{"getItemInUseCount", "func_71057_bx"});
+		Method method = findMethod(player.getClass(), new String[]{"getItemInUseCount", "func_71052_bv"});
 		if (method == null) return -1;
 		Object value = method.invoke(player);
 		return value instanceof Number ? ((Number)value).intValue() : -1;
