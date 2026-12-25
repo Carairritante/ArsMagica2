@@ -81,9 +81,12 @@ final class FireScenes {
 		for (int s = 0; s < 2; s++) loop(t, x, y, z, a, b, size * 0.86D, size * 0.025D, 3, turn + s * Math.PI);
 		for (int i = 0; i < 6; i++){
 			// small flames where the points meet the ring
-			double q = turn + i * Math.PI / 3, c = Math.cos(q), s = Math.sin(q);
-			double[] from = {x + (a[0] * c + b[0] * s) * size * 0.90D, y + (a[1] * c + b[1] * s) * size * 0.90D, z + (a[2] * c + b[2] * s) * size * 0.90D}, to = {x + (a[0] * c + b[0] * s) * size * 1.16D, y + (a[1] * c + b[1] * s) * size * 1.16D, z + (a[2] * c + b[2] * s) * size * 1.16D};
-			GuardianDraw.line(t, from, to, size * 0.06D, 0);
+			double q = turn + i * Math.PI / 3;
+			double[][] p = {{q - 0.09D, 1.0D}, {q + 0.09D, 1.0D}, {q + 0.02D, 1.13D}, {q - 0.02D, 1.13D}};
+			for (double[] k : p){
+				double c = Math.cos(k[0]) * k[1] * size, s = Math.sin(k[0]) * k[1] * size;
+				t.addVertex(x + a[0] * c + b[0] * s, y + a[1] * c + b[1] * s, z + a[2] * c + b[2] * s);
+			}
 		}
 	}
 
@@ -684,9 +687,14 @@ final class FireScenes {
 			FireInk fire = new FireInk();
 			long f = FireInk.frame();
 			double[] side = GuardianDraw.view()[0], up = {0, 1, 0};
-			for (int i = 0; i < 18; i++){
-				double s = (i % 6 - 2.5D) / 2.5D, r = 1.7D * wide * s, high = tall * (i / 6) / 3.2D, a = h(f, i, 1);
-				fire.flame(x + side[0] * r - cam[0], y + high - cam[1], z + side[2] * r - cam[2], side, up, 0.85D * wide, tall * (0.45D + 0.4D * a) * (1.1D - 0.5D * Math.abs(s)), (h(f, i, 2) - 0.5D) * 1.6D + s * 0.8D);
+			// all from the ground: the tallest in the middle, tongues that leave it at the sides, and balls that go up inside
+			for (int i = 0; i < 15; i++){
+				double s = (i % 5 - 2.0D) / 2.0D, r = 1.6D * wide * s, a = h(f, i, 1);
+				fire.flame(x + side[0] * r - cam[0], y - 0.1D - cam[1], z + side[2] * r - cam[2], side, up, 0.95D * wide, tall * (0.40D + 0.60D * a) * (1.0D - 0.45D * Math.abs(s)), (h(f, i, 2) - 0.5D) * 2.4D + s * 1.4D);
+			}
+			for (int i = 0; i < 9; i++){
+				double up1 = (h(7, i, 3) + age() * 1.6D) % 1.0D;
+				fire.puff(x + side[0] * (h(7, i, 4) - 0.5D) * 2.2D * wide - cam[0], y + tall * up1 * 0.7D - cam[1], z + side[2] * (h(7, i, 4) - 0.5D) * 2.2D * wide - cam[2], 1.0D * wide * (1.15D - up1), 0.8D * up1, i);
 			}
 			for (int i = 0; i < 14; i++){
 				double a = Math.PI * 2 * i / 14, r = (0.8D + 3.2D * GuardianShapes.easeOut(k * 1.6D)) * power;

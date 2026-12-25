@@ -211,7 +211,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		if (absolute) return super.attackEntityFrom(source, amount);
 		if (untouchable()) return false;
 		if (source.isFireDamage()){
-			if (!worldObj.isRemote) feed(amount);
+			if (!worldObj.isRemote) feed(amount, source.getEntity() != null);
 			return false;
 		}
 		if (worldObj.isRemote || getHealth() <= 0 || source.getEntity() == null) return super.attackEntityFrom(source, amount);
@@ -239,10 +239,10 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		return true;
 	}
 
-	/** Fire is what he eats, and it lights him again when he is out. */
-	private void feed(float amount){
+	/** Fire is what he eats, and it lights him again when he is out. Lava and burning ground feed him four times slower than what somebody throws at him. */
+	private void feed(float amount, boolean thrown){
 		if (fed > 0 || getHealth() <= 0) return;
-		fed = 10;
+		fed = thrown ? 10 : 40;
 		heal(Math.min(7.0F, amount));
 		boolean out = isOut();
 		if (out){

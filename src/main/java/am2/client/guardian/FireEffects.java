@@ -56,7 +56,7 @@ public final class FireEffects {
 			double wide = v[3];
 			boolean large = wide > 2.5D;
 			if (!large) for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Bolt && ((FireScenes.Bolt)s).ended(x, y, z)) break;
-			EarthEffects.add(new FireScenes.Bloom(x, y, z, large ? 1.0D : 0.42D, blue));
+			EarthEffects.add(new FireScenes.Bloom(x, y, z, large ? 1.0D : 0.30D, blue));
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, large ? 0.75D : 0.15D, tint));
 			if (large){
 				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 5, 8, tint, 3.5D));

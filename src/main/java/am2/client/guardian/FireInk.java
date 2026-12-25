@@ -66,6 +66,10 @@ final class FireInk {
 
 	/** A round puff of fire facing the camera. cold: 0 white at its heart, 1 only smoke. */
 	void puff(double x, double y, double z, double radius, double cold, long seed){
+		// right in front of the eyes it would hide everything
+		radius *= GuardianShapes.clamp((Math.sqrt(x * x + y * y + z * z) - 0.8D) / 3.2D);
+		// what is left when the light is gone shrinks away
+		radius *= 1 - GuardianShapes.clamp((cold - 0.45D) / 0.40D);
 		if (radius < 0.01D || cold >= 1) return;
 		Shape s = new Shape();
 		s.foot = new double[]{x, y, z};

@@ -148,19 +148,19 @@ public final class FireBody {
 
 	private static void roots(){
 		// the mane: from his brow down his back
-		double[][] mane = {{0, 63, 0, 3.4, 13, 0.5}, {2.6, 62, -2, 3, 11, 0.8}, {-2.6, 62, -2, 3, 11, 0.8}, {0, 60, -4.5, 3.6, 13, 1.1}, {2.4, 57, -5, 3, 10, 1.3}, {-2.4, 57, -5, 3, 10, 1.3}};
+		double[][] mane = {{0, 62.5D, -1, 4.6, 20, 0.35}, {3.6, 61.5D, -2, 4, 17, 0.5}, {-3.6, 61.5D, -2, 4, 17, 0.5}, {0, 60, -4.5, 4.6, 19, 0.9}, {4.2, 57, -4, 4, 15, 0.9}, {-4.2, 57, -4, 4, 15, 0.9}, {5, 53, -3, 3.6, 12, 0.7}, {-5, 53, -3, 3.6, 12, 0.7}};
 		for (double[] m : mane) ROOTS.add(new Root("head", m[0], m[1], m[2], m[3], m[4], m[5]));
-		for (int i = 0; i < 4; i++) ROOTS.add(new Root("chest", (i % 2 * 2 - 1) * 2.5D, 50 - i * 4.5D, -7, 4, 11 - i, 1.0D));
+		for (int i = 0; i < 4; i++) ROOTS.add(new Root("chest", (i % 2 * 2 - 1) * 2.5D, 50 - i * 4.5D, -7, 4.6D, 15 - i, 1.0D));
 		for (int s = -1; s <= 1; s += 2){
 			char c = s > 0 ? 'L' : 'R';
-			ROOTS.add(new Root("arm" + c, s * 15, 52, -3, 3.6D, 10, 0.6D));
-			ROOTS.add(new Root("arm" + c, s * 11, 51, -3, 3, 8, 0.6D));
-			ROOTS.add(new Root("fore" + c, s * 15.5D, 37, -3, 3.6D, 10, 0.7D));
-			ROOTS.add(new Root("fore" + c, s * 18.5D, 36, 0, 3, 8, 0.5D));
-			ROOTS.add(new Root("fore" + c, s * 12.5D, 36, 0, 3, 8, 0.5D));
-			ROOTS.add(new Root("ear" + c, s * 7.2D, 73, -4.4D, 1.4D, 6, 0.6D));
+			ROOTS.add(new Root("arm" + c, s * 16, 52, -4, 4.6D, 17, 0.5D));
+			ROOTS.add(new Root("arm" + c, s * 11, 51, -4, 4, 14, 0.5D));
+			ROOTS.add(new Root("fore" + c, s * 15.5D, 36, -4.5D, 4.4D, 15, 0.7D));
+			ROOTS.add(new Root("fore" + c, s * 20, 34, -1, 3.4D, 12, 0.5D));
+			ROOTS.add(new Root("fore" + c, s * 11.4D, 34, -1, 3, 10, 0.5D));
+			ROOTS.add(new Root("ear" + c, s * 7.2D, 73, -4.4D, 1.8D, 9, 0.5D));
 		}
-		for (int i = 0; i < TAIL; i++) for (int s = -1; s <= 1; s += 2) ROOTS.add(new Root("tail" + i, s * (4 - i * 0.45D), 25 - i * 5, -1, 3.2D - 0.15D * i, 8 + 0.4D * i, 0.4D));
+		for (int i = 0; i < TAIL; i++) for (int s = -1; s <= 1; s += 2) ROOTS.add(new Root("tail" + i, s * (4 - i * 0.45D), 25 - i * 5, -1, 3.6D - 0.15D * i, 10 + 0.5D * i, 0.4D));
 		ROOTS.add(new Root("tail6", 0, -7, 0, 3.4D, 11, 0.4D));
 		ROOTS.add(new Root("tail6", 0, -5, 0, 3, 9, 1.2D));
 	}
@@ -247,15 +247,16 @@ public final class FireBody {
 			double flash = boss.hurtTime > 0 && !dying ? (boss.hurtTime - partial) / 10.0D : 0;
 			// his own fire lights his armour
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(LEAST + (int)(80 * heat), bx), by);
-			IIcon stone = Blocks.coal_block.getIcon(0, 0), gold = Blocks.gold_block.getIcon(0, 0), dead = Blocks.stone.getIcon(0, 0);
-			float[] rock = GuardianDraw.mix(new float[]{0.92F, 0.90F, 0.96F}, new float[]{1, 1, 1}, 1 - heat), trim = GuardianDraw.mix(new float[]{0.34F, 0.30F, 0.27F}, blue ? new float[]{0.80F, 0.78F, 0.82F} : new float[]{0.92F, 0.66F, 0.42F}, 0.25D + 0.75D * heat);
+			boolean cold = heat < 0.2D;
+			IIcon stone = cold ? Blocks.stone.getIcon(0, 0) : Blocks.coal_block.getIcon(0, 0), gold = Blocks.gold_block.getIcon(0, 0), dead = Blocks.stone.getIcon(0, 0);
+			float[] rock = cold ? new float[]{0.50F, 0.47F, 0.49F} : new float[]{1.0F, 0.97F, 1.0F}, trim = GuardianDraw.mix(new float[]{0.34F, 0.30F, 0.27F}, blue ? new float[]{0.80F, 0.78F, 0.82F} : new float[]{0.92F, 0.66F, 0.42F}, 0.25D + 0.75D * heat);
 			float[] hurt = {1, 0.72F, 0.62F};
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++){
 				GuardianModel.Box box = model.boxes.get(i);
 				if (box.material == GuardianModel.STONE) sides(t, at[i], box, 0, stone, GuardianDraw.mix(rock, hurt, flash), light, 0.5D * heat, true);
 				else if (box.material == GuardianModel.GOLD) sides(t, at[i], box, 0, gold, GuardianDraw.mix(trim, hurt, flash), light, 0.3D * heat, true);
-				else if (heat < 0.2D) sides(t, at[i], box, 0, dead, new float[]{0.38F, 0.35F, 0.36F}, FireInk.EMBER, 2.4D * heat, true);
+				else if (heat < 0.2D) sides(t, at[i], box, 0, dead, new float[]{0.34F, 0.31F, 0.32F}, FireInk.EMBER, 2.4D * heat, true);
 			}
 			t.draw();
 			// ink
@@ -471,11 +472,11 @@ public final class FireBody {
 	private static void wing(FireInk ink, double[] m, int s, double open, double size, long frame){
 		int n = 10;
 		for (int i = 0; i < n; i++){
-			double k = i / (n - 1.0D), out = 3 + 26 * k * open, high = 47 + 19 * Math.sin(k * 2.2D) * open, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D));
+			double k = i / (n - 1.0D), out = 3 + 34 * k * open, high = 47 + 25 * Math.sin(k * 2.2D) * open, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D));
 			double[] p = GuardianShapes.apply(m, s * (5 + out), high, -8 - 5 * k), q = GuardianShapes.apply(m, s * (5 + out + Math.cos(a) * 10 * (0.35D + k)), high + Math.sin(a) * 10, -9.5D - 7 * k);
 			double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-			double tall = (0.9D + 1.0D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));
-			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.24D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
+			double tall = (1.3D + 1.35D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));
+			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.30D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
 			ink.puff(p[0], p[1], p[2], 0.17D * size * Math.min(1, open * 1.5D), 0, i);
 		}
 	}
