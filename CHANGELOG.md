@@ -1,5 +1,16 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião da Água: mais forte e mais recompensador)
+
+- Troca a versão simplificada da seção do Guardião da Água abaixo. Os clones falsos continuam como estão lá.
+- **De volta**: a Grande Onda (9 de dano, uma parede de água com uma só abertura), o Mundo Submerso (a arena toda inundada por 14 segundos, com jatos de 8), o Dragão das Profundezas (14) e as Lâminas da Maré Lunar já na primeira fase. As áreas e os tempos dos golpes voltaram aos da primeira versão.
+- **Reforço**: vida de 100 (era 75), Chuva de Agulhas com 7, ou 12 na segunda fase (eram 6 e 10).
+- **Gelo**: além de congelá-lo, uma magia de gelo derruba a água que ele ainda não soltou, seja agulha, onda ou dragão, e tira duas gotas. Continua sendo possível responder a tudo com magias de ponto azul. Refletir devolve as agulhas e o dragão, e uma parede faz o dragão estourar.
+- **Prêmio**: de 1 a 3 orbes azuis (era sempre 1). Os outros prêmios não mudaram.
+- 22 sons do Guardião da Água, com os da onda e do dragão.
+- Compêndio atualizado em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, gelo contra agulhas, onda, dragão e inundação, Refletir, clones, luta inteira do ritual aos prêmios (59 segundos) e a quantidade de orbes em 60 quedas. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Água: Boss de início, visual de anime e ritual)
 
 - **Lugar na progressão**: é um dos dois primeiros Bosses (orbe azul). Tem poucos golpes, áreas pequenas e mais de um segundo de aviso antes de cada um. Todas as respostas são magias de ponto azul: gelo, raio, Nado Veloz e Visão Verdadeira.

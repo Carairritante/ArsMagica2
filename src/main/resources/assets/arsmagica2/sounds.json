@@ -733,6 +733,18 @@
 			"slash/stone"
 		]
 	},
+	"guardian.water.dragon": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/dragon"
+		]
+	},
+	"guardian.water.wave": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/wave"
+		]
+	},
 	"guardian.water.burst": {
 		"category": "hostile",
 		"sounds": [
