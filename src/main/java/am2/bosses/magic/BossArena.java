@@ -18,6 +18,7 @@ import java.util.Set;
  * ground inside it with take, put, crater and ball: ArenaGround puts all of it back when the fight is over.
  */
 public final class BossArena{
+	/** Of most of them. The strongest Guardians ask for more. */
 	public static final double RADIUS = 18.0D;
 	/** Ticks with nobody inside after which it falls. */
 	public static final int EMPTY = 600;
@@ -25,6 +26,7 @@ public final class BossArena{
 
 	private final AM2Boss boss;
 	private final int watcher;
+	private final double radius;
 	private final Set<Integer> inside = new HashSet<Integer>();
 	private int empty;
 	private String read = "";
@@ -32,7 +34,13 @@ public final class BossArena{
 
 	/** Made in the boss's entityInit, with a free id of its data watcher: that is how the clients know of it. */
 	public BossArena(AM2Boss boss, int watcher){
+		this(boss, watcher, RADIUS);
+	}
+
+	/** One of another size. It is the same for every Guardian of a kind, on both sides. */
+	public BossArena(AM2Boss boss, int watcher, double radius){
 		this.boss = boss;
+		this.radius = radius;
 		this.watcher = watcher;
 		boss.getDataWatcher().addObject(watcher, "");
 	}
@@ -64,6 +72,10 @@ public final class BossArena{
 		return at()[2] + 0.5D;
 	}
 
+	public double radius(){
+		return radius;
+	}
+
 	public int colour(){
 		return at()[3];
 	}
@@ -87,7 +99,7 @@ public final class BossArena{
 
 	/** Whether it is inside, or there is no barrier. */
 	public boolean holds(Entity e){
-		return !isOpen() || e.worldObj == boss.worldObj && distance(e) <= RADIUS + EDGE;
+		return !isOpen() || e.worldObj == boss.worldObj && distance(e) <= radius + EDGE;
 	}
 
 	/** Server, every tick. The clients hold their own player too: this is for whoever got past that. */
@@ -95,18 +107,18 @@ public final class BossArena{
 		if (!isOpen()) return;
 		ArenaGround.of(boss.worldObj).alive(at()[0], at()[1], at()[2]);
 		double off = distance(boss);
-		if (off > RADIUS - 1.5D){
-			double k = (RADIUS - 1.5D) / off;
+		if (off > radius - 1.5D){
+			double k = (radius - 1.5D) / off;
 			boss.setPosition(x() + (boss.posX - x()) * k, boss.posY, z() + (boss.posZ - z()) * k);
 		}
 		boolean any = false;
 		for (Object o : boss.worldObj.playerEntities){
 			EntityPlayer p = (EntityPlayer)o;
 			double d = distance(p);
-			if (d <= RADIUS){
+			if (d <= radius){
 				inside.add(p.getEntityId());
 				any |= p.isEntityAlive();
-			}else if (d > RADIUS + EDGE || !p.isEntityAlive()) inside.remove(p.getEntityId());
+			}else if (d > radius + EDGE || !p.isEntityAlive()) inside.remove(p.getEntityId());
 			else if (inside.contains(p.getEntityId()) && !p.capabilities.disableDamage && boss.ticksExisted % 4 == 0)
 				AMNetHandler.INSTANCE.sendVelocityAddPacket(p.worldObj, p, (x() - p.posX) / d * 0.7D, 0.05D, (z() - p.posZ) / d * 0.7D);
 		}
@@ -123,7 +135,7 @@ public final class BossArena{
 
 	/** Changes a block into another, never a liquid, fire, sand or one with contents. */
 	public boolean put(int x, int y, int z, Block block, int meta){
-		return isOpen() && !boss.worldObj.isRemote && ArenaGround.of(boss.worldObj).change(at()[0], at()[1], at()[2], x, y, z, block, meta);
+		return isOpen() && !boss.worldObj.isRemote && ArenaGround.of(boss.worldObj).change(at()[0], at()[1], at()[2], radius, x, y, z, block, meta);
 	}
 
 	/** Whether this block was broken or changed in a fight and is not back yet. */
