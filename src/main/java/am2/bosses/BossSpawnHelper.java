@@ -41,6 +41,7 @@ public class BossSpawnHelper{
 	public void onDryadKilled(EntityDryad dryad){
 		ticksSinceLastDryadDeath = 0;
 		dryadsKilled++;
+		am2.bosses.nature.NatureShow.dryad(dryad, dryadsKilled);
 		if (dryadsKilled >= 5){
 			spawnNatureGuardian(dryad.worldObj, dryad.posX, dryad.posY, dryad.posZ);
 			dryadsKilled = 0;
@@ -132,6 +133,9 @@ public class BossSpawnHelper{
 		if (!world.isRemote){
 			EntityNatureGuardian eng = new EntityNatureGuardian(world);
 			eng.setPosition(x, y, z);
+			net.minecraft.entity.player.EntityPlayer near = world.getClosestPlayer(x, y, z, 24);
+			if (near != null) eng.turnTo(near.posX, near.posZ, 180);
+			eng.rotationYawHead = eng.rotationYaw;
 			queuedBosses.put(eng, world);
 		}
 	}
@@ -146,7 +150,7 @@ public class BossSpawnHelper{
 		for (EntityLivingBase ent : queuedBosses.keySet()){
 			World world = queuedBosses.get(ent);
 			if (!world.isRemote){
-				world.spawnEntityInWorld(ent);
+				if (world.spawnEntityInWorld(ent) && ent instanceof EntityNatureGuardian) ((EntityNatureGuardian)ent).getArena().open((int)Math.floor(ent.posX), (int)Math.floor(ent.posY), (int)Math.floor(ent.posZ), 0x6CFF58);
 				onBossSpawn(ent, world, (int)Math.floor(ent.posX), (int)Math.floor(ent.posY), (int)Math.floor(ent.posZ));
 			}
 		}
