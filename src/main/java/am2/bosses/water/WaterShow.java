@@ -24,8 +24,16 @@ public final class WaterShow{
 	public static final int SPLIT = 16;
 	/** x, y, z, seed, arms */
 	public static final int CHAOS = 17;
+	/** x, y, z, direction x, z, middle of its gap, ticks until it goes */
+	public static final int WAVE = 18;
 	/** x, y, z, radius, ticks */
 	public static final int FLOOD = 19;
+	/** x, y, z */
+	public static final int DRAGON = 20;
+	/** head x, y, z, direction x, y, z */
+	public static final int DRAGON_AT = 21;
+	/** x, y, z, 1 when it was turned on him */
+	public static final int DRAGON_END = 22;
 	/** x, y, z, colour, how much: a blow went through it */
 	public static final int SPLASH = 23;
 	/** x, y, z: it lost its shape */
@@ -36,6 +44,8 @@ public final class WaterShow{
 	public static final int CALL = 26;
 	/** x, y, z: it drank a spell */
 	public static final int DRANK = 27;
+	/** x, y, z: the waves that had not left yet are ice */
+	public static final int WAVE_ICE = 28;
 
 	private WaterShow(){}
 
