@@ -15,6 +15,17 @@
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, casca com fogo, gelo, raio, magia e espada, choque térmico, Refletir, Dissipar, fogo, Parede e um salto como o do Passo Etéreo contra o punho, Parede contra a Avalanche e os cortes, pilar, chamas e fogo contra o Zero Absoluto, ritual completo com golens de neve, ritual interrompido, gravar e reler a fase e a casca, luta de 110 segundos com a inteligência dele ligada, passando pelas três fases até sobrar 7 de vida, a morte em forma de titã à parte, dano e passagens dos golpes gigantes, a lua desfeita com fogo, o terreno que se quebra e volta sem soltar itens, prêmios, página do Compêndio e o Braço do Guardião do Inverno arremessado pelo jogador. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 25/12/2026 (Guardião da Água: mais forte e mais recompensador)
+
+- Troca a versão simplificada da seção do Guardião da Água abaixo. Os clones falsos continuam como estão lá.
+- **De volta**: a Grande Onda (9 de dano, uma parede de água com uma só abertura), o Mundo Submerso (a arena toda inundada por 14 segundos, com jatos de 8), o Dragão das Profundezas (14) e as Lâminas da Maré Lunar já na primeira fase. As áreas e os tempos dos golpes voltaram aos da primeira versão.
+- **Reforço**: vida de 100 (era 75), Chuva de Agulhas com 7, ou 12 na segunda fase (eram 6 e 10).
+- **Gelo**: além de congelá-lo, uma magia de gelo derruba a água que ele ainda não soltou, seja agulha, onda ou dragão, e tira duas gotas. Continua sendo possível responder a tudo com magias de ponto azul. Refletir devolve as agulhas e o dragão, e uma parede faz o dragão estourar.
+- **Prêmio**: de 1 a 3 orbes azuis (era sempre 1). Os outros prêmios não mudaram.
+- 22 sons do Guardião da Água, com os da onda e do dragão.
+- Compêndio atualizado em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, gelo contra agulhas, onda, dragão e inundação, Refletir, clones, luta inteira do ritual aos prêmios (59 segundos) e a quantidade de orbes em 60 quedas. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Terra: novas respostas e mais orbes, e terreno das arenas)
 
 - **Mais fortinho**: a vida passa de 140 para 170 e o soco duplo dá 5 e 6 de dano (eram 4 e 5). Os outros golpes não mudam.
