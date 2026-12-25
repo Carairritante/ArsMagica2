@@ -56,7 +56,6 @@ public class AMIngameGUI{
 	private static final ResourceLocation spellbook_ui = new ResourceLocation("arsmagica2", ResourceManager.GetGuiTexturePath("spellbook_ui.png"));
 	private static final ResourceLocation inventory = new ResourceLocation("textures/gui/container/inventory.png");
 	private static final ResourceLocation items = new ResourceLocation("textures/atlas/items.png");
-	private static final ResourceLocation redTexture = new ResourceLocation("arsmagica2:textures/guis/red.png");
 	private static final ResourceLocation resEth = new ResourceLocation("arsmagica2:textures/misc/underether.png");
 	public static final ResourceLocation[] dmtfog = {new ResourceLocation("arsmagica2:textures/guis/dmtfog1.png"),new ResourceLocation("arsmagica2:textures/guis/dmtfog2.png"),new ResourceLocation("arsmagica2:textures/guis/dmtfog3.png"),new ResourceLocation("arsmagica2:textures/guis/dmtfog4.png"),new ResourceLocation("arsmagica2:textures/guis/dmtfog5.png")};
 	public static final ResourceLocation[] ayafractal = {new ResourceLocation("arsmagica2:textures/guis/ayafractal1.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal2.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal3.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal4.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal5.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal6.png"),new ResourceLocation("arsmagica2:textures/guis/ayafractal7.png")};
@@ -323,18 +322,6 @@ public class AMIngameGUI{
 			AMVector2 burnoutNumericPos = getShiftedVector(AMCore.config.getBurnoutNumericPosition(), i, j);
 			fontRenderer.drawString(manaStr, manaNumericPos.iX, manaNumericPos.iY, bonusMana > 0 ? 0xeae31c : 0x2080FF);
 			fontRenderer.drawString(burnoutStr, burnoutNumericPos.iX + 25 - fontRenderer.getStringWidth(burnoutStr), burnoutNumericPos.iY, 0xFF2020);
-		}
-
-		if (props.redGlint > 0) {
-			props.redGlint--;
-			GL11.glEnable(GL11.GL_BLEND);
-			GL11.glDepthMask(false);
-			GL11.glColor4d(1.0, 1.0, 1.0, props.redGlint / 300);
-			Minecraft.getMinecraft().renderEngine.bindTexture(redTexture);
-			this.drawTexturedModalRect(0, 0, 0, 0, 1920, 1080);
-			GL11.glDepthMask(true);
-			GL11.glDisable(GL11.GL_BLEND);
-//			this.drawTexturedModalRect(event.resolution.getScaledWidth() - 55, 0, 155, 0, 100, 1200);
 		}
 
 		GL11.glColor4d(1.0, 1.0, 1.0, 1.0);

@@ -28,11 +28,18 @@ public final class MahouVerticalCastingVFX {
         CachedMesh(String variant) throws IOException {
             texture = new ResourceLocation("arsmagica2", "textures/mahou_vertical/" + variant + ".png");
             mesh = MahouCastingMesh.read(Minecraft.getMinecraft().getResourceManager().getResource(
-                    new ResourceLocation("arsmagica2", "models/mahou_vertical/" + variant + ".mesh")).getInputStream());
+                    new ResourceLocation("arsmagica2", "models/mahou_vertical/" + mesh(variant) + ".mesh")).getInputStream());
         }
     }
 
     private MahouVerticalCastingVFX() {}
+
+    /** Three variants have the geometry of another one, with their own atlas. */
+    static String mesh(String variant) {
+        if (variant.equals("blizzard")) return "nature";
+        if (variant.equals("lightning_lunar")) return "life";
+        return variant.equals("starfall") ? "ender" : variant;
+    }
 
     static String variant(Affinity affinity, CastingCircleVFX.SuperTierType tier) {
         if (tier != null) return tier.textureSuffix;

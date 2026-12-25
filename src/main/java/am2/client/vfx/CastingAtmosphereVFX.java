@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
-import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import java.lang.reflect.Field;
@@ -322,7 +321,6 @@ public final class CastingAtmosphereVFX {
     }
 
     private static final int MAX_FALLING = 384, MAX_IMPACTS = 96, MAX_BOLTS = 40;
-    private static final ResourceLocation STORM_CLOUD = new ResourceLocation("arsmagica2", "textures/misc/vfx/anime_storm_cloud_cr34.png");
     private static final java.util.Map<Integer, SkyCell> skyCells = new java.util.LinkedHashMap<Integer, SkyCell>();
     private static final List<SkyCell> skyCandidates = new ArrayList<SkyCell>();
     private static final List<SkyCell> visibleSky = new ArrayList<SkyCell>();
