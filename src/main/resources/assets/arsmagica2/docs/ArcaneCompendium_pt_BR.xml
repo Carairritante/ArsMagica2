@@ -1525,7 +1525,7 @@
     </item>
     <item id="enderBoots">
       <name>Botas do Ender</name>
-      <desc>Um espólio raro do #5Guardião do Ender#0. Ao usá-las, #9agachar-se e saltar inverte a gravidade#0! Isso afeta apenas você, que passa a cair para cima. O dano normal de queda continua valendo. Não é possível inverter a gravidade enquanto está no ar.</desc>
+      <desc>Um espólio raro do #5Guardião do Ender#0: placas de obsidiana, garras de osso e asas de vazio nos tornozelos. Absorvem 30% do dano, deixam você 40% mais rápido, firme contra empurrões, com saltos mais altos e subindo blocos sem pular. Quedas não ferem.!d#9Passo Sombrio#0: salte de novo no ar, ou use a tecla própria (G), para atravessar até 16 blocos na direção do olhar e sair rasgando os monstros do caminho com a garra (28 de dano mágico). Paredes o detêm. Descansa 1 segundo, mas uma morte o libera na hora.!d#9Queda do Abismo#0: segure agachar enquanto cai para mergulhar. De 4 blocos ou mais, o chão se abre e fere os monstros em volta, até 90 de dano conforme a altura.!d#9Corpo de Vazio#0: a cada 7 segundos, o golpe de uma criatura atravessa você. O Passo Sombrio volta na hora, e nos 2,5 segundos seguintes a garra fere em dobro.!d#9Gravidade invertida#0: agache-se e salte, no chão ou no ar. Isso afeta apenas você, que passa a cair para cima.!d#9O vazio devolve#0: quem cai para fora do mundo volta ao último lugar firme em que pisou, uma vez a cada 20 segundos.</desc>
       <relatedEntries />
     </item>
     <item id="lightningcharm">

@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Botas do Ender: modelo de anime e poderes do Guardião)
+
+- **Visual**: placas de obsidiana, garras de osso, pele de vazio com as estrelas do End e uma asa em cada tornozelo, que abre ao correr, cair ou andar no teto. Tudo desenhado por código com texturas do próprio jogo; `ender_1.png` saiu do JAR. O item também aparece como o par em 3D.
+- **Atributos**: absorvem 30% do dano (antes 0), 40% mais velocidade, metade dos empurrões, salto mais alto e sobem um bloco sem pular. Gastam um quinto do que gastavam. A redução tem prioridade própria (4), então multiplica com as outras peças em vez de somar até a imunidade.
+- **Passo Sombrio**: saltar no ar, ou a tecla nova (G), atravessa até 16 blocos na direção do olhar. A garra fere em 28 os monstros do caminho. Pausa de 1 segundo; matar libera na hora. Paredes o detêm. Com voo ligado, só a tecla.
+- **Queda do Abismo**: agachar enquanto cai mergulha; de 4 blocos ou mais, o impacto fere em volta (18 a 90, raio de 4 a 9). Nenhuma queda fere quem as usa. Não quebra blocos.
+- **Corpo de Vazio**: a cada 7 segundos, o golpe de uma criatura atravessa o jogador, e a próxima garra em 2,5 segundos fere em dobro.
+- **Gravidade invertida**: como antes, e agora também no ar. **O vazio devolve**: quem cai do mundo volta ao último lugar firme, a cada 20 segundos.
+- A garra e o impacto só ferem monstros, chefes e jogadores com PvP; animais, aldeões, mascotes e terrenos protegidos de outros ficam de fora.
+- **Defeito antigo**: um jogador de cabeça para baixo era desenhado no lugar errado quando a câmera não estava nos olhos dele, e a câmera girava junto. Corrigido.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano, absorção sozinhas e com o peitoral da Terra, cada poder, inventário e atributos ao tirar as botas. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo.
+
 ## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
 
 - **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.

@@ -27,7 +27,7 @@ public final class EnderBody {
 	/** His purple, the pearl green of his second phase, and the red of his last. */
 	static final float[] PURPLE = {0.68F, 0.22F, 1.00F}, PEARL = {0.10F, 0.96F, 0.80F}, CRIMSON = {1.00F, 0.10F, 0.40F}, PALE = {0.90F, 0.80F, 1.00F};
 	private static final int LEAST = 9 << 4;
-	private static final ResourceLocation PLATE = new ResourceLocation("textures/blocks/obsidian.png"), BONE = new ResourceLocation("textures/blocks/end_stone.png"),
+	static final ResourceLocation PLATE = new ResourceLocation("textures/blocks/obsidian.png"), BONE = new ResourceLocation("textures/blocks/end_stone.png"),
 			SKY = new ResourceLocation("textures/environment/end_sky.png"), STARS = new ResourceLocation("textures/entity/end_portal.png");
 	private static final double UNIT = 1.0D / 16.0D, BLEND = 4.0D;
 	/** How deep he goes into the ground, in units: horns and all. */
@@ -229,7 +229,7 @@ public final class EnderBody {
 		}
 	}
 
-	private static void bind(ResourceLocation texture){
+	static void bind(ResourceLocation texture){
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 	}
 
@@ -313,7 +313,7 @@ public final class EnderBody {
 	// ---------------------------------------------------------------- the wings
 
 	/** Bones as {ax, ay, az, bx, by, bz, half at a, half at b}; adds its skin as quads of four points and its free edge as lines. */
-	private static double[][] wing(double[] m, int side, float[] pose, double beat, double age, List<double[]> skin, List<double[]> edge){
+	static double[][] wing(double[] m, int side, float[] pose, double beat, double age, List<double[]> skin, List<double[]> edge){
 		double[][] flat = EnderWing.flat(pose[EnderPose.WS] + 0.004D * beat);
 		double lift = pose[EnderPose.WF] + beat, sweep = pose[EnderPose.WW] - beat * 0.7D, curl = pose[EnderPose.WC];
 		double size = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
@@ -376,7 +376,7 @@ public final class EnderBody {
 	}
 
 	/** A bone from one point to another, four sided. Inside a batch of quads. */
-	private static void rod(Tessellator t, double[] r, double grow, double red, double green, double blue){
+	static void rod(Tessellator t, double[] r, double grow, double red, double green, double blue){
 		double[] along = GuardianShapes.unit(new double[]{r[3] - r[0], r[4] - r[1], r[5] - r[2]}), side = GuardianShapes.unit(GuardianShapes.cross(along, Math.abs(along[1]) > 0.9D ? new double[]{1, 0, 0} : new double[]{0, 1, 0})), up = GuardianShapes.cross(side, along);
 		double length = Math.sqrt((r[3] - r[0]) * (r[3] - r[0]) + (r[4] - r[1]) * (r[4] - r[1]) + (r[5] - r[2]) * (r[5] - r[2]));
 		int[][] corners = {{1, 1}, {1, -1}, {-1, -1}, {-1, 1}};
@@ -398,7 +398,7 @@ public final class EnderBody {
 
 	// ---------------------------------------------------------------- the void
 
-	private static void faces(List<double[]> quads, double[] m, GuardianModel.Box box){
+	static void faces(List<double[]> quads, double[] m, GuardianModel.Box box){
 		for (int[][] side : GuardianModel.CORNERS){
 			double[] q = new double[12];
 			for (int c = 0; c < 4; c++) System.arraycopy(GuardianShapes.apply(m, side[c][0] * box.hx, side[c][1] * box.hy, side[c][2] * box.hz), 0, q, c * 3, 3);
@@ -411,7 +411,11 @@ public final class EnderBody {
 	 * Leaves blending on, as light, and depth not written.
 	 */
 	static void sky(List<double[]> quads, float[] tint, double age, boolean world, double strength){
-		double[][] view = GuardianDraw.view();
+		sky(quads, GuardianDraw.view(), tint, age, world, strength);
+	}
+
+	/** The same, for quads given in another space, with what is right and up of the eye in it. */
+	static void sky(List<double[]> quads, double[][] view, float[] tint, double age, boolean world, double strength){
 		double[] ahead = GuardianShapes.cross(view[1], view[0]);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		bind(SKY);

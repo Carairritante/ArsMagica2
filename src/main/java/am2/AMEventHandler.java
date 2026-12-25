@@ -397,11 +397,7 @@ public class AMEventHandler{
 		}
 
 		if (event.entityLiving instanceof EntityPlayer){
-			ItemStack boots = ((EntityPlayer)event.entityLiving).inventory.armorInventory[0];
-			if (boots != null && boots.getItem() == ItemsCommonProxy.enderBoots && event.entityLiving.isSneaking()){
-				ExtendedProperties.For(event.entityLiving).toggleFlipped();
-			}
-
+			// sneaking and jumping with the Ender Boots turns gravity around: EnderBootsClient asks for it, once for each press
 			if (ExtendedProperties.For(event.entityLiving).getFlipRotation() > 0)
 				event.entityLiving.addVelocity(0, -2 * event.entityLiving.motionY, 0);
 		}

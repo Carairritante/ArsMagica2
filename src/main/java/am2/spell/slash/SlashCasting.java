@@ -431,7 +431,7 @@ public final class SlashCasting {
 	 * summons are left alone, and so is whoever stands in a claim where the caster may not edit: the claim mod does not
 	 * see the damage of a spell on a creature, only the attack event of a real blow.
 	 */
-	private static boolean mayTarget(EntityPlayerMP caster, EntityLivingBase other){
+	public static boolean mayTarget(EntityPlayerMP caster, EntityLivingBase other){
 		if (!mayHurt(caster, other) || SpellImmunity.protects(other)) return false;
 		if (caster.isOnSameTeam(other) || SlashTargets.tamed(other)) return false;
 		if (EntityUtilities.isSummon(other) && EntityUtilities.getOwner(other) == caster.getEntityId()) return false;
