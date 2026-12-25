@@ -61,12 +61,15 @@ public final class AnimeBeamVFX {
 		float alpha = 1.0f;
 		float prevAlpha = 1.0f;
 		boolean updatedThisTick;
+		/** It is lightning, drawn by am2.client.bolt. */
+		boolean strike;
 	}
 
 	private static final class RemoteSpellCache {
 		ItemStack held;
 		int analyzedTick = Integer.MIN_VALUE;
 		boolean isBeam;
+		boolean strike;
 		Affinity affinity = Affinity.NONE;
 		int customColor = -1;
 		ItemStack spellStack;
@@ -117,6 +120,7 @@ public final class AnimeBeamVFX {
 			beam.alpha = 1.0f;
 			beam.prevAlpha = 0.25f;
 			beam.updatedThisTick = true;
+			beam.strike = castsStrike(caster);
 			ACTIVE_BEAMS.put(id, beam);
 			return;
 		}
@@ -125,6 +129,7 @@ public final class AnimeBeamVFX {
 				|| beam.idleTicks > 1
 				|| useCount > beam.lastUseCount + 1;
 		beam.caster = caster;
+		beam.strike = castsStrike(caster);
 		beam.affinity = affinity;
 		beam.customColor = customColor;
 		if (!beam.updatedThisTick) {
@@ -144,6 +149,13 @@ public final class AnimeBeamVFX {
 			beam.prevTargetY = endY;
 			beam.prevTargetZ = endZ;
 		}
+	}
+
+	private static boolean castsStrike(EntityLivingBase caster) {
+		if (!(caster instanceof EntityPlayer) || caster.getHeldItem() == null) {
+			return false;
+		}
+		return inspectRemoteSpell((EntityPlayer) caster, caster.getHeldItem()).strike;
 	}
 
 	public static void onClientTick(Minecraft mc) {
@@ -236,6 +248,7 @@ public final class AnimeBeamVFX {
 		cache.held = held;
 		cache.analyzedTick = now;
 		cache.isBeam = false;
+		cache.strike = false;
 		cache.spellStack = null;
 		cache.affinity = Affinity.NONE;
 		cache.customColor = -1;
@@ -256,6 +269,7 @@ public final class AnimeBeamVFX {
 				if (shape instanceof Beam) {
 					cache.isBeam = true;
 					cache.spellStack = spell;
+					cache.strike = am2.spell.components.StrikeForm.carriedBy(spell);
 					cache.affinity = SpellUtils.instance.mainAffinityFor(spell);
 					if (SpellUtils.instance.modifierIsPresent(SpellModifiers.COLOR, spell, 0)) {
 						ISpellModifier[] mods = SpellUtils.instance.getModifiersForStage(spell, 0);
@@ -442,6 +456,12 @@ public final class AnimeBeamVFX {
 				rx /= rLen;
 				ry /= rLen;
 				rz /= rLen;
+			}
+
+			if (beam.strike) {
+				am2.client.bolt.BoltClient.beam(caster.getEntityId(), sx, sy, sz, ex, ey, ez, alpha, firstPerson, beam.customColor);
+				rendered++;
+				continue;
 			}
 
 			// Re-orthonormalized Up = Right x Forward

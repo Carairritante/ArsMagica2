@@ -206,7 +206,8 @@ public class AMNetHandler{
 		sendPacketToAllClientsNear(world.provider.dimensionId, x, y, z, 96, AMPacketIDs.EXPLOSION_IMPACT, writer.generate());
 	}
 
-	public void sendLightningImpactToClients(double x, double y, double z, World world, ItemStack spellStack, int mergeCount, double radius){
+	public void sendLightningImpactToClients(double x, double y, double z, World world, ItemStack spellStack, int mergeCount, double radius,
+			byte form, int casterId, double[] origin, java.util.List<double[]> points){
 		AMDataWriter writer = new AMDataWriter().add(x).add(y).add(z);
 		if (spellStack != null)
 			writer.add(true).add(spellStack);
@@ -214,6 +215,15 @@ public class AMNetHandler{
 			writer.add(false);
 		writer.add(mergeCount);
 		writer.add(radius);
+		writer.add(form).add(casterId);
+		double[] from = origin == null ? new double[]{x, y, z} : origin;
+		writer.add(from[0]).add(from[1]).add(from[2]);
+		int[] chosen = am2.spell.components.StrikeForm.choose(form, points);
+		writer.add((byte)chosen.length);
+		for (int i : chosen){
+			double[] p = points.get(i);
+			writer.add((float)(p[0] - x)).add((float)(p[1] - y)).add((float)(p[2] - z)).add(p[3] > 0);
+		}
 
 		sendPacketToAllClientsNear(world.provider.dimensionId, x, y, z, 128, AMPacketIDs.LIGHTNING_IMPACT, writer.generate());
 	}
