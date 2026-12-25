@@ -260,6 +260,7 @@ public class AMClientEventHandler{
 		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingCircleVFX.renderAll(event.partialTicks);
 		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingAtmosphereVFX.renderAll(event.partialTicks);
 		am2.client.vfx.AnimeBeamVFX.renderAll(event.partialTicks);
+		am2.client.bolt.BoltClient.renderAll(event.partialTicks);
 	}
 
 	@SubscribeEvent
@@ -272,6 +273,7 @@ public class AMClientEventHandler{
 			am2.client.vfx.CastingCircleVFX.clearAll();
 			am2.client.vfx.CastingAtmosphereVFX.reset();
 			am2.client.vfx.AnimeBeamVFX.clearAll();
+			am2.client.bolt.BoltClient.clearAll();
 		}
 	}
 
