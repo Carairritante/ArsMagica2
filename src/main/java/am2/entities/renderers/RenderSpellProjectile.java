@@ -21,6 +21,7 @@ public class RenderSpellProjectile extends Render{
 	}
 
 	private void doRenderSpellProjectile(EntitySpellProjectile entity, double d, double d1, double d2, float f, float f1){
+		if (am2.client.bolt.BoltClient.draws(entity)) return;
 		IIcon icon = entity.getIcon();
 		if (icon == null){
 			return;

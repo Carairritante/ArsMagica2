@@ -529,32 +529,17 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 		double x = rdr.getDouble();
 		double y = rdr.getDouble();
 		double z = rdr.getDouble();
-
-		ItemStack spellStack = null;
-		if (rdr.getBoolean())
-			spellStack = rdr.getItemStack();
-
-		int mergeCount = 1;
-		try{
-			mergeCount = rdr.getInt();
-		}catch(Exception ignored){}
-
-		double radius = 8.0;
-		try{
-			radius = rdr.getDouble();
-		}catch(Exception ignored){}
-
-		if (Minecraft.getMinecraft().theWorld != null){
-			EntitySpellEffect impact = new EntitySpellEffect(Minecraft.getMinecraft().theWorld);
-			impact.setPosition(x, y, z);
-			impact.setLightningImpact(spellStack, mergeCount, radius);
-			Minecraft.getMinecraft().theWorld.spawnEntityInWorld(impact);
-
-			float pitch = mergeCount >= 30 ? 0.60f : (mergeCount >= 15 ? 0.75f : (mergeCount >= 5 ? 0.88f : 1.0f));
-			float volume = mergeCount >= 30 ? 5.0f : (mergeCount >= 15 ? 3.5f : (mergeCount >= 5 ? 2.5f : 1.8f));
-			Minecraft.getMinecraft().theWorld.playSound(x, y, z, "ambient.weather.thunder", volume, pitch, false);
-		}
+		ItemStack spellStack = rdr.getBoolean() ? rdr.getItemStack() : null;
+		int mergeCount = rdr.getInt();
+		double radius = rdr.getDouble();
+		byte form = rdr.getByte();
+		int casterId = rdr.getInt();
+		double[] origin = {rdr.getDouble(), rdr.getDouble(), rdr.getDouble()};
+		double[][] points = new double[rdr.getByte()][];
+		for (int i = 0; i < points.length; i++) points[i] = new double[]{x + rdr.getFloat(), y + rdr.getFloat(), z + rdr.getFloat(), rdr.getBoolean() ? 1 : 0};
+		am2.client.bolt.BoltClient.onStrike(form, x, y, z, radius, mergeCount, casterId, origin, points, spellStack);
 	}
+
 
 	private static long lastOrbitalThunderMs = 0L;
 	private static long lastOrbitalZapMs = 0L;

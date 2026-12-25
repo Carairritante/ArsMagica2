@@ -124,7 +124,7 @@ final class SlashEffects {
 		if (BURSTS.size() < MAX_BURSTS) BURSTS.add(burst);
 		boolean blood = bleeds(entity);
 		spray(entity, normal, direction, blood, tint, SlashSparks.many(killed ? 46 : 20));
-		if (killed && entity instanceof EntityLivingBase && entity != mc.thePlayer && !(entity instanceof am2.bosses.EntityEarthGuardian) && !(entity instanceof am2.bosses.EntityArcaneGuardian) && !(entity instanceof am2.bosses.EntityFireGuardian) && CORPSES.size() < MAX_CORPSES && !AMCore.config.NoGFX()){
+		if (killed && entity instanceof EntityLivingBase && entity != mc.thePlayer && !(entity instanceof am2.bosses.EntityEarthGuardian) && !(entity instanceof am2.bosses.EntityArcaneGuardian) && !(entity instanceof am2.bosses.EntityLightningGuardian) && !(entity instanceof am2.bosses.EntityAirGuardian) && !(entity instanceof am2.bosses.EntityFireGuardian) && CORPSES.size() < MAX_CORPSES && !AMCore.config.NoGFX()){
 			EntityLivingBase living = (EntityLivingBase)entity;
 			Corpse corpse = new Corpse();
 			corpse.entity = living;

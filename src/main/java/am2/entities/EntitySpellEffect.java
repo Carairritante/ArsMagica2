@@ -73,7 +73,6 @@ public class EntitySpellEffect extends Entity{
 	public static final int TYPE_EXPLOSION_IMPACT = 7;
 	public static final int TYPE_EXPLOSION_FUSION = 8;
 	public static final int TYPE_LIGHTNING_FUSION = 9;
-	public static final int TYPE_LIGHTNING_IMPACT = 10;
 	public static final int TYPE_ORBITAL_STORM = 11;
 	public static final int TYPE_AOE_SHOCKWAVE = 12;
 	public static final int TYPE_TORNADO = 13;
@@ -258,9 +257,6 @@ public class EntitySpellEffect extends Entity{
 		case TYPE_LIGHTNING_FUSION:
 			detonateLightningFusion();
 			break;
-		case TYPE_LIGHTNING_IMPACT:
-			lightningImpactUpdate();
-			break;
 		case TYPE_ORBITAL_STORM:
 			orbitalStormUpdate();
 			break;
@@ -269,7 +265,7 @@ public class EntitySpellEffect extends Entity{
 			break;
 		}
 
-		if ((!worldObj.isRemote || isStarfallImpact() || isGrowMandala() || isExplosionImpact() || isLightningImpact() || isAoEShockwave()) && this.ticksExisted >= this.getTicksToExist()){
+		if ((!worldObj.isRemote || isStarfallImpact() || isGrowMandala() || isExplosionImpact() || isAoEShockwave()) && this.ticksExisted >= this.getTicksToExist()){
 			this.setDead();
 		}
 	}
@@ -479,6 +475,9 @@ public class EntitySpellEffect extends Entity{
 					return;
 				}
 			}
+
+			// drawn as lightning by am2.client.bolt instead
+			if (carriesStrike()) return;
 
 			double dist = this.dataWatcher.getWatchableObjectFloat(WATCHER_RADIUS);
 
@@ -720,6 +719,27 @@ public class EntitySpellEffect extends Entity{
 
 	public boolean isBlizzard(){
 		return this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE) == TYPE_BLIZ;
+	}
+
+	public boolean isWall(){
+		return this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE) == TYPE_WALL;
+	}
+
+	public boolean isWave(){
+		return this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE) == TYPE_WAVE;
+	}
+
+	/** -1 until it is known. */
+	private int strikeCarrier = -1;
+
+	/** Whether the spell in this effect calls lightning (Lightning Strike). */
+	public boolean carriesStrike(){
+		if (strikeCarrier < 0){
+			ItemStack stack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
+			if (stack == null) return false;
+			strikeCarrier = am2.spell.components.StrikeForm.carriedBy(stack) ? 1 : 0;
+		}
+		return strikeCarrier == 1;
 	}
 
 	public boolean isZone(){
@@ -995,6 +1015,25 @@ public class EntitySpellEffect extends Entity{
 
 	private double lightningAoERadius = 4.0;
 
+	/** One of StrikeForm: how the strike got here. */
+	private byte strikeForm;
+	/** Where it landed: x, y, z, and 1 when on a creature. */
+	private final List<double[]> strikePoints = new ArrayList<double[]>();
+	private int strikeCaster = -1;
+	private double[] strikeOrigin;
+
+	/** Only for the looks: what carried the strike and from where. */
+	public void setStrikeForm(byte form, EntityLivingBase caster){
+		this.strikeForm = form;
+		if (caster == null) return;
+		this.strikeCaster = caster.getEntityId();
+		this.strikeOrigin = new double[]{caster.posX, caster.posY + caster.getEyeHeight(), caster.posZ};
+	}
+
+	public void addStrikePoint(double x, double y, double z, boolean creature){
+		if (this.strikePoints.size() < 4096) this.strikePoints.add(new double[]{x, y, z, creature ? 1 : 0});
+	}
+
 	public void setLightningFusion(EntityLivingBase caster, ItemStack stack, double x, double y, double z, int bx, int by, int bz){
 		this.dataWatcher.updateObject(WATCHER_TYPE, TYPE_LIGHTNING_FUSION);
 		this.setTicksToExist(5);
@@ -1063,45 +1102,9 @@ public class EntitySpellEffect extends Entity{
 			}
 		}
 
-		AMNetHandler.INSTANCE.sendLightningImpactToClients(this.posX, this.posY, this.posZ, this.worldObj, this.spellStack, count, radius);
+		AMNetHandler.INSTANCE.sendLightningImpactToClients(this.posX, this.posY, this.posZ, this.worldObj, this.spellStack, count, radius,
+				this.strikeForm, this.strikeCaster, this.strikeOrigin, this.strikePoints);
 		this.setDead();
-	}
-
-	public void setLightningImpact(ItemStack stack, int mergeCount, double radius){
-		this.dataWatcher.updateObject(WATCHER_TYPE, TYPE_LIGHTNING_IMPACT);
-		int duration = mergeCount >= 30 ? 70 : (mergeCount >= 15 ? 50 : (mergeCount >= 5 ? 35 : 20));
-		this.setTicksToExist(duration);
-		this.mergeCount = mergeCount;
-		this.lightningAoERadius = radius;
-		this.setRadius((float)radius);
-		this.ignoreFrustumCheck = true;
-		this.renderDistanceWeight = 12.0D;
-		this.boundingBox.setBounds(
-				this.posX - radius - 8.0, this.posY - 4.0, this.posZ - radius - 8.0,
-				this.posX + radius + 8.0, this.posY + 36.0, this.posZ + radius + 8.0
-		);
-		if (stack != null){
-			this.dataWatcher.updateObject(WATCHER_STACK, stack);
-		}
-	}
-
-	public boolean isLightningImpact(){
-		return this.dataWatcher.getWatchableObjectInt(WATCHER_TYPE) == TYPE_LIGHTNING_IMPACT;
-	}
-
-	private void lightningImpactUpdate(){
-		if (this.worldObj.isRemote){
-			int count = this.mergeCount;
-			int tier = count >= 30 ? 4 : (count >= 15 ? 3 : (count >= 5 ? 2 : 1));
-			if (tier >= 2){
-				int interval = tier >= 4 ? 8 : (tier >= 3 ? 12 : 16);
-				if (this.ticksExisted % interval == 0 && this.ticksExisted < this.getTicksToExist() * 0.85f){
-					float pitch = 0.65f + this.rand.nextFloat() * 0.35f;
-					float vol = tier >= 4 ? 3.5f : 2.0f;
-					this.worldObj.playSound(this.posX, this.posY, this.posZ, "ambient.weather.thunder", vol, pitch, false);
-				}
-			}
-		}
 	}
 
 	private float orbitalDamage = 5.0f;
