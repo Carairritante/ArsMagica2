@@ -5,14 +5,14 @@
 - **Visual**: quatro modelos novos. Porcelana branca, ouro e pano da noite estrelada: coroa de fênix com penas, peitoral com a pedra da Terra, ombreiras de três camadas, manoplas, capa de duas caudas que voa com a corrida, saia e grevas com asas de Ender. Quatro pedras flutuam em volta (fogo, terra, água e fim), e com o conjunto completo há um círculo mágico nas costas. São 187 caixas escritas por `tools/armor/archmage_armor.py` e uma textura de 3,5 KB. Ícones novos de `tools/armor/archmage_icons.py`.
 - **Cada peça tem todos os poderes da peça de Guardião de que é feita**: o capuz os do elmo do Fogo, as vestes os da armadura da Terra, as calças os dos Orbes de Água e as botas os das Botas do Ender. Os três que cancelam a morte agem um de cada vez.
 - **E mais**: capuz com visão noturna; vestes com 2 de absorção por segundo até 60 (era 1 até 38) e nada empurra; calças que baixam a mana das magias em 20% e a fadiga em 40%; botas com 50% mais velocidade e voo ao segurar pular. Como o voo usa o pulo, o Passo Sombrio delas sai só na tecla dele.
-- **Atributos**: o conjunto segura 96% do dano (era 90%) e não se gasta. Se quebrasse no golpe mortal, não poderia impedi-lo.
+- **Atributos**: o conjunto segura 96% do dano (era 90%) e não se gasta. Cada peça sozinha segura mais que a de Guardião de que é feita: capuz 40%, vestes 82%, calças 45%, botas 35%, multiplicando entre si. Se quebrasse no golpe mortal, não poderia impedi-lo.
 - **Conjunto completo**: magias 35% mais fortes (era 10%), duração 2,5 vezes (era 2), mana de volta em 35% do tempo (era 50%). Lançar ao céu continua.
 - **Magia Suprema**: cada magia acende uma pedra; com as quatro acesas, as magias causam o dobro de dano por 6 segundos.
 - **Domínio do Arquimago** (tecla H): o chão vira o céu da noite, 14 blocos em volta, por 10 segundos. A cada 0,6 segundo uma pedra golpeia os inimigos (12 mais 4% da vida, até 40; nos Guardiões, só 12). Dentro dele o mago recebe metade do dano e recupera mana. Descansa 1 minuto. As pedras acesas e o descanso aparecem sobre a barra de mana.
 - **Defeito antigo**: qualquer criatura ferida ficava com resistência a empurrão de -1 ou 1 gravada, um golpe sim e outro não. Retirado; jogadores que já tinham o valor errado o recuperam ao entrar.
 - Saíram os modelos antigos das Antenas, dos Orbes e do peitoral, que só o Arquimago ainda usava.
 - Compêndio e dicas em português e inglês.
-- Testado em jogo num cliente pequeno, em mundo de um jogador: as quatro peças juntas, golpes de 100, socos, três golpes mortais seguidos, Magia Suprema, Domínio e o descanso dele, defeito do empurrão. Não testado: cada peça sozinha, servidor dedicado, outro jogador, PvP, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: cada peça sozinha, as quatro juntas, golpes de 100, socos, três golpes mortais seguidos, Magia Suprema, Domínio e o descanso dele, defeito do empurrão. Não testado: servidor dedicado, outro jogador, PvP, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 25/12/2026 (Orbes de Água: a perneira do Guardião da Água em estilo anime)
 

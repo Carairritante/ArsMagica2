@@ -16,6 +16,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ISpecialArmor.ArmorProperties;
 
 import java.util.List;
 import java.util.UUID;
@@ -41,6 +42,11 @@ public class ItemArchmageArmor extends AMArmor {
 		if (armorType != 1 || world.isRemote || player.ticksExisted % 20 != 0) return;
 		float shell = player.getAbsorptionAmount();
 		if (shell < ArchmageRules.SHELL) player.setAbsorptionAmount(Math.min(ArchmageRules.SHELL, shell + ArchmageRules.SHELL_EACH));
+	}
+
+	@Override
+	public ArmorProperties getProperties(EntityLivingBase who, ItemStack armor, DamageSource source, double damage, int slot){
+		return new ArmorProperties(ArchmageRules.priority(3 - armorType), ArchmageRules.holds(3 - armorType), Integer.MAX_VALUE);
 	}
 
 	/** Pure essence does not wear away: a piece that broke on a deadly blow could not stop it. */

@@ -10,6 +10,11 @@ public final class ArchmageRules {
 	/** As the game counts what one wears. */
 	public static final int BOOTS = 0, LEGGINGS = 1, ROBE = 2, HOOD = 3;
 
+	/** What each piece holds back, as worn: boots, leggings, robe, hood. Each is a little more than the piece of a Guardian it was made from. */
+	private static final double[] HOLDS = {0.35D, 0.45D, 0.82D, 0.40D};
+	/** Those of the Guardians' pieces: with one of its own each multiplies with the others, instead of adding up to immunity. */
+	private static final int[] PRIORITY = {4, 2, 5, 3};
+
 	/** Robe: absorption it builds up, and how much each second. */
 	public static final float SHELL = 60.0F, SHELL_EACH = 2.0F;
 	/** Leggings: what is left of the mana and of the burnout a spell costs. */
@@ -41,6 +46,14 @@ public final class ArchmageRules {
 	public static boolean full(EntityLivingBase who){
 		for (int i = 0; i < 4; i++) if (!wears(who, i)) return false;
 		return true;
+	}
+
+	public static double holds(int slot){
+		return HOLDS[slot];
+	}
+
+	public static int priority(int slot){
+		return PRIORITY[slot];
 	}
 
 	/** What a blow of his domain does to a creature with this much life. The Guardians only take the plain damage. */

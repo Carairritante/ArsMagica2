@@ -24,4 +24,16 @@ public class ArchmageRulesTest {
 		assertTrue(ArchmageRules.DOMAIN * 2 < ArchmageRules.DOMAIN_AGAIN);
 		assertTrue("each stone strikes at least twice", (ArchmageRules.DOMAIN - ArchmageRules.DOMAIN_FIRST) / ArchmageRules.DOMAIN_EVERY >= 8);
 	}
+
+	@Test
+	public void eachPieceHoldsMoreThanTheOneItWasMadeFromAndTheSetIsNotImmune(){
+		assertTrue(ArchmageRules.holds(ArchmageRules.BOOTS) > am2.armor.ender.EnderBootsRules.ABSORB);
+		double through = 1;
+		java.util.Set<Integer> priorities = new java.util.HashSet<Integer>();
+		for (int i = 0; i < 4; i++){
+			through *= 1 - ArchmageRules.holds(i);
+			assertTrue("the same priority would add up", priorities.add(ArchmageRules.priority(i)));
+		}
+		assertEquals(0.039D, through, 0.001D);
+	}
 }
