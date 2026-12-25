@@ -147,6 +147,8 @@ public final class LightningMoves {
 	// ---------------------------------------------------------------- appearing and changing
 
 	private void rising(int tick){
+		// he comes into the world looking at whoever called him
+		boss.face(boss.worldObj.getClosestPlayerToEntity(boss, 40.0D), 16);
 		if (tick == 1){
 			show(LightningShow.RISE, boss.posX, boss.posY, boss.posZ);
 			sound("rise", 4.0F, 1.0F);

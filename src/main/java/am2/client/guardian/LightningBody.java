@@ -153,7 +153,7 @@ public final class LightningBody {
 			for (int i = 0; i < count; i++){
 				GuardianModel.Box box = model.boxes.get(i);
 				if (box.material < GuardianModel.CRYSTAL) continue;
-				double white = 0.32D + 0.4D * flash, k = beat;
+				double white = (boss.isEnraged() ? 0.30D : 0.44D) + 0.3D * flash, k = 1.25D * beat;
 				if (box.material == GuardianModel.EYE){
 					white = 0.75D;
 					k = eyes(action, tick, dying, death);

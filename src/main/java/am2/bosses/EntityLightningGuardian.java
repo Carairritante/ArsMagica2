@@ -362,7 +362,8 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 
 	@Override
 	public int getTotalArmorValue(){
-		return 18;
+		// short-circuited, the bronze is only weight
+		return currentAction == BossActions.STAGGERED ? 0 : 18;
 	}
 
 	@Override
