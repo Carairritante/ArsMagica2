@@ -153,6 +153,13 @@ public final class ArcaneEffects {
 		GuardianScreen.hit(x, y + 2.8D, z, power * near, tint);
 	}
 
+	/** The name of a move of any Guardian, already in the player's language. */
+	static void say(String text, float[] tint){
+		call = text;
+		callTint = tint;
+		called = GuardianDraw.now();
+	}
+
 	private static void call(int action, float[] tint){
 		if (action < 0 || action >= BossActions.values().length) return;
 		String key = "am2.guardian.arcane." + BossActions.values()[action].name().toLowerCase(java.util.Locale.ENGLISH), text = StatCollector.translateToLocal(key);
