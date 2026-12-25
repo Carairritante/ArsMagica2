@@ -324,7 +324,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
 		}
 		if (currentAction != BossActions.IDLE) motionX = motionZ = 0;
-		else if (ticksExisted % 34 == 0) worldObj.playSoundAtEntity(this, "arsmagica2:mob.enderguardian.flap", 1.0f, 1.0f);
+		else if (ticksExisted % 34 == 0) worldObj.playSoundAtEntity(this, "arsmagica2:mob.enderguardian.flap", getSoundVolume(), 1.0f);
 		arena.tick();
 		getMoves().tick();
 	}
@@ -399,9 +399,9 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 			EarthShow.send(this, EnderShow.DEATH, posX, posY, posZ);
 			worldObj.playSoundAtEntity(this, "arsmagica2:mob.enderguardian.roar", 5.0F, 0.55F);
 		}
-		if (dying == 24 || dying == 44 || dying == 62) sound("claw", 3.0F, 0.6F + dying * 0.005F);
+		if (dying == 24 || dying == 44 || dying == 62) sound("shatter", 4.0F, 0.7F + dying * 0.005F);
 		if (dying == 72) sound("hole", 5.0F, 0.8F);
-		if (dying == EnderRules.DIE_BURST) sound("tear", 6.0F, 0.6F);
+		if (dying == EnderRules.DIE_BURST) sound("blast", 6.0F, 0.8F);
 		if (dying >= EnderRules.DIE_END){
 			deathTime = 19;
 			super.onDeathUpdate();
@@ -441,6 +441,12 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		if (i < 3 && par1){
 			this.entityDropItem(ItemsCommonProxy.enderBootsEnchanted.copy(), 0.0f);
 		}
+	}
+
+	/** How far his voice reaches, 16 blocks for each 1: with the usual 1 it was almost gone at the edge of the arena. */
+	@Override
+	protected float getSoundVolume(){
+		return 4.0F;
 	}
 
 	@Override

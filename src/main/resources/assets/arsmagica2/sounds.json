@@ -104,13 +104,17 @@
 	"mob.enderguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/hit"
+	    "mob/enderguardian/hit1",
+	    "mob/enderguardian/hit2",
+	    "mob/enderguardian/hit3"
 	  ]
 	},
 	"mob.enderguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/idle"
+	    "mob/enderguardian/idle1",
+	    "mob/enderguardian/idle2",
+	    "mob/enderguardian/idle3"
 	  ]
 	},
 	"mob.enderguardian.attack": {
@@ -122,13 +126,15 @@
 	"mob.enderguardian.flap": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/flap"
+	    "mob/enderguardian/flap1",
+	    "mob/enderguardian/flap2"
 	  ]
 	},
 	"mob.enderguardian.roar": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/roar"
+	    "mob/enderguardian/roar1",
+	    "mob/enderguardian/roar2"
 	  ]
 	},
 	"mob.fireguardian.death": {
@@ -1259,19 +1265,23 @@
 	"guardian.ender.step": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/ender/step"
+			"guardian/ender/step1",
+			"guardian/ender/step2"
 		]
 	},
 	"guardian.ender.claw": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/ender/claw"
+			"guardian/ender/claw1",
+			"guardian/ender/claw2",
+			"guardian/ender/claw3"
 		]
 	},
 	"guardian.ender.pearl": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/ender/pearl"
+			"guardian/ender/pearl1",
+			"guardian/ender/pearl2"
 		]
 	},
 	"guardian.ender.tear": {
@@ -1302,6 +1312,24 @@
 		"category": "hostile",
 		"sounds": [
 			"guardian/ender/eye"
+		]
+	},
+	"guardian.ender.blast": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/blast"
+		]
+	},
+	"guardian.ender.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/shatter"
+		]
+	},
+	"guardian.ender.pull": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pull"
 		]
 	},
 	"guardian.ender.gaze": {

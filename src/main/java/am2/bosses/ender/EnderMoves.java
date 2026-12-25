@@ -398,7 +398,7 @@ public final class EnderMoves {
 		if (tick == EnderRules.HOLE_STOP){
 			// nobody broke it: what it swallowed comes out
 			show(EnderShow.BURST, boss.posX, boss.posY, boss.posZ);
-			sound("dash", 4.0F, 0.7F);
+			sound("blast", 5.0F, 0.95F);
 			bowl(boss.posX, boss.posY, boss.posZ, 7.0D, 3);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, EnderRules.HOLE_BURST, 8.0D)) if (sees(h, e) && attack(e, 9)) push(e, boss.posX, boss.posZ, 1.1D, 0.45D);
 			return;
@@ -421,14 +421,14 @@ public final class EnderMoves {
 			if (++holeStruck < EnderRules.LAST_BREAK) return;
 			double[] at = middle == null ? new double[]{boss.posX, boss.posY, boss.posZ} : middle;
 			more(EnderShow.LAST_BREAK, at[0], at[1], at[2]);
-			sound("tear", 8.0F, 0.9F);
+			sound("shatter", 8.0F, 0.75F);
 			place(at);
 			boss.stagger();
 			return;
 		}
 		if (boss.getCurrentAction() != BossActions.SMASH || boss.getTicksInCurrentAction() >= EnderRules.HOLE_STOP || ++holeStruck < EnderRules.HOLE_BREAK) return;
 		show(EnderShow.HOLE_BREAK, boss.posX, boss.posY, boss.posZ);
-		sound("tear", 5.0F, 1.2F);
+		sound("shatter", 5.0F, 1.0F);
 		boss.stagger();
 	}
 
@@ -461,7 +461,7 @@ public final class EnderMoves {
 		boss.extinguish();
 		boss.clearActivePotions();
 		show(EnderShow.BURST, boss.posX, boss.posY, boss.posZ);
-		sound("dash", 4.0F, 0.9F);
+		sound("blast", 4.0F, 1.15F);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, EnderRules.COCOON_RADIUS, 6.0D)) if (attack(e, 7)) push(e, boss.posX, boss.posZ, 1.2D, 0.4D);
 	}
 
@@ -479,7 +479,7 @@ public final class EnderMoves {
 	public void dispelled(){
 		if (!wrapped(boss)) return;
 		show(EnderShow.COCOON_BREAK, boss.posX, boss.posY, boss.posZ);
-		sound("tear", 4.0F, 1.3F);
+		sound("shatter", 4.0F, 1.15F);
 		boss.stagger();
 	}
 
@@ -713,12 +713,12 @@ public final class EnderMoves {
 			}
 		}
 		if (tick < EnderRules.LAST_PULL || tick > EnderRules.LAST_BLAST) return;
-		if (tick % 40 == 0) sound("hole", 9.0F, 0.6F + 0.4F * (tick - EnderRules.LAST_PULL) / (EnderRules.LAST_BLAST - EnderRules.LAST_PULL));
+		if (tick % 40 == 0) sound("pull", 9.0F, 0.75F + 0.35F * (tick - EnderRules.LAST_PULL) / (EnderRules.LAST_BLAST - EnderRules.LAST_PULL));
 		boolean blast = tick == EnderRules.LAST_BLAST;
 		if (blast){
 			more(EnderShow.LAST_BLAST, middle[0], middle[1], middle[2]);
 			sound("tear", 10.0F, 0.5F);
-			sound("dash", 10.0F, 0.5F);
+			sound("blast", 10.0F, 0.75F);
 			// outwards, as the wave goes
 			for (int ring = 0; ring < 4; ring++) for (int i = 0; i < 3 + 3 * ring; i++){
 				double a = boss.getRNG().nextDouble() * 0.6D + Math.PI * 2 * i / (3 + 3 * ring), r = 3.0D + 6.8D * ring;
