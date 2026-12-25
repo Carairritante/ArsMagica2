@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião do Inverno: casca de gelo, punhos que voam e Zero Absoluto)
+
+- **O que veio do antigo**: o golem de neve e gelo com elmo, as argolas que giram embaixo dele, os braços que se soltam, o frio que enfraquece quem chega perto, a cura na neve, a imunidade ao gelo e o fogo em dobro. Vida (290), armadura (23), prêmios e sons de voz não mudaram.
+- **Casca de gelo**: o fogo a derrete (quatro magias). Sem ela, por 6,5 segundos, ele fica sem armadura, tudo fere 35% a mais, o raio fere em dobro e uma magia de gelo causa choque térmico: dano triplo e atordoamento. O fogo também impede a cura na neve por 6 segundos.
+- **Punhos de Gelo** (5 de dano, mais 8 ao chegar; dois na segunda fase): o punho voa preso por uma corrente, tira 10% da mana e arrasta quem pegou. Passo Etéreo, Dissipar ou fogo soltam, Refletir devolve e uma Parede segura. Enquanto um punho está longe ele não usa os outros golpes.
+- **Outros golpes**: garras (6 e 6), punhos no chão (8, com quatro estradas de gelo de 4), Garras do Zero (2 ou 4 cortes de 7; os rasteiros se pulam) e Avalanche (10; bater numa Parede o atordoa).
+- **Segunda fase**, com metade da vida: nevasca e aurora sobre a luta, Chuva de Estalactites (8) e Zero Absoluto (12, mais 10 ao estilhaçar). Quem fica atrás de um dos quatro pilares, atrás de uma Parede ou em chamas não congela, e três magias de fogo quebram o golpe.
+- **Ritual**: a receita é a mesma. A efígie se ergue, o selo de neve se abre e o Guardião surge na mesma barreira dos outros. Tirar uma incrustação do círculo cancela e devolve os blocos. A efígie só funciona com alguém a até 48 blocos.
+- Flocos, lâminas, aurora e nevasca são desenhados em código. Só há duas texturas novas (33 KB) e 13 sons (340 KB), feitos por `tools/guardians/winter_guardian.py` e `winter_sounds.py`; outros 5 sons são os dos Guardiões da Terra e Arcano.
+- Compêndio: a página explica a casca, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, casca com fogo, gelo, raio, magia e espada, choque térmico, Refletir, Dissipar, fogo, Parede e um salto como o do Passo Etéreo contra o punho, Parede contra a Avalanche e os cortes, pilar, chamas e fogo contra o Zero Absoluto, ritual completo com golens de neve, ritual interrompido, gravar e reler a fase e a casca, luta inteira de 92 segundos com a inteligência dele ligada, prêmios, página do Compêndio e o Braço do Guardião do Inverno arremessado pelo jogador. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
 - O JAR caiu de 55,6 para uns 40,8 MB. As imagens foram recomprimidas sem perda, inclusive as de dentro dos modelos `.bbmodel`. As 1.620 imagens que ficaram foram lidas pelo Java antes e depois, e saíram iguais pixel por pixel.
