@@ -203,12 +203,9 @@ public class BossSpawnHelper{
 		}
 
 		if (hasBoat && hasBucket && !world.isRemote){
-			for (EntityItem item : itemsInRange){
-				item.setDead();
-			}
-			EntityWaterGuardian guardian = new EntityWaterGuardian(world);
-			guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-			queuedBosses.put(guardian, world);
+			// the inlay in the middle of each side is what it stands on
+			int[][] anchors = {{x, y, z - 1}, {x + 1, y, z}, {x, y, z + 1}, {x - 1, y, z}};
+			BossRitual.start(world, x, y, z, new EntityWaterGuardian(world), 0x2F9BFF, itemsInRange, anchors);
 		}
 	}
 
