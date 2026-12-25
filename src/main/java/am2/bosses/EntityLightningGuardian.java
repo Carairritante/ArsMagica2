@@ -75,7 +75,7 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(250D);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(290D);
 	}
 
 	public LightningMoves getMoves(){
@@ -389,7 +389,7 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void dropFewItems(boolean par1, int par2){
 		if (par1)
-			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1, ItemsCommonProxy.rune.META_INF_ORB_GREEN), 0.0f);
+			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1 + rand.nextInt(3), ItemsCommonProxy.rune.META_INF_ORB_GREEN), 0.0f);
 
 		int i = rand.nextInt(4);
 
