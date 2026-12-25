@@ -91,8 +91,10 @@ final class WaterPose {
 		case FISSURE: {
 			double since = (tick - WaterRules.WAVE_FIRST) % WaterRules.WAVE_AGAIN;
 			if (tick < WaterRules.WAVE_FIRST) return mix(REST, SCOOP, GuardianShapes.smooth(tick / WaterRules.WAVE_FIRST));
+			boolean again = tick >= WaterRules.WAVE_FIRST + WaterRules.WAVE_AGAIN;
 			if (tick > WaterRules.WAVE_FIRST + WaterRules.WAVE_AGAIN * 2 - 2) since = 99;
-			return mix(mix(SCOOP, LIFT, GuardianShapes.smooth(since / 15.0D)), PUSH, GuardianShapes.easeOut((since - 18) / 4.0D));
+			// the second is scooped from where the arms ended the first
+			return mix(mix(again ? mix(PUSH, SCOOP, GuardianShapes.smooth(since / 5.0D)) : SCOOP, LIFT, GuardianShapes.smooth(since / 15.0D)), PUSH, GuardianShapes.easeOut((since - 18) / 4.0D));
 		}
 		case DOMAIN:
 			return mix(mix(mix(REST, SCOOP, GuardianShapes.smooth(tick / 7.0D)), WRATH, GuardianShapes.smooth((tick - 8) / 17.0D)), REST, GuardianShapes.smooth((tick - 36) / 10.0D));

@@ -18,7 +18,6 @@ import org.lwjgl.opengl.GL11;
 public final class WaterBody {
 	/** Its blue, the green of its second phase, the pale of its foam, and its eyes when it is angry. */
 	static final float[] BLUE = {0.16F, 0.62F, 1.00F}, GREEN = {0.06F, 0.95F, 0.76F}, PALE = {0.75F, 0.95F, 1.00F}, CORAL = {1.00F, 0.34F, 0.28F};
-	private static final int LEAST = 9 << 4;
 	private static final double BLEND = 4.0D;
 	/** The bell: the middle of it, and how wide and how high it is. */
 	private static final double BELL = 2.68D, WIDE = 0.64D, HIGH = 0.60D;
@@ -75,6 +74,7 @@ public final class WaterBody {
 		final double m = melt, ball = dying ? GuardianShapes.smooth((death - 46) / 26.0D) : 0, wave = time, r = 1.05D - 0.6D * GuardianShapes.easeIn((death - 74) / 28.0D);
 		body = GuardianShapes.turned(body, 0, pose[WaterPose.LEAN]);
 		WaterMesh mesh = new WaterMesh();
+		mesh.page = !real;
 		if (m != 0 || ball > 0) mesh.bend = new WaterMesh.Bend(){
 			@Override
 			public void bend(double[] p){
@@ -119,16 +119,14 @@ public final class WaterBody {
 			double[] core = GuardianShapes.apply(body, 0, 1.72D * (1 - melt), 0);
 			if (ball > 0) for (int i = 0; i < 3; i++) core[i] = GuardianShapes.lerp(core[i], middle[i], ball);
 			float[] light = frozen ? PALE : tint(boss);
-			// its heart, seen through the water
+			// all of it shines by itself; its heart is seen through the water
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 			double beat = frozen ? 0.5D : 0.85D + 0.15D * Math.sin(time * 5) + (dying ? 1.6D * GuardianShapes.easeIn(death / 100.0D) : 0);
 			star(t, core, 1.25D * beat, light, 0.45D, 1.0D, time);
 			star(t, core, 0.55D * beat, light, 1.0D, 1.0D, -time);
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
-			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(LEAST, bx), by);
 			double flash = boss.hurtTime > 0 && !dying ? 0.55D * (boss.hurtTime - partial) / 10.0D : dying ? 0.8D * GuardianShapes.easeIn((death - 84) / 20.0D) : 0;
 			mesh.draw(t, tones, frozen ? 0.93D : 0.80D, 0.032D, time, flash);
-			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 			if (eyes) face(t, mesh, head, pulse, boss, action, tick, dying, death, frozen, time);
 			GuardianDraw.additive();
 			GL11.glEnable(GL11.GL_TEXTURE_2D);

@@ -158,6 +158,7 @@ public final class WaterMoves{
 
 	private void rising(int tick){
 		if (tick == 1){
+			face(boss.worldObj.getClosestPlayerToEntity(boss, 48.0D), 360);
 			show(WaterShow.RISE, boss.posX, boss.posY, boss.posZ);
 			sound("rise", 4.0F, 1.0F);
 		}
@@ -235,7 +236,7 @@ public final class WaterMoves{
 			if (met != null) q = new double[]{met.posX, met.boundingBox.minY + 1.0D, met.posZ};
 			if (!f.fury || met != null) show(WaterShow.NEEDLE_END, q[0], q[1], q[2]);
 			if (!f.fury || met != null) boss.worldObj.playSoundEffect(q[0], q[1], q[2], "arsmagica2:guardian.water.hit", 1.2F, 1.0F + 0.2F * boss.getRNG().nextFloat());
-			if (met == boss) boss.struckByItsOwn(f.by, 4, 1);
+			if (met == boss) boss.struckByItsOwn(f.by, 2, 1);
 			else if (met instanceof EntityLivingBase){
 				EntityLivingBase e = (EntityLivingBase)met;
 				if (f.by == null && reflects(e, f.fury ? -1 - volley : f.volley)){
@@ -646,7 +647,8 @@ public final class WaterMoves{
 			block = boss.worldObj.rayTraceBlocks(vec(dragon), vec(to));
 			if (block != null && block.sideHit == 1) block = null;
 		}
-		dragon = to;
+		// against a wall it bursts on this side of it
+		if (block == null) dragon = to;
 		show(WaterShow.DRAGON_AT, dragon[0], dragon[1], dragon[2], way[0], way[1], way[2]);
 		if (dragonBy != null && boss.getDistanceSq(dragon[0], dragon[1] - 1.8D, dragon[2]) < 5.0D){
 			EntityLivingBase by = dragonBy;
@@ -676,7 +678,7 @@ public final class WaterMoves{
 		show(WaterShow.DRAGON_END, dragon[0], dragon[1], dragon[2], returned ? 1 : 0);
 		boss.worldObj.playSoundEffect(dragon[0], dragon[1], dragon[2], "arsmagica2:guardian.water.burst", 5.0F, 0.85F);
 		if (returned || boss.getHealth() <= 0) return;
-		for (EntityLivingBase e : near(dragon[0], dragon[1], dragon[2], WaterRules.DRAGON_BURST, 3.5D)) if (attack(e, 14)) push(e, dragon[0], dragon[2], 0.9D, 0.5D);
+		for (EntityLivingBase e : near(dragon[0], dragon[1], dragon[2], WaterRules.DRAGON_BURST, 3.5D)) if (open(dragon, e) && attack(e, 14)) push(e, dragon[0], dragon[2], 0.9D, 0.5D);
 	}
 
 	// ---------------------------------------------------------------- helpers
@@ -719,6 +721,11 @@ public final class WaterMoves{
 			if (Math.hypot(e.posX - x, e.posZ - z) <= radius + e.width / 2.0D) found.add(e);
 		}
 		return found;
+	}
+
+	/** Whether no wall stands between a place and its feet, or its head. */
+	private boolean open(double[] from, EntityLivingBase e){
+		return boss.worldObj.rayTraceBlocks(vec(from), Vec3.createVectorHelper(e.posX, e.boundingBox.minY + 0.3D, e.posZ)) == null || boss.worldObj.rayTraceBlocks(vec(from), Vec3.createVectorHelper(e.posX, e.boundingBox.maxY - 0.1D, e.posZ)) == null;
 	}
 
 	private boolean attack(EntityLivingBase e, float damage){

@@ -207,7 +207,7 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 		if (by == this || by instanceof EntityWaterGuardian || source == DamageSource.drown) return false;
 		SpellElement element = SpellElement.of(source);
 		boolean absolute = source.canHarmInCreative() || by instanceof EntityPlayer && ((EntityPlayer)by).capabilities.isCreativeMode && element == SpellElement.NONE;
-		if (isClone()) return !worldObj.isRemote && !absolute ? deceive(source) : super.attackEntityFrom(source, amount);
+		if (isClone()) return !worldObj.isRemote && !source.canHarmInCreative() ? deceive(source) : super.attackEntityFrom(source, amount);
 		if (untouchable() && !absolute) return false;
 		if (worldObj.isRemote || absolute || getHealth() <= 0 || by == null && source.getEntity() == null) return super.attackEntityFrom(source, amount);
 		if (!arena.holds(source.getEntity() == null ? by : source.getEntity())) return false;

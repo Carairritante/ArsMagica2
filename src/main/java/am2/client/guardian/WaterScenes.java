@@ -375,7 +375,7 @@ final class WaterScenes {
 				double[][] cross = {{0.18D, 0}, {-0.35D, 0.15D}, {-0.95D, 0.10D}, {-1.55D, 0}, {-0.95D, -0.10D}, {-0.35D, -0.15D}};
 				for (int j = 0; j < 6; j++){
 					// the skin has its outside where it should be both ways
-					double[] c = cross[upright ? j : (6 - j) % 6];
+					double[] c = cross[upright ? (6 - j) % 6 : j];
 					rings[i][j] = new double[]{p[0] + (dx * c[0] + wide[0] * c[1]) * w, p[1] + wide[1] * c[1] * w, p[2] + (dz * c[0] + wide[2] * c[1]) * w};
 				}
 			}
@@ -432,7 +432,8 @@ final class WaterScenes {
 		@Override
 		void tick(World world){
 			EntityWaterGuardian b = boss(boss);
-			if (b == null || !b.isMelted()){
+			// what it does may be told a tick later than this
+			if (b == null || !b.isMelted() && age() > 0.25D){
 				life = 0;
 				return;
 			}
@@ -817,7 +818,7 @@ final class WaterScenes {
 				double[][][] rings = new double[n + 1][sides][];
 				for (int i = 0; i <= n; i++){
 					double s = part[0] + wide * i / n, end = Math.min(1, Math.min(i, n - i) * 0.45D + 0.12D), lift = k * end * (1 + 0.10D * Math.sin(s * 1.1D + age() * 7));
-					for (int j = 0; j < sides; j++) rings[i][j] = at(f + BACK[j][0] * (0.55D + 0.45D * end) + 0.25D * Math.sin(s * 0.8D + age() * 4) * BACK[j][1] / 3, s, BACK[j][1] * lift, cam);
+					for (int j = 0; j < sides; j++) rings[i][sides - 1 - j] = at(f + BACK[j][0] * (0.55D + 0.45D * end) + 0.25D * Math.sin(s * 0.8D + age() * 4) * BACK[j][1] / 3, s, BACK[j][1] * lift, cam);
 				}
 				m.loft(rings, WaterMesh.WATER, 0);
 				// the claws
@@ -926,38 +927,58 @@ final class WaterScenes {
 		void marks(Tessellator t, double[] cam){
 			double high = high();
 			if (high < 0.03D) return;
-			// the ground inside is a little higher at places: the skin is where it is
-			int rings = 11, sides = AMCore.config.LowGFX() ? 24 : 44;
+			int rings = AMCore.config.LowGFX() ? 12 : 22, sides = AMCore.config.LowGFX() ? 32 : 64;
 			double time = ice ? 0 : age(), grow = GuardianShapes.easeOut(age() / 0.9D);
 			float[][] of = ice ? WaterBody.mix(tones, WaterMesh.ICE, (age() - end) / 0.25D) : tones;
-			double[][][] p = new double[rings + 1][sides + 1][];
-			for (int i = 0; i <= rings; i++) for (int j = 0; j <= sides; j++){
-				double a = Math.PI * 2 * (j + (i % 2) * 0.5D) / sides, r = radius * grow * i / rings;
-				double lift = ice ? 0.12D * h(5, i, j % sides) : 0.13D * Math.sin(r * 1.3D - time * 3.2D + 2 * Math.sin(a * 3)) + 0.08D * Math.sin(a * 5 + time * 2 + r);
-				p[i][j] = new double[]{x + Math.cos(a) * r - cam[0], y + high + lift - cam[1], z + Math.sin(a) * r - cam[2], lift};
+			double[][] before = null;
+			t.startDrawingQuads();
+			for (int i = 0; i <= rings; i++){
+				double[][] now = new double[sides + 1][];
+				for (int j = 0; j <= sides; j++){
+					double a = Math.PI * 2 * (j % sides) / sides, r = radius * grow * i / rings;
+					now[j] = new double[]{x + Math.cos(a) * r - cam[0], y + high + lift(a, r, time) - cam[1], z + Math.sin(a) * r - cam[2], ice ? h(5, i, j % sides) : 0.5D + 2.4D * lift(a, r, time)};
+				}
+				if (before != null) for (int j = 0; j < sides; j++){
+					skin(t, before[j], of);
+					skin(t, now[j], of);
+					skin(t, now[j + 1], of);
+					skin(t, before[j + 1], of);
+				}
+				before = now;
 			}
-			GL11.glDepthMask(false);
-			t.startDrawing(GL11.GL_TRIANGLES);
-			for (int i = 0; i < rings; i++) for (int j = 0; j < sides; j++){
-				double[] a = p[i][j], b = p[i][j + 1], c = p[i + 1][j], d = p[i + 1][j + 1];
-				if (i % 2 == 0){
-					face(t, a, c, b, of, i, j, time);
-					face(t, b, c, d, of, i, j + 40, time);
-				}else {
-					face(t, a, c, d, of, i, j, time);
-					face(t, a, d, b, of, i, j + 40, time);
+			t.draw();
+			// lines of foam that go around on it, broken, as they are drawn in anime; on ice they are cracks
+			t.startDrawingQuads();
+			for (int k = 0; k < (AMCore.config.LowGFX() ? 7 : 13); k++){
+				double turn = time * (k % 2 == 0 ? 0.16D : -0.11D), from = h(21, k, 1) * 6;
+				double[] last = null;
+				for (int j = 0; j <= 72; j++){
+					double a = Math.PI * 2 * j / 72, q = a * (2 + k % 3) + from, r = radius * grow * ((k + 0.7D) / 13.5D) + 0.55D * Math.sin(q * 2 + time * 1.4D) + 0.3D * Math.sin(q * 5 - time * 2);
+					double wide = Math.max(0, Math.sin(q + time * 0.5D) + 0.25D) * (ice ? 0.05D : 0.11D), b = a + turn;
+					double[] p = {Math.cos(b), Math.sin(b), Math.min(r, radius), wide, y + high + lift(b, Math.min(r, radius), time) + 0.03D - cam[1]};
+					if (last != null && (wide > 0 || last[3] > 0) && r > 0.4D){
+						GuardianDraw.colour(t, of[3], 0.2D, 0.85D);
+						t.addVertex(x + last[0] * (last[2] - last[3]) - cam[0], last[4], z + last[1] * (last[2] - last[3]) - cam[2]);
+						t.addVertex(x + last[0] * (last[2] + last[3]) - cam[0], last[4], z + last[1] * (last[2] + last[3]) - cam[2]);
+						t.addVertex(x + p[0] * (p[2] + p[3]) - cam[0], p[4], z + p[1] * (p[2] + p[3]) - cam[2]);
+						t.addVertex(x + p[0] * (p[2] - p[3]) - cam[0], p[4], z + p[1] * (p[2] - p[3]) - cam[2]);
+					}
+					last = p;
 				}
 			}
 			t.draw();
 		}
 
-		private void face(Tessellator t, double[] a, double[] b, double[] c, float[][] of, int i, int j, double time){
-			double shine = ice ? h(9, i, j) : 0.5D + 2.1D * (a[3] + b[3] + c[3]) / 3 + 0.16D * Math.sin(j * 1.9D + i * 2.7D + time * 2);
-			float[] tone = shine > 0.80D ? of[3] : shine > 0.58D ? of[2] : shine > 0.34D ? of[1] : of[0];
-			GuardianDraw.colour(t, tone, 0, ice ? 0.85D : shine > 0.80D ? 0.75D : 0.56D);
-			t.addVertex(a[0], a[1], a[2]);
-			t.addVertex(b[0], b[1], b[2]);
-			t.addVertex(c[0], c[1], c[2]);
+		private double lift(double a, double r, double time){
+			if (ice) return 0.10D * h(5, (int)(r * 2), (int)(a * 10));
+			double px = Math.cos(a) * r, pz = Math.sin(a) * r;
+			return 0.11D * Math.sin(px * 0.9D + time * 2.1D + 0.8D * Math.sin(pz * 0.5D)) + 0.09D * Math.sin(pz * 1.1D - time * 1.7D + Math.sin(px * 0.6D));
+		}
+
+		private void skin(Tessellator t, double[] p, float[][] of){
+			double shine = GuardianShapes.clamp(p[3]);
+			GuardianDraw.colour(t, shine < 0.5D ? GuardianDraw.mix(of[0], of[1], shine * 2) : GuardianDraw.mix(of[1], of[2], shine * 1.7D - 0.85D), 0, ice ? 0.88D : 0.62D);
+			t.addVertex(p[0], p[1], p[2]);
 		}
 
 		@Override
@@ -1191,6 +1212,12 @@ final class WaterScenes {
 		}
 
 		@Override
+		void marks(Tessellator t, double[] cam){
+			super.marks(t, cam);
+			if (tick() > WaterRules.DIE_BURST) bow(t, x - cam[0], y - cam[1], z - cam[2]);
+		}
+
+		@Override
 		void pour(WaterMesh m, double[] cam){
 			double tick = tick(), k = GuardianShapes.smooth((tick - 24) / 24.0D) * (1 - GuardianShapes.easeIn((tick - 78) / 24.0D));
 			if (k < 0.03D || tick > WaterRules.DIE_BURST) return;
@@ -1200,11 +1227,12 @@ final class WaterScenes {
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
-			double tick = tick(), cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
-			if (tick < WaterRules.DIE_BURST){
-				ripple(t, cx, cy + 0.06D, cz, 9, 0.9D, tint, 0.8D * GuardianShapes.clamp(tick / 20.0D), true);
-				return;
-			}
+			double tick = tick();
+			if (tick < WaterRules.DIE_BURST) ripple(t, x - cam[0], y + 0.06D - cam[1], z - cam[2], 9, 0.9D, tint, 0.8D * GuardianShapes.clamp(tick / 20.0D), true);
+		}
+
+		/** Painted over the sky, which would wash it out as light. */
+		private void bow(Tessellator t, double cx, double cy, double cz){
 			double since = age() - WaterRules.DIE_BURST / 20.0D, a = GuardianShapes.smooth((since - 0.5D) / 0.8D) * (1 - GuardianShapes.smooth((since - 3.4D) / 1.5D)), shown = GuardianShapes.easeOut((since - 0.5D) / 1.3D);
 			if (a <= 0) return;
 			double c = Math.cos(turn), s = Math.sin(turn);

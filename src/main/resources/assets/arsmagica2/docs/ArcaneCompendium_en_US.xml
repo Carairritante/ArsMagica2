@@ -2287,19 +2287,7 @@
     </boss>
     <boss id="BossWaterGuardian">
       <name>Water Guardian</name>
-      <desc>
-        		The guardian of water, while rather weak, is still a unique and
-        		incredible being. It is always in a state of fluidity, making it able
-        		to shrug off attacks occasionally. It is a trickster as well, flowing
-				into copies of itself and attacking from ambush if one is
-				fooled by the decoy. !l Recommended level: 10 !p The
-				water guardian can be summoned by creating a redstone
-				inlay circle in any biome that is predominantly water.
-				Then, while raining, throw a boat and a bucket of water
-				into the circle as homage to the many ships lost at sea.
-        		One should note, that as well as leaving behind their unique bodyparts,
-        		each guardian defeated grants a mage an additional 2,000 mana.
-			</desc>
+      <desc>A being that is never still and never where it seems to be. Rather weak, but a trickster. !l Recommended level: 10. !p Flow: five drops circle it. While any are left, most of every blow goes through the water. Blades barely stir them, each spell takes one, and lightning takes two and hurts twice as much. Water spells heal it. Without drops it loses its shape: that is the time to strike. !p Frost: it does no harm. The first chills it, the second freezes it solid. While it spins, or while the arena is flooded, one is enough. !p Rain of Needles: hide behind a block or send them back with Reflect. !p Moon Tide Blades: jump over the one lying flat and step aside from the one standing up. !p Under the Mirror: it becomes a puddle and runs to you. Leave the red ring before the geyser, or use lightning to tear it out of the ground. !p Whirlpool: it draws everyone in. Water Breathing and Swift Swim free you from the current. !p Three Waters: two are copies. The golden ring of a false one turns the other way. Strike the true one and it collapses. Strike a false one and it sets its fury free. True Sight hides them. !p Great Wave: run for the gap, stand behind a block, raise a Wall, or fly. !p At half its life it floods the arena, with geysers under your feet, and calls the Dragon of the Deep. The dragon turns widely: lead it into a wall or send it back with Reflect. !p To summon it, make a ring of redstone inlay in a predominantly watery biome. While it rains, throw a boat and a bucket of water into the ring, in honour of the ships lost at sea. A barrier surrounds the fight. Breaking the middle of a side of the ring during the ritual cancels it and gives the offerings back. !p Besides the unique parts of their bodies, each guardian defeated grants the mage 2,000 more mana.</desc>
       <relatedEntries></relatedEntries>
     </boss>
     <boss id="BossWinterGuardian">

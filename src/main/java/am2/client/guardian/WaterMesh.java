@@ -1,7 +1,10 @@
 package am2.client.guardian;
 
 import net.minecraft.client.renderer.Tessellator;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+
+import java.nio.FloatBuffer;
 
 /**
  * Water as it is drawn in anime: closed shapes made anew for every frame, in a few flat tones that run over them, with a
@@ -30,6 +33,8 @@ final class WaterMesh {
 	}
 
 	Bend bend;
+	/** Drawn on a page of the book, not in the world. */
+	boolean page;
 
 	/** A skin over rings of points. Every ring has as many points and the last joins the first. */
 	void loft(double[][][] rings, int material, double phase){
@@ -116,8 +121,8 @@ final class WaterMesh {
 	}
 
 	private void skin(Tessellator t, float[][] tones, double alpha, double grow, double time, double white){
-		double[][] view = GuardianDraw.view();
-		double[] back = GuardianShapes.cross(view[0], view[1]);
+		double[][] view = page ? page() : GuardianDraw.view();
+		double[] back = page ? view[2] : GuardianShapes.cross(view[0], view[1]);
 		t.startDrawingQuads();
 		if (grow > 0) t.setColorRGBA_F(tones[4][0], tones[4][1], tones[4][2], (float)Math.min(1, alpha * 1.3D));
 		for (Shape s : shapes){
@@ -135,13 +140,23 @@ final class WaterMesh {
 		t.draw();
 	}
 
+	/** On a page nobody stands at the origin: right, up and towards the reader, read from the matrix it is drawn with. */
+	private static double[][] page(){
+		FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
+		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, matrix);
+		double[][] rows = new double[3][];
+		// a page grows downwards, so its up is the other way round
+		for (int i = 0; i < 3; i++) rows[i] = GuardianShapes.unit(new double[]{matrix.get(i) * (i == 1 ? -1 : 1), matrix.get(4 + i) * (i == 1 ? -1 : 1), matrix.get(8 + i) * (i == 1 ? -1 : 1)});
+		return rows;
+	}
+
 	private static void put(Tessellator t, double[] p, double[] n, double grow){
 		t.addVertex(p[0] + n[0] * grow, p[1] + n[1] * grow, p[2] + n[2] * grow);
 	}
 
 	private static void colour(Tessellator t, Shape s, int i, int j, int sides, double[] a, double[] c, double[][] view, double[] back, float[][] tones, double alpha, double time, double white){
 		double[] n = s.n[i][j], o = s.n[i + 1][(j + 1) % sides];
-		double nx = (n[0] + o[0]) / 2, ny = (n[1] + o[1]) / 2, nz = (n[2] + o[2]) / 2, away = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+		double nx = (n[0] + o[0]) / 2, ny = (n[1] + o[1]) / 2, nz = (n[2] + o[2]) / 2, away = view.length > 2 ? 0 : Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
 		double facing = away < 1.0D ? nx * back[0] + ny * back[1] + nz * back[2] : -(nx * a[0] + ny * a[1] + nz * a[2]) / away;
 		double side = nx * view[0][0] + ny * view[0][1] + nz * view[0][2], lit = 0.62D * ny - 0.38D * side + 0.36D * facing;
 		if (s.material == WATER) lit += 0.26D * Math.sin(j * Math.PI * 4 / sides + i * 0.95D - time * 6.5D + s.phase) + 0.12D * Math.sin(j * 2.1D - i * 0.6D + time * 3.7D);
