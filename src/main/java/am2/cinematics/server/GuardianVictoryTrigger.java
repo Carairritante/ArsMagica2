@@ -12,6 +12,7 @@ import am2.bosses.EntityWaterGuardian;
 import am2.bosses.EntityWinterGuardian;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.earth.EarthRules;
+import am2.bosses.fire.FireRules;
 import am2.cinematics.AMCinematics;
 import am2.playerextensions.ExtendedProperties;
 import com.google.gson.JsonArray;
@@ -117,7 +118,7 @@ public final class GuardianVictoryTrigger {
             this.x = x;
             this.z = z;
             // os Guardiões da Terra e Arcano se desfazem devagar: a cena espera eles terminarem
-            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : DELAY_TICKS;
+            this.wait = guardian == Guardian.EARTH ? EarthRules.DIE_END + 6 : guardian == Guardian.ARCANE ? ArcaneRules.DIE_END + 6 : guardian == Guardian.FIRE ? FireRules.DIE_END + 6 : DELAY_TICKS;
         }
     }
 

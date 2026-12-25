@@ -327,11 +327,9 @@ public class BossSpawnHelper{
 		}
 
 		if (!world.isRemote && hasStructure && hasDimension){
-			item.setDead();
-
-			EntityFireGuardian guardian = new EntityFireGuardian(world);
-			guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-			queuedBosses.put(guardian, world);
+			// the inlay on the four sides of the coal lights up
+			BossRitual.start(world, x, y, z, new EntityFireGuardian(world), 0xFF6A1E, java.util.Collections.singletonList(item),
+					new int[][]{{x + 1, y, z}, {x, y, z + 1}, {x - 1, y, z}, {x, y, z - 1}});
 		}
 	}
 

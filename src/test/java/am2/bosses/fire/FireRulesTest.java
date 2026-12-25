@@ -1,0 +1,117 @@
+package am2.bosses.fire;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+import org.junit.Test;
+
+import am2.bosses.BossActions;
+import am2.bosses.magic.SpellElement;
+
+public class FireRulesTest {
+	private static FireRules.State ready(boolean enraged){
+		FireRules.State s = new FireRules.State();
+		s.enraged = enraged;
+		s.dive = s.rain = s.brand = s.sun = true;
+		return s;
+	}
+
+	private static Set<BossActions> all(double distance, FireRules.State s, BossActions last){
+		Set<BossActions> found = EnumSet.noneOf(BossActions.class);
+		for (int i = 0; i <= 100; i++){
+			BossActions a = FireRules.choose(distance, s, last, i / 100.0D);
+			if (a != null) found.add(a);
+		}
+		return found;
+	}
+
+	@Test
+	public void heChoosesByDistanceAndNeverTheSameTwice(){
+		Set<BossActions> near = all(3, ready(false), BossActions.IDLE), far = all(20, ready(false), BossActions.IDLE);
+		assertTrue(near.contains(BossActions.STRIKE) && near.contains(BossActions.LONG_CASTING) && !near.contains(BossActions.CHARGE));
+		assertEquals(EnumSet.of(BossActions.VOLLEY, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN), far);
+		for (BossActions last : near) assertFalse(all(3, ready(false), last).contains(last));
+		assertNull(FireRules.choose(33, ready(false), BossActions.IDLE, 0.5D));
+	}
+
+	@Test
+	public void theSunIsOnlyOfTheSecondLife(){
+		assertEquals(EnumSet.of(BossActions.JUDGEMENT), all(10, ready(true), BossActions.IDLE));
+		assertFalse(all(10, ready(false), BossActions.IDLE).contains(BossActions.JUDGEMENT));
+	}
+
+	@Test
+	public void waterIsHisWeaknessAndTheColdOnlyWhenHeIsOut(){
+		for (SpellElement e : SpellElement.values()){
+			assertTrue(FireRules.cools(e) <= FireRules.cools(SpellElement.WATER));
+			assertTrue(FireRules.force(e, true) >= FireRules.force(e, false));
+		}
+		assertEquals(0, FireRules.cools(SpellElement.FIRE), 0);
+		assertTrue(FireRules.force(SpellElement.FROST, false) < 0.5F && FireRules.force(SpellElement.FROST, true) >= 2.0F);
+		assertEquals(2.0F, FireRules.force(SpellElement.WATER, false), 0);
+		assertEquals(FireRules.HEAT, FireRules.heat(0));
+		assertEquals(FireRules.HEAT_MOST, FireRules.heat(20));
+	}
+
+	@Test
+	public void everyMoveEndsAfterItsLastBlow(){
+		for (boolean enraged : new boolean[]{false, true}) assertTrue(FireRules.length(BossActions.VOLLEY, enraged, false) > FireRules.leaves(FireRules.bolts(enraged) - 1));
+		assertTrue(FireRules.CLAW_END > FireRules.CLAWS[2]);
+		assertTrue(FireRules.length(BossActions.STAGGERED, false, true) > FireRules.length(BossActions.STAGGERED, false, false));
+		assertEquals(-1, FireRules.length(BossActions.IDLE, false, false));
+	}
+
+	@Test
+	public void theDiveGoesUpAndIntoTheGroundWithoutJumps(){
+		double before = FireRules.diveHeight(0), most = 0;
+		for (double t = 0; t <= FireRules.DIVE_END; t += 0.1D){
+			double now = FireRules.diveHeight(t);
+			assertTrue("at " + t, Math.abs(now - before) < 0.5D);
+			most = Math.max(most, now);
+			before = now;
+		}
+		assertEquals(FireRules.DIVE_HEIGHT, most, 0.1D);
+		assertEquals(0, FireRules.diveHeight(FireRules.DIVE_END), 0.01D);
+		assertTrue(FireRules.diveHeight(FireRules.DIVE_IN + 5) < -3);
+		assertEquals(1, FireRules.diveAlong(FireRules.DIVE_IN), 1.0E-6D);
+	}
+
+	@Test
+	public void aPillarGivesShadeBehindItAndNotBeforeIt(){
+		double turn = 0.7D;
+		for (int i = 0; i < FireRules.PILLARS; i++){
+			double[] p = FireRules.pillar(i, 100, -50, turn);
+			double dx = (p[0] - 100) / FireRules.PILLAR_AT, dz = (p[1] + 50) / FireRules.PILLAR_AT;
+			assertTrue(FireRules.shaded(p[0] + dx * 3, 1.5D, p[1] + dz * 3, 100, -50, turn));
+			assertFalse(FireRules.shaded(p[0] - dx * 3, 1.5D, p[1] - dz * 3, 100, -50, turn));
+			assertFalse("beside it", FireRules.shaded(p[0] + dx * 3 - dz * 4, 1.5D, p[1] + dz * 3 + dx * 4, 100, -50, turn));
+			assertFalse("too far behind", FireRules.shaded(p[0] + dx * 14, 1.5D, p[1] + dz * 14, 100, -50, turn));
+		}
+		assertTrue(FireRules.sunDamage(0) > FireRules.sunDamage(30) && FireRules.sunDamage(30) >= 9);
+	}
+
+	@Test
+	public void theBreathIsAConeThatEnds(){
+		double[] mouth = {0, 0, 0}, dir = {0, 0, 1};
+		assertTrue(FireRules.breathed(0, 0, 8, mouth, dir, 0.3D));
+		assertTrue(FireRules.breathed(2, 0, 8, mouth, dir, 0.3D));
+		assertFalse(FireRules.breathed(5, 0, 8, mouth, dir, 0.3D));
+		assertFalse(FireRules.breathed(0, 0, 14, mouth, dir, 0.3D));
+		assertFalse(FireRules.breathed(0, 0, -4, mouth, dir, 0.3D));
+	}
+
+	@Test
+	public void hisKindsAreHisOwnAndFitInAByte() throws Exception{
+		Set<Integer> seen = new java.util.HashSet<Integer>();
+		for (java.lang.reflect.Field f : FireShow.class.getDeclaredFields()){
+			if (f.isSynthetic() || f.getName().equals("LAST")) continue;
+			int kind = f.getInt(null);
+			assertTrue(f.getName(), kind >= Byte.MIN_VALUE && kind <= FireShow.LAST && seen.add(kind));
+		}
+	}
+}

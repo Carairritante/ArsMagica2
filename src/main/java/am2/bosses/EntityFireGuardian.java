@@ -1,35 +1,66 @@
 package am2.bosses;
 
-import am2.AMCore;
-import am2.bosses.ai.*;
-import am2.damage.DamageSourceFrost;
-import am2.damage.DamageSources;
+import am2.bosses.ai.EntityAIDispel;
+import am2.bosses.ai.EntityAIFireMoves;
+import am2.bosses.fire.FireMoves;
+import am2.bosses.fire.FireRules;
+import am2.bosses.fire.FireShow;
+import am2.bosses.magic.BossArena;
+import am2.bosses.magic.IArenaBoss;
+import am2.bosses.magic.SpellElement;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.particles.*;
 import am2.playerextensions.ExtendedProperties;
-import am2.utility.NPCSpells;
-import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.Vec3;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
-
-import java.util.List;
 
 import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
-public class EntityFireGuardian extends AM2Boss{
+/**
+ * The Fire Guardian: a furnace that walks. Fire feeds him and the cold melts before it touches him, but every other
+ * magic takes some of his heat, water most of all; without it he is only black stone, for a while, and that is when the
+ * cold breaks him. At half of his life he dies like a coal and is born again blue. The moves are in FireMoves; how he
+ * looks is drawn by am2.client.guardian.
+ */
+public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
+	/** Data watcher: see the values below. HEATS: tenths of his heat, 0 while he is out, and what it is when full, times 256. MELTED: 1 while his own brand melts him. */
+	private static final int STAGE = 20, HEATS = 21, MELTED = 22, ARENA = 23;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
 
-	private boolean isUnderground = false;
-	private int hitCount = 0;
+	private FireMoves moves;
+	private BossArena arena;
+	private float heat = FireRules.HEAT;
+	/** Times he was put out; ticks since he was cooled; ticks his armour stays melted. */
+	private int outs, warm, melted;
+	private int dying, fed;
+	private double driftX, driftZ;
+
+	/** Client: where the body points, turned smoothly. */
+	public float bodyYaw, prevBodyYaw;
+	/** Client: the pose he was in when the move changed, kept by his renderer. */
+	public Object look;
 
 	public EntityFireGuardian(World par1World){
 		super(par1World);
-		this.setSize(1.0f, 4.0f);
+		this.setSize(1.8f, 4.2f);
 		this.isImmuneToFire = true;
+		this.ignoreFrustumCheck = true;
+		this.currentAction = BossActions.RISING;
+	}
+
+	@Override
+	protected void entityInit(){
+		super.entityInit();
+		this.dataWatcher.addObject(STAGE, STAGE_RISING);
+		this.dataWatcher.addObject(HEATS, FireRules.HEAT * 10 | FireRules.HEAT * 10 << 8);
+		this.dataWatcher.addObject(MELTED, (byte)0);
+		this.arena = new BossArena(this, ARENA);
 	}
 
 	@Override
@@ -40,179 +71,350 @@ public class EntityFireGuardian extends AM2Boss{
 
 	@Override
 	public int getTotalArmorValue(){
-		return 17;
-	}
-
-	@Override
-	public void onDeath(DamageSource src)
-	{
-		super.onDeath(src);
-		if (src.getEntity() != null && src.getEntity() instanceof EntityPlayer) {
-			EntityPlayer p = (EntityPlayer)src.getEntity();
-			if (!worldObj.isRemote){
-				ExtendedProperties.For(p).guardian9 = true;
-				ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-			}
-		}
+		if (isOut()) return FireRules.ARMOUR_OUT;
+		return isMelted() ? FireRules.ARMOUR_MELTED : FireRules.ARMOUR;
 	}
 
 	@Override
 	protected void initSpecificAI(){
-		this.tasks.addTask(1, new EntityAIFireRain(this));
 		this.tasks.addTask(1, new EntityAIDispel(this));
-		this.tasks.addTask(2, new EntityAIDive(this));
-		this.tasks.addTask(2, new EntityAICastSpell(this, NPCSpells.instance.meltArmor, 12, 23, 40, BossActions.CASTING));
-		this.tasks.addTask(3, new EntityAIFlamethrower(this));
-		this.tasks.addTask(4, new EntityAICastSpell(this, NPCSpells.instance.fireBolt, 12, 23, 5, BossActions.CASTING));
+		this.tasks.addTask(2, new EntityAIFireMoves(this));
 	}
 
+	public FireMoves getMoves(){
+		if (moves == null) moves = new FireMoves(this);
+		return moves;
+	}
+
+	@Override
+	public BossArena getArena(){
+		return arena;
+	}
+
+	/** The place of his ritual stays as it was. */
+	@Override
+	protected boolean breaksBlocks(){
+		return !arena.isOpen();
+	}
+
+	private byte stage(){
+		return dataWatcher.getWatchableObjectByte(STAGE);
+	}
+
+	/** Second phase: below half of his life. */
+	public boolean isEnraged(){
+		return stage() == STAGE_ENRAGED;
+	}
+
+	public int getDyingTicks(){
+		return dying;
+	}
+
+	/** Nothing hurts him while he appears or changes. */
+	private boolean untouchable(){
+		return currentAction == BossActions.RISING || currentAction == BossActions.ENRAGING;
+	}
+
+	/** In his dive, under the ground. */
+	public boolean isUnder(){
+		return currentAction == BossActions.SPINNING && FireRules.under(ticksInCurrentAction);
+	}
+
+	/** Kept for the old model, that hides while this is true. */
 	public boolean getIsUnderground(){
-		return this.isUnderground;
+		return isUnder();
 	}
 
+	// ---------------------------------------------------------------- his heat
 
-	@Override
-	public void setCurrentAction(BossActions action){
-		super.setCurrentAction(action);
-
-		if (action == BossActions.SPINNING){
-			this.addVelocity(0, 1.5, 0);
-		}else{
-			hitCount = 0;
-			isUnderground = false;
-		}
-
-		if (!worldObj.isRemote){
-			AMNetHandler.INSTANCE.sendActionUpdateToAllAround(this);
-		}
+	/** 0..1: how much of his heat is left. */
+	public float getHeat(){
+		int w = dataWatcher.getWatchableObjectInt(HEATS);
+		return (w & 255) / (float)Math.max(1, w >> 8 & 255);
 	}
 
-	private void nova(){
-		if (this.worldObj.isRemote){
-			for (int i = 0; i < 36; ++i){
-				AMParticle particle = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, "explosion_2", posX, posY - 3, posZ);
-				if (particle != null){
-					particle.AddParticleController(new ParticleMoveOnHeading(particle, i * 10, rand.nextInt(20) - 10, 0.2f, 1, false));
-					particle.AddParticleController(new ParticleLeaveParticleTrail(particle, "explosion_2", false, 10, 1, false)
-							.setTicksBetweenSpawns(1)
-							.setParticleRGB_F(1, 1, 1)
-							.addControllerToParticleList(new ParticleHoldPosition(particle, 10, 1, false)));
-					particle.setMaxAge(20);
-					particle.setParticleScale(0.5f);
-					particle.setIgnoreMaxAge(false);
-				}
-			}
-		}else{
-			List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, this.boundingBox.expand(2.5, 2.5, 2.5).addCoord(0, -3, 0));
-			for (EntityLivingBase ent : entities){
-				if (ent == this)
-					continue;
-				ent.attackEntityFrom(DamageSources.causeEntityFireDamage(this), 5);
-			}
-		}
+	/** His fire is out: black stone. */
+	public boolean isOut(){
+		return (dataWatcher.getWatchableObjectInt(HEATS) & 255) == 0;
 	}
 
-	private void flamethrower(){
-		Vec3 look = this.getLook(1.0f);
-		if (worldObj.isRemote){
-			AMParticle particle = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, "explosion_2", posX + (Math.cos(Math.toRadians(this.renderYawOffset + 90)) * 2), posY + 3, posZ + (Math.sin(Math.toRadians(this.renderYawOffset + 90)) * 2));
-			if (particle != null){
-				particle.AddParticleController(new ParticleMoveOnHeading(particle, this.rotationYaw + 90 + rand.nextInt(20) - 10, rand.nextInt(20) - 10, 0.2f, 1, false));
-				particle.setMaxAge(40);
-				particle.setParticleScale(0.5f);
-				particle.setIgnoreMaxAge(false);
-			}
-		}else{
-			List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, this.boundingBox.expand(2.5, 2.5, 2.5).addCoord(look.xCoord * 3, 0, look.zCoord * 3));
-			for (EntityLivingBase ent : entities){
-				if (ent == this)
-					continue;
-				ent.attackEntityFrom(DamageSources.causeEntityFireDamage(this), 5);
-			}
-		}
+	public boolean isMelted(){
+		return dataWatcher.getWatchableObjectByte(MELTED) != 0;
 	}
 
-	private void doFlameShield(){
-		if (worldObj.isRemote){
-			return;
-		}else{
-			for (Object p : worldObj.playerEntities){
-				EntityPlayer player = (EntityPlayer)p;
-				if (this.getDistanceSqToEntity(player) < 9){
-					player.attackEntityFrom(DamageSources.causeEntityFireDamage(this), 2);
-				}
-			}
-		}
+	private void setHeat(float now){
+		int full = FireRules.heat(outs);
+		heat = Math.max(0, Math.min(full, now));
+		dataWatcher.updateObject(HEATS, (int)Math.ceil(heat * 10) | full * 10 << 8);
 	}
 
-	@Override
-	public boolean isBurning(){
-		return !isUnderground;
+	/** Server: his fire catches again. */
+	private void light(){
+		setHeat(FireRules.HEAT_MOST);
+		warm = 0;
+		tell(SpellElement.FIRE, 3);
+		sound("ignite", 4.0F, 0.8F);
 	}
 
-	@Override
-	public void onUpdate(){
-
-		if (ticksInCurrentAction == 30 && currentAction == BossActions.SPINNING){
-			nova();
-		}
-
-		if (ticksInCurrentAction > 13 && currentAction == BossActions.LONG_CASTING){
-			if (this.getAttackTarget() != null)
-				this.faceEntity(this.getAttackTarget(), 10, 10);
-			flamethrower();
-		}
-
-		doFlameShield();
-
-		super.onUpdate();
-	}
-
-	@Override
-	protected void fall(float par1){
-		if (this.getCurrentAction() == BossActions.SPINNING){
-			this.isUnderground = true;
+	private void cool(SpellElement element, float amount){
+		warm = 0;
+		if (amount <= 0) return;
+		setHeat(heat - amount);
+		if (heat > 0){
+			tell(element, 0);
+			if (element == SpellElement.WATER) sound("quench", 2.5F, 1.4F);
 			return;
 		}
-		super.fall(par1);
+		outs++;
+		setHeat(0);
+		tell(element, 1);
+		sound("quench", 5.0F, 1.0F);
+		stagger();
 	}
 
+	/** Server: his own brand came back. */
+	public void melt(){
+		if (untouchable() || getHealth() <= 0) return;
+		melted = FireRules.MELTED;
+		dataWatcher.updateObject(MELTED, (byte)1);
+		if (currentAction != BossActions.STAGGERED) stun();
+	}
+
+	/** Server: he reels, still burning. */
+	public void stun(){
+		if (untouchable() || getHealth() <= 0) return;
+		stagger();
+	}
+
+	private void stagger(){
+		getMoves().interrupted();
+		setCurrentAction(BossActions.STAGGERED);
+		sound("stagger", 3.5F, 1.0F);
+	}
+
+	private void tell(SpellElement element, int what){
+		getMoves().show(FireShow.HEAT, posX, posY, posZ, element.ordinal(), what);
+	}
+
+	private void sound(String name, float volume, float pitch){
+		worldObj.playSoundAtEntity(this, "arsmagica2:guardian.fire." + name, volume, pitch);
+	}
+
+	// ---------------------------------------------------------------- blows
+
 	@Override
-	public boolean attackEntityFrom(DamageSource par1DamageSource, float par2){
-
-		if (par1DamageSource.isFireDamage()){
-			this.heal(par2);
-			if (this.worldObj.isRemote){
-				AMParticle particle = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, "sparkle", posX, posY - 1, posZ);
-				if (particle != null){
-					particle.addRandomOffset(1, 1, 1);
-					particle.AddParticleController(new ParticleFloatUpward(particle, 0, 0.1f, 1, false));
-					particle.AddParticleController(new ParticleOrbitEntity(particle, this, 0.5f, 2, false).setIgnoreYCoordinate(true).SetTargetDistance(0.3f + rand.nextDouble() * 0.3));
-					particle.setMaxAge(20);
-					particle.setParticleScale(0.2f);
-					particle.setRGBColorF(0.1f, 1f, 0.1f);
-				}
+	public boolean attackEntityFrom(DamageSource source, float amount){
+		Entity by = source.getSourceOfDamage();
+		if (by == this || source.getEntity() == this) return false;
+		SpellElement element = SpellElement.of(source);
+		boolean absolute = source.canHarmInCreative() || by instanceof EntityPlayer && ((EntityPlayer)by).capabilities.isCreativeMode && element == SpellElement.NONE;
+		if (absolute) return super.attackEntityFrom(source, amount);
+		if (untouchable()) return false;
+		if (source.isFireDamage()){
+			if (!worldObj.isRemote) feed(amount);
+			return false;
+		}
+		if (worldObj.isRemote || getHealth() <= 0 || source.getEntity() == null) return super.attackEntityFrom(source, amount);
+		if (!arena.holds(source.getEntity())) return false;
+		if (hurtResistantTime > maxHurtResistantTime / 2.0F) return false;
+		boolean out = isOut();
+		amount = Math.min(7.0F, amount) * FireRules.force(element, out) * (isUnder() ? 0.5F : 1.0F);
+		boolean stunned = currentAction == BossActions.STAGGERED;
+		if (!super.attackEntityFrom(source, amount)) return false;
+		hurtResistantTime = maxHurtResistantTime / 2 + (currentAction == BossActions.STAGGERED ? FireRules.PAUSE_OPEN : FireRules.PAUSE);
+		if (getHealth() <= 0) return true;
+		if (out){
+			if (element == SpellElement.FROST){
+				tell(element, 4);
+				sound("shatter", 3.5F, 1.0F);
 			}
-			return false;
+			return true;
 		}
+		BossActions doing = currentAction;
+		cool(element, FireRules.cools(element));
+		if (isOut() || stunned || currentAction != doing) return true;
+		// water down his throat, spells at his sun, blows at whatever swims under the ground
+		if (doing == BossActions.LONG_CASTING && element == SpellElement.WATER && ticksInCurrentAction < FireRules.BREATH_STOP || getMoves().dim(element)) stun();
+		else getMoves().struckInDive();
+		return true;
+	}
 
-		if (this.isUnderground && this.getCurrentAction() != BossActions.SPINNING){
-			return false;
-		}else{
-			if (this.getCurrentAction() == BossActions.SPINNING)
-				++hitCount;
+	/** Fire is what he eats, and it lights him again when he is out. */
+	private void feed(float amount){
+		if (fed > 0 || getHealth() <= 0) return;
+		fed = 10;
+		heal(Math.min(7.0F, amount));
+		boolean out = isOut();
+		if (out){
+			light();
+			if (currentAction == BossActions.STAGGERED) finish();
+			return;
 		}
-
-		return super.attackEntityFrom(par1DamageSource, par2);
+		setHeat(heat + 1);
+		tell(SpellElement.FIRE, 2);
 	}
 
 	@Override
 	protected float modifyDamageAmount(DamageSource source, float damageAmt){
-		if (source == DamageSource.drown)
-			damageAmt *= 2;
-		else if (source instanceof DamageSourceFrost)
-			damageAmt /= 3;
 		return damageAmt;
+	}
+
+	// ---------------------------------------------------------------- living
+
+	/** Server: the move is over. */
+	public void finish(){
+		if (stage() == STAGE_RISING) dataWatcher.updateObject(STAGE, STAGE_WHOLE);
+		if (currentAction == BossActions.STAGGERED && isOut()) light();
+		setCurrentAction(BossActions.IDLE);
+	}
+
+	/** Turns toward a point, at most this many degrees. */
+	public void turnTo(double x, double z, float most){
+		double dx = x - posX, dz = z - posZ;
+		if (dx * dx + dz * dz < 0.04D) return;
+		float want = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
+		rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(want - rotationYaw), -most, most);
+		renderYawOffset = rotationYaw;
+	}
+
+	/** Glides this way until told otherwise. */
+	public void drift(double x, double z){
+		driftX = x;
+		driftZ = z;
+	}
+
+	/** One step in the middle of a move. */
+	public void lunge(double x, double z){
+		moveEntity(x, 0, z);
+	}
+
+	@Override
+	protected boolean isMovementBlocked(){
+		return super.isMovementBlocked() || untouchable() || currentAction == BossActions.STAGGERED;
+	}
+
+	@Override
+	public void knockBack(Entity by, float amount, double x, double z){
+		if (currentAction == BossActions.IDLE) super.knockBack(by, amount, x, z);
+	}
+
+	@Override
+	public void setCurrentAction(BossActions action){
+		super.setCurrentAction(action);
+		if (!worldObj.isRemote) AMNetHandler.INSTANCE.sendActionUpdateToAllAround(this);
+	}
+
+	/** His own flames are drawn with him. */
+	@Override
+	public boolean isBurning(){
+		return false;
+	}
+
+	/** He swims in lava as in water, and it does not feed him without end. */
+	@Override
+	public boolean handleLavaMovement(){
+		return false;
+	}
+
+	@Override
+	public void onUpdate(){
+		if (!worldObj.isRemote && currentAction == BossActions.IDLE && (driftX != 0 || driftZ != 0)){
+			motionX += (driftX - motionX) * 0.4D;
+			motionZ += (driftZ - motionZ) * 0.4D;
+		}
+		super.onUpdate();
+		// what can be hit of him goes with him into the air
+		if (currentAction == BossActions.SPINNING && getHealth() > 0) parts[0].setPosition(posX, posY + Math.max(0, FireRules.diveHeight(ticksInCurrentAction)), posZ);
+		if (worldObj.isRemote){
+			// whoever comes near later was not told what he is doing, but the watcher says that he is up
+			if (currentAction == BossActions.RISING && stage() != STAGE_RISING) currentAction = BossActions.IDLE;
+			if (getHealth() <= 0) dying++;
+			prevBodyYaw = bodyYaw;
+			float want = MathHelper.wrapAngleTo180_float(rotationYaw - bodyYaw);
+			bodyYaw += ticksExisted < 3 ? want : MathHelper.clamp_float(want * 0.5F, -30.0F, 30.0F);
+			return;
+		}
+		if (isDead || getHealth() <= 0) return;
+		if (fed > 0) fed--;
+		if (melted > 0 && --melted == 0) dataWatcher.updateObject(MELTED, (byte)0);
+		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && currentAction != BossActions.SPINNING){
+			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+			getMoves().interrupted();
+			setHeat(FireRules.HEAT_MOST);
+			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
+		}
+		if (!isOut() && heat < FireRules.heat(outs) && ++warm >= FireRules.WARMS){
+			warm = 0;
+			setHeat(heat + 1);
+		}
+		if (currentAction != BossActions.IDLE && currentAction != BossActions.CASTING) motionX = motionZ = 0;
+		arena.tick();
+		getMoves().tick();
+	}
+
+	@Override
+	protected void fall(float par1){
+	}
+
+	// ---------------------------------------------------------------- dying
+
+	@Override
+	public void onDeath(DamageSource src){
+		super.onDeath(src);
+		if (worldObj.isRemote || !(src.getEntity() instanceof EntityPlayer)) return;
+		EntityPlayer p = (EntityPlayer)src.getEntity();
+		ExtendedProperties.For(p).guardian9 = true;
+		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
+	}
+
+	/** He takes his time to die: he flares, burns down to a coal, and goes up as a bird of fire. */
+	@Override
+	protected void onDeathUpdate(){
+		motionX = motionZ = 0;
+		if (worldObj.isRemote) return;
+		dying++;
+		if (dying == 1){
+			getMoves().interrupted();
+			getMoves().clear();
+			setCurrentAction(BossActions.IDLE);
+			getMoves().show(FireShow.DEATH, posX, posY, posZ);
+			sound("dying", 5.0F, 1.0F);
+		}
+		if (dying == FireRules.DIE_BURST){
+			sound("burst", 5.0F, 0.8F);
+			sound("phoenix", 5.0F, 1.0F);
+		}
+		if (dying >= FireRules.DIE_END){
+			deathTime = 19;
+			super.onDeathUpdate();
+		}
+	}
+
+	@Override
+	public void writeEntityToNBT(NBTTagCompound compound){
+		super.writeEntityToNBT(compound);
+		compound.setByte("FireStage", stage());
+		compound.setInteger("FireOuts", outs);
+		compound.setFloat("FireHeat", heat);
+		arena.write(compound);
+	}
+
+	/** One saved before this, or put in the world by a command, is already up. */
+	@Override
+	public void readEntityFromNBT(NBTTagCompound compound){
+		super.readEntityFromNBT(compound);
+		byte stage = compound.hasKey("FireStage") ? compound.getByte("FireStage") : STAGE_WHOLE;
+		dataWatcher.updateObject(STAGE, stage);
+		outs = compound.getInteger("FireOuts");
+		// saved while he was out: he is lit again
+		setHeat(compound.getFloat("FireHeat") > 0 ? compound.getFloat("FireHeat") : FireRules.HEAT_MOST);
+		arena.read(compound);
+		currentAction = stage == STAGE_RISING ? BossActions.RISING : BossActions.IDLE;
+	}
+
+	@Override
+	public boolean isInRangeToRenderDist(double distanceSq){
+		return distanceSq < 16384.0D;
 	}
 
 	@Override
@@ -233,10 +435,6 @@ public class EntityFireGuardian extends AM2Boss{
 	@Override
 	public String getAttackSound(){
 		return "arsmagica2:mob.fireguardian.attack";
-	}
-
-	public int getNumHits(){
-		return this.hitCount;
 	}
 
 	@Override

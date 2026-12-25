@@ -1,0 +1,1148 @@
+package am2.client.guardian;
+
+import am2.bosses.BossActions;
+import am2.bosses.EntityFireGuardian;
+import am2.bosses.earth.EarthShow;
+import am2.bosses.fire.FireRules;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import org.lwjgl.opengl.GL11;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Each thing the Fire Guardian does to the ground and the air, as a picture that knows its own age. */
+final class FireScenes {
+	private FireScenes(){}
+
+	private static double h(long seed, int a, int b){
+		return GuardianShapes.hash(seed, a, b);
+	}
+
+	private static double random(){
+		return GuardianBits.RANDOM.nextDouble();
+	}
+
+	static EntityFireGuardian boss(int id){
+		World world = Minecraft.getMinecraft().theWorld;
+		Entity e = world == null ? null : world.getEntityByID(id);
+		return e instanceof EntityFireGuardian && !e.isDead ? (EntityFireGuardian)e : null;
+	}
+
+	private static boolean doing(int id, BossActions action){
+		EntityFireGuardian b = boss(id);
+		return b != null && b.getHealth() > 0 && b.getCurrentAction() == action;
+	}
+
+	/** Where someone is in this frame. */
+	private static double[] at(Entity b){
+		float p = FireEffects.partial;
+		return new double[]{b.lastTickPosX + (b.posX - b.lastTickPosX) * p, b.lastTickPosY + (b.posY - b.lastTickPosY) * p, b.lastTickPosZ + (b.posZ - b.lastTickPosZ) * p};
+	}
+
+	/** Hot rock: what flies out of his fires. */
+	private static GuardianRock.Look rock(boolean lava){
+		GuardianRock.Look look = new GuardianRock.Look();
+		look.block = lava ? Blocks.netherrack : Blocks.coal_block;
+		return look;
+	}
+
+	private abstract static class Fire extends EarthScenes.Scene {
+		final boolean blue;
+		final float[][] ink;
+
+		Fire(boolean blue){
+			this.blue = blue;
+			ink = FireInk.of(blue);
+			tint = FireInk.light(blue);
+		}
+
+		double tick(){
+			return age() * 20;
+		}
+	}
+
+	/** Sparks that rise from somewhere. */
+	private static void sparks(double x, double y, double z, double wide, int count, double up, float[] tint){
+		for (int i = GuardianBits.many(count); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(wide), y + 0.2D, z + GuardianBits.jitter(wide), GuardianBits.jitter(0.8D), up * (0.5D + random()), GuardianBits.jitter(0.8D), 1.2D, 0.05D, i % 3 == 0 ? GuardianDraw.GOLD : tint);
+	}
+
+	/** Flat rings and a star of lines: the seal of a forge. Seen from the camera at 0; a and b are the plane it is in. */
+	private static void seal(Tessellator t, double x, double y, double z, double[] a, double[] b, double size, double turn, float[] tint, double white, double alpha){
+		if (size <= 0.02D || alpha <= 0.01D) return;
+		GuardianDraw.colour(t, tint, white, alpha);
+		loop(t, x, y, z, a, b, size, size * 0.045D, 40, 0);
+		loop(t, x, y, z, a, b, size * 0.86D, size * 0.02D, 40, 0);
+		loop(t, x, y, z, a, b, size * 0.40D, size * 0.03D, 24, 0);
+		for (int s = 0; s < 2; s++) loop(t, x, y, z, a, b, size * 0.86D, size * 0.025D, 3, turn + s * Math.PI);
+		for (int i = 0; i < 6; i++){
+			// small flames where the points meet the ring
+			double q = turn + i * Math.PI / 3, c = Math.cos(q), s = Math.sin(q);
+			double[] from = {x + (a[0] * c + b[0] * s) * size * 0.90D, y + (a[1] * c + b[1] * s) * size * 0.90D, z + (a[2] * c + b[2] * s) * size * 0.90D}, to = {x + (a[0] * c + b[0] * s) * size * 1.16D, y + (a[1] * c + b[1] * s) * size * 1.16D, z + (a[2] * c + b[2] * s) * size * 1.16D};
+			GuardianDraw.line(t, from, to, size * 0.06D, 0);
+		}
+	}
+
+	/** A closed line of n sides. In an open batch of quads. */
+	private static void loop(Tessellator t, double x, double y, double z, double[] a, double[] b, double r, double half, int n, double turn){
+		for (int i = 0; i < n; i++){
+			double p = turn + Math.PI * 2 * i / n, q = turn + Math.PI * 2 * (i + 1) / n;
+			for (int j = 0; j < 4; j++){
+				double at = j == 0 || j == 3 ? p : q, far = r + (j < 2 ? -half : half), c = Math.cos(at) * far, s = Math.sin(at) * far;
+				t.addVertex(x + a[0] * c + b[0] * s, y + a[1] * c + b[1] * s, z + a[2] * c + b[2] * s);
+			}
+		}
+	}
+
+	private static final double[] X = {1, 0, 0}, Z = {0, 0, 1};
+
+	// ---------------------------------------------------------------- appearing
+
+	/** A seal burns into the ground, the ground melts, and black rock comes up out of it and becomes him. */
+	static final class Rise extends Fire {
+		private final int boss, seed;
+
+		Rise(int boss, int seed, double x, double y, double z){
+			super(false);
+			this.boss = boss;
+			this.seed = seed;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			life = FireRules.RISE_END / 20.0D + 0.5D;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double fade(){
+			return 1 - GuardianShapes.smooth((tick() - FireRules.RISE_BURST - 8) / 16.0D);
+		}
+
+		@Override
+		void tick(World world){
+			double tick = tick();
+			if (tick > FireRules.RISE_BURST) return;
+			sparks(x, y, z, 3.2D, 4, 3, tint);
+			if ((int)tick % 9 == 0) for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.chip(world, rock(i % 2 == 0), x + GuardianBits.jitter(2), y + 0.2D, z + GuardianBits.jitter(2), GuardianBits.jitter(4), 5 + 5 * random(), GuardianBits.jitter(4), 1.4D, 0.12D);
+			if (tick > FireRules.RISE_BURST - 22) for (int i = GuardianBits.many(9); i > 0; i--) GuardianBits.inward(x, y + 2.5D, z, 7, 0.32D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double tick = tick(), f = fade();
+			if (f <= 0) return;
+			// a pool of melted ground, with a shore that boils
+			double r = 3.0D * GuardianShapes.overshoot(tick / 18.0D) * f;
+			pool(t, x - cam[0], y + 0.04D - cam[1], z - cam[2], r, ink, 1, seed);
+			FireInk fire = new FireInk();
+			for (int i = 0; i < 16; i++){
+				double a = Math.PI * 2 * i / 16 + 0.3D * h(seed, i, 1), tall = (0.5D + 1.0D * GuardianShapes.clamp((tick - 20) / 50.0D)) * f;
+				fire.lick(x + Math.cos(a) * r - cam[0], y - cam[1], z + Math.sin(a) * r - cam[2], 0.28D, tall * GuardianShapes.clamp(tick / 14.0D), i);
+			}
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double tick = tick(), f = fade();
+			if (f <= 0) return;
+			t.startDrawingQuads();
+			seal(t, x - cam[0], y + 0.07D - cam[1], z - cam[2], X, Z, 4.6D * GuardianShapes.overshoot(tick / 16.0D), age() * 0.8D, tint, 0.3D, 0.9D * f);
+			seal(t, x - cam[0], y + 0.09D - cam[1], z - cam[2], X, Z, 6.2D * GuardianShapes.overshoot((tick - 14) / 16.0D), -age() * 0.5D, tint, 0.0D, 0.5D * f);
+			t.draw();
+			GuardianDraw.wall(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 4.6D, 4.8D, 1.5D + 3.0D * GuardianShapes.clamp((tick - 50) / 36.0D), tint, 0.1D, 0.45D * f, FireInk.frame());
+		}
+
+		@Override
+		double dark(){
+			return 0.72D * fade() * GuardianShapes.clamp(tick() / 12.0D);
+		}
+	}
+
+	/** Ground that melted: flat rounds, one inside of another, that boil. */
+	private static void pool(Tessellator t, double x, double y, double z, double r, float[][] ink, double alpha, long seed){
+		if (r < 0.05D) return;
+		double now = GuardianDraw.now();
+		for (int layer = 0; layer < 4; layer++){
+			double q = r * (1.06D - 0.16D * layer - (layer == 3 ? 0.18D : 0));
+			t.startDrawing(GL11.GL_TRIANGLE_FAN);
+			GuardianDraw.colour(t, ink[layer], 0, alpha);
+			t.addVertex(x, y + layer * 0.006D, z);
+			for (int i = 0; i <= 30; i++){
+				double a = Math.PI * 2 * i / 30, w = q * (1 + 0.09D * Math.sin(a * 5 + seed % 7 + now * 1.7D + layer) + 0.06D * Math.sin(a * 9 - now * 2.3D));
+				t.addVertex(x + Math.cos(a) * w, y + layer * 0.006D, z - Math.sin(a) * w);
+			}
+			t.draw();
+		}
+	}
+
+	/** Fire that opens like a flower: the burst of anything of his. */
+	static final class Bloom extends Fire {
+		private final double power;
+		private final int seed = GuardianBits.RANDOM.nextInt(1000);
+
+		Bloom(double x, double y, double z, double power, boolean blue){
+			super(blue);
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.power = power;
+			life = 0.45D + 0.35D * power;
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = age() / life, out = GuardianShapes.easeOut(k * 1.3D);
+			FireInk fire = new FireInk();
+			int n = 7 + (int)(13 * power);
+			for (int i = 0; i < n; i++){
+				double a = Math.PI * 2 * h(seed, i, 1), up = 0.1D + 1.2D * h(seed, i, 2), far = (0.4D + 3.4D * power) * out * (0.35D + 0.65D * h(seed, i, 3)), late = 0.25D * h(seed, i, 4);
+				fire.puff(x + Math.cos(a) * Math.cos(up) * far - cam[0], y + 0.2D + Math.sin(up) * far * 1.15D - cam[1], z + Math.sin(a) * Math.cos(up) * far - cam[2], (0.45D + 1.35D * power) * (0.6D + 0.6D * h(seed, i, 5)) * (0.5D + 0.5D * out) * (1 - 0.5D * k * k), k * 1.15D - late * 0.5D, seed + i);
+			}
+			fire.draw(t, ink, 1);
+		}
+	}
+
+	// ---------------------------------------------------------------- fires
+
+	/** The wheel of little fires behind him, each one with a face of its own to wait with. */
+	static final class Wheel extends Fire {
+		private final int boss, count;
+		private final double start;
+
+		Wheel(int boss, int count, boolean blue){
+			super(blue);
+			this.boss = boss;
+			this.count = count;
+			EntityFireGuardian b = boss(boss);
+			start = 2;
+			life = (FireRules.leaves(count) + 2) / 20.0D;
+			if (b != null){
+				x = b.posX;
+				y = b.posY;
+				z = b.posZ;
+			}
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double shown(int i){
+			double tick = tick() + start;
+			return tick >= FireRules.leaves(i) ? 0 : GuardianShapes.overshoot((tick - 3 - i * 1.4D) / 6.0D);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			EntityFireGuardian b = boss(boss);
+			if (b == null || !doing(boss, BossActions.VOLLEY)) return;
+			double[] me = at(b);
+			FireInk fire = new FireInk();
+			for (int i = 0; i < count; i++){
+				double k = shown(i), ready = GuardianShapes.clamp((tick() + start - FireRules.leaves(i) + 5) / 5.0D);
+				if (k <= 0) continue;
+				double[] p = FireRules.bolt(i, count, me[0], me[1] + 0.12D * Math.sin(age() * 5 + i), me[2], b.bodyYaw);
+				fire.puff(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], (0.38D + 0.16D * ready) * k, 0, i);
+				fire.lick(p[0] - cam[0], p[1] + 0.05D - cam[1], p[2] - cam[2], 0.34D * k, (1.15D + 0.5D * ready) * k, i * 3 + 1);
+				fire.lick(p[0] - cam[0], p[1] + 0.05D - cam[1], p[2] - cam[2], 0.20D * k, 0.85D * k, i * 3 + 2);
+			}
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			EntityFireGuardian b = boss(boss);
+			if (b == null || !doing(boss, BossActions.VOLLEY)) return;
+			double[] me = at(b);
+			double yaw = Math.toRadians(b.bodyYaw), k = GuardianShapes.overshoot(tick() / 8.0D) * (1 - GuardianShapes.smooth((tick() - FireRules.leaves(count - 1)) / 5.0D));
+			t.startDrawingQuads();
+			seal(t, me[0] + Math.sin(yaw) * 0.9D - cam[0], me[1] + 2.4D - cam[1], me[2] - Math.cos(yaw) * 0.9D - cam[2], new double[]{Math.cos(yaw), 0, Math.sin(yaw)}, new double[]{0, 1, 0}, 2.8D * k, age() * 1.5D, tint, 0.2D, 0.75D);
+			t.draw();
+		}
+	}
+
+	/** A fire on its way. */
+	static final class Bolt extends Fire {
+		private final double[] from, to, d;
+		private final double fly, length;
+
+		Bolt(double[] from, double[] to, double ticks, boolean blue){
+			super(blue);
+			this.from = from;
+			this.to = to;
+			fly = Math.max(0.05D, ticks / 20.0D);
+			life = fly;
+			double[] v = {to[0] - from[0], to[1] - from[1], to[2] - from[2]};
+			length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+			d = GuardianShapes.unit(v);
+			x = from[0];
+			y = from[1];
+			z = from[2];
+		}
+
+		/** The server says that a fire burst there: whether it was this one. */
+		boolean ended(double px, double py, double pz){
+			double gone = age() / fly * length, along = (px - from[0]) * d[0] + (py - from[1]) * d[1] + (pz - from[2]) * d[2], off = Math.hypot(Math.hypot(px - from[0] - d[0] * along, py - from[1] - d[1] * along), pz - from[2] - d[2] * along);
+			if (off > 1.5D || Math.abs(along - gone) > 7) return false;
+			life = 0;
+			return true;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double[] point(double gone){
+			return new double[]{from[0] + d[0] * gone, from[1] + d[1] * gone, from[2] + d[2] * gone};
+		}
+
+		@Override
+		void tick(World world){
+			double[] p = point(age() / fly * length);
+			x = p[0];
+			y = p[1];
+			z = p[2];
+			sparks(x, y - 0.2D, z, 0.25D, 3, 1, tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double gone = age() / fly * length;
+			double[] p = point(gone), c = {p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]}, back = {-d[0], -d[1], -d[2]}, side = GuardianShapes.unit(GuardianShapes.cross(back, c));
+			FireInk fire = new FireInk();
+			long f = FireInk.frame();
+			fire.puff(c[0], c[1], c[2], 0.52D, 0, 3);
+			for (int i = 0; i < 4; i++) fire.flame(c[0] + side[0] * (i - 1.5D) * 0.2D, c[1] + side[1] * (i - 1.5D) * 0.2D, c[2] + side[2] * (i - 1.5D) * 0.2D, side, back, 0.34D, Math.min(gone + 0.5D, 1.7D + 1.7D * h(f, i, 1)), (h(f, i, 2) - 0.5D) * 0.9D);
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double gone = age() / fly * length;
+			double[] a = point(Math.max(0, gone - 7)), b = point(gone);
+			t.startDrawingQuads();
+			GuardianDraw.beam(t, new double[]{b[0] - cam[0], b[1] - cam[1], b[2] - cam[2]}, new double[]{a[0] - cam[0], a[1] - cam[1], a[2] - cam[2]}, 0.5D, 0.05D, tint, 0.1D, 0.5D);
+			t.draw();
+		}
+	}
+
+	// ---------------------------------------------------------------- claws
+
+	/** Three claws through the air, one drawing after another. */
+	static final class Claw extends Fire {
+		private final double yaw;
+		private final int which;
+
+		Claw(double x, double y, double z, double yaw, int which, boolean blue){
+			super(blue);
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.yaw = Math.toRadians(yaw);
+			this.which = which;
+			life = 0.34D;
+		}
+
+		@Override
+		void tick(World world){
+			if (age() > 0.12D) return;
+			double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+			for (int i = GuardianBits.many(12); i > 0; i--) GuardianBits.streak(x + fx * 2.6D + GuardianBits.jitter(1.6D), y + 1.2D + 1.6D * random(), z + fz * 2.6D + GuardianBits.jitter(1.6D), fx * 9 + GuardianBits.jitter(7), GuardianBits.jitter(5), fz * 9 + GuardianBits.jitter(7), 0.4D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = age() / life, sweep = GuardianShapes.easeOut(k * 2.6D), left = 1 - GuardianShapes.easeIn(k);
+			double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+			double tilt = which == 0 ? 0.45D : which == 1 ? -0.45D : Math.PI / 2;
+			// in the plane of the blow: ahead, and across
+			double[] a = {fx, 0, fz}, b = {rx * Math.cos(tilt), Math.sin(tilt), rz * Math.cos(tilt)};
+			for (int i = -1; i <= 1; i++){
+				double off = i * 0.62D, from = -1.5D, to = from + 3.0D * sweep, r = (which == 2 ? 4.4D : 3.9D) + (i == 0 ? 0.35D : 0);
+				double[] n = GuardianShapes.cross(a, b);
+				double px = x + n[0] * off - cam[0], py = y + (which == 2 ? 1.6D : 1.9D) + n[1] * off - cam[1], pz = z + n[2] * off - cam[2];
+				if (which == 1) FireInk.crescent(t, px, py, pz, a, new double[]{-b[0], -b[1], -b[2]}, from, to, r, 0.75D * left, ink, 1);
+				else FireInk.crescent(t, px, py, pz, a, which == 2 ? new double[]{0, -1, 0} : b, from, to, r, (which == 2 ? 1.05D : 0.75D) * left, ink, 1);
+			}
+		}
+	}
+
+	/** The last claw left his hand: an upright crescent of fire that runs over the ground and leaves it burning. */
+	static final class Crescent extends Fire {
+		private final double dx, dz, reach, fly;
+		private final double[] ground;
+
+		Crescent(World world, double x, double y, double z, double dx, double dz, double reach, boolean blue){
+			super(blue);
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.dx = dx;
+			this.dz = dz;
+			this.reach = reach;
+			fly = reach / FireRules.CRESCENT_SPEED / 20.0D;
+			life = fly + 0.9D;
+			ground = new double[Math.max(2, (int)Math.ceil(reach) + 2)];
+			for (int i = 0; i < ground.length; i++) ground[i] = EarthShow.ground(world, x + dx * i, y, z + dz * i, 3, 4);
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double foot(double g){
+			return ground[(int)Math.max(0, Math.min(ground.length - 1, Math.round(g)))];
+		}
+
+		@Override
+		void tick(World world){
+			double g = age() / fly * reach;
+			if (g < reach) for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.streak(x + dx * g, foot(g) + 0.2D, z + dz * g, -dz * GuardianBits.jitter(7), 2 + 5 * random(), dx * GuardianBits.jitter(7), 0.4D, 0.05D, tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double g = Math.min(reach, age() / fly * reach);
+			FireInk fire = new FireInk();
+			// the trail it leaves
+			for (int i = 0; i <= g; i++){
+				double since = age() - i / reach * fly, k = 1 - since / 0.9D;
+				if (k <= 0) continue;
+				for (int s = -1; s <= 1; s += 2) fire.lick(x + dx * i - dz * s * 0.55D - cam[0], foot(i) - cam[1], z + dz * i + dx * s * 0.55D - cam[2], 0.32D * k, 1.0D * k, i * 2 + s);
+			}
+			fire.draw(t, ink, 1);
+			if (age() > fly) return;
+			double k = Math.min(1, age() / 0.1D), px = x + dx * g, pz = z + dz * g, py = foot(g) + 1.5D;
+			double[] up = {0, 1, 0}, ahead = {dx, 0, dz};
+			for (int i = -1; i <= 1; i++) FireInk.crescent(t, px - dz * i * 0.7D - dx * (1.6D + 0.5D * Math.abs(i)) - cam[0], py - cam[1], pz + dx * i * 0.7D - dz * (1.6D + 0.5D * Math.abs(i)) - cam[2], ahead, up, -1.25D, 1.25D, 2.5D - 0.35D * Math.abs(i), 0.95D * k, ink, 1);
+		}
+	}
+
+	// ---------------------------------------------------------------- breath
+
+	/** What he breathes: a river of fire made of puffs, that turns with his head. */
+	static final class Breath extends Fire {
+		final int boss;
+		private double[] mouth, dir;
+		private boolean burns, over;
+		private double heard, ended = -1;
+		private final List<double[]> puffs = new ArrayList<double[]>();
+
+		Breath(int boss, double x, double y, double z, boolean blue){
+			super(blue);
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			life = FireRules.BREATH_END / 20.0D + 1.0D;
+			heard = GuardianDraw.now();
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		void at(double[] v){
+			mouth = new double[]{v[0], v[1], v[2]};
+			dir = new double[]{v[3], v[4], v[5]};
+			burns = v[6] > 0;
+			heard = GuardianDraw.now();
+		}
+
+		void end(){
+			over = true;
+			ended = age();
+		}
+
+		@Override
+		void tick(World world){
+			if (mouth == null || over) return;
+			if (GuardianDraw.now() - heard > 0.35D || !doing(boss, BossActions.LONG_CASTING)){
+				over = true;
+				return;
+			}
+			x = mouth[0];
+			y = mouth[1] - 2;
+			z = mouth[2];
+			if (!burns){
+				for (int i = GuardianBits.many(8); i > 0; i--) GuardianBits.inward(mouth[0], mouth[1], mouth[2], 4.5D, 0.3D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+				return;
+			}
+			double[][] s = ArcaneScenes.across(dir);
+			for (int i = 0; i < Math.max(2, GuardianBits.many(5)) && puffs.size() < 220; i++){
+				double a = random() * Math.PI * 2, r = Math.tan(Math.toRadians(17)) * Math.sqrt(random()), p = Math.cos(a) * r, q = Math.sin(a) * r;
+				double[] d = GuardianShapes.unit(new double[]{dir[0] + s[0][0] * p + s[1][0] * q, dir[1] + s[0][1] * p + s[1][1] * q, dir[2] + s[0][2] * p + s[1][2] * q});
+				// where it would meet a block it stops
+				double far = FireRules.BREATH_LENGTH * (0.75D + 0.35D * random());
+				net.minecraft.util.MovingObjectPosition hit = world.rayTraceBlocks(net.minecraft.util.Vec3.createVectorHelper(mouth[0], mouth[1], mouth[2]), net.minecraft.util.Vec3.createVectorHelper(mouth[0] + d[0] * far, mouth[1] + d[1] * far, mouth[2] + d[2] * far));
+				if (hit != null) far = Math.max(0.5D, Math.sqrt(hit.hitVec.squareDistanceTo(mouth[0], mouth[1], mouth[2])) - 0.2D);
+				puffs.add(new double[]{mouth[0], mouth[1], mouth[2], d[0], d[1], d[2], far, age() - random() * 0.05D, 0.55D + 0.5D * random(), GuardianBits.RANDOM.nextInt(900)});
+			}
+			if (GuardianBits.many(3) > 0) sparks(mouth[0] + dir[0] * 7, mouth[1] + dir[1] * 7, mouth[2] + dir[2] * 7, 2, 4, 3, tint);
+		}
+
+		private static final double LASTS = 0.62D;
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			FireInk fire = new FireInk();
+			double age = age();
+			for (int i = puffs.size() - 1; i >= 0; i--){
+				double[] p = puffs.get(i);
+				double k = (age - p[7]) / LASTS;
+				if (k >= 1){
+					puffs.remove(i);
+					continue;
+				}
+				double g = p[6] * GuardianShapes.easeOut(k * 0.95D) * 1.02D, rise = 0.9D * k * k;
+				fire.puff(p[0] + p[3] * g - cam[0], p[1] + p[4] * g + rise - cam[1], p[2] + p[5] * g - cam[2], p[8] * (0.32D + 1.35D * Math.min(1, k * 1.5D)), k * k * 0.95D, (long)p[9]);
+			}
+			if (mouth != null && burns && !over){
+				double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, side = GuardianShapes.unit(GuardianShapes.cross(dir, c));
+				for (int i = 0; i < 5; i++) fire.flame(c[0] + side[0] * (i - 2) * 0.13D, c[1] + side[1] * (i - 2) * 0.13D, c[2] + side[2] * (i - 2) * 0.13D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * (i - 2) * 0.12D, dir[1] + side[1] * (i - 2) * 0.12D, dir[2] + side[2] * (i - 2) * 0.12D}), 0.42D, 4 + 3 * h(FireInk.frame(), i, 1), 0);
+			}
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			if (mouth == null || over || !burns) return;
+			double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, e = {c[0] + dir[0] * 11, c[1] + dir[1] * 11, c[2] + dir[2] * 11};
+			t.startDrawingQuads();
+			GuardianDraw.beam(t, c, e, 0.3D, 4.6D, tint, 0.05D, 0.38D);
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			if (mouth == null || over) return;
+			double k = burns ? 1.7D : 0.4D + 1.3D * GuardianShapes.clamp(tick() / FireRules.BREATH_FIRE);
+			GuardianDraw.colour(t, tint, 0.5D, 0.8D);
+			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], k * (0.9D + 0.2D * h(FireInk.frame(), 1, 1)), 0);
+		}
+
+		@Override
+		double dark(){
+			return over ? 0 : 0.35D * GuardianShapes.clamp(tick() / 16.0D);
+		}
+	}
+
+	// ---------------------------------------------------------------- dive
+
+	/** He goes up as a comet, comes down as one, and then something burning swims under the ground. */
+	static final class Dive extends Fire {
+		final int boss;
+		private final double[] from, to;
+		private final List<double[]> path = new ArrayList<double[]>();
+		private World world;
+		private double out = -1;
+
+		Dive(int boss, double[] from, double[] to, boolean blue){
+			super(blue);
+			this.boss = boss;
+			this.from = from;
+			this.to = to;
+			x = to[0];
+			y = to[1];
+			z = to[2];
+			life = 8;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		/** Ticks of the move, that began before this did. */
+		private double move(){
+			return tick() + FireRules.DIVE_UP;
+		}
+
+		/** He is out again. */
+		void ended(){
+			if (out < 0){
+				out = age();
+				life = out + 2.4D;
+			}
+		}
+
+		@Override
+		void tick(World world){
+			this.world = world;
+			double q = move();
+			if (q < FireRules.DIVE_IN) sparks(GuardianShapes.lerp(from[0], to[0], FireRules.diveAlong(q)), from[1] + FireRules.diveHeight(q) + 1, GuardianShapes.lerp(from[2], to[2], FireRules.diveAlong(q)), 0.9D, 7, -2, tint);
+			if (out >= 0 || q < FireRules.DIVE_IN) return;
+			EntityFireGuardian b = boss(boss);
+			if (b == null || b.getHealth() <= 0 || b.getCurrentAction() != BossActions.SPINNING){
+				ended();
+				return;
+			}
+			x = b.posX;
+			y = b.posY;
+			z = b.posZ;
+			if (path.isEmpty() || Math.hypot(path.get(path.size() - 1)[0] - x, path.get(path.size() - 1)[2] - z) > 0.55D) path.add(new double[]{x, EarthShow.ground(world, x, y, z, 2, 3), z, age()});
+			for (int i = GuardianBits.many(3); i > 0; i--) GuardianBits.chip(world, GuardianRock.ground(world, x, y, z), x + GuardianBits.jitter(0.7D), y + 0.3D, z + GuardianBits.jitter(0.7D), GuardianBits.jitter(3), 3 + 4 * random(), GuardianBits.jitter(3), 0.9D, 0.10D);
+			if (q > FireRules.DIVE_STOP) for (int i = GuardianBits.many(9); i > 0; i--) GuardianBits.inward(x, y + 0.3D, z, 4.5D, 0.3D, 0.07D, tint);
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			EntityFireGuardian b = boss(boss);
+			if (world == null || out >= 0 || b == null || move() < FireRules.DIVE_IN) return;
+			// the ground heaves over him
+			double[] p = at(b);
+			double shake = GuardianShapes.clamp((move() - FireRules.DIVE_STOP) / 14.0D), g = EarthShow.ground(world, p[0], p[1], p[2], 2, 3);
+			GuardianRock.Look look = GuardianRock.ground(world, p[0], g, p[2]);
+			for (int i = 0; i < 9; i++){
+				double a = Math.PI * 2 * i / 8, r = i == 8 ? 0 : 0.85D + 0.35D * shake, high = (i == 8 ? 0.34D : 0.12D) + 0.10D * h(FireInk.frame(), i, 1) + 0.25D * shake * h(FireInk.frame(), i, 2);
+				double[] m = GuardianShapes.at(p[0] + Math.cos(a) * r - cam[0], g + high - 0.25D - cam[1], p[2] + Math.sin(a) * r - cam[2]);
+				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, -Math.toDegrees(a)), 2, i == 8 ? 0 : -28);
+				GuardianRock.cube(t, m, 0.42D, 0.34D, 0.40D, look, true);
+			}
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double q = move();
+			FireInk fire = new FireInk();
+			if (q < FireRules.DIVE_IN + 6){
+				// the comet's tail, along where he has been
+				for (double s = Math.max(FireRules.DIVE_UP, q - 9); s < Math.min(q, FireRules.DIVE_IN); s += 0.7D){
+					double k = 1 - (q - s) / 9.0D, along = FireRules.diveAlong(s);
+					fire.puff(GuardianShapes.lerp(from[0], to[0], along) - cam[0], GuardianShapes.lerp(from[1], to[1], along) + 1.8D + FireRules.diveHeight(s) - cam[1], GuardianShapes.lerp(from[2], to[2], along) - cam[2], 1.25D * k, 0.75D * (1 - k), (long)(s * 10));
+				}
+			}
+			for (int i = 0; i < path.size(); i++){
+				double[] p = path.get(i);
+				double k = 1 - (age() - p[3]) / 2.2D;
+				if (k > 0) fire.lick(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], 0.40D * k, 1.0D * k, i);
+			}
+			fire.draw(t, ink, 1);
+			for (double[] p : path){
+				double k = 1 - (age() - p[3]) / 2.2D;
+				if (k > 0){
+					GL11.glColor4f(0.06F, 0.02F, 0.02F, (float)(0.7D * k));
+					t.startDrawingQuads();
+					double r = 0.75D;
+					t.addVertex(p[0] - r - cam[0], p[1] + 0.02D - cam[1], p[2] - r - cam[2]);
+					t.addVertex(p[0] - r - cam[0], p[1] + 0.02D - cam[1], p[2] + r - cam[2]);
+					t.addVertex(p[0] + r - cam[0], p[1] + 0.02D - cam[1], p[2] + r - cam[2]);
+					t.addVertex(p[0] + r - cam[0], p[1] + 0.02D - cam[1], p[2] - r - cam[2]);
+					t.draw();
+				}
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double q = move();
+			if (out >= 0) return;
+			if (q < FireRules.DIVE_IN) warn(t, to[0] - cam[0], to[1] + 0.08D - cam[1], to[2] - cam[2], FireRules.DIVE_RADIUS, GuardianShapes.clamp((q - FireRules.DIVE_UP) / (FireRules.DIVE_IN - FireRules.DIVE_UP)), tint);
+			else if (q > FireRules.DIVE_STOP) warn(t, x - cam[0], y + 0.08D - cam[1], z - cam[2], FireRules.ERUPT_RADIUS, GuardianShapes.clamp((q - FireRules.DIVE_STOP) / (FireRules.DIVE_OUT - FireRules.DIVE_STOP)), tint);
+		}
+	}
+
+	/** Where something will burst, and how near it is: the inner ring meets the outer one. */
+	private static void warn(Tessellator t, double x, double y, double z, double r, double k, float[] tint){
+		GuardianDraw.ring(t, x, y, z, r * 0.90D, r, tint, 0.35D, 0.35D, 0.95D);
+		GuardianDraw.ring(t, x, y, z, 0, r * 0.95D, tint, 0, 0.05D, 0.16D + 0.24D * k);
+		GuardianDraw.ring(t, x, y, z, r * k * 0.90D, r * k, GuardianDraw.WHITE, 1, 0.2D, 0.85D);
+		t.startDrawingQuads();
+		seal(t, x, y, z, X, Z, r * 0.88D * GuardianShapes.overshoot(k * 4), k * 3, tint, 0.2D, 0.6D);
+		t.draw();
+	}
+
+	/** The pillar he comes out in. */
+	static final class Pillar extends Fire {
+		private final double power;
+
+		Pillar(double x, double y, double z, double power, boolean blue){
+			super(blue);
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.power = power;
+			life = 0.95D;
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = age() / life, wide = GuardianShapes.hold(k, 0.12D, 0.5D) * power, tall = 13 * power * GuardianShapes.easeOut(k * 3);
+			if (wide <= 0.02D) return;
+			FireInk fire = new FireInk();
+			long f = FireInk.frame();
+			double[] side = GuardianDraw.view()[0], up = {0, 1, 0};
+			for (int i = 0; i < 18; i++){
+				double s = (i % 6 - 2.5D) / 2.5D, r = 1.7D * wide * s, high = tall * (i / 6) / 3.2D, a = h(f, i, 1);
+				fire.flame(x + side[0] * r - cam[0], y + high - cam[1], z + side[2] * r - cam[2], side, up, 0.85D * wide, tall * (0.45D + 0.4D * a) * (1.1D - 0.5D * Math.abs(s)), (h(f, i, 2) - 0.5D) * 1.6D + s * 0.8D);
+			}
+			for (int i = 0; i < 14; i++){
+				double a = Math.PI * 2 * i / 14, r = (0.8D + 3.2D * GuardianShapes.easeOut(k * 1.6D)) * power;
+				fire.lick(x + Math.cos(a) * r - cam[0], y - cam[1], z + Math.sin(a) * r - cam[2], 0.6D * wide, 2.0D * wide, i + 40);
+			}
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = age() / life;
+			GuardianDraw.wall(t, x - cam[0], y - cam[1], z - cam[2], 2.6D * power, 3.8D * power, 11 * power * GuardianShapes.easeOut(k * 2), tint, 0.2D, 0.5D * (1 - k), FireInk.frame());
+		}
+	}
+
+	// ---------------------------------------------------------------- the brand
+
+	/** The seal of the forge, white with heat. */
+	static final class Brand extends Fire {
+		final int boss;
+		private double[] at, dir, shown;
+		private double heard, last;
+		private boolean returned;
+
+		Brand(int boss, double[] v, boolean blue){
+			super(blue);
+			this.boss = boss;
+			life = 9;
+			tell(v, false);
+			shown = at.clone();
+			last = GuardianDraw.now();
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		void tell(double[] v, boolean returned){
+			at = new double[]{v[0], v[1], v[2]};
+			dir = new double[]{v[3], v[4], v[5]};
+			this.returned = returned;
+			heard = GuardianDraw.now();
+		}
+
+		void end(){
+			life = 0;
+		}
+
+		/** The last place told, and on from there. */
+		private void move(){
+			double now = GuardianDraw.now(), since = now - heard, speed = FireRules.BRAND_SPEED * 20 * (returned ? 2.2D : 1), k = 1 - Math.exp(-12 * (now - last));
+			for (int i = 0; i < 3; i++) shown[i] += (at[i] + dir[i] * speed * Math.min(0.5D, since) - shown[i]) * k + dir[i] * speed * (now - last) * (1 - k) * 0.5D;
+			last = now;
+			x = shown[0];
+			y = shown[1];
+			z = shown[2];
+			if (since > 1.2D) life = 0;
+		}
+
+		@Override
+		void tick(World world){
+			sparks(x, y, z, 0.6D, 4, -1.5D, i());
+		}
+
+		private float[] i(){
+			return returned ? FireInk.STEAM : tint;
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			move();
+			double[] c = {x - cam[0], y - cam[1], z - cam[2]}, back = {-dir[0], -dir[1], -dir[2]}, side = GuardianShapes.unit(GuardianShapes.cross(back, c));
+			FireInk fire = new FireInk();
+			long f = FireInk.frame();
+			for (int i = 0; i < 5; i++) fire.flame(c[0] + side[0] * (i - 2) * 0.32D, c[1] + side[1] * (i - 2) * 0.32D, c[2] + side[2] * (i - 2) * 0.32D, side, back, 0.36D, 1.3D + 1.6D * h(f, i, 1), (h(f, i, 2) - 0.5D));
+			fire.puff(c[0], c[1], c[2], 0.75D, 0, 5);
+			fire.draw(t, returned ? FireInk.BLUE : ink, 0.95D);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double[][] s = ArcaneScenes.across(dir);
+			t.startDrawingQuads();
+			for (int i = 0; i < 2; i++) seal(t, x + dir[0] * (0.35D + 0.4D * i) - cam[0], y + dir[1] * (0.35D + 0.4D * i) - cam[1], z + dir[2] * (0.35D + 0.4D * i) - cam[2], s[0], s[1], (i == 0 ? 1.35D : 0.85D) * GuardianShapes.overshoot(age() / 0.3D), age() * (i == 0 ? 3 : -4), i(), 0.55D, 0.95D);
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			GuardianDraw.colour(t, i(), 0.5D, 0.8D);
+			GuardianDraw.sprite(t, view, x - cam[0], y - cam[1], z - cam[2], 1.7D, age());
+		}
+	}
+
+	// ---------------------------------------------------------------- the rain
+
+	/** A burning rock: its ring on the ground, its fall, its burst, and the pool it leaves. */
+	static final class Meteor extends Fire {
+		private final double fall, burns;
+		private final int seed;
+		private boolean landed;
+		private final double[] from;
+
+		Meteor(int seed, double x, double y, double z, double fall, double burns, boolean blue){
+			super(blue);
+			this.seed = seed;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.fall = fall;
+			this.burns = burns;
+			life = fall + burns;
+			double a = h(seed, 1, 1) * Math.PI * 2;
+			from = new double[]{x + Math.cos(a) * 9, y + 26, z + Math.sin(a) * 9};
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double[] rock(double k){
+			double e = GuardianShapes.clamp(k);
+			return new double[]{GuardianShapes.lerp(from[0], x, e), GuardianShapes.lerp(from[1], y + 0.5D, e), GuardianShapes.lerp(from[2], z, e)};
+		}
+
+		private double down(){
+			return (age() - fall * 0.35D) / (fall * 0.65D);
+		}
+
+		@Override
+		void tick(World world){
+			if (landed){
+				if (random() < 0.4D) sparks(x, y, z, 1.4D, 1, 2, tint);
+				return;
+			}
+			if (age() < fall){
+				double[] p = rock(down());
+				if (down() > 0) sparks(p[0], p[1], p[2], 0.5D, 4, 1, tint);
+				return;
+			}
+			landed = true;
+			EarthEffects.add(new Bloom(x, y, z, 0.62D, blue));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.22D, tint));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 2.4D, 5, tint, 2.5D));
+			for (int i = GuardianBits.many(12); i > 0; i--) GuardianBits.chip(world, FireScenes.rock(i % 2 == 0), x, y + 0.4D, z, GuardianBits.jitter(7), 5 + 6 * random(), GuardianBits.jitter(7), 1.4D, 0.16D);
+			GuardianScreen.hit(x, y, z, 0.32D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 20), tint);
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			double k = down();
+			if (k <= 0 || k >= 1) return;
+			double[] p = rock(k), m = GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.at(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]), 1, age() * 300), 0, age() * 420);
+			GuardianRock.boulder(t, m, 0.75D, 1, seed, FireScenes.rock(false));
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = down();
+			FireInk fire = new FireInk();
+			if (k > 0 && k < 1){
+				double[] p = rock(k), c = {p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]}, back = GuardianShapes.unit(new double[]{from[0] - x, from[1] - y, from[2] - z}), side = GuardianShapes.unit(GuardianShapes.cross(back, c));
+				for (int i = 0; i < 5; i++) fire.flame(c[0] + side[0] * (i - 2) * 0.34D + back[0] * 0.2D, c[1] + side[1] * (i - 2) * 0.34D + back[1] * 0.2D, c[2] + side[2] * (i - 2) * 0.34D + back[2] * 0.2D, side, back, 0.55D, 2.8D + 2.8D * h(FireInk.frame(), i, seed), (h(FireInk.frame(), i, 9) - 0.5D) * 1.4D);
+			}
+			if (landed){
+				double left = GuardianShapes.clamp((life - age()) / 0.8D), r = FireRules.POOL_RADIUS * GuardianShapes.overshoot((age() - fall) / 0.25D) * left;
+				pool(t, x - cam[0], y + 0.035D - cam[1], z - cam[2], r, ink, 0.95D, seed);
+				for (int i = 0; i < 9; i++){
+					double a = Math.PI * 2 * i / 9 + h(seed, i, 2), q = r * (0.5D + 0.5D * h(seed, i, 3));
+					fire.lick(x + Math.cos(a) * q - cam[0], y - cam[1], z + Math.sin(a) * q - cam[2], 0.26D * left, 0.85D * left, i + seed % 50);
+				}
+			}
+			fire.draw(t, ink, 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			if (age() < fall) warn(t, x - cam[0], y + 0.07D - cam[1], z - cam[2], FireRules.RAIN_RADIUS, age() / fall, blue ? tint : GuardianDraw.DANGER);
+		}
+	}
+
+	// ---------------------------------------------------------------- the little sun
+
+	/** He holds a sun over the arena. The ground gives five stones to hide behind. */
+	static final class Sun extends Fire {
+		final int boss;
+		private final double turn, up;
+		private final GuardianRock.Look[] looks = new GuardianRock.Look[FireRules.PILLARS];
+		private final double[] ground = new double[FireRules.PILLARS];
+		private double left = 1, shownLeft = 1, over = -1;
+		private boolean burst;
+
+		Sun(World world, int boss, double x, double y, double z, double turn, boolean blue){
+			super(blue);
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.turn = turn;
+			life = 9;
+			double high = 3;
+			while (high < FireRules.SUN_UP && !EarthShow.solid(world, MathHelper.floor_double(x), MathHelper.floor_double(y + high + 1), MathHelper.floor_double(z))) high++;
+			up = Math.min(high, FireRules.SUN_UP);
+			for (int i = 0; i < looks.length; i++){
+				double[] p = FireRules.pillar(i, x, z, turn);
+				ground[i] = EarthShow.ground(world, p[0], y, p[1], 3, 5);
+				looks[i] = GuardianRock.ground(world, p[0], ground[i], p[1]);
+			}
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		void dim(double left){
+			this.left = left;
+		}
+
+		void end(boolean burst){
+			if (over >= 0) return;
+			over = age();
+			this.burst = burst;
+			life = over + 1.6D;
+		}
+
+		private double grown(){
+			double k = GuardianShapes.smooth(tick() / 70.0D) * 0.75D + 0.25D * GuardianShapes.clamp(tick() / FireRules.SUN_BURST);
+			if (over < 0) return k;
+			double since = age() - over;
+			return k * (burst ? 1 + 2.5D * GuardianShapes.easeOut(since / 0.2D) : 1 - GuardianShapes.easeIn(since / 0.3D));
+		}
+
+		@Override
+		void tick(World world){
+			if (over < 0 && tick() > 8 && !doing(boss, BossActions.JUDGEMENT)) end(false);
+			if (over >= 0) return;
+			shownLeft += (left - shownLeft) * 0.2D;
+			for (int i = GuardianBits.many(7); i > 0; i--) GuardianBits.inward(x, y + up, z, 9, 0.5D, 0.09D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			if (Math.abs(tick() - FireRules.SUN_PILLARS - 2) < 2) for (int i = 0; i < FireRules.PILLARS; i++){
+				double[] p = FireRules.pillar(i, x, z, turn);
+				GuardianBits.burst(world, p[0], ground[i], p[1], 0.35D, FireInk.STEAM);
+			}
+		}
+
+		/** How far a pillar is out of the ground. */
+		private double risen(){
+			return GuardianShapes.overshoot((tick() - FireRules.SUN_PILLARS) / 9.0D) * (over < 0 ? 1 : 1 - GuardianShapes.easeIn((age() - over - (burst ? 0.7D : 0.3D)) / 0.8D));
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			double k = risen();
+			if (k <= 0.01D || tick() < FireRules.SUN_PILLARS) return;
+			for (int i = 0; i < FireRules.PILLARS; i++){
+				double[] p = FireRules.pillar(i, x, z, turn);
+				double tall = FireRules.PILLAR_TALL, a = turn + Math.PI * 2 * i / FireRules.PILLARS;
+				double[] m = GuardianShapes.turned(GuardianShapes.at(p[0] - cam[0], ground[i] - tall * (1 - k) - cam[1], p[1] - cam[2]), 1, -Math.toDegrees(a));
+				for (int j = 0; j < 7; j++){
+					double s = 1.0D - 0.05D * j, w = FireRules.PILLAR_HALF * s * (0.92D + 0.16D * h(i, j, 1));
+					GuardianRock.cube(t, GuardianShapes.turned(GuardianShapes.moved(m, 0.12D * (h(i, j, 2) - 0.5D), (j + 0.5D) * tall / 7, 0.2D * (h(i, j, 3) - 0.5D)), 1, 9 * (h(i, j, 4) - 0.5D)), 0.62D * s, tall / 14 + 0.03D, w, looks[i], true);
+				}
+			}
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = risen(), dim = over < 0 ? GuardianShapes.clamp((tick() - 24) / 20.0D) : 1 - GuardianShapes.clamp((age() - over) / 0.4D);
+			if (k > 0.5D && dim > 0) for (int i = 0; i < FireRules.PILLARS; i++){
+				// the shade, where one is safe
+				double a = turn + Math.PI * 2 * i / FireRules.PILLARS, c = Math.cos(a), s = Math.sin(a), far = 14.5D, n = FireRules.PILLAR_HALF * 0.95D, f = n * far / FireRules.PILLAR_AT;
+				t.startDrawingQuads();
+				t.setColorRGBA_F(0.02F, 0.04F, 0.14F, (float)(0.62D * dim));
+				double py = ground[i] + 0.05D - cam[1], near = FireRules.PILLAR_AT + 0.4D;
+				t.addVertex(x + c * near - s * n - cam[0], py, z + s * near + c * n - cam[2]);
+				t.addVertex(x + c * near + s * n - cam[0], py, z + s * near - c * n - cam[2]);
+				t.setColorRGBA_F(0.02F, 0.04F, 0.14F, (float)(0.35D * dim));
+				t.addVertex(x + c * far + s * f - cam[0], py, z + s * far - c * f - cam[2]);
+				t.addVertex(x + c * far - s * f - cam[0], py, z + s * far + c * f - cam[2]);
+				t.draw();
+			}
+			double r = FireRules.SUN_SIZE * grown() * (0.45D + 0.55D * shownLeft);
+			if (r < 0.05D || over >= 0 && burst && age() - over > 0.22D) return;
+			// its crown of flames, and its face
+			double[] c = {x - cam[0], y + up - cam[1], z - cam[2]}, away = GuardianShapes.unit(c);
+			double[][] v = GuardianDraw.view();
+			FireInk fire = new FireInk();
+			long f = FireInk.frame();
+			int n = 22;
+			for (int i = 0; i < n; i++){
+				double a = Math.PI * 2 * i / n + age() * 0.25D, q = Math.cos(a), s = Math.sin(a);
+				double[] go = {v[0][0] * q + v[1][0] * s, v[0][1] * q + v[1][1] * s, v[0][2] * q + v[1][2] * s}, side = {-v[0][0] * s + v[1][0] * q, -v[0][1] * s + v[1][1] * q, -v[0][2] * s + v[1][2] * q};
+				fire.flame(c[0] + go[0] * r * 0.82D, c[1] + go[1] * r * 0.82D, c[2] + go[2] * r * 0.82D, side, go, r * 0.24D, r * (0.45D + 0.65D * h(f, i, 3)), (h(f / 2, i, 4) - 0.2D) * r * 0.5D);
+			}
+			fire.draw(t, ink, 1);
+			for (int layer = 0; layer < 4; layer++){
+				double q = r * new double[]{1.0D, 0.95D, 0.82D, 0.62D}[layer];
+				t.startDrawing(GL11.GL_TRIANGLE_FAN);
+				GuardianDraw.colour(t, ink[layer], 0, 1);
+				t.addVertex(c[0] - away[0] * 0.01D * layer, c[1] - away[1] * 0.01D * layer, c[2] - away[2] * 0.01D * layer);
+				for (int i = 0; i <= 40; i++){
+					double a = Math.PI * 2 * i / 40, w = q * (1 + 0.035D * Math.sin(a * 6 + age() * 5 + layer) + 0.025D * Math.sin(a * 11 - age() * 7));
+					t.addVertex(c[0] + (v[0][0] * Math.cos(a) + v[1][0] * Math.sin(a)) * w, c[1] + (v[0][1] * Math.cos(a) + v[1][1] * Math.sin(a)) * w, c[2] + (v[0][2] * Math.cos(a) + v[1][2] * Math.sin(a)) * w);
+				}
+				t.draw();
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double g = grown();
+			if (over >= 0){
+				double k = (age() - over) / 0.8D;
+				if (!burst || k >= 1) return;
+				GuardianDraw.ring(t, x - cam[0], y + 0.3D - cam[1], z - cam[2], 30 * GuardianShapes.easeOut(k) * 0.7D, 30 * GuardianShapes.easeOut(k), tint, 0.5D, 0, 0.9D * (1 - k));
+				GuardianDraw.wall(t, x - cam[0], y - cam[1], z - cam[2], 28 * GuardianShapes.easeOut(k), 30 * GuardianShapes.easeOut(k), 5, tint, 0.4D, 0.7D * (1 - k), FireInk.frame());
+				return;
+			}
+			double r = FireRules.SUN_SIZE * g * (0.45D + 0.55D * shownLeft);
+			double[] c = {x - cam[0], y + up - cam[1], z - cam[2]};
+			// the light that falls: it grows as the time runs out
+			double k = GuardianShapes.clamp(tick() / FireRules.SUN_BURST);
+			GuardianDraw.ring(t, x - cam[0], y + 0.06D - cam[1], z - cam[2], 0, 18 * k, tint, 0.2D, 0.10D + 0.2D * k, 0.06D);
+			GuardianDraw.ring(t, x - cam[0], y + 0.08D - cam[1], z - cam[2], 18 * k - 0.35D * k, 18 * k, GuardianDraw.WHITE, 1, 0.1D, 0.75D);
+			t.startDrawingQuads();
+			for (int i = 0; i < 2; i++) seal(t, c[0], c[1], c[2], X, Z, r * (1.7D + 0.5D * i), age() * (i == 0 ? 1.2D : -0.8D), tint, 0.4D, 0.75D);
+			// between his hands and it
+			EntityFireGuardian b = boss(boss);
+			if (b != null) for (int s = -1; s <= 1; s += 2){
+				double yaw = Math.toRadians(b.bodyYaw);
+				GuardianDraw.beam(t, new double[]{c[0], c[1] - r * 0.7D, c[2]}, new double[]{b.posX + Math.cos(yaw) * s * 1.3D - cam[0], b.posY + 5 - cam[1], b.posZ + Math.sin(yaw) * s * 1.3D - cam[2]}, 0.35D, 0.12D, tint, 0.5D, 0.7D);
+			}
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double g = grown();
+			if (over >= 0 && age() - over > 0.3D) return;
+			GuardianDraw.colour(t, tint, 0.35D, 0.75D);
+			GuardianDraw.sprite(t, view, x - cam[0], y + up - cam[1], z - cam[2], FireRules.SUN_SIZE * g * 3.0D * (0.45D + 0.55D * shownLeft), 0.1D * age());
+		}
+
+		@Override
+		double dark(){
+			return over < 0 ? 0.80D * GuardianShapes.clamp(tick() / 24.0D) : 0.8D * (1 - GuardianShapes.clamp((age() - over) / 0.5D));
+		}
+	}
+
+	// ---------------------------------------------------------------- cold, and the end
+
+	/** His fire is out: steam, until it catches again. */
+	static final class Steam extends Fire {
+		private final int boss;
+
+		Steam(int boss, double x, double y, double z){
+			super(false);
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			life = FireRules.OUT_END / 20.0D + 0.5D;
+		}
+
+		@Override
+		void tick(World world){
+			EntityFireGuardian b = boss(boss);
+			if (b == null || age() > 0.6D && !b.isOut()){
+				life = 0;
+				return;
+			}
+			int n = age() < 0.4D ? 7 : 1;
+			if (age() > 0.4D && random() < 0.35D) return;
+			for (int i = GuardianBits.many(n); i > 0; i--) GuardianBits.dust(b.posX + GuardianBits.jitter(1.2D), b.posY + 0.8D + 2.6D * random(), b.posZ + GuardianBits.jitter(1.2D), GuardianBits.jitter(1.6D), 2.2D + 2 * random(), GuardianBits.jitter(1.6D), 1.2D, 0.42D, FireInk.STEAM);
+		}
+	}
+
+	/** He burns down to a coal, and what he was goes up as a bird. */
+	static final class Death extends Fire {
+		private double burst = -1;
+
+		Death(double x, double y, double z, boolean blue){
+			super(blue);
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			life = FireRules.DIE_BURST / 20.0D + 3.2D;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double since(){
+			return age() - FireRules.DIE_BURST / 20.0D;
+		}
+
+		@Override
+		void tick(World world){
+			double tick = tick();
+			if (tick < 60) for (int i = GuardianBits.many(2); i > 0; i--) GuardianBits.dust(x + GuardianBits.jitter(1), y + 1 + 2 * random(), z + GuardianBits.jitter(1), GuardianBits.jitter(1), 1.6D, GuardianBits.jitter(1), 1.1D, 0.32D, i % 2 == 0 ? FireInk.ASH : FireInk.STEAM);
+			else if (tick < FireRules.DIE_BURST) for (int i = GuardianBits.many(10); i > 0; i--) GuardianBits.inward(x, y + 2.0D, z, 8, 0.4D, 0.08D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			if (burst < 0 && since() >= 0){
+				burst = age();
+				EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.1D, tint));
+				EarthEffects.add(new Bloom(x, y + 1, z, 1.4D, blue));
+				EarthEffects.add(new Pillar(x, y, z, 1.4D, blue));
+				EarthEffects.add(new EarthScenes.Cracks(world, 7, x, y, z, 8, 9, tint, 4));
+				GuardianScreen.hit(x, y + 2, z, 1.1D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), tint);
+			}
+			if (since() > 0){
+				double[] p = bird(since());
+				sparks(p[0], p[1], p[2], 1.4D, 9, -1.5D, tint);
+			}
+		}
+
+		/** Up in a spiral, wider and wider. */
+		private double[] bird(double s){
+			double a = s * 2.6D, r = 3.2D * GuardianShapes.smooth(s / 1.2D);
+			return new double[]{x + Math.cos(a) * r - r * 0.4D, y + 2.0D + 5.5D * s + 1.6D * s * s, z + Math.sin(a) * r};
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double s = since();
+			if (s <= 0) return;
+			double[] p = bird(s), q = bird(s + 0.05D), d = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+			FireInk fire = new FireInk();
+			fire.bird(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], d, 2.6D * GuardianShapes.overshoot(s / 0.5D), 0.5D + 0.5D * Math.sin(s * 9));
+			fire.draw(t, ink, 1 - GuardianShapes.smooth((s - 2.2D) / 0.9D));
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double tick = tick(), k = GuardianShapes.clamp((tick - 60) / 44.0D);
+			if (k <= 0 || since() > 0) return;
+			t.startDrawingQuads();
+			seal(t, x - cam[0], y + 0.07D - cam[1], z - cam[2], X, Z, 5.5D * GuardianShapes.overshoot(k * 1.6D), age(), tint, 0.3D, 0.9D);
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double s = since();
+			if (s <= 0 || s > 2.8D) return;
+			double[] p = bird(s);
+			GuardianDraw.colour(t, tint, 0.3D, 0.7D * (1 - s / 2.8D));
+			GuardianDraw.sprite(t, view, p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], 5, 0);
+		}
+
+		@Override
+		double dark(){
+			return 0.7D * GuardianShapes.clamp(tick() / 30.0D) * (1 - GuardianShapes.clamp(since() / 1.2D));
+		}
+	}
+}

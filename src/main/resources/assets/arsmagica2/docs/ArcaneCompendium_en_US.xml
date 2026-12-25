@@ -2341,15 +2341,7 @@
     </boss>
     <boss id="BossFireGuardian">
       <name>Fire Guardian</name>
-      <desc>
-				The Fire Guardian is a living inferno from the depths of
-				the nether. To summon it, create a gold inlay ring in
-				the nether on top of obsidian with a coal block in the middle. Throw a water
-				essence onto the coal and the fire
-				guardian will appear. Be warned though, it does not take kindly to
-				those that try to bring water to its domain. Be prepared
-				for a fight! !l Recommended level: 90
-			</desc>
+      <desc>The Fire Guardian is a living inferno from the depths of the nether: a furnace that walks, molten rock in an armour of basalt. Fire only feeds it. !l Recommended level: 90 !p Heat: while it burns, the cold melts before it touches it. Every spell takes some of its heat; water takes much more, and hurts twice as much. Without heat it goes out and is black stone for a few seconds: everything hurts it more, and frost shatters it. Do not use fire then, or it lights up again. Every time it comes back hotter. !p Arrows of Purgatory: flames that leave one by one. Keep moving, or use a block, a Wall or Reflect. !p Furnace Claws: three blows, and the last one sends a cut of fire over the ground. !p Breath of the Inferno: it follows you slowly, and stops at blocks and Walls. Water down its throat chokes it. !p Phoenix Dive: it falls from the sky, swims under the ground after you and bursts out. Three blows, or Dig near it, bring it out. !p Brand of the Forge: a slow seal that melts your armour. Reflect sends it back, and then it is its own that melts. !p Rain of Fire: get out of the circles and the pools. !p At half of its life it dies like a coal and is born again blue, with wings. Blue fire hurts even those whom no fire can hurt. Little Sun: hide in the shade of one of the five pillars or behind a Wall, or put the sun out with spells, best of all with water. !p To summon it, create a gold inlay ring in the nether on top of obsidian with a coal block in the middle. Throw a water essence onto the coal and the fire guardian will appear. Be warned though, it does not take kindly to those that try to bring water to its domain.</desc>
       <relatedEntries></relatedEntries>
     </boss>
     <boss id="BossLifeGuardian">

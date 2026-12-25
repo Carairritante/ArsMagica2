@@ -733,6 +733,120 @@
 			"slash/stone"
 		]
 	},
+	"guardian.fire.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/rise"
+		]
+	},
+	"guardian.fire.roar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/roar"
+		]
+	},
+	"guardian.fire.quench": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/quench"
+		]
+	},
+	"guardian.fire.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/gather"
+		]
+	},
+	"guardian.fire.burst": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/burst"
+		]
+	},
+	"guardian.fire.ignite": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/ignite"
+		]
+	},
+	"guardian.fire.bolt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/bolt"
+		]
+	},
+	"guardian.fire.hit": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/hit"
+		]
+	},
+	"guardian.fire.claw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/claw"
+		]
+	},
+	"guardian.fire.breath": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/breath"
+		]
+	},
+	"guardian.fire.whoosh": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/whoosh"
+		]
+	},
+	"guardian.fire.impact": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/impact"
+		]
+	},
+	"guardian.fire.burrow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/burrow"
+		]
+	},
+	"guardian.fire.forge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/forge"
+		]
+	},
+	"guardian.fire.sun": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/sun"
+		]
+	},
+	"guardian.fire.stagger": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/stagger"
+		]
+	},
+	"guardian.fire.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/shatter"
+		]
+	},
+	"guardian.fire.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/dying"
+		]
+	},
+	"guardian.fire.phoenix": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/phoenix"
+		]
+	},
 	"guardian.arcane.seal": {
 		"category": "hostile",
 		"sounds": [
