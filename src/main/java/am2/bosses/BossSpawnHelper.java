@@ -2,6 +2,7 @@ package am2.bosses;
 
 import am2.blocks.BlocksCommonProxy;
 import am2.blocks.tileentities.TileEntityLectern;
+import am2.bosses.life.LifeRules;
 import am2.bosses.magic.BossRitual;
 import am2.entities.EntityDryad;
 import am2.items.ItemsCommonProxy;
@@ -80,7 +81,8 @@ public class BossSpawnHelper{
 
 		if (!world.isRemote){
 			EntityLifeGuardian guardian = new EntityLifeGuardian(world);
-			guardian.setPosition(x, y, z);
+			guardian.setPosition(x + 0.5, y, z + 0.5);
+			guardian.getArena().open(x, y, z, LifeRules.COLOUR);
 			queuedBosses.put(guardian, world);
 		}
 	}
@@ -217,10 +219,9 @@ public class BossSpawnHelper{
 		if (itemsInRange.get(0).getEntityItem().getItem() != ItemsCommonProxy.essence || itemsInRange.get(0).getEntityItem().getItemDamage() != ItemsCommonProxy.essence.META_AIR)
 			return;
 
-		itemsInRange.get(0).setDead();
-		EntityAirGuardian guardian = new EntityAirGuardian(world);
-		guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-		queuedBosses.put(guardian, world);
+		// the ring lights up around the essence, one piece of gold after another
+		int[][] ring = {{x - 1, y, z - 1}, {x, y, z - 1}, {x + 1, y, z - 1}, {x + 1, y, z}, {x + 1, y, z + 1}, {x, y, z + 1}, {x - 1, y, z + 1}, {x - 1, y, z}};
+		BossRitual.start(world, x, y, z, new EntityAirGuardian(world), 0x5CFFD6, itemsInRange, ring);
 	}
 
 	private void checkForArcaneGuardianSpawn(World world, int x, int y, int z){
@@ -388,13 +389,18 @@ public class BossSpawnHelper{
 				else if (!world.canBlockSeeTheSky(x + i, y + 1, z + j))
 					return;
 
+		// the two bars of the rod, and the battery: one that holds power is not burnt, and drops by itself as it always did
+		List<EntityItem> offered = new java.util.ArrayList<EntityItem>();
+		for (int i = 0; i < 2; ++i) offered.add(new EntityItem(world, x + 0.5, y + 1, z + 0.5, new net.minecraft.item.ItemStack(Blocks.iron_bars)));
+		am2.blocks.tileentities.TileEntityManaBattery battery = (am2.blocks.tileentities.TileEntityManaBattery)world.getTileEntity(x, y, z);
+		if (battery == null || am2.power.PowerNodeRegistry.For(world).getPower(battery, battery.getPowerType()) == 0)
+			offered.add(new EntityItem(world, x + 0.5, y + 1, z + 0.5, new net.minecraft.item.ItemStack(BlocksCommonProxy.manaBattery)));
+		if (!BossRitual.start(world, x, y, z, new EntityLightningGuardian(world), 0x7FD8FF, offered, new int[][]{{x - 1, y, z - 1}, {x + 1, y, z - 1}, {x + 1, y, z + 1}, {x - 1, y, z + 1}}))
+			return;
+
 		world.setBlockToAir(x, y, z);
 		world.setBlockToAir(x, y + 1, z);
 		world.setBlockToAir(x, y + 2, z);
-
-		EntityLightningGuardian guardian = new EntityLightningGuardian(world);
-		guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-		world.spawnEntityInWorld(guardian);
 
 		world.thunderingStrength = 1.0f;
 	}
