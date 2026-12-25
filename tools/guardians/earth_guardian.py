@@ -74,12 +74,27 @@ for k in (-1, 0, 1):
     both('hand', 'stone', (21.6 + k * 3.5, 12.8, 5), (3.1, 6.4, 4.6), (-10, 0, 0))
 both('hand', 'stone', (16.4, 14.6, 1), (3, 6.4, 4), (0, 0, 12))
 
+# its armour: six plates over all of that, the last two over the core. They fall in this order
+box('foreR', 'plate0', (-22.4, 31, .8), (15.4, 13, 16.4), (0, 0, 3), 5)
+box('foreR', 'plate0', (-30.6, 33, 0), (4, 21, 11), (0, 0, 10))
+box('foreL', 'plate1', (22.4, 31, .8), (15.4, 13, 16.4), (0, 0, -3), 5)
+box('foreL', 'plate1', (30.6, 33, 0), (4, 21, 11), (0, 0, -10))
+for i, (bone, k) in enumerate((('armR', -1), ('armL', 1))):
+    box(bone, 'plate%d' % (2 + i), (k * 22.5, 62, 0), (18, 15, 20), (0, 0, k * -14), 5)
+    box(bone, 'plate%d' % (2 + i), (k * 24, 71, 0), (15, 5, 15), (0, 0, k * -24))
+    box(bone, 'plate%d' % (2 + i), (k * 32, 58, 0), (5, 14, 17), (0, 0, k * -8))
+for i, k in enumerate((-1, 1)):
+    box('chest', 'plate%d' % (4 + i), (k * 6.8, 53, 12.2), (13.4, 17, 4.4), (-7, k * 17, k * 5), 5)
+    box('chest', 'plate%d' % (4 + i), (k * 5.6, 42.4, 9.6), (10.6, 8, 4.4), (12, k * 14, k * -6))
+    box('chest', 'plate%d' % (4 + i), (k * 11.4, 63, 5), (7, 5, 13), (-14, k * 10, k * -16))
+
 rnd = random.Random(7)
 nprnd = np.random.default_rng(7)
 stone = np.zeros((SIZE, SIZE, 4), np.uint8)
 runes = np.zeros((SIZE, SIZE), np.uint8)
 cracks = np.zeros((SIZE, SIZE), np.uint8)
 PALETTE = {'stone': [(56, 48, 52), (82, 71, 72), (110, 97, 92), (138, 123, 112), (168, 152, 136), (202, 186, 164)],
+           'plate': [(26, 30, 38), (40, 46, 56), (57, 65, 77), (77, 87, 99), (104, 116, 126), (142, 154, 160)],
            'gold': [(74, 44, 14), (122, 78, 22), (176, 120, 34), (218, 164, 54), (246, 208, 98), (255, 240, 176)],
            'crystal': [(120, 120, 120), (150, 150, 150), (182, 182, 182), (212, 212, 212), (236, 236, 236), (255, 255, 255)],
            'core': [(150, 150, 150), (176, 176, 176), (200, 200, 200), (224, 224, 224), (244, 244, 244), (255, 255, 255)],
@@ -96,7 +111,9 @@ def noise(w, h, cell):
 def paint(mat, w, h, face, rune):
     """One face in flat shades, like cel animation: light from the top left, chipped edges, a few cuts."""
     x, y = np.meshgrid(np.arange(w), np.arange(h))
-    if mat == 'stone':
+    hard = mat[:5] == 'plate'
+    if hard: mat = 'plate'
+    if mat == 'stone' or hard:
         v = 1.9 + 1.5 * (noise(w, h, 7) - .5) + 1.4 * (noise(w, h, 3) - .5) + .9 * (1 - y / max(1, h)) + (.6 if face == 1 else -.7 if face == 0 else 0)
     elif mat == 'gold':
         v = 2.4 + .9 * (1 - y / max(1, h)) + .8 * (noise(w, h, 4) - .5) + 1.6 * (np.abs((x + y) % 26 - 6) < 2)
@@ -110,7 +127,7 @@ def paint(mat, w, h, face, rune):
     c = Image.new('L', (w, h), 0)
     glow = Image.new('L', (w, h), 0)
     mark = Image.new('L', (w, h), 0)
-    if mat == 'stone' and min(w, h) >= 8:
+    if (mat == 'stone' or hard) and min(w, h) >= 8:
         d, g = ImageDraw.Draw(c), ImageDraw.Draw(glow)
         for _ in range(max(1, w * h // 420)):
             px, py, a = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(0, math.tau)
@@ -124,7 +141,7 @@ def paint(mat, w, h, face, rune):
                     g.line([qx, qy, qx + math.cos(b) * 4, qy + math.sin(b) * 4], fill=200)
                 px, py = qx, qy
         v = np.where(np.asarray(c) > 0, v - 1.6, v)
-    if rune and mat == 'stone':
+    if rune and (mat == 'stone' or hard):
         d = ImageDraw.Draw(mark)
         cx, cy = (w - 1) / 2, (h - 1) / 2
         line = lambda *p: d.line([(cx + a, cy + b) for a, b in p], fill=255)
@@ -139,6 +156,10 @@ def paint(mat, w, h, face, rune):
         if rune == 4 and face in (2, 3, 4, 5):
             for k in (-6, 0, 6): line((-5, k + 2), (0, k - 2), (5, k + 2))
             line((-9, -9), (-9, 9)), line((9, -9), (9, 9))
+        if rune == 5:
+            a, b = w * .36, h * .36
+            line((-a, -b), (a, -b), (a, b), (-a, b), (-a, -b))
+            line((0, -b), (a * .5, 0), (0, b), (-a * .5, 0), (0, -b))
         near = np.asarray(mark.filter(ImageFilter.MaxFilter(3)))
         v = np.where(near > 0, v - 1.2, v)
     shades = np.array(PALETTE[mat], np.float32)

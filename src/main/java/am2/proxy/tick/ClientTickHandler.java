@@ -151,7 +151,6 @@ public class ClientTickHandler{
 	private void gameTick_End(){
 
 		AMGuiHelper.instance.tick();
-		EntityItemWatcher.instance.tick();
 		checkMouseDWheel();
 
 		if (Minecraft.getMinecraft().isIntegratedServerRunning()){
@@ -347,6 +346,7 @@ public class ClientTickHandler{
 
 	private void localServerTick_End(){
 		BossSpawnHelper.instance.tick();
+		EntityItemWatcher.instance.tick();
 		am2.spell.slash.SlashCasting.tick();
 	}
 
