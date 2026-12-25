@@ -1,8 +1,11 @@
 package am2.bosses;
 
+import am2.blocks.BlockAMOre;
 import am2.blocks.BlocksCommonProxy;
 import am2.blocks.tileentities.TileEntityLectern;
+import am2.bosses.earth.EarthShow;
 import am2.bosses.magic.BossRitual;
+import am2.bosses.winter.WinterShow;
 import am2.entities.EntityDryad;
 import am2.items.ItemsCommonProxy;
 import net.minecraft.block.Block;
@@ -11,12 +14,14 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
@@ -368,13 +373,22 @@ public class BossSpawnHelper{
 				else if (!world.canBlockSeeTheSky(x + i, y + 1, z + j))
 					return;
 
-		world.setBlockToAir(x, y, z);
-		world.setBlockToAir(x, y + 1, z);
-		world.setBlockToAir(x, y + 2, z);
+		// nobody near to see it: the effigy waits
+		if (world.getClosestPlayer(x + 0.5D, y, z + 0.5D, 48.0D) == null) return;
 
-		EntityWinterGuardian guardian = new EntityWinterGuardian(world);
-		guardian.setPosition(x + 0.5, y + 1, z + 0.5);
-		world.spawnEntityInWorld(guardian);
+		List<EntityItem> effigy = new ArrayList<EntityItem>();
+		for (int i = 0; i < 3; ++i)
+			effigy.add(new EntityItem(world, x + 0.5D, y + i, z + 0.5D, i < 2 ? new ItemStack(BlocksCommonProxy.AMOres, 1, BlockAMOre.META_BLUE_TOPAZ_BLOCK) : new ItemStack(Blocks.ice)));
+		// the ring of inlay around it holds the seal
+		int[][] ring = new int[8][];
+		int[][] around = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+		for (int i = 0; i < 8; ++i) ring[i] = new int[]{x + around[i][0], y, z + around[i][1]};
+		if (!BossRitual.start(world, x, y, z, new EntityWinterGuardian(world), 0x6FE3FF, effigy, ring)) return;
+		EarthShow.at(world, 0, WinterShow.KIND, x + 0.5D, y, z + 0.5D, WinterShow.EFFIGY);
+
+		world.setBlockToAir(x, y + 2, z);
+		world.setBlockToAir(x, y + 1, z);
+		world.setBlockToAir(x, y, z);
 	}
 
 	public void onLightningEffigyBuilt(World world, int x, int y, int z){
