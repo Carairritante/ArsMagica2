@@ -135,6 +135,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new am2.soulbound.TrueSoulboundClientHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.armor.ArmorClientEventHandler());
 		FMLCommonHandler.instance().bus().register(new am2.armor.ArmorClientEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.client.guardian.FireHelmClient());
 		MinecraftForge.EVENT_BUS.register(new RitualArchitectRenderer());
 		MinecraftForge.EVENT_BUS.register(new am2.compass.client.AstralCompassHudRenderer());
 		((ParticleManagerClient)particleManager).registerEventHandlers();

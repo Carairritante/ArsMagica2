@@ -1505,8 +1505,8 @@
       <relatedEntries></relatedEntries>
     </item>
     <item id="fire_ears">
-      <name>Fire Antenna</name>
-      <desc>The fire antenna, when worn, grant full immunity to fire and lava.</desc>
+      <name>Helm of the Fire Guardian</name>
+      <desc>The face of the Guardian, made into a war mask. Fire and lava do not hurt its wearer: the helm drinks them and gives back health and mana. It absorbs 35% of all damage. Inside of it burns a furnace, heated by every blow you land, every blow you take and every flame it drinks, and cooled by rest and by water. The hotter it is, the stronger your blows and spells, those of fire most of all, and the less you suffer. Whoever hurts you from close by burns. When full, the furnace burns with #5blue fire#0: stronger still, and not even resistance to fire protects from the helm. #5Breath of Hell#0: sneak twice in a row, with 35 heat or more, to breathe fire where you look. It does not work while flying or in water. #5Rebirth of the Phoenix#0: a deadly blow burns you back to life with half of your health, clears bad effects, bursts around you and leaves you as a white star for 12 seconds, suffering much less. The gem on the brow goes dark and shines again only after 4 minutes. Nothing saves you from the void. The flame beside the hotbar shows the heat.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="workbenchUpgrade">

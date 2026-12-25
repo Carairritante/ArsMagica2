@@ -64,6 +64,10 @@ public class CustomItemRenderer implements IItemRenderer{
 				return;
 			}
 		}
+		if (item.getItem() == ItemsCommonProxy.fireEars){
+			am2.client.guardian.FireHelmBody.item(type, item);
+			return;
+		}
 		bindTextureByItem(item);
 
 		GL11.glPushMatrix();

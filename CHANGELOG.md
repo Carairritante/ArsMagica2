@@ -1,5 +1,19 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Elmo do Guardião do Fogo: visual de anime, fornalha, sopro e renascimento)
+
+- **Visual**: as antigas Antenas viraram um elmo inteiro, com o rosto do Guardião como máscara de guerra: basalto, laca vermelha, crista de ouro, presas, chifres e uma juba de chamas que reage à corrida. Tudo desenhado por código com texturas do próprio jogo, sem imagem nova no JAR. O id do item (`fire_ears`) e a receita do capuz do Arquimago não mudaram.
+- **Atributos**: absorve 35% de todo dano (antes, nada), mostra 5 de armadura e tem o dobro da durabilidade. A prioridade 3 em `ArmorProperties` faz a absorção multiplicar com a das outras peças, em vez de somar até a imunidade.
+- **Fornalha** (0 a 100 de calor): dar golpes, levar golpes e beber fogo aquecem; descanso e água esfriam. Cheia, dá mais 40% de dano em tudo e 90% em fogo, e corta mais 20% do dano recebido.
+- **Bebe fogo e lava**: a imunidade continua, e agora cada meio segundo de fogo devolve 1 de vida e 2% da mana.
+- **Fogo azul**: ao chegar em 100 e até cair a 40, mais 25% de dano, e o fogo do elmo fere quem tem resistência a fogo, pela metade.
+- **Resposta**: quem fere de perto recebe 4 de fogo (8 em azul, 12 como estrela) e queima.
+- **Sopro do Inferno**: agachar duas vezes gasta 35 de calor e sopra por 2 segundos, até 11 blocos (14 em azul, 17 como estrela). Não fere aliados, animais domados nem invocações do jogador, e não funciona voando ou na água.
+- **Renascer da Fênix**: a morte é cancelada a cada 4 minutos, com metade da vida, efeitos ruins retirados, explosão de 40 em 9 blocos e 12 segundos como estrela branca. O tempo fica no jogador, então trocar de elmo não ajuda. O vazio e `/kill` ainda matam.
+- Uma chama ao lado da barra rápida mostra o calor; a brasa embaixo dela, e a joia da testa, apagam enquanto a fênix descansa. Com o elmo a visão dentro da lava é mais clara e o fogo não cobre a tela.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano com e sem elmo, lava, resposta, força por calor, sopro frio, quente e azul, lobo domado, morte com renascimento e a segunda morte dentro do intervalo, desenho no corpo, no inventário, na mão e no chão. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
 
 - **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.

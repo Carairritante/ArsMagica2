@@ -1469,8 +1469,8 @@
       <relatedEntries />
     </item>
     <item id="fire_ears">
-      <name>Antenas de Fogo</name>
-      <desc>Quando equipadas, concedem imunidade completa a fogo e lava.</desc>
+      <name>Elmo do Guardião do Fogo</name>
+      <desc>O rosto do Guardião, feito máscara de guerra. Fogo e lava não ferem quem o usa: o elmo os bebe e devolve vida e mana. Absorve 35% de todo dano. Dentro dele há uma fornalha, que aquece com cada golpe dado, cada golpe levado e cada chama bebida, e esfria com o descanso e com a água. Quanto mais quente, mais fortes ficam seus golpes e magias, principalmente os de fogo, e menos você sofre. Quem o fere de perto pega fogo. Cheia, a fornalha arde em #5fogo azul#0: ainda mais forte, e nem a resistência a fogo protege do elmo. #5Sopro do Inferno#0: agache duas vezes seguidas, com 35 de calor ou mais, para soprar fogo na direção do olhar. Não funciona voando nem dentro da água. #5Renascer da Fênix#0: um golpe mortal queima você de volta à vida com metade da saúde, limpa os efeitos ruins, explode em volta e o deixa como uma estrela branca por 12 segundos, sofrendo muito menos. A joia da testa escurece e só volta a brilhar depois de 4 minutos. Nada o salva do vazio. A chama ao lado da barra rápida mostra o calor.</desc>
       <relatedEntries />
     </item>
     <item id="workbenchUpgrade">
