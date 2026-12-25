@@ -1,5 +1,15 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião da Terra: novas respostas e mais orbes, e terreno das arenas)
+
+- **Mais fortinho**: a vida passa de 140 para 170 e o soco duplo dá 5 e 6 de dano (eram 4 e 5). Os outros golpes não mudam.
+- **Prêmio**: solta de 1 a 3 Orbes do Infinito azuis (era 1).
+- **Respostas com magias azuis**: Dano de Gelo congela o punho erguido na esmagada e na fissura, se ele não estiver acostumado ao gelo. Escavar agora também despedaça a rocha ainda nas mãos dele. Refletir, Parede, Passo Etéreo e voo continuam como antes.
+- **Terreno das arenas**: `BossArena` ganhou `take`, `put`, `crater` e `ball`, que mudam blocos só dentro da arena. Tudo volta quando a luta acaba, quando o chefe some ou depois de fechar o mundo no meio. Blocos com conteúdo, inquebráveis, árvores, vizinhos de líquido e claims de outros não são tocados, nada disso solta itens, e a regra `mobGriefing` desligada impede tudo. O Guardião da Terra não usa; é para os chefes do fim.
+- Compêndio: a página do Guardião explica as respostas novas, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, Gelo e Escavar em cada caso, Orbes soltos em 60 mortes, luta inteira do ritual aos prêmios com um jogador automático, e terreno devolvido com tocha, trilho, areia, tapete, porta, baú e água por perto, com o chefe removido e com o mundo reaberto no meio.
+- Não testado: servidor dedicado, outro jogador na partida, claims do FTB Chunks, queda do servidor no meio da luta, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Natureza: Boss de fim de jogo, três fases e arena que se quebra)
 
 - **Como o antigo**: continua o ceifador de troncos com foice e escudo, chamado pela morte de cinco dríades. Vida (500), armadura (20), fraqueza a fogo, cura com água e prêmios não mudaram.
@@ -72,6 +82,7 @@
 - Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
 
 - **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.
