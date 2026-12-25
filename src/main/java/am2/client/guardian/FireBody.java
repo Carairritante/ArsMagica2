@@ -63,7 +63,7 @@ public final class FireBody {
 	private FireBody(){}
 
 	/** Of both sides: every L becomes an R, with x the other way. */
-	private static void both(StringBuilder s, String line){
+	static void both(StringBuilder s, String line){
 		s.append(line).append('\n');
 		String[] w = line.split(" ");
 		StringBuilder r = new StringBuilder(w[0]);
@@ -320,7 +320,7 @@ public final class FireBody {
 	}
 
 	/** The sides of a box with the picture of a block, one dot of it for each dot of him, and lit from below by his own fire. */
-	private static void sides(Tessellator t, double[] m, GuardianModel.Box box, double grow, IIcon icon, float[] c, float[] glow, double lit, boolean shaded){
+	static void sides(Tessellator t, double[] m, GuardianModel.Box box, double grow, IIcon icon, float[] c, float[] glow, double lit, boolean shaded){
 		double size = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
 		if (size < 1.0E-6D) return;
 		double du = (Math.abs(box.x) * 3.1D + Math.abs(box.y) * 1.7D) % 7;
