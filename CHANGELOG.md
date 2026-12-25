@@ -19,6 +19,54 @@
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano e área de cada golpe, espada, fogo, raio, água e gelo contra ele, gelo e Refletir contra as agulhas, raio contra a poça, cópia falsa e verdadeira, Visão Verdadeira, gelo na maré cheia, troca de fase, ritual completo e cancelado, luta inteira do ritual aos prêmios (40 segundos, com 9 de dano sofrido, só com magias de ponto azul), sair do mundo e voltar com ele na segunda fase e partículas mínimas. Testes novos para as regras e as poses.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 25/12/2026 (Guardião do Relâmpago: tambores de trovão, visual de anime e ritual)
+
+- **Corpo**: um senhor da tempestade sem pernas, feito de relâmpago e preso em bronze, com os mesmos braceletes grandes do antigo e seis tambores de trovão girando às costas. É azul na primeira fase e dourado na segunda. As duas texturas antigas (uns 250 KB) saíram; as novas somam 17 KB, e os efeitos são desenhados por código, com o raio novo do Lightning Strike.
+- **Tambores**: guardam 12 marcas. Cheios, seguram metade de cada golpe e dão mais lanças a ele. Gelo, Água, Terra e Ender apagam 3 marcas; outras magias, 2; armas, 1. Sem marcas ele entra em curto por 4,2 segundos: a armadura deixa de contar, ele recebe 25% a mais e aceita golpes mais seguidos. Depois o céu o reacende.
+- **Defeito antigo corrigido**: magia de Raio devia curá-lo, mas a regra comparava um nome de dano que não existe e nunca valeu. Agora cura e acende os tambores.
+- **Lanças de trovão** (2 a 5; 7 de dano): um anel avisa onde cada uma cai. Param em blocos, voltam com Refletir e derrubam quem voa ou está montado, como as antigas.
+- **Descarga Estática** (3 descargas de 8, raio de 8 blocos): a mesma nuvem e o mesmo ritmo do antigo. Água ou Gelo nesse tempo o põe em curto.
+- **Para-raios**, abaixo de 75% da vida: ergue o alvo, queima, joga no chão e chama um raio, como antes. Agora há saída: sumir da vista dele, Passo Etéreo, Dissipar, duas magias certeiras ou uma oposta.
+- **Runas do Trovão** (3 ou 5; 10 de dano), que Dissipar apaga; **Pulso Sináptico** (3 de dano e controles embaralhados por 10 segundos), que se pula ou se barra com Refletir; **Passo Relâmpago** (8 de dano, 1 ou 4 vezes), a investida que o código antigo deixou pela metade.
+- **Segunda fase**, com metade da vida: Trovão Dourado, golpes mais seguidos e **Juízo do Trovão**: raios (6) por 5 segundos e uma lança do céu (18) em 20 blocos. Quatro para-raios servem de abrigo. Apagar os tambores a desfaz.
+- **Ritual**: a receita é a mesma e continua pedindo tempestade e três raios. Depois deles o selo se abre e o Guardião surge dentro da barreira dos outros. Quebrar o anel no meio cancela e devolve as grades e a bateria. Bateria com mana continua caindo no chão, como antes.
+- Vida (250), armadura (18), limite de 7 por golpe e prêmios não mudaram.
+- 15 sons novos, feitos por `tools/guardians/lightning_sounds.py`. Corpo e texturas vêm de `tools/guardians/lightning_guardian.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- O verificador `VerifyAnimationInheritanceJar` pedia a classe antiga do para-raios, que saiu; agora ele confere todas as inteligências do mod, não só as da AnimationAPI.
+- Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
+
+- **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.
+- **Filhos da Vida**: como antes, ele quase nunca luta sozinho. Chama 3 criaturas (4 menores na segunda fase) e as prende com fios de luz. Enquanto houver fio, cada golpe nele corre até um filho. **Corrigido**: antes o golpe chegava aos aliados com dano zero, então protegê-lo não custava nada a eles.
+- Dissipar corta os fios por 8 segundos. Sem nenhum filho vivo, ele fica atordoado por 4,5 segundos e recebe 25% a mais.
+- **Almas**: a vida de um filho caído volta para ele e o cura em 6. Quem tocar nela no caminho fica com a cura (4).
+- **Sementes da Vertigem** (4 ou 7; 6 de dano): dão náusea e embaralham os movimentos, como o antigo projétil dele. Refletir devolve a semente e ela tira 8, mesmo com os fios.
+- **Batimento** (4 ou 6 ondas; 8 de dano): pule cada onda. **Abraço das Asas** (7 de dano): arremessa quem está a menos de 6 blocos.
+- **Renascer**: ele se cura em 3 por vez, até 33, com o coração exposto e sem fios. Golpes o interrompem e o atordoam; fogo, gelo, terra, arcano e trevas valem o dobro.
+- **Segunda fase**, com metade da vida: Fio do Destino (3 de dano por vez, que ele recebe como cura; quebra a mais de 15 blocos, com uma parede no meio, com três golpes ou com Dissipar) e Penas do Serafim (seis levas de penas do céu, 10 de dano, cada uma marcada antes no chão).
+- Magia sagrada o cura em 3.
+- **Invocação**: a regra é a mesma, e nada foi acrescentado ao ato em si. A cena começa quando o Guardião aparece: um feixe de lua, os quatro selos e a semente que desce e se abre, dentro da mesma barreira dos outros Guardiões. Ele agora surge no centro do bloco do meio. Aparição de 6,2 segundos e morte de 8,5 segundos.
+- Vida (200), armadura, limite de 7 por golpe, cura passiva e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- 18 sons novos, feitos por `tools/guardians/life_sounds.py`; o corpo vem de `tools/guardians/life_guardian.py`. Nenhuma textura nova.
+- Compêndio: a página mantém o texto da invocação e explica cada golpe e a resposta, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, fios com magia e espada, Dissipar, Refletir, alma apanhada e perdida, cura completa e interrompida, as quatro formas de quebrar o fio vermelho, as condições de noite e lua cheia da invocação, círculo de giz e velas intactos, gravar e reler a fase, luta com a inteligência dele ligada nas duas fases, prêmios, página do Compêndio e avisos com partículas mínimas. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Raio: visual novo para cada forma da magia)
+
+- **O raio é desenhado por código**, sem nenhuma imagem: tronco quebrado com galhos, uma guia fraca que desce, a descarga forte e dois repiques. No chão ficam veios que esfriam do branco para o laranja.
+- **Cada forma tem o seu raio**: o Projétil é o próprio raio voando; o Feixe é um arco contínuo que sai da mão; a Área chama vários raios do céu; a Zona carrega o chão e descarrega; a Onda é uma cortina de raios que avança; a Parede é uma rede elétrica; a Corrente pula de alvo em alvo; o Toque vai da mão ao alvo; a Runa sobe do chão; em si mesmo cai um raio do céu. Debaixo de teto, o raio sai do teto.
+- O modificador Cor muda a cor do raio. Quanto mais raios juntos, mais grosso e mais alto o trovão.
+- Dano, custo, alcance e limites da magia não mudaram.
+- Peso: o que é pequeno demais para se ver de longe não é desenhado, e há um teto por quadro. A opção de gráficos baixos corta galhos e raios; sem gráficos, fica só o trovão. `Slash_Impact_Frames=false` tira o clarão do céu.
+- **Servidor e clientes precisam do mesmo JAR**: o pacote do impacto agora leva a forma e os pontos atingidos.
+- `BoltClient` tem chamadas prontas para outros efeitos usarem o mesmo raio.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: as dez formas, o feixe também em primeira pessoa, o modificador Cor e um raio debaixo de teto.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo, gráficos baixos e o pack completo.
+- **Corrigido**: segurar um Feixe com Raio, Explosão ou Escavar não acertava ninguém, porque cada instante contava como uma conjuração e o limite de 3 em 10 segundos fechava antes do primeiro acerto. Agora segurar conta como uma só e o Feixe acerta a cada meio segundo; soltar e apertar de novo conta outra. Nome CR-47 mantido.
+
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
 - O JAR caiu de 55,6 para uns 40,8 MB. As imagens foram recomprimidas sem perda, inclusive as de dentro dos modelos `.bbmodel`. As 1.620 imagens que ficaram foram lidas pelo Java antes e depois, e saíram iguais pixel por pixel.

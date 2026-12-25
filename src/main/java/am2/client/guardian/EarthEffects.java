@@ -7,8 +7,11 @@ import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.EntityWaterGuardian;
+import am2.bosses.EntityLifeGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.life.LifeRules;
+import am2.bosses.life.LifeShow;
 import am2.bosses.magic.IArenaBoss;
 import am2.bosses.magic.SpellElement;
 import am2.bosses.water.WaterRules;
@@ -105,6 +108,14 @@ public final class EarthEffects {
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		if (kind == WaterShow.KIND){
 			WaterEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == 70){
+			LightningEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == LifeShow.KIND){
+			LifeEffects.show(mc, id, seed, v);
 			return;
 		}
 		if (kind >= ArcaneShow.FIRST){
@@ -214,7 +225,9 @@ public final class EarthEffects {
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
-				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
+				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
+				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */
