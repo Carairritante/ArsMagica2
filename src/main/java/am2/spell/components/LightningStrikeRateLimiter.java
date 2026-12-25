@@ -288,8 +288,9 @@ public static void configureZone(Object stack, Object zone){
 		return method == null ? null : method.invoke(player);
 	}
 
+	/** The ticks left, which fall while the item is held. func_71057_bx is the time held so far, which grows. */
 	private static int getItemUseCount(Object player) throws Exception{
-		Method method = findMethod(player.getClass(), new String[]{"getItemInUseCount", "func_71057_bx"});
+		Method method = findMethod(player.getClass(), new String[]{"getItemInUseCount", "func_71052_bv"});
 		if (method == null) return -1;
 		Object value = method.invoke(player);
 		return value instanceof Number ? ((Number)value).intValue() : -1;

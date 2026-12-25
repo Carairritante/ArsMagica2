@@ -11,7 +11,7 @@
 - `BoltClient` tem chamadas prontas para outros efeitos usarem o mesmo raio.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: as dez formas, o feixe também em primeira pessoa, o modificador Cor e um raio debaixo de teto.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo, gráficos baixos e o pack completo.
-- Achado e não corrigido: segurar um Feixe com Raio não acerta ninguém. `LightningStrikeRateLimiter.getItemUseCount` lê `func_71057_bx`, que cresce, e não `func_71052_bv`, que diminui; cada tick conta como uma conjuração e o limite fecha antes do primeiro acerto. Já era assim. Nome CR-47 mantido.
+- **Corrigido**: segurar um Feixe com Raio, Explosão ou Escavar não acertava ninguém, porque cada instante contava como uma conjuração e o limite de 3 em 10 segundos fechava antes do primeiro acerto. Agora segurar conta como uma só e o Feixe acerta a cada meio segundo; soltar e apertar de novo conta outra. Nome CR-47 mantido.
 
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
