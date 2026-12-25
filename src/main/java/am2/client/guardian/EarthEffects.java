@@ -2,6 +2,9 @@ package am2.client.guardian;
 
 import am2.AMCore;
 import am2.bosses.BossActions;
+import am2.bosses.EntityAirGuardian;
+import am2.bosses.air.AirRules;
+import am2.bosses.air.AirShow;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
@@ -100,6 +103,10 @@ public final class EarthEffects {
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind == AirShow.AIR){
+			AirEffects.show(mc, id, seed, v);
+			return;
+		}
 		if (kind >= ArcaneShow.FIRST){
 			ArcaneEffects.show(mc, kind, id, seed, v);
 			return;
@@ -206,7 +213,8 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
-				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
+				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
+				|| e instanceof EntityAirGuardian && ((EntityAirGuardian)e).getDyingTicks() < AirRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */

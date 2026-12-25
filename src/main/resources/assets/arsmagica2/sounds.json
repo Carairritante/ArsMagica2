@@ -733,6 +733,96 @@
 			"slash/stone"
 		]
 	},
+	"guardian.air.gust": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/gust"
+		]
+	},
+	"guardian.air.whirl": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/whirl"
+		]
+	},
+	"guardian.air.blade": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/blade"
+		]
+	},
+	"guardian.air.draw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/draw"
+		]
+	},
+	"guardian.air.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/step"
+		]
+	},
+	"guardian.air.cut": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/cut"
+		]
+	},
+	"guardian.air.spin": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/spin"
+		]
+	},
+	"guardian.air.burst": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/burst"
+		]
+	},
+	"guardian.air.soar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/soar"
+		]
+	},
+	"guardian.air.dive": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/dive"
+		]
+	},
+	"guardian.air.storm": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/storm"
+		]
+	},
+	"guardian.air.feather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/feather"
+		]
+	},
+	"guardian.air.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/rise"
+		]
+	},
+	"guardian.air.open": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/open"
+		]
+	},
+	"guardian.air.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/air/dying"
+		]
+	},
 	"guardian.arcane.seal": {
 		"category": "hostile",
 		"sounds": [

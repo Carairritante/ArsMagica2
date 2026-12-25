@@ -89,7 +89,7 @@ public class ModelAirGuardian extends ModelBase{
 
 			EntityAirGuardian guardian = (EntityAirGuardian)entity;
 			if (guardian.getCurrentAction() == BossActions.SPINNING){
-				GL11.glRotatef(guardian.spinRotation - (f2 - guardian.ticksExisted) * 40, 0, 1, 0);
+				GL11.glRotatef(-40 * f2 % 360, 0, 1, 0);
 			}
 
 			updateRotations(guardian, f, f1, f2, f3, f4, f5);
@@ -133,7 +133,7 @@ public class ModelAirGuardian extends ModelBase{
 	private void updateRotations(EntityAirGuardian guardian, float f, float f1, float f2, float f3, float f4, float f5){
 		float ticksInCurrentAction = guardian.getTicksInCurrentAction() + (f2 - guardian.ticksExisted);
 
-		float rot1 = (float)Math.toRadians(guardian.getOrbitRotation() + (f2 - guardian.ticksExisted) * 2);
+		float rot1 = (float)Math.toRadians(f2 * 2 % 360);
 
 		Ball1.rotateAngleY = Ball1.getRestRotationY() + rot1;
 		Ball2.rotateAngleY = Ball2.getRestRotationY() + rot1;
@@ -160,12 +160,6 @@ public class ModelAirGuardian extends ModelBase{
 			}else{
 				right_arm_rotation_x = final_degrees_x;
 			}
-
-			if (guardian.useLeftArm()){
-				left_arm_rotation_x = right_arm_rotation_x;
-				right_arm_rotation_x = 0;
-			}
-
 
 			break;
 		case LONG_CASTING:
