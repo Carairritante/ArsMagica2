@@ -733,6 +733,120 @@
 			"slash/stone"
 		]
 	},
+	"guardian.arcane.seal": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/seal"
+		]
+	},
+	"guardian.arcane.lance": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/lance"
+		]
+	},
+	"guardian.arcane.hit": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/hit"
+		]
+	},
+	"guardian.arcane.rune": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/rune"
+		]
+	},
+	"guardian.arcane.cut": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/cut"
+		]
+	},
+	"guardian.arcane.counter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/counter"
+		]
+	},
+	"guardian.arcane.countered": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/countered"
+		]
+	},
+	"guardian.arcane.veil": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/veil"
+		]
+	},
+	"guardian.arcane.burst": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/burst"
+		]
+	},
+	"guardian.arcane.crack": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/crack"
+		]
+	},
+	"guardian.arcane.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/shatter"
+		]
+	},
+	"guardian.arcane.drank": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/drank"
+		]
+	},
+	"guardian.arcane.stagger": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/stagger"
+		]
+	},
+	"guardian.arcane.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/gather"
+		]
+	},
+	"guardian.arcane.open": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/open"
+		]
+	},
+	"guardian.arcane.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/rise"
+		]
+	},
+	"guardian.arcane.domain": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/domain"
+		]
+	},
+	"guardian.arcane.beam": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/beam"
+		]
+	},
+	"guardian.arcane.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/dying"
+		]
+	},
 	"guardian.earth.rise": {
 		"category": "hostile",
 		"sounds": [

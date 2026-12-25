@@ -321,21 +321,8 @@ public class ModelArcaneGuardian extends ModelBase{
 	@SuppressWarnings("incomplete-switch")
 	private void updateRotations(EntityArcaneGuardian guardian, float f, float f1, float f2, float f3, float f4, float f5){
 
-		float rotationSpeed = 0.3f;
-		if (guardian.getTarget() != null){
-			rotationSpeed = 0.085f;
-		}
-
-		if (Math.abs(SigilHelper.rotateAngleY - guardian.getRuneRotationY()) < rotationSpeed){
-			rotationSpeed = 0;
-		}
-
-		if (SigilHelper.rotateAngleY < guardian.getRuneRotationY()){
-			rotationSpeed *= -1f;
-		}
-
-		Sigil.rotateAngleZ = guardian.getRuneRotationZ() + (f2 / 30f);
-		SigilHelper.rotateAngleY = guardian.getRuneRotationY() + ((f2 - guardian.ticksExisted) * rotationSpeed);
+		Sigil.rotateAngleZ = f2 / 30f;
+		SigilHelper.rotateAngleY = (f2 - guardian.ticksExisted) * 0.3f;
 
 		float main_arm_rotation_x = 0;
 		float pants_rotation = 0;

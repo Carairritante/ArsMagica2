@@ -157,6 +157,7 @@ public class ClientProxy extends CommonProxy{
 		am2.client.guardian.EarthEffects guardianEffects = new am2.client.guardian.EarthEffects();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(guardianEffects);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(guardianEffects);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.guardian.ArcaneEffects());
 		am2.client.phase.PhaseRenderer phaseRenderer = new am2.client.phase.PhaseRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(phaseRenderer);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(phaseRenderer);
