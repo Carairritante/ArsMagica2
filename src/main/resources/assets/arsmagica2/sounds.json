@@ -17,12 +17,6 @@
 	    "misc/craftingaltar/component_added"
 	  ]
 	},
-	"misc.event.magic_unlocked": {
-	  "category": "ambient",
-	  "sounds": [
-	    "misc/event/magic_unlocked"
-	  ]
-	},
 	"misc.event.magic_level_up": {
 	  "category": "ambient",
 	  "sounds": [
@@ -161,18 +155,6 @@
 	    "mob/fireguardian/attack"
 	  ]
 	},
-	"mob.fireguardian.flamethrower": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/fireguardian/flamethrower"
-	  ]
-	},
-	"mob.fireguardian.nova": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/fireguardian/nova"
-	  ]
-	},
 	"mob.hecate.death": {
 	  "category": "hostile",
 	  "sounds": [
@@ -239,47 +221,6 @@
 	  "category": "hostile",
 	  "sounds": [
 	    "mob/lightningguardian/idle"
-	  ]
-	},
-	"mob.lightningguardian.attack": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/attack"
-	  ]
-	},
-	"mob.lightningguardian.static": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/static"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_start": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_start"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_1": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_1"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_2": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_2"
-	  ]
-	},
-	"mob.moo.attack": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/moo/attack1",
-		"mob/moo/attack2",
-		"mob/moo/attack3",
-		"mob/moo/attack4",
-		"mob/moo/attack5",
-		"mob/moo/attack6"
 	  ]
 	},
 	"mob.moo.death": {
@@ -375,12 +316,6 @@
 	  "category": "hostile",
 	  "sounds": [
 	    "mob/winterguardian/attack"
-	  ]
-	},
-	"mob.winterguardian.launch_arm": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/winterguardian/launch_arm"
 	  ]
 	},
 	
