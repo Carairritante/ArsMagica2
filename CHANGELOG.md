@@ -1,5 +1,26 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião do Fogo: calor, golpes de anime, ritual e morte)
+
+- **Corpo**: a fornalha antiga continua, com rabo de fogo, orelhas e punhos grandes, agora em basalto, ouro e rocha derretida, com chamas desenhadas em código. Não há textura nova: ele usa ícones de blocos do próprio jogo.
+- **Calor** (10 pontos): cada magia tira 1, terra e gelo 1,5, água 3, espada e vento meio. Sem calor ele apaga e vira pedra por 5,5 segundos: a armadura cai de 17 para 6 e ele recebe 50% a mais, ou o dobro com gelo. Enquanto arde, o gelo fere só um terço, como antes. Fogo continua curando, e agora também o acende de volta. A cada vez que é apagado ele volta com 2 pontos a mais, até 18.
+- **Golpes**, todos vindos da luta antiga: Setas do Purgatório (7, ou 12 na segunda fase; Refletir devolve), Garras da Fornalha (três golpes e uma lâmina de fogo no chão), Sopro do Inferno (água na garganta o corta e o atordoa), Mergulho da Fênix (nada por baixo do chão; Escavar perto dele ou três golpes o tiram de lá), Marca da Forja (gasta a armadura do jogador; refletida, derrete a dele) e Chuva de Fogo (cada pedra avisa onde cai e deixa o chão queimando).
+- **Segunda fase**, com metade da vida: ele morre como carvão e renasce em fogo azul, com asas. O fogo azul fere quem tem resistência a fogo. Ganha o Pequeno Sol: cinco colunas se erguem e só a sombra delas protege; magias o enfraquecem, e a água é a melhor.
+- **Um dos dois Bosses mais fortes, com o Ender**: corpo 50% maior (6,3 blocos), arena de 28 blocos de raio em vez de 18, e golpes com alcance uns 50% maior. A vida subiu de 250 para 400 e as pausas entre os golpes ficaram menores.
+- **Boss do fim**: três ataques gigantes. Erupção da Fornalha (oito braços de fogo até a borda, 17 de dano, 2 a 4 vezes seguidas, sempre onde o chão estava inteiro). Voo da Grande Fênix, a partir da segunda fase (cruza a arena 3 ou 4 vezes por uma faixa marcada antes, 18 de dano; água em pleno voo o derruba). Supernova, só na terceira (puxa todos por 7 segundos e explode com 36 de perto e 15 de longe; 7 pontos de magia a apagam, e a água vale 3).
+- **Terceira fase, a Estrela Branca**, com 30% da vida: ele cresce, ganha uma coroa e quatro asas de fogo branco, e pedras em chamas caem o tempo todo.
+- **Efeitos**: o Pequeno Sol e a Supernova têm superfície que se move, laços de fogo e coroa de raios; a Supernova ganha um disco girando em volta e corta o céu com luz antes de explodir. O sopro abre anéis de pressão.
+- **A arena se quebra e volta**: os ataques grandes abrem valas e crateras só dentro da barreira do ritual, e todo o terreno retorna quando a luta acaba (peça comum `ArenaGround`, do Guardião da Terra). Sem ritual, nenhum golpe novo quebra blocos.
+- **Ritual**: a mesma receita, no Nether. Os traços de ouro se acendem, e quebrar um deles antes do fim cancela e devolve a essência. A luta acontece na mesma barreira dos outros Guardiões. A lava em volta continua virando netherrack.
+- **Morte**: ele se desfaz em carvão e uma fênix sobe do que sobrou.
+- **Defeito antigo**: a fraqueza à água nunca valia para a magia de água dos jogadores, só para afogamento comum. Agora vale, com dano em dobro.
+- A lava também o alimenta, mas quatro vezes mais devagar que uma magia de fogo.
+- Armadura enquanto arde, limite de 7 por golpe antes dos multiplicadores e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- 21 sons novos, feitos por `tools/guardians/fire_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página explica o calor, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, magia de água e de fogo de verdade, apagar e reacender, gelo na pedra, água no sopro, Escavar e três golpes no mergulho, Refletir contra a Marca e as setas, resistência a fogo nas duas fases, sombra e enfraquecimento do Pequeno Sol, ritual no Nether completo e cancelado, gravar e reler o calor e a arena, uma luta inteira com as três fases e a inteligência dele ligada, os três ataques gigantes com e sem resposta, o terreno todo de volta depois de uma luta no Nether, conquista, página do Compêndio e partículas mínimas. Testes novos para as regras e o corpo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião do Inverno: casca de gelo, punhos que voam, Zero Absoluto e a fase de titã)
 
 - **O que veio do antigo**: o golem de neve e gelo com elmo, as argolas que giram embaixo dele, os braços que se soltam, o frio que enfraquece quem chega perto, a cura na neve, a imunidade ao gelo e o fogo em dobro. A vida subiu de 290 para 340, acima dos Bosses de orbe verde. Armadura (23), prêmios e sons de voz não mudaram. As lutas de teste abaixo foram com 290.

@@ -40,10 +40,11 @@ final class RitualScenes {
 	static final class Ritual extends EarthScenes.Scene {
 		private final IIcon[] gems;
 		private final double[][] anchors;
+		private final double reach;
 		private int lit;
 		private boolean merged, landed;
 
-		/** v as BossRitual sends it: x, y, z, colour, how many, item and damage of each, x, y, z of each anchor. */
+		/** v as BossRitual sends it: x, y, z, colour, how many, item and damage of each, x, y, z of each anchor, how far the barrier reaches. */
 		Ritual(double[] v){
 			x = v[0];
 			y = v[1];
@@ -53,6 +54,7 @@ final class RitualScenes {
 			for (int i = 0; i < gems.length; i++) gems[i] = icon(Item.getItemById((int)v[5 + i * 2]), (int)v[6 + i * 2]);
 			int at = 5 + gems.length * 2;
 			anchors = new double[(v.length - at) / 3][];
+			reach = v[v.length - 1];
 			for (int i = 0; i < anchors.length; i++) anchors[i] = new double[]{v[at + i * 3] + 0.5D, v[at + i * 3 + 1] + 0.62D, v[at + i * 3 + 2] + 0.5D};
 			life = (BossRitual.LENGTH + 14) / 20.0D;
 		}
@@ -172,7 +174,7 @@ final class RitualScenes {
 			// where the barrier is going to stand
 			double k = (now - BossRitual.MERGE) / (BossRitual.LENGTH - BossRitual.MERGE);
 			if (k > 0){
-				double r = BossArena.RADIUS * GuardianShapes.smooth(k);
+				double r = reach * GuardianShapes.smooth(k);
 				GuardianDraw.ring(t, cx, cy, cz, Math.max(0, r - 2.5D), r, tint, 0.2D, 0, 0.75D * a);
 			}
 		}
@@ -187,33 +189,40 @@ final class RitualScenes {
 
 	/** Standing stones and a wall of light that shows its cells to whoever comes near. It also holds the player in. */
 	static final class Arena extends EarthScenes.Scene {
-		private static final int STONES = 22, PARTS = 88;
-		private static final double R = BossArena.RADIUS, CELL = 0.95D;
+		private static final double CELL = 0.95D;
+		private final double radius, grown;
+		private final int stones, parts;
 		final int boss;
-		private final double[] floor = new double[PARTS];
-		private final GuardianRock.Look[] looks = new GuardianRock.Look[STONES];
+		private final double[] floor;
+		private final GuardianRock.Look[] looks;
 		private boolean inside;
 		private double closed = -1, touched = -9;
 
 		Arena(World world, int boss, BossArena arena){
 			this.boss = boss;
+			radius = arena.radius();
+			grown = radius / BossArena.RADIUS;
+			stones = (int)Math.round(22 * grown);
+			parts = stones * 4;
+			floor = new double[parts];
+			looks = new GuardianRock.Look[stones];
 			x = arena.x();
 			y = arena.y();
 			z = arena.z();
 			tint = GuardianDraw.rgb(arena.colour());
 			life = 1.0E9D;
-			for (int i = 0; i < PARTS; i++){
+			for (int i = 0; i < parts; i++){
 				double a = angle(i);
-				floor[i] = EarthShow.ground(world, x + Math.cos(a) * R, y, z + Math.sin(a) * R, 8, 8);
+				floor[i] = EarthShow.ground(world, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, 8, 8);
 			}
-			for (int i = 0; i < STONES; i++){
-				double a = angle(i * PARTS / STONES);
-				looks[i] = GuardianRock.stone(world, x + Math.cos(a) * R, floor[i * PARTS / STONES] + 1, z + Math.sin(a) * R, i);
+			for (int i = 0; i < stones; i++){
+				double a = angle(i * parts / stones);
+				looks[i] = GuardianRock.stone(world, x + Math.cos(a) * radius, floor[i * parts / stones] + 1, z + Math.sin(a) * radius, i);
 			}
 		}
 
-		private static double angle(int part){
-			return Math.PI * 2 * part / PARTS;
+		private double angle(int part){
+			return Math.PI * 2 * part / parts;
 		}
 
 		@Override
@@ -243,47 +252,47 @@ final class RitualScenes {
 		private void close(){
 			closed = age();
 			life = closed + 1.4D;
-			for (int i = GuardianBits.many(320); i > 0; i--){
-				double a = GuardianBits.RANDOM.nextDouble() * Math.PI * 2, up = 9 * GuardianBits.RANDOM.nextDouble();
-				GuardianBits.streak(x + Math.cos(a) * R, y + up, z + Math.sin(a) * R, Math.cos(a) * 3 + GuardianBits.jitter(3), 2 + GuardianBits.jitter(3), Math.sin(a) * 3 + GuardianBits.jitter(3), 1.3D, 0.09D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			for (int i = GuardianBits.many((int)(320 * grown)); i > 0; i--){
+				double a = GuardianBits.RANDOM.nextDouble() * Math.PI * 2, up = 9 * grown * GuardianBits.RANDOM.nextDouble();
+				GuardianBits.streak(x + Math.cos(a) * radius, y + up, z + Math.sin(a) * radius, Math.cos(a) * 3 + GuardianBits.jitter(3), 2 + GuardianBits.jitter(3), Math.sin(a) * 3 + GuardianBits.jitter(3), 1.3D, 0.09D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 			}
 		}
 
 		private void hold(){
 			EntityClientPlayerMP p = Minecraft.getMinecraft().thePlayer;
 			double dx = p.posX - x, dz = p.posZ - z, d = Math.hypot(dx, dz);
-			if (p.capabilities.disableDamage || p.getHealth() <= 0 || d > R + 3){
+			if (p.capabilities.disableDamage || p.getHealth() <= 0 || d > radius + 3){
 				inside = false;
 				return;
 			}
-			if (d <= R - 0.5D) inside = true;
-			if (!inside || d <= R - 0.5D) return;
+			if (d <= radius - 0.5D) inside = true;
+			if (!inside || d <= radius - 0.5D) return;
 			double nx = dx / d, nz = dz / d, out = p.motionX * nx + p.motionZ * nz;
 			if (out > 0){
 				p.motionX -= nx * out;
 				p.motionZ -= nz * out;
 			}
-			p.moveEntity(-nx * (d - R + 0.5D), 0, -nz * (d - R + 0.5D));
+			p.moveEntity(-nx * (d - radius + 0.5D), 0, -nz * (d - radius + 0.5D));
 			if (out > 0.02D && age() - touched > 0.5D) touched = age();
 		}
 
 		@Override
 		void stones(Tessellator t, double[] cam){
-			for (int i = 0; i < STONES; i++){
+			for (int i = 0; i < stones; i++){
 				double k = closed >= 0 ? 1 - GuardianShapes.easeIn((age() - closed) / 1.2D) : GuardianShapes.overshoot((age() - 0.03D * i) / 0.45D);
 				if (k <= 0.01D) continue;
-				int part = i * PARTS / STONES;
-				double a = angle(part), tall = 3.4D + 3.2D * h(5, i, 1);
-				double[] m = GuardianShapes.at(x + Math.cos(a) * (R + 0.4D) - cam[0], floor[part] - 0.2D - tall * (1 - k) - cam[1], z + Math.sin(a) * (R + 0.4D) - cam[2]);
+				int part = i * parts / stones;
+				double a = angle(part), tall = (3.4D + 3.2D * h(5, i, 1)) * grown;
+				double[] m = GuardianShapes.at(x + Math.cos(a) * (radius + 0.4D) - cam[0], floor[part] - 0.2D - tall * (1 - k) - cam[1], z + Math.sin(a) * (radius + 0.4D) - cam[2]);
 				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, -Math.toDegrees(a)), 2, 10 * h(5, i, 2) - 2);
-				GuardianRock.spike(t, m, 0.62D + 0.25D * h(5, i, 3), tall, (h(5, i, 4) - 0.5D) * 0.7D, looks[i], true);
+				GuardianRock.spike(t, m, (0.62D + 0.25D * h(5, i, 3)) * grown, tall, (h(5, i, 4) - 0.5D) * 0.7D, looks[i], true);
 			}
 		}
 
 		private void band(Tessellator t, double[] cam, double low, double high, double white, double alpha, double top){
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
-			for (int i = 0; i <= PARTS; i++){
-				double a = angle(i), px = x + Math.cos(a) * R - cam[0], pz = z + Math.sin(a) * R - cam[2], g = floor[i % PARTS] - cam[1];
+			for (int i = 0; i <= parts; i++){
+				double a = angle(i), px = x + Math.cos(a) * radius - cam[0], pz = z + Math.sin(a) * radius - cam[2], g = floor[i % parts] - cam[1];
 				GuardianDraw.colour(t, tint, white, alpha);
 				t.addVertex(px, g + low, pz);
 				GuardianDraw.colour(t, tint, white, top);
@@ -297,12 +306,12 @@ final class RitualScenes {
 			double up = up();
 			if (up <= 0) return;
 			band(t, cam, -0.4D, 0.12D, 0.6D, 0.9D * up, 0.9D * up);
-			band(t, cam, 0.0D, 9.0D * up, 0.1D, 0.32D * up, 0);
+			band(t, cam, 0.0D, 9.0D * grown * up, 0.1D, 0.32D * up, 0);
 			// the cells of the wall near whoever looks
 			double eye = Math.atan2(-(z - cam[2]), -(x - cam[0])), far = Math.hypot(x - cam[0], z - cam[2]);
-			if (R - far > 7 || far - R > 7) return;
+			if (radius - far > 7 || far - radius > 7) return;
 			double hit = Math.max(0, 1 - (age() - touched) / 0.5D);
-			int middle = (int)Math.round(eye * R / (CELL * 1.5D)), row0 = (int)Math.round((cam[1] - y) / (CELL * 1.732D));
+			int middle = (int)Math.round(eye * radius / (CELL * 1.5D)), row0 = (int)Math.round((cam[1] - y) / (CELL * 1.732D));
 			t.startDrawingQuads();
 			for (int c = middle - 5; c <= middle + 5; c++) for (int r = row0 - 4; r <= row0 + 4; r++){
 				double u = c * CELL * 1.5D, v = (r + (c & 1) * 0.5D) * CELL * 1.732D;
@@ -319,8 +328,8 @@ final class RitualScenes {
 		}
 
 		private double[] on(double u, double v, double[] cam){
-			double a = u / R;
-			return new double[]{x + Math.cos(a) * R - cam[0], y + v - cam[1], z + Math.sin(a) * R - cam[2]};
+			double a = u / radius;
+			return new double[]{x + Math.cos(a) * radius - cam[0], y + v - cam[1], z + Math.sin(a) * radius - cam[2]};
 		}
 	}
 
