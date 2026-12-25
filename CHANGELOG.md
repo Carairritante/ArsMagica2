@@ -1,23 +1,22 @@
 # Alterações de manutenção do AM2.5 LE
 
-## CR-47 — 25/12/2026 (Guardião da Água: fluidez, visual de anime e ritual)
+## CR-47 — 25/12/2026 (Guardião da Água: Boss de início, visual de anime e ritual)
 
+- **Lugar na progressão**: é um dos dois primeiros Bosses (orbe azul). Tem poucos golpes, áreas pequenas e mais de um segundo de aviso antes de cada um. Todas as respostas são magias de ponto azul: gelo, raio, Nado Veloz e Visão Verdadeira.
 - **O que veio do antigo**: relativamente fraco e trapaceiro, agulhas de água, giro, cópias que confundem e a resistência a golpes comuns, com raio como fraqueza.
 - **Corpo**: um ser de água com máscara escura, cabelo de ondas e um aro de ouro, com cinco gotas girando em volta. É azul na primeira fase e verde abissal na segunda. Corpo e efeitos são desenhados por código, sem textura nova.
 - **Fluidez**: enquanto houver gotas, 60% de cada golpe atravessa a água. Uma lâmina tira um quarto de gota, uma magia tira uma e o raio tira duas e fere em dobro. Magia de água o cura. Sem gotas ele perde a forma por 3,5 segundos e recebe 25% a mais.
-- **Gelo**: uma magia de gelo o deixa lento e a segunda o congela. No meio do redemoinho ou da arena inundada, uma só basta. Depois de quebrado, ele fica 13 segundos sem poder ser congelado.
-- **Chuva de Agulhas** (5 de dano cada, 6 na segunda fase): Refletir devolve, e cada uma tira 2 de vida e uma gota.
-- **Lâminas da Maré Lunar** (3, ou 5 na segunda fase; 8 de dano): pule a deitada, saia do caminho da que vem em pé.
+- **Gelo**: uma magia de gelo o deixa lento e a segunda o congela. No meio do redemoinho ou da maré cheia, uma só basta. Depois de quebrado, ele fica 13 segundos sem poder ser congelado.
+- **Chuva de Agulhas** (5, ou 7 na segunda fase; 5 de dano cada): gelo antes de elas saírem derruba todas e tira duas gotas dele. Quem já tem Refletir pode devolvê-las.
 - **Sob o Espelho** (9): ele vira poça, segue o alvo e sobe num jato. Lâminas não o acertam ali; o raio o arranca do chão.
-- **Redemoinho** (4 por acerto e 6 no estouro): puxa quem está perto.
+- **Redemoinho** (4 por acerto e 6 no estouro): puxa quem está a até 7 blocos.
 - **Três Águas**: duas cópias imitam as agulhas dele. Bater numa falsa solta a Fúria do Enganado; acertar o verdadeiro desfaz as cópias e o derruba. Com Visão Verdadeira as cópias não aparecem.
-- **Grande Onda** (9): uma parede de água com uma só abertura.
-- **Segunda fase**, com metade da vida: Mundo Submerso (14 segundos de arena inundada, com jatos de 8 de dano; o gelo congela tudo) e Dragão das Profundezas (14; Refletir o devolve e tira 10 de vida e três gotas; uma parede o faz estourar do outro lado).
+- **Segunda fase**, com metade da vida: Lâminas da Maré Lunar (3; 8 de dano; pule a deitada, saia da que vem em pé) e Maré Cheia (poça de 9 blocos de raio por 10 segundos, com jatos de 8 de dano).
 - **Ritual**: a receita é a mesma. O selo se abre e ele surge dentro da mesma barreira dos outros Guardiões, em azul. Quebrar uma das incrustações antes do fim cancela e devolve as oferendas. Aparição de 5,4 segundos e morte de 6,6 segundos, com chuva e arco-íris.
 - Vida (75), armadura (10), limite de 7 por golpe e prêmios não mudaram.
-- 22 sons novos, feitos por `tools/guardians/water_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- 20 sons novos, feitos por `tools/guardians/water_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
 - Compêndio: a página explica a fluidez, cada golpe e a resposta de magia, em português e inglês.
-- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, espada, fogo, raio, água e gelo contra ele, Refletir contra as agulhas e o dragão, raio contra a poça, cópia falsa e verdadeira, Visão Verdadeira, gelo na arena inundada, troca de fase, ritual completo e cancelado, luta inteira do ritual aos prêmios, sair do mundo e voltar com ele na segunda fase, onda e dragão contra uma parede, página do Compêndio e partículas mínimas. Testes novos para as regras e as poses.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano e área de cada golpe, espada, fogo, raio, água e gelo contra ele, gelo e Refletir contra as agulhas, raio contra a poça, cópia falsa e verdadeira, Visão Verdadeira, gelo na maré cheia, troca de fase, ritual completo e cancelado, luta inteira do ritual aos prêmios (40 segundos, com 9 de dano sofrido, só com magias de ponto azul), sair do mundo e voltar com ele na segunda fase e partículas mínimas. Testes novos para as regras e as poses.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
