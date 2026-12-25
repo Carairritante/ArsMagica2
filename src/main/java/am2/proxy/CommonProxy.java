@@ -102,6 +102,7 @@ public class CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new am2.spell.SpellImmunity.Handler());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.earth.EarthAnswers());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.arcane.ArcaneDuel());
+		MinecraftForge.EVENT_BUS.register(new am2.bosses.air.AirDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.lightning.LightningDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.life.LifeSpells());
 		am2.spell.phase.PhaseSync.init();

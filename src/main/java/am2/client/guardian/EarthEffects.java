@@ -2,6 +2,9 @@ package am2.client.guardian;
 
 import am2.AMCore;
 import am2.bosses.BossActions;
+import am2.bosses.EntityAirGuardian;
+import am2.bosses.air.AirRules;
+import am2.bosses.air.AirShow;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
@@ -108,6 +111,10 @@ public final class EarthEffects {
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		if (kind == WaterShow.KIND){
 			WaterEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == AirShow.AIR){
+			AirEffects.show(mc, id, seed, v);
 			return;
 		}
 		if (kind == 70){
@@ -227,7 +234,8 @@ public final class EarthEffects {
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
 				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
 				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
-				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST;
+				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST
+				|| e instanceof EntityAirGuardian && ((EntityAirGuardian)e).getDyingTicks() < AirRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */
