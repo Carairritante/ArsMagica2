@@ -76,10 +76,7 @@ def create_lightning_textures():
     draw.polygon([(cx, cy - r_c), (cx + r_c, cy), (cx, cy + r_c), (cx - r_c, cy)], outline=C_WHITE, fill=(255, 255, 255, 120))
     draw.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=C_WHITE)
 
-    glow_sigil = img_sigil.filter(ImageFilter.GaussianBlur(radius=3))
-    final_sigil = Image.alpha_composite(glow_sigil, img_sigil)
-    final_sigil.save(f"{out_dir}/lightning_sigil.png", "PNG")
-    print("lightning_sigil.png generated")
+    # No longer saved (the new bolt replaced it), but still drawn: the ring below takes the random numbers that follow.
 
     # -------------------------------------------------------------
     # 2. lightning_shockwave.png (512x512) - Expanding Electric Plasma Ring

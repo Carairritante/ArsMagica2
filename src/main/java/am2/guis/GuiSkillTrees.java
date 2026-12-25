@@ -64,10 +64,10 @@ public class GuiSkillTrees extends GuiScreen{
 	private ArrayList<SkillTreeEntry> skillTree;
 
 	private static final ResourceLocation rl_background = new ResourceLocation("arsmagica2", "textures/guis/SkillTreeUI.png");
-	private static final ResourceLocation rl_offense = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Offense.png");
-	private static final ResourceLocation rl_defense = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Defense.png");
-	private static final ResourceLocation rl_utility = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Utility.png");
-	private static final ResourceLocation rl_talents = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Talents.png");
+	private static final ResourceLocation rl_offense = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Offense.jpg");
+	private static final ResourceLocation rl_defense = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Defense.jpg");
+	private static final ResourceLocation rl_utility = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Utility.jpg");
+	private static final ResourceLocation rl_talents = new ResourceLocation("arsmagica2", "textures/guis/SkillTree_Talents.jpg");
 	private static final ResourceLocation rl_items = new ResourceLocation("textures/atlas/items.png");
 
 

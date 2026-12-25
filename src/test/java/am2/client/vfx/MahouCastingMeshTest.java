@@ -16,9 +16,10 @@ public class MahouCastingMeshTest {
         Set<String> hashes = new HashSet<String>();
         for (String variant : VARIANTS) {
             String root = "/assets/arsmagica2/";
-            InputStream resource = getClass().getResourceAsStream(root + "models/mahou_vertical/" + MahouVerticalCastingVFX.mesh(variant) + ".mesh");
-            assertNotNull(variant, resource);
-            MahouCastingMesh mesh = MahouCastingMesh.read(resource);
+            InputStream geometry = getClass().getResourceAsStream(root + "models/mahou_vertical/geometry.mesh");
+            InputStream faces = getClass().getResourceAsStream(root + "models/mahou_vertical/" + MahouVerticalCastingVFX.faces(variant) + ".uv");
+            assertNotNull(variant, faces);
+            MahouCastingMesh mesh = MahouCastingMesh.read(geometry, faces);
             assertEquals(896, mesh.vertices.length);
             assertEquals(1.4f, mesh.phaseEnds[0], .001f);
             assertEquals(3.78f, mesh.phaseEnds[1], .001f);
@@ -50,6 +51,6 @@ public class MahouCastingMeshTest {
     }
 
     @Test(expected = java.io.IOException.class) public void rejectsCorruptResource() throws Exception {
-        MahouCastingMesh.read(new ByteArrayInputStream(new byte[20]));
+        MahouCastingMesh.read(new ByteArrayInputStream(new byte[20]), new ByteArrayInputStream(new byte[20]));
     }
 }

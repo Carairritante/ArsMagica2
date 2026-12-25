@@ -1,5 +1,17 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (JAR menor, etapas 2 e 3)
+
+- O JAR caiu de 45,2 para uns 26,3 MB, já com os dez chefes novos.
+- **Saiu o que ninguém mais usava**: dez sons antigos (os ataques de antes dos Guardiões do Raio, do Fogo e do Inverno, o ataque da vaca infernal e o aviso de magia liberada) e a imagem `lightning_sigil`, que o raio novo substituiu. O Playground não usa nenhum deles. Um teste confere que todo som tem arquivo e todo arquivo tem som.
+- **Círculos de conjuração**: os 13 arquivos tinham os mesmos cubos. Agora há um só (`geometry.mesh`), e cada variante guarda onde fica cada face na sua imagem (`.uv`). O desenho é idêntico.
+- **Efeito Psychedelic em código**: a névoa colorida é calculada quando a fase começa, e a teia é desenhada em 3D. As duas agora se movem. São parecidas com as imagens de antes, não iguais, e cobrem a tela inteira em qualquer escala de interface. Saíram 12 imagens.
+- **Menos cores**: ícones de magia, prévias da bússola, partículas, telas, alguns blocos e as imagens de dentro dos modelos passaram para 256 cores quando a diferença é pequena. Os quatro fundos da árvore de habilidades viraram JPEG (`SkillTree_*.jpg`); um pacote de recursos que troque o `.png` antigo precisa do nome novo.
+- **Sons mais comprimidos**: os dos chefes novos foram gerados de novo pelos mesmos scripts, direto na qualidade final. Os demais foram recomprimidos, com a mesma duração, a não ser por poucos milésimos de segundo no fim de alguns.
+- Asas, escudo, corte, arsenal, Passagem Arcana e os corpos e efeitos dos chefes não perderam cor. Os sons das asas também não mudaram.
+- `tools/shrink_assets.py` faz o mesmo com arquivos novos. Rodar de novo não muda o que já foi reduzido.
+- Testado num cliente pequeno, com fotos da mesma cena antes e depois: ícones, árvore, prévias, os 11 raios contínuos, os círculos e o Psychedelic. Não testado: pack completo, Angelica, servidor dedicado e os sons ouvidos em jogo.
+
 ## CR-47 — 25/12/2026 (Armadura do Arquimago em estilo anime: a soma das quatro)
 
 - **Visual**: quatro modelos novos. Porcelana branca, ouro e pano da noite estrelada: coroa de fênix com penas, peitoral com a pedra da Terra, ombreiras de três camadas, manoplas, capa de duas caudas que voa com a corrida, saia e grevas com asas de Ender. Quatro pedras flutuam em volta (fogo, terra, água e fim), e com o conjunto completo há um círculo mágico nas costas. São 187 caixas escritas por `tools/armor/archmage_armor.py` e uma textura de 3,5 KB. Ícones novos de `tools/armor/archmage_icons.py`.
