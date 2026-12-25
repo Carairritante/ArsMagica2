@@ -1,5 +1,18 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Raio: visual novo para cada forma da magia)
+
+- **O raio é desenhado por código**, sem nenhuma imagem: tronco quebrado com galhos, uma guia fraca que desce, a descarga forte e dois repiques. No chão ficam veios que esfriam do branco para o laranja.
+- **Cada forma tem o seu raio**: o Projétil é o próprio raio voando; o Feixe é um arco contínuo que sai da mão; a Área chama vários raios do céu; a Zona carrega o chão e descarrega; a Onda é uma cortina de raios que avança; a Parede é uma rede elétrica; a Corrente pula de alvo em alvo; o Toque vai da mão ao alvo; a Runa sobe do chão; em si mesmo cai um raio do céu. Debaixo de teto, o raio sai do teto.
+- O modificador Cor muda a cor do raio. Quanto mais raios juntos, mais grosso e mais alto o trovão.
+- Dano, custo, alcance e limites da magia não mudaram.
+- Peso: o que é pequeno demais para se ver de longe não é desenhado, e há um teto por quadro. A opção de gráficos baixos corta galhos e raios; sem gráficos, fica só o trovão. `Slash_Impact_Frames=false` tira o clarão do céu.
+- **Servidor e clientes precisam do mesmo JAR**: o pacote do impacto agora leva a forma e os pontos atingidos.
+- `BoltClient` tem chamadas prontas para outros efeitos usarem o mesmo raio.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: as dez formas, o feixe também em primeira pessoa, o modificador Cor e um raio debaixo de teto.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo, gráficos baixos e o pack completo.
+- Achado e não corrigido: segurar um Feixe com Raio não acerta ninguém. `LightningStrikeRateLimiter.getItemUseCount` lê `func_71057_bx`, que cresce, e não `func_71052_bv`, que diminui; cada tick conta como uma conjuração e o limite fecha antes do primeiro acerto. Já era assim. Nome CR-47 mantido.
+
 ## CR-47 — 25/12/2026 (Guardião Arcano: duelo de contramagia, visual de anime e ritual)
 
 - **Corpo**: um manto vazio com capuz, cajado e livro aberto, com três cartas girando em volta. A energia é violeta na primeira fase e magenta na segunda, e as cartas mostram a afinidade da proteção.

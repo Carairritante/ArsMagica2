@@ -1,6 +1,5 @@
 package am2.client.bolt;
 
-import am2.bosses.earth.EarthShow;
 import am2.client.bolt.BoltShapes.Strand;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
@@ -150,7 +149,7 @@ abstract class BoltEffect {
 			double before = y;
 			int n = 0;
 			for (; n < s.count(); n++){
-				double floor = EarthShow.ground(world, p[n * 3], before + 0.2D, p[n * 3 + 2], 2, 3);
+				double floor = ground(world, p[n * 3], before + 0.2D, p[n * 3 + 2], 2, 3);
 				if (Math.abs(floor - before) > 1.6D) break;
 				p[n * 3 + 1] = floor + 0.05D + 0.015D * (1.0D - s.size);
 				before = floor;
@@ -304,6 +303,26 @@ abstract class BoltEffect {
 				f.line(p, 1.0D, 0.024D, 0.012D, left, left * 0.6D, tint);
 			}
 		}
+	}
+
+	/** The top of the ground near a height, a little up or further down: what one can stand on, so runes and plants do not count. The same height when there is none. */
+	static double ground(World world, double x, double y, double z, int up, int down){
+		int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y + 0.01D), bz = MathHelper.floor_double(z);
+		if (!world.blockExists(bx, by, bz)) return y;
+		boolean open = top(world, bx, by + up, bz) < 0;
+		for (int h = by + up - 1; h >= by - down; h--){
+			double top = top(world, bx, h, bz);
+			if (top >= 0 && open) return top;
+			open = top < 0;
+		}
+		return y;
+	}
+
+	private static double top(World world, int x, int y, int z){
+		net.minecraft.block.Block block = world.getBlock(x, y, z);
+		if (!block.getMaterial().blocksMovement()) return -1.0D;
+		net.minecraft.util.AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
+		return box == null ? -1.0D : box.maxY;
 	}
 
 	static double distance(double[] a, double[] b){

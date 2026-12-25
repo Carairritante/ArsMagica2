@@ -3,7 +3,6 @@ package am2.client.bolt;
 import am2.AMCore;
 import am2.api.spell.component.interfaces.ISpellModifier;
 import am2.api.spell.enums.SpellModifiers;
-import am2.bosses.earth.EarthShow;
 import am2.client.portal.PortalPhoto;
 import am2.entities.EntitySpellEffect;
 import am2.entities.EntitySpellProjectile;
@@ -272,7 +271,7 @@ public final class BoltClient {
 	}
 
 	private static double[] floor(World world, double[] p){
-		return new double[]{p[0], EarthShow.ground(world, p[0], p[1] + 0.2D, p[2], 2, 5) + 0.02D, p[2]};
+		return new double[]{p[0], BoltEffect.ground(world, p[0], p[1] + 0.2D, p[2], 2, 5) + 0.02D, p[2]};
 	}
 
 	/** The right hand of whoever cast it. */
@@ -441,7 +440,7 @@ public final class BoltClient {
 		for (int i = 0; i < count; i++){
 			Random random = flicker(what * 13L + i, 13.0D);
 			if (random.nextInt(3) == 0) continue;
-			double gx = x + random.nextDouble() * 3 - 1.5D, gz = z + random.nextDouble() * 3 - 1.5D, gy = EarthShow.ground(world, gx, y, gz, 1, (int)most + 1) + 0.05D;
+			double gx = x + random.nextDouble() * 3 - 1.5D, gz = z + random.nextDouble() * 3 - 1.5D, gy = BoltEffect.ground(world, gx, y, gz, 1, (int)most + 1) + 0.05D;
 			if (gy > y || y - gy > most || y - gy < 0.1D) continue;
 			f.line(BoltShapes.crooked(x, y, z, gx, gy, gz, 4, 0.22D, random), 1.0D, 0.030D, 0.018D, 0.85D, 0.7D, tint);
 			f.pool(gx, gy, gz, 0.6D, tint, 1, 0.5D);
@@ -506,7 +505,7 @@ public final class BoltClient {
 			if (random.nextDouble() > 0.45D + 0.5D * charge) continue;
 			double a = random.nextDouble() * Math.PI * 2, d = r * Math.sqrt(random.nextDouble()), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
 			double b = random.nextDouble() * Math.PI * 2, reach = 0.8D + 1.6D * random.nextDouble(), bx = ax + Math.cos(b) * reach, bz = az + Math.sin(b) * reach;
-			double ay = EarthShow.ground(world, ax, y + 0.3D, az, 2, 3) + 0.06D, by = EarthShow.ground(world, bx, y + 0.3D, bz, 2, 3) + 0.06D;
+			double ay = BoltEffect.ground(world, ax, y + 0.3D, az, 2, 3) + 0.06D, by = BoltEffect.ground(world, bx, y + 0.3D, bz, 2, 3) + 0.06D;
 			double mx = (ax + bx) / 2, mz = (az + bz) / 2, my = Math.max(ay, by) + (i % 3 == 0 ? 0.9D + 1.6D * charge : 0.25D) * random.nextDouble();
 			double[] one = BoltShapes.crooked(ax, ay, az, mx, my, mz, 3, 0.22D, random), two = BoltShapes.crooked(mx, my, mz, bx, by, bz, 3, 0.22D, random), p = new double[51];
 			System.arraycopy(one, 0, p, 0, 27);
@@ -517,7 +516,7 @@ public final class BoltClient {
 		// streamers: thin lines that reach up from the ground just before the strike
 		if (charge > 0.45D) for (int i = 0; i < (f.low ? 2 : 6); i++){
 			Random random = flicker(id * 71L + i, 5.0D);
-			double a = random.nextDouble() * Math.PI * 2, d = r * Math.sqrt(random.nextDouble()), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d, ay = EarthShow.ground(world, ax, y + 0.3D, az, 2, 3) + 0.05D;
+			double a = random.nextDouble() * Math.PI * 2, d = r * Math.sqrt(random.nextDouble()), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d, ay = BoltEffect.ground(world, ax, y + 0.3D, az, 2, 3) + 0.05D;
 			double high = (1.0D + 3.0D * random.nextDouble()) * (charge - 0.35D) * 1.5D;
 			f.line(BoltShapes.crooked(ax, ay, az, ax + random.nextDouble() - 0.5D, ay + high, az + random.nextDouble() - 0.5D, 4, 0.16D, random), 1.0D, 0.026D, 0.006D, 0.9D * shown, 0.0D, tint);
 		}
@@ -526,7 +525,7 @@ public final class BoltClient {
 		for (int i = 0; i < parts; i++){
 			Random random = flicker(id * 97L + i, 10.0D);
 			double a0 = Math.PI * 2 * i / parts, a1 = Math.PI * 2 * (i + 1) / parts, ax = x + Math.cos(a0) * r, az = z + Math.sin(a0) * r, bx = x + Math.cos(a1) * r, bz = z + Math.sin(a1) * r;
-			double ay = EarthShow.ground(world, ax, y + 0.3D, az, 2, 3) + 0.08D, by = EarthShow.ground(world, bx, y + 0.3D, bz, 2, 3) + 0.08D;
+			double ay = BoltEffect.ground(world, ax, y + 0.3D, az, 2, 3) + 0.08D, by = BoltEffect.ground(world, bx, y + 0.3D, bz, 2, 3) + 0.08D;
 			f.line(BoltShapes.crooked(ax, ay, az, bx, by, bz, 3, 0.14D, random), 1.0D, 0.026D, 0.026D, 0.75D * shown, 0.75D * shown, tint);
 		}
 		f.pool(x, y + 0.05D, z, r * 1.2D, tint, 2, (0.18D + 0.22D * charge) * shown);
@@ -540,7 +539,7 @@ public final class BoltClient {
 		double[][] tops = new double[posts][], feet = new double[posts][];
 		for (int i = 0; i < posts; i++){
 			Random random = flicker(id * 59L + i, wave ? 15.0D : 10.0D);
-			double along = -r + 2 * r * i / (posts - 1), px = x + dx * along, pz = z + dz * along, foot = EarthShow.ground(world, px, y + 0.2D, pz, 2, 4) + 0.05D;
+			double along = -r + 2 * r * i / (posts - 1), px = x + dx * along, pz = z + dz * along, foot = BoltEffect.ground(world, px, y + 0.2D, pz, 2, 4) + 0.05D;
 			double high = (wave ? 2.3D + 1.5D * random.nextDouble() : 2.7D) * shown, back = wave ? 0.5D + 0.5D * random.nextDouble() : 0.0D;
 			feet[i] = new double[]{px, foot, pz};
 			tops[i] = new double[]{px - fx * back + (random.nextDouble() - 0.5D) * 0.3D, foot + high, pz - fz * back + (random.nextDouble() - 0.5D) * 0.3D};
@@ -551,7 +550,7 @@ public final class BoltClient {
 			f.pool(px, foot, pz, wave ? 1.3D : 0.9D, tint, 1, 0.45D * a);
 			if (wave && !f.low){
 				double far = 1.0D + 2.2D * random.nextDouble(), bx = px - fx * far + random.nextDouble() - 0.5D, bz = pz - fz * far + random.nextDouble() - 0.5D;
-				f.line(BoltShapes.crooked(px, foot, pz, bx, EarthShow.ground(world, bx, y + 0.2D, bz, 2, 4) + 0.06D, bz, 4, 0.20D, random), 1.0D, 0.04D, 0.008D, 0.9D, 0.0D, tint);
+				f.line(BoltShapes.crooked(px, foot, pz, bx, BoltEffect.ground(world, bx, y + 0.2D, bz, 2, 4) + 0.06D, bz, 4, 0.20D, random), 1.0D, 0.04D, 0.008D, 0.9D, 0.0D, tint);
 			}
 		}
 		for (int i = 0; i + 1 < posts; i++){
