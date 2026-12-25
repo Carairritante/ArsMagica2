@@ -12,6 +12,73 @@
 - `tools/shrink_assets.py` faz o mesmo com arquivos novos. Rodar de novo não muda o que já foi reduzido.
 - Testado num cliente pequeno, com fotos da mesma cena antes e depois: ícones, árvore, prévias, os 11 raios contínuos, os círculos e o Psychedelic. Não testado: pack completo, Angelica, servidor dedicado e os sons ouvidos em jogo.
 
+## CR-47 — 25/12/2026 (Armadura do Arquimago em estilo anime: a soma das quatro)
+
+- **Visual**: quatro modelos novos. Porcelana branca, ouro e pano da noite estrelada: coroa de fênix com penas, peitoral com a pedra da Terra, ombreiras de três camadas, manoplas, capa de duas caudas que voa com a corrida, saia e grevas com asas de Ender. Quatro pedras flutuam em volta (fogo, terra, água e fim), e com o conjunto completo há um círculo mágico nas costas. São 187 caixas escritas por `tools/armor/archmage_armor.py` e uma textura de 3,5 KB. Ícones novos de `tools/armor/archmage_icons.py`.
+- **Cada peça tem todos os poderes da peça de Guardião de que é feita**: o capuz os do elmo do Fogo, as vestes os da armadura da Terra, as calças os dos Orbes de Água e as botas os das Botas do Ender. Os três que cancelam a morte agem um de cada vez.
+- **E mais**: capuz com visão noturna; vestes com 2 de absorção por segundo até 60 (era 1 até 38) e nada empurra; calças que baixam a mana das magias em 20% e a fadiga em 40%; botas com 50% mais velocidade e voo ao segurar pular. Como o voo usa o pulo, o Passo Sombrio delas sai só na tecla dele.
+- **Atributos**: o conjunto segura 96% do dano (era 90%) e não se gasta. Cada peça sozinha segura mais que a de Guardião de que é feita: capuz 40%, vestes 82%, calças 45%, botas 35%, multiplicando entre si. Se quebrasse no golpe mortal, não poderia impedi-lo.
+- **Conjunto completo**: magias 35% mais fortes (era 10%), duração 2,5 vezes (era 2), mana de volta em 35% do tempo (era 50%). Lançar ao céu continua.
+- **Magia Suprema**: cada magia acende uma pedra; com as quatro acesas, as magias causam o dobro de dano por 6 segundos.
+- **Domínio do Arquimago** (tecla H): o chão vira o céu da noite, 14 blocos em volta, por 10 segundos. A cada 0,6 segundo uma pedra golpeia os inimigos (12 mais 4% da vida, até 40; nos Guardiões, só 12). Dentro dele o mago recebe metade do dano e recupera mana. Descansa 1 minuto. As pedras acesas e o descanso aparecem sobre a barra de mana.
+- **Defeito antigo**: qualquer criatura ferida ficava com resistência a empurrão de -1 ou 1 gravada, um golpe sim e outro não. Retirado; jogadores que já tinham o valor errado o recuperam ao entrar.
+- Saíram os modelos antigos das Antenas, dos Orbes e do peitoral, que só o Arquimago ainda usava.
+- Compêndio e dicas em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: cada peça sozinha, as quatro juntas, golpes de 100, socos, três golpes mortais seguidos, Magia Suprema, Domínio e o descanso dele, defeito do empurrão. Não testado: servidor dedicado, outro jogador, PvP, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Orbes de Água: a perneira do Guardião da Água em estilo anime)
+
+- **Visual**: calça de água funda, joelhos e fivela de ouro, cinto de duas cordas de água trançadas, um casaco de correntes que voa com a corrida e cinco Gotas girando em volta. Tudo é desenhado por código, sem imagem nova. O ícone, o item na mão e no chão usam o mesmo desenho.
+- **Proteção**: segura 40% do dano que uma armadura segura (antes, nada), dá 5 corações a mais, gasta metade da durabilidade e não gasta com fogo. A conta dela multiplica a das outras peças em vez de somar, para ninguém chegar à imunidade.
+- **Cinco Gotas**: cada golpe gasta uma e passa pela metade. Uma volta a cada 4 segundos, ou 1,75 na água e na chuva. Quando a última acaba, fica uma cópia falsa que atrai os monstros (uma a cada 15 segundos). As Gotas aparecem ao lado da barra de itens.
+- **Passo da Maré**: pular correndo e agachar no ar. Uma onda leva o jogador uns 10 blocos, nada o acerta por 0,6 segundo, e quem está no caminho leva 16 e é arrastado. Gasta uma Gota.
+- **Corpo d'Água**: o golpe que mataria não mata. O jogador fica com 40% da vida, as cinco Gotas de volta, 2,5 segundos sem levar dano e invisível, e duas cópias falsas. Descansa 2 minutos. O vazio e o comando de matar continuam matando.
+- **Cópias falsas**: duram 8 segundos ou 3 golpes e estouram com 14 de dano e lentidão. Chefes não são enganados. Animais, aldeões, bichos domados, invocações, aliados e terrenos protegidos ficam de fora dos golpes.
+- **Água**: andar sobre água parada (agachar mergulha), enxergar e minerar dentro dela, apagar o fogo do corpo, recuperar vida quando molhado e 30% menos mana em magias que têm água. Respirar e não ser empurrado continuam.
+- Compêndio e dicas do item em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: Gotas, volta delas, golpe mortal, cópias, Passo da Maré com zumbis, andar, mergulhar e subir da água, desconto de mana, ícone e barra. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Elmo do Guardião do Fogo: visual de anime, fornalha, sopro e renascimento)
+
+- **Visual**: as antigas Antenas viraram um elmo inteiro, com o rosto do Guardião como máscara de guerra: basalto, laca vermelha, crista de ouro, presas, chifres e uma juba de chamas que reage à corrida. Tudo desenhado por código com texturas do próprio jogo, sem imagem nova no JAR. O id do item (`fire_ears`) e a receita do capuz do Arquimago não mudaram.
+- **Atributos**: absorve 35% de todo dano (antes, nada), mostra 5 de armadura e tem o dobro da durabilidade. A prioridade 3 em `ArmorProperties` faz a absorção multiplicar com a das outras peças, em vez de somar até a imunidade.
+- **Fornalha** (0 a 100 de calor): dar golpes, levar golpes e beber fogo aquecem; descanso e água esfriam. Cheia, dá mais 40% de dano em tudo e 90% em fogo, e corta mais 20% do dano recebido.
+- **Bebe fogo e lava**: a imunidade continua, e agora cada meio segundo de fogo devolve 1 de vida e 2% da mana.
+- **Fogo azul**: ao chegar em 100 e até cair a 40, mais 25% de dano, e o fogo do elmo fere quem tem resistência a fogo, pela metade.
+- **Resposta**: quem fere de perto recebe 4 de fogo (8 em azul, 12 como estrela) e queima.
+- **Sopro do Inferno**: agachar duas vezes gasta 35 de calor e sopra por 2 segundos, até 11 blocos (14 em azul, 17 como estrela). Não fere aliados, animais domados nem invocações do jogador, e não funciona voando ou na água.
+- **Renascer da Fênix**: a morte é cancelada a cada 4 minutos, com metade da vida, efeitos ruins retirados, explosão de 40 em 9 blocos e 12 segundos como estrela branca. O tempo fica no jogador, então trocar de elmo não ajuda. O vazio e `/kill` ainda matam.
+- Uma chama ao lado da barra rápida mostra o calor; a brasa embaixo dela, e a joia da testa, apagam enquanto a fênix descansa. Com o elmo a visão dentro da lava é mais clara e o fogo não cobre a tela.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano com e sem elmo, lava, resposta, força por calor, sopro frio, quente e azul, lobo domado, morte com renascimento e a segunda morte dentro do intervalo, desenho no corpo, no inventário, na mão e no chão. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+
+## CR-47 — 25/12/2026 (Armadura da Terra em estilo anime)
+
+- **Visual**: peitoral novo, feito da mesma rocha, ouro e cristal do Guardião da Terra, com contorno de tinta, runas que brilham, cristais nos ombros e nas costas, manoplas e quatro placas flutuantes. Tudo é desenhado por código com a textura que o Guardião já tem, sem imagem nova no JAR.
+- **Mais forte**: segura 80% do dano (era 70%), com prioridade própria no cálculo do Forge, para multiplicar com as outras peças em vez de somar até a imunidade. Mais 10 corações, conserta-se sozinha e nunca quebra.
+- **Placas de pedra** (4): cada golpe de 2 ou mais quebra uma, que segura 60% dele e devolve estilhaços (8) a até 5 blocos. Uma volta a cada 5 segundos. Com uma de pé, nada empurra quem a usa.
+- **Punhos da Montanha**, de mão vazia: mais 12 de dano (era 4). O terceiro soco seguido causa mais 26 e uma onda de 14 em volta. Os dois primeiros empurram pouco, para dar tempo do terceiro; correndo, o soco continua jogando longe.
+- **Mergulho**: no ar, a 3 blocos ou mais do chão, olhar para baixo e agachar. Cai como um meteoro sem ferir quem mergulha, com 12 a 60 de dano conforme a queda.
+- **Coração da Montanha**: um golpe mortal não mata. A vida volta à metade, as placas voltam e a armadura arde por 10 segundos, com metade do dano recebido e 50% a mais nos golpes. Descansa por 2 minutos, contados no item e no jogador, então um segundo peitoral não salva de novo. Não vale para a queda no vazio.
+- As ondas só ferem monstros, quem está atacando o jogador e, com PVP ligado, outros jogadores. Animais, aldeões e invocações do próprio jogador ficam de fora.
+- Compêndio e dica do item atualizados em português e inglês. A dica mostra as placas e o descanso do coração.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano dos três socos e da onda, vaca poupada, as quatro placas gastas uma a uma, estilhaços, vida e firmeza que saem com a peça, golpe de 4.000 que não mata, dano reduzido enquanto arde, segundo peitoral que não salva de novo, mergulho de 20 blocos sem ferir, visual de quatro lados, agachado, com espada na mão, no inventário e no Compêndio. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, PVP, Angelica/shaders, mods que trocam o modelo do jogador e o pack completo.
+
+## CR-47 — 25/12/2026 (Botas do Ender: modelo de anime e poderes do Guardião)
+
+- **Visual**: placas de obsidiana, garras de osso, pele de vazio com as estrelas do End e uma asa em cada tornozelo, que abre ao correr, cair ou andar no teto. Tudo desenhado por código com texturas do próprio jogo; `ender_1.png` saiu do JAR. O item também aparece como o par em 3D.
+- **Atributos**: absorvem 30% do dano (antes 0), 40% mais velocidade, metade dos empurrões, salto mais alto e sobem um bloco sem pular. Gastam um quinto do que gastavam. A redução tem prioridade própria (4), então multiplica com as outras peças em vez de somar até a imunidade.
+- **Passo Sombrio**: saltar no ar, ou a tecla nova (G), atravessa até 16 blocos na direção do olhar. A garra fere em 28 os monstros do caminho. Pausa de 1 segundo; matar libera na hora. Paredes o detêm. Com voo ligado, só a tecla.
+- **Queda do Abismo**: agachar enquanto cai mergulha; de 4 blocos ou mais, o impacto fere em volta (18 a 90, raio de 4 a 9). Nenhuma queda fere quem as usa. Não quebra blocos.
+- **Corpo de Vazio**: a cada 7 segundos, o golpe de uma criatura atravessa o jogador, e a próxima garra em 2,5 segundos fere em dobro.
+- **Gravidade invertida**: como antes, e agora também no ar. **O vazio devolve**: quem cai do mundo volta ao último lugar firme, a cada 20 segundos.
+- A garra e o impacto só ferem monstros, chefes e jogadores com PvP; animais, aldeões, mascotes e terrenos protegidos de outros ficam de fora.
+- **Defeito antigo**: um jogador de cabeça para baixo era desenhado no lugar errado quando a câmera não estava nos olhos dele, e a câmera girava junto. Corrigido.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano, absorção sozinhas e com o peitoral da Terra, cada poder, inventário e atributos ao tirar as botas. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo.
+
 ## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
 
 - **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.

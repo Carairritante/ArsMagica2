@@ -1,5 +1,6 @@
 package am2.client.guardian;
 
+import am2.armor.fire.FireHelmRules;
 import am2.bosses.BossActions;
 import am2.bosses.EntityFireGuardian;
 import am2.bosses.earth.EarthShow;
@@ -207,9 +208,38 @@ public final class FireEffects {
 			burst(world, seed, x, y, z, near, 2, 2.3D);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.fire.star"), StatCollector.translateToLocal("am2.guardian.fire.star.title"), FireInk.DAWN);
 			break;
+		case FireShow.Great.HELM_BREATH:
+			EarthEffects.add(new FireScenes.HelmBreath(id, x, y, z, (int)v[4]));
+			call(id, "breath", (int)v[4]);
+			break;
+		case FireShow.Great.HELM_BREATH_END:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.HelmBreath && ((FireScenes.HelmBreath)s).wearer == id) ((FireScenes.HelmBreath)s).end();
+			break;
+		case FireShow.Great.HELM_BLUE:
+			EarthEffects.add(new EarthScenes.Shout(x, y + 1.4D, z, FireInk.AZURE, 0.45D));
+			EarthEffects.add(new FireScenes.Bloom(x, y + 0.2D, z, 0.35D, FireHelmRules.BLUE));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.35D, FireInk.AZURE));
+			call(id, "blue", FireHelmRules.BLUE);
+			break;
+		case FireShow.Great.HELM_REBORN:
+			EarthEffects.add(new FireScenes.Reborn(id, x, y, z));
+			EarthEffects.add(new EarthScenes.Shout(x, y + 1.4D, z, FireInk.DAWN, 1.1D));
+			EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.2D, FireInk.DAWN));
+			EarthEffects.add(new FireScenes.Pillar(x, y, z, 1.1D, FireHelmRules.STAR));
+			EarthEffects.add(new FireScenes.Bloom(x, y, z, 1.3D, FireHelmRules.STAR));
+			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 8, 11, FireInk.DAWN, 3));
+			GuardianBits.burst(world, x, y, z, 1.1D, FireInk.DAWN);
+			GuardianScreen.hit(x, y + 1.2D, z, 1.0D * near, FireInk.DAWN);
+			call(id, "reborn", FireHelmRules.STAR);
+			break;
 		default:
 			break;
 		}
+	}
+
+	/** What the helm does, called out to whoever wears it. */
+	private static void call(int id, String what, int hue){
+		if (id == Minecraft.getMinecraft().thePlayer.getEntityId()) ArcaneEffects.say(StatCollector.translateToLocal("am2.fire_helm." + what), FireInk.light(hue));
 	}
 
 	private static void steam(double x, double y, double z, int count){

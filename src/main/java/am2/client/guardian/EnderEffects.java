@@ -178,6 +178,7 @@ final class EnderEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.ender.unbound"), StatCollector.translateToLocal("am2.guardian.ender.unbound.title"), EnderBody.CRIMSON);
 			break;
 		default:
+			EnderBootsScenes.show(mc, world, which, id, seed, v);
 			break;
 		}
 	}

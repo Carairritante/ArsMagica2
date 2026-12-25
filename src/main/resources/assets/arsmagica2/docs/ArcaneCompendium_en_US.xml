@@ -1186,25 +1186,25 @@
     </item>
     <item id="armorArchmage">
       <name>Archmage Armor</name>
-      <desc>The ultimate armor a mage may possess and wear - both strong and durable, and enabling a plethora of magical abilities.  Can likely compete with ultimate armors from other disciplines of magic, including Thaumaturgy and Blood Magic.  When wearing the full set, mana regeneration is accelerated and you are granted the ability to 'Lash' creatures to the sky, reversing their gravity for a short period of time, by hitting them while sneaking.  Individual pieces also grant their own abilities.</desc>
+      <desc>The ultimate armor a mage may possess and wear, forged from the pieces of four Guardians and keeping every power of each. It never wears out. With the full set, spells are a third stronger, last longer, and mana returns much faster. !p #9Supreme Magic:#0 !l Each spell lights one of the four floating stones. With all four lit, your spells do double damage for 6 seconds. !p #9Archmage's Domain:#0 !l With its key (H), the ground becomes the night sky, 14 blocks around. For 10 seconds fire, earth, water and end strike every enemy in it by turns, and inside it you take half the damage and regain mana. Rests for a minute. !p #9Lash:#0 !l Hitting a creature while sneaking turns its gravity around for a short time.</desc>
       <subitem id="helmet_archmage">
         <name>Archmage Hood</name>
-        <desc>You are granted night vision and are resistant to fire.  Burns any entities attacking you.</desc>
+        <desc>Made from the helm of the Fire Guardian, with all its powers: the furnace that makes you stronger, the Breath of Hell and the Rebirth of the Phoenix. Also grants night vision.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="chest_archmage">
         <name>Archmage Robes</name>
-        <desc>You are resistant to knockback, and apply significant force to your own blows.  You are considerably harder to kill.</desc>
+        <desc>Made from the armor of the Earth Guardian, with all its powers: stone plates, Fists of the Mountain, the dive and the Heart of the Mountain. Absorption builds up to 30 hearts, and nothing pushes you.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="legs_archmage">
         <name>Archmage Leggings</name>
-        <desc>You can breathe, run, and interact with objects underwater without difficulty.</desc>
+        <desc>Made from the orbs of the Water Guardian, with all their powers: the five Drops, Tide Step and Body of Water. Spells cost a fifth less mana.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="boots_archmage">
         <name>Archmage Boots</name>
-        <desc>Your falls are softened, and binds of slowness no longer affect you.  You may soar through the skies, free at last.</desc>
+        <desc>Made from the boots of the Ender Guardian, with all their powers: Shadowstep (with its key), Fall of the Abyss and Body of Void. You are faster, and rise into the sky while you hold jump.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <relatedEntries>infusion</relatedEntries>
@@ -1496,17 +1496,17 @@
     </item>
     <item id="earth_armor">
       <name>Earth Armor</name>
-      <desc>The earth armor is the chest of the guardian of earth.  It offers significant physical damage resistance for a single piece of armor.  It adds a sizeable amount of damage (+4) and knockback to unarmed strikes (no item equipped).</desc>
+      <desc>The chest of the Earth Guardian, as alive as it was.  It stops 80% of all damage, gives 10 more hearts, mends itself and never breaks. !p #1Stone plates#0 !l Four plates float behind you.  Each strong blow breaks one, which stops 60% of it and throws shards at whoever struck.  They grow back one by one, every 5 seconds.  While one stands, nothing pushes you. !p #1Fists of the Mountain#0 !l With an empty hand a fist of rock follows each punch: +12 damage.  The third in a row deals +26, shakes the ground, hurts the enemies around and throws them away. !p #1Dive#0 !l In the air, 3 blocks or more above the ground, look down and sneak.  You fall like a meteor, unhurt, and the longer the fall, the greater the blow. !p #1Heart of the Mountain#0 !l A deadly blow does not kill you: half of your health returns, all the plates return and the armor burns for 10 seconds.  While it burns you take half damage, strike 50% harder and a plate returns every second.  The heart then rests for 2 minutes.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="water_orbs">
       <name>Water Orbs</name>
-      <desc>The water orbs allow you to control water subconsciously.  While wearing them (they are a leg slot item), you will not be pushed by flowing liquids.  You will also have infinite breath while underwater.</desc>
+      <desc>The Guardian's water worn on the legs: trousers of deep water, golden knees and a coat of streams that flies when you run. Five Drops circle whoever wears it. Each holds back half of one blow, falls apart and returns in 4 seconds, or in less than 2 in water or rain. When the last one falls apart, a false copy of you stays behind and draws the monsters. !p #1Tide Step#0 !d Jump while sprinting and sneak in the air. A wave carries you forward, nothing hits you while it does, and enemies in the way are dragged along. It spends a Drop. !p #1Body of Water#0 !d The blow that would kill passes through you. You are left with 40% of your life, unseen for a moment, with every Drop back and two copies that burst on whoever attacks them. It rests for 2 minutes, and the drop on the belt stays dark until then. Bosses are not deceived by the copies. !p #1Friend of water#0 !d You walk on still water (sneak to dive), breathe and see in it, mine in it as on land, are not pushed by currents, do not stay on fire, and heal slowly while wet. Spells with water in them cost 30% less mana.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="fire_ears">
-      <name>Fire Antenna</name>
-      <desc>The fire antenna, when worn, grant full immunity to fire and lava.</desc>
+      <name>Helm of the Fire Guardian</name>
+      <desc>The face of the Guardian, made into a war mask. Fire and lava do not hurt its wearer: the helm drinks them and gives back health and mana. It absorbs 35% of all damage. Inside of it burns a furnace, heated by every blow you land, every blow you take and every flame it drinks, and cooled by rest and by water. The hotter it is, the stronger your blows and spells, those of fire most of all, and the less you suffer. Whoever hurts you from close by burns. When full, the furnace burns with #5blue fire#0: stronger still, and not even resistance to fire protects from the helm. #5Breath of Hell#0: sneak twice in a row, with 35 heat or more, to breathe fire where you look. It does not work while flying or in water. #5Rebirth of the Phoenix#0: a deadly blow burns you back to life with half of your health, clears bad effects, bursts around you and leaves you as a white star for 12 seconds, suffering much less. The gem on the brow goes dark and shines again only after 4 minutes. Nothing saves you from the void. The flame beside the hotbar shows the heat.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="workbenchUpgrade">
@@ -1563,7 +1563,7 @@
     </item>
     <item id="enderBoots">
       <name>Ender Boots</name>
-      <desc>The Ender Boots are a rare drop from the #5Ender Guardian#0.  When wearing these boots, #9sneaking and jumping will reverse gravity#0!  This will only apply to you, and you will fall upwards.  Normal falling damage applies.  You cannot reverse gravity while airborne.</desc>
+      <desc>A rare drop from the #5Ender Guardian#0: plates of obsidian, claws of bone and wings of void at the ankles. They absorb 30% of damage, make you 40% faster, steady against knockback, jump higher and walk up whole blocks. Falls do not hurt.!d#9Shadowstep#0: jump again in mid-air, or press its own key (G), to cross up to 16 blocks where you look and come out clawing the monsters on the way (28 magic damage). Walls stop it. It rests for 1 second, but a kill readies it at once.!d#9Fall of the Abyss#0: hold sneak while falling to dive. From 4 blocks or more the ground opens and hurts the monsters around, up to 90 damage by height.!d#9Body of Void#0: every 7 seconds the blow of a creature goes through you. Shadowstep is ready again at once, and for 2.5 seconds the claw hurts twice as much.!d#9Reversed gravity#0: sneak and jump, on the ground or in mid-air. It only affects you, and you will fall upwards.!d#9The void gives back#0: whoever falls out of the world returns to the last firm place they stood on, once every 20 seconds.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="lightningcharm">

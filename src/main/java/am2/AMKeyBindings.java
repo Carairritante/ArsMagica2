@@ -28,7 +28,12 @@ public class AMKeyBindings{
 	public static KeyBinding VoiceCastKey = new KeyBinding("key.VoiceCast", Keyboard.KEY_V, "key.am2.category");
 	/** Arcane Hand: tear apart what the Colossus Hand holds. -98 is the middle mouse button. */
 	public static KeyBinding HandDismemberKey = new KeyBinding("key.HandDismember", -98, "key.am2.category");
+	/** Ender Boots: Shadowstep, also from the ground or in flight. */
+	public static final KeyBinding EnderStepKey = new KeyBinding("key.EnderStep", Keyboard.KEY_G, "key.am2.category");
 	private static KeyBinding SpellBookWheelKey = new KeyBinding("key.SpellBookWheel", Keyboard.KEY_LMENU, "key.am2.category");
+
+	/** The domain of whoever wears the whole armour of the Archmage. */
+	public static final KeyBinding ArchmageDomainKey = new KeyBinding("key.ArchmageDomain", Keyboard.KEY_H, "key.am2.category");
 
 	public AMKeyBindings(){
 		ClientRegistry.registerKeyBinding(ShapeGroupKey);
@@ -40,6 +45,8 @@ public class AMKeyBindings{
 		ClientRegistry.registerKeyBinding(VoiceCastKey);
 		ClientRegistry.registerKeyBinding(SpellBookWheelKey);
 		ClientRegistry.registerKeyBinding(HandDismemberKey);
+		ClientRegistry.registerKeyBinding(EnderStepKey);
+		ClientRegistry.registerKeyBinding(ArchmageDomainKey);
 	}
 
 	@SubscribeEvent
@@ -55,6 +62,8 @@ public class AMKeyBindings{
 			}
 			return;
 		}
+
+		if (ArchmageDomainKey.isPressed() && am2.armor.archmage.ArchmageRules.full(clientPlayer)) AMNetHandler.INSTANCE.sendPacketToServer(am2.network.AMPacketIDs.ARCHMAGE_DOMAIN, new am2.network.AMDataWriter().generate());
 
 		if (ShapeGroupKey.isPressed()){
 			EntityPlayer player = Minecraft.getMinecraft().thePlayer;

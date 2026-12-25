@@ -105,11 +105,18 @@ public class CommonProxy{
 		MinecraftForge.EVENT_BUS.register(arenaGround);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arenaGround);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.arcane.ArcaneDuel());
+		am2.armor.archmage.ArchmagePower archmage = new am2.armor.archmage.ArchmagePower();
+		MinecraftForge.EVENT_BUS.register(archmage);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(archmage);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.ender.EnderWatch());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.fire.FireAnswers());
+		am2.armor.fire.FireHelm fireHelm = new am2.armor.fire.FireHelm();
+		MinecraftForge.EVENT_BUS.register(fireHelm);
+		FMLCommonHandler.instance().bus().register(fireHelm);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.air.AirDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.lightning.LightningDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.life.LifeSpells());
+		MinecraftForge.EVENT_BUS.register(new am2.armor.water.TideOrbs());
 		am2.spell.phase.PhaseSync.init();
 		am2.spell.phase.Phasing phasing = new am2.spell.phase.Phasing();
 		MinecraftForge.EVENT_BUS.register(phasing);
@@ -138,7 +145,9 @@ public class CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new AffinityHelper());
 		MinecraftForge.EVENT_BUS.register(new SpellUnlockManager());
 		MinecraftForge.EVENT_BUS.register(new ArmorEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.armor.earth.EarthArmorPower());
 		FMLCommonHandler.instance().bus().register(new ArmorEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.armor.ender.EnderBoots());
 		MinecraftForge.EVENT_BUS.register(EntityManager.instance);
 		MinecraftForge.EVENT_BUS.register(new AMWorldEventHandler());
 

@@ -63,7 +63,7 @@ final class EnderScenes {
 	// ---------------------------------------------------------------- holes in the world
 
 	/** A torn loop around a point in the plane of a and b, from the camera. */
-	private static double[][] torn(double x, double y, double z, double[] a, double[] b, double ra, double rb, double ragged){
+	static double[][] torn(double x, double y, double z, double[] a, double[] b, double ra, double rb, double ragged){
 		int n = 44;
 		double[][] p = new double[n][];
 		for (int i = 0; i < n; i++){
@@ -74,7 +74,7 @@ final class EnderScenes {
 	}
 
 	/** The End behind a loop, with a burning rim. Only while marks are drawn. */
-	private static void hole(Tessellator t, double[][] loop, double x, double y, double z, float[] tint, double alpha, double rim){
+	static void hole(Tessellator t, double[][] loop, double x, double y, double z, float[] tint, double alpha, double rim){
 		List<double[]> quads = new ArrayList<double[]>();
 		int n = loop.length;
 		for (int i = 0; i < n; i++){
@@ -260,9 +260,15 @@ final class EnderScenes {
 
 	/** Four gashes one above another where the claw went through the air. */
 	static final class Claw extends EarthScenes.Scene {
-		private final double yaw;
+		private final double yaw, s;
 
 		Claw(double x, double y, double z, double dx, double dz, float[] tint){
+			this(x, y, z, dx, dz, tint, S);
+		}
+
+		/** s is how large the one is whose claw it is. */
+		Claw(double x, double y, double z, double dx, double dz, float[] tint, double s){
+			this.s = s;
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -271,15 +277,15 @@ final class EnderScenes {
 			life = 0.55D;
 			for (int i = GuardianBits.many(44); i > 0; i--){
 				double a = yaw + GuardianBits.jitter(1.2D);
-				GuardianBits.streak(x + Math.cos(a) * 2.5D * S, y + (0.8D + 2 * random()) * S, z + Math.sin(a) * 2.5D * S, Math.cos(a) * 9 - Math.sin(a) * 7, GuardianBits.jitter(3), Math.sin(a) * 9 + Math.cos(a) * 7, 0.4D, 0.05D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+				GuardianBits.streak(x + Math.cos(a) * 2.5D * s, y + (0.8D + 2 * random()) * s, z + Math.sin(a) * 2.5D * s, Math.cos(a) * 9 - Math.sin(a) * 7, GuardianBits.jitter(3), Math.sin(a) * 9 + Math.cos(a) * 7, 0.4D, 0.05D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 			}
 		}
 
 		private void gash(Tessellator t, double[] cam, int i, double wide, float[] c, double white, double alpha){
-			double k = age() / life, head = GuardianShapes.easeOut(k * 4), tail = GuardianShapes.easeIn((k - 0.2D) / 0.8D), r = (3.7D + 0.25D * (i % 2)) * S;
+			double k = age() / life, head = GuardianShapes.easeOut(k * 4), tail = GuardianShapes.easeIn((k - 0.2D) / 0.8D), r = (3.7D + 0.25D * (i % 2)) * s;
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
 			for (int j = 0; j <= 28; j++){
-				double p = GuardianShapes.lerp(tail, head, j / 28.0D), a = yaw - 1.35D + 2.7D * p, w = wide * S * Math.sin(Math.PI * j / 28.0D) * (0.5D + p), high = y + (2.9D - 0.55D * i - 1.5D * p) * S - cam[1];
+				double p = GuardianShapes.lerp(tail, head, j / 28.0D), a = yaw - 1.35D + 2.7D * p, w = wide * s * Math.sin(Math.PI * j / 28.0D) * (0.5D + p), high = y + (2.9D - 0.55D * i - 1.5D * p) * s - cam[1];
 				GuardianDraw.colour(t, c, white, alpha);
 				t.addVertex(x + Math.cos(a) * (r - w) - cam[0], high + w * 0.5D, z + Math.sin(a) * (r - w) - cam[2]);
 				t.addVertex(x + Math.cos(a) * (r + w) - cam[0], high - w * 0.5D, z + Math.sin(a) * (r + w) - cam[2]);
