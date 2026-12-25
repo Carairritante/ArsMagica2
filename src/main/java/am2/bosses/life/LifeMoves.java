@@ -488,7 +488,15 @@ public final class LifeMoves {
 			if (got) boss.finish();
 			return;
 		}
-		if ((tick - LifeRules.TIE_AT) % LifeRules.TIE_EVERY == LifeRules.TIE_EVERY - 1 && tied.attackEntityFrom(DamageSources.causeEntityMagicDamage(boss), 3)) boss.heal(3);
+		if ((tick - LifeRules.TIE_AT) % LifeRules.TIE_EVERY == LifeRules.TIE_EVERY - 1 && tied.attackEntityFrom(DamageSources.causeEntityMagicDamage(boss), 3)){
+			boss.heal(3);
+			// a blow throws one back, and that would break the thread by itself: this one pulls
+			double dx = boss.posX - tied.posX, dz = boss.posZ - tied.posZ, length = Math.max(1.0D, Math.hypot(dx, dz));
+			tied.motionX = dx / length * 0.18D;
+			tied.motionY = Math.min(tied.motionY, 0.1D);
+			tied.motionZ = dz / length * 0.18D;
+			tied.velocityChanged = true;
+		}
 	}
 
 	private boolean reaches(EntityLivingBase e){

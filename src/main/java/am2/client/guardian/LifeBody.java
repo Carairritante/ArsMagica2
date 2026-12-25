@@ -121,9 +121,13 @@ public final class LifeBody {
 			GuardianDraw.additive();
 			GL11.glDepthMask(false);
 			GL11.glDepthFunc(GL11.GL_LEQUAL);
-			double warm = 0.62D + 0.25D * beat + 0.4D * flash;
+			double warm = 1.0D + 0.25D * beat + 0.4D * flash;
 			t.startDrawingQuads();
-			for (int i = 0; i < count; i++) if (model.boxes.get(i).material == GuardianModel.STONE) GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, light[0] * warm * 1.15D, light[1] * warm * 0.72D, 0.4D * warm, 1);
+			for (int i = 0; i < count; i++) {
+				int material = model.boxes.get(i).material;
+				if (material == GuardianModel.STONE) GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, light[0] * warm * 1.15D, light[1] * warm * 0.78D, 0.4D * warm, 1);
+				else if (material == GuardianModel.GOLD) GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, 0.45D, 0.42D, 0.36D, 1);
+			}
 			t.draw();
 			GL11.glDepthMask(true);
 			GL11.glDisable(GL11.GL_BLEND);

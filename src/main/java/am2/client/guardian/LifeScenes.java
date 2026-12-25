@@ -856,7 +856,7 @@ final class LifeScenes {
 			this.z = z;
 			this.tint = tint;
 			life = LifeRules.DIE_END / 20.0D + 1.0D;
-			grow(seed, 1, new double[]{x, y, z}, new double[]{0.05D, 1, 0.03D}, 2.6D, 0.42D, (LifeRules.DIE_FALL + 6) / 20.0D, 0);
+			grow(seed, 1, new double[]{x, y, z}, new double[]{0.05D, 1, 0.03D}, 3.4D, 0.5D, (LifeRules.DIE_FALL + 6) / 20.0D, 0);
 			for (int i = 0; i < 7; i++){
 				double a = Math.PI * 2 * i / 7;
 				grow(seed, 900 + i, new double[]{x, y + 0.15D, z}, new double[]{Math.cos(a), 0.06D, Math.sin(a)}, 1.8D, 0.16D, (LifeRules.DIE_FALL + 4) / 20.0D, 3);
@@ -878,7 +878,7 @@ final class LifeScenes {
 			}
 			double next = when + each * steps;
 			if (depth >= 2){
-				if (depth == 2) flowers.add(new double[]{at[0], at[1], at[2], 0.75D + 0.55D * h(seed, n, 7), next + 0.7D * h(seed, n, 8), 6 * h(seed, n, 9)});
+				if (depth == 2) flowers.add(new double[]{at[0], at[1], at[2], 1.0D + 0.7D * h(seed, n, 7), next + 0.7D * h(seed, n, 8), 6 * h(seed, n, 9)});
 				return;
 			}
 			int count = depth == 0 ? 6 : 4;
@@ -886,7 +886,7 @@ final class LifeScenes {
 				double a = Math.PI * 2 * (i + 0.6D * h(seed, n * 3 + i, 3)) / count, tilt = depth == 0 ? 0.85D : 0.75D;
 				double[][] v = ArcaneScenes.across(d);
 				double c = Math.cos(a) * tilt, s = Math.sin(a) * tilt;
-				grow(seed, n * 7 + i + 1, at, new double[]{d[0] + v[0][0] * c + v[1][0] * s, d[1] + v[0][1] * c + v[1][1] * s, d[2] + v[0][2] * c + v[1][2] * s}, depth == 0 ? 2.5D : 1.7D, half * 0.48D, next, depth + 1);
+				grow(seed, n * 7 + i + 1, at, new double[]{d[0] + v[0][0] * c + v[1][0] * s, d[1] + v[0][1] * c + v[1][1] * s, d[2] + v[0][2] * c + v[1][2] * s}, depth == 0 ? 3.4D : 2.3D, half * 0.48D, next, depth + 1);
 			}
 		}
 
