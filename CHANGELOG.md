@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
+
+- O JAR caiu de 55,6 para uns 40,8 MB. As imagens foram recomprimidas sem perda, inclusive as de dentro dos modelos `.bbmodel`. As 1.620 imagens que ficaram foram lidas pelo Java antes e depois, e saíram iguais pixel por pixel.
+- **Ícones de magia**: 137 dos 803 eram cópias e agora usam a mesma imagem. A ordem está em `assets/arsmagica2/spell_icons.txt` e é a mesma de antes, porque cada magia guarda só a posição do ícone. Ícone novo entra no fim da lista; um teste confere isso.
+- **Saíram 9 imagens que nunca apareciam**: `anime_storm_cloud_cr34`, `lightning_bolt`, `lightning_dragon`, `red`, `seerStoneGui_old`, `magicFont`, `mageLight`, `magic_wall` e a prévia `chromaticraft_burrow`, que o código já escondia. O clarão vermelho da tela, que nada ligava, saiu junto.
+- Três círculos de conjuração (Blizzard, Raio lunar e Starfall) tinham a mesma geometria de outros e agora compartilham o arquivo. Cada um continua com as próprias cores.
+- `tools/optimize_images.py` recomprime imagens novas sem mudar as cores.
+- Testado num cliente pequeno, comparando com o JAR anterior: os 803 ícones de magia iguais e na mesma posição, a tela de personalizar magia, a árvore de habilidades, os 16 círculos e os 11 raios carregados. Não testado: servidor dedicado, Angelica e o pack completo.
+
 ## CR-47 — 25/12/2026 (Guardião Arcano: duelo de contramagia, visual de anime e ritual)
 
 - **Corpo**: um manto vazio com capuz, cajado e livro aberto, com três cartas girando em volta. A energia é violeta na primeira fase e magenta na segunda, e as cartas mostram a afinidade da proteção.

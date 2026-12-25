@@ -16,7 +16,7 @@ public class MahouCastingMeshTest {
         Set<String> hashes = new HashSet<String>();
         for (String variant : VARIANTS) {
             String root = "/assets/arsmagica2/";
-            InputStream resource = getClass().getResourceAsStream(root + "models/mahou_vertical/" + variant + ".mesh");
+            InputStream resource = getClass().getResourceAsStream(root + "models/mahou_vertical/" + MahouVerticalCastingVFX.mesh(variant) + ".mesh");
             assertNotNull(variant, resource);
             MahouCastingMesh mesh = MahouCastingMesh.read(resource);
             assertEquals(896, mesh.vertices.length);

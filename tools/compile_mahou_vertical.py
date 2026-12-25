@@ -11,6 +11,8 @@ DEST = ROOT / 'src/main/resources/assets/arsmagica2'
 VARIANTS = ['none', 'arcane', 'water', 'fire', 'earth', 'air', 'lightning',
             'ice', 'nature', 'life', 'ender', 'lightning_lunar', 'blizzard',
             'firestorm', 'starfall', 'storm_lightning']
+# Same geometry as another variant: only that one's mesh is kept (MahouVerticalCastingVFX.mesh).
+SHARED = {'blizzard': 'nature', 'lightning_lunar': 'life', 'starfall': 'ender'}
 
 
 def rotate(point, origin, angles):
@@ -74,7 +76,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--models', type=Path, required=True)
     args = parser.parse_args()
-    report = {}
+    report, bake_hash = {}, {}
     for variant in VARIANTS:
         name = 'firestorm_mahou_vertical_3d.bbmodel' if variant == 'firestorm' else f'mahou_vertical_{variant}.bbmodel'
         source = args.models / name
@@ -83,8 +85,11 @@ def main():
         atlas = base64.b64decode(model['textures'][0]['source'].split(',')[1])
         assert atlas[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', atlas[16:24]) == (512,512)
         mesh = bake(model)
+        assert variant not in SHARED or bake_hash[SHARED[variant]] == hashlib.sha256(mesh).hexdigest(), variant
+        bake_hash[variant] = hashlib.sha256(mesh).hexdigest()
         for relative, payload in [(f'models/mahou_vertical/{variant}.mesh', mesh),
                                   (f'textures/mahou_vertical/{variant}.png', atlas)]:
+            if relative.endswith('.mesh') and variant in SHARED: continue
             path = DEST / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(payload)
         report[variant] = {'source': name, 'source_sha256': hashlib.sha256(data).hexdigest(),
                            'mesh_sha256': hashlib.sha256(mesh).hexdigest(),
