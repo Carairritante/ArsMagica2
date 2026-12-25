@@ -115,6 +115,10 @@ public final class EarthEffects {
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind >= am2.bosses.ender.EnderShow.FIRST){
+			EnderEffects.show(mc, kind, id, seed, v);
+			return;
+		}
 		if (kind <= FireShow.LAST){
 			FireEffects.show(mc, kind, id, seed, v);
 			return;
@@ -253,6 +257,7 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityEnderGuardian && ((am2.bosses.EntityEnderGuardian)e).getDyingTicks() < am2.bosses.ender.EnderRules.DIE_BURST
 				|| e instanceof EntityWinterGuardian && ((EntityWinterGuardian)e).getDyingTicks() < WinterRules.DIE_BURST
 				|| e instanceof am2.bosses.EntityNatureGuardian && ((am2.bosses.EntityNatureGuardian)e).getDyingTicks() < am2.bosses.nature.NatureRules.DIE_BURST
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST

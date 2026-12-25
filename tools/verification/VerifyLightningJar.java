@@ -17,8 +17,8 @@ public final class VerifyLightningJar {
 			ClassNode limiter = read(jar, "am2/spell/components/LightningStrikeRateLimiter.class");
 			ClassNode worldState = read(jar, "am2/spell/components/LightningStrikeRateLimiter$WorldState.class");
 			ClassNode blockPosition = read(jar, "am2/spell/components/LightningStrikeRateLimiter$BlockPosition.class");
-			ClassNode castWindow = read(jar, "am2/spell/components/LightningStrikeRateLimiter$CastWindow.class");
-			ClassNode channelUse = read(jar, "am2/spell/components/LightningStrikeRateLimiter$ChannelUse.class");
+			if (jar.getJarEntry("am2/spell/components/LightningStrikeRateLimiter$CastWindow.class") != null) throw new IllegalStateException("Player cast limiter is back: CastWindow");
+			if (jar.getJarEntry("am2/spell/components/LightningStrikeRateLimiter$ChannelUse.class") != null) throw new IllegalStateException("Player cast limiter is back: ChannelUse");
 			JarEntry helper = jar.getJarEntry("am2/spell/components/LightningStrikeRateLimiter.class");
 			if (helper == null) throw new IllegalStateException("Limiter helper missing");
 			int helperMajor = new ClassReader(jar.getInputStream(helper)).readUnsignedShort(6);
@@ -30,31 +30,18 @@ public final class VerifyLightningJar {
 		if (!threeSecondInterval) throw new IllegalStateException("Lightning Zone interval is not 1.5 seconds");
 			if (!calls(lightning, "applyEffectBlock", "spawnBlockBolt")) throw new IllegalStateException("Block limiter call missing");
 			if (!calls(zone, "beginStackStage", "configureZone")) throw new IllegalStateException("Zone limiter call missing");
-			if (!calls(spellHelper, "applyStackStage", "applyCastLimit", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V")) throw new IllegalStateException("Player cast limiter call missing");
+			if (calls(spellHelper, "applyStackStage", "applyCastLimit")) throw new IllegalStateException("Player cast limiter is back");
 			method(worldState, "allow", "(Ljava/lang/Object;Ljava/lang/Object;III)Z");
 			method(blockPosition, "equals", "(Ljava/lang/Object;)Z");
 			method(blockPosition, "hashCode", "()I");
-			method(limiter, "applyCastLimit");
-			method(limiter, "getComponentNameViaSpellUtils");
-			method(limiter, "getCastLimitedComponentName");
 			method(limiter, "containsZoneLimitedComponent");
 			method(limiter, "componentNameForId");
-			method(limiter, "isSpellChanneled");
-			method(limiter, "sendLimitMessage", "(Ljava/lang/Object;Ljava/lang/String;I)V");
-			method(castWindow, "<init>", "(J)V");
-			method(channelUse, "matches", "(Ljava/lang/Object;I)Z");
-			boolean maxThree = false, tenSeconds = false;
-			for (org.objectweb.asm.tree.FieldNode field : limiter.fields){
-				if (field.name.equals("MAX_PLAYER_CASTS") && Integer.valueOf(3).equals(field.value)) maxThree = true;
-				if (field.name.equals("PLAYER_CAST_WINDOW_TICKS") && Long.valueOf(200L).equals(field.value)) tenSeconds = true;
-			}
-			if (!maxThree || !tenSeconds) throw new IllegalStateException("3 casts per 10-second window constants missing");
 			boolean explosionId = false, digId = false;
 			for (org.objectweb.asm.tree.FieldNode field : limiter.fields){
 				if (field.name.equals("EXPLOSION_COMPONENT_ID") && Integer.valueOf(1092).equals(field.value)) explosionId = true;
 				if (field.name.equals("DIG_COMPONENT_ID") && Integer.valueOf(1008).equals(field.value)) digId = true;
 			}
-			if (!explosionId || !digId) throw new IllegalStateException("Explosion/Dig component IDs missing from cast limiter");
+			if (!explosionId || !digId) throw new IllegalStateException("Explosion/Dig component IDs missing from Zone and Wave limiter");
 			MethodNode rate = method(effect, "setTickRate");
 			boolean current = false, maximum = false;
 			for (AbstractInsnNode insn = rate.instructions.getFirst(); insn != null; insn = insn.getNext()){
@@ -65,7 +52,7 @@ public final class VerifyLightningJar {
 				}
 			}
 			if (!current || !maximum) throw new IllegalStateException("Zone tick interval does not update both counters");
-		System.out.println("Verified: per-block limiter, 3-pulse base Zone interval, player cast limiter, and Java 8 helper classes.");
+		System.out.println("Verified: per-block limiter, 3-pulse base Zone interval, no player cast limiter, and Java 8 helper classes.");
 		}
 	}
 	private static ClassNode read(JarFile jar, String name) throws Exception{
