@@ -115,6 +115,7 @@ public class ClientProxy extends CommonProxy{
 		((net.minecraft.client.resources.IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(SpellPartSearch.INSTANCE);
 		MinecraftForge.EVENT_BUS.post(new RegisterSkillTreeIcons(SpellIconManager.instance));
 		MinecraftForge.EVENT_BUS.register(new AMClientEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.client.guardian.TideClient());
 		am2.client.portal.PortalPhoto portalPhoto = new am2.client.portal.PortalPhoto();
 		MinecraftForge.EVENT_BUS.register(portalPhoto);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(portalPhoto);
@@ -186,7 +187,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.winterGuardianArm, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.airGuardianLower, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.fireEars, CustomItemRenderer.instance);
-		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.waterGuardianOrbs, CustomItemRenderer.instance);
+		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.waterGuardianOrbs, new am2.client.guardian.TideItemRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.earthGuardianArmor, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.wardingCandle, CustomItemRenderer.instance);
 

@@ -1465,7 +1465,7 @@
     </item>
     <item id="water_orbs">
       <name>Orbes de Água</name>
-      <desc>Permitem controlar a água de forma inconsciente. Quando usadas no espaço das pernas, impedem que correntes de líquidos empurrem você e concedem respiração ilimitada debaixo d'água.</desc>
+      <desc>A água do Guardião vestida nas pernas: calça de água funda, joelhos de ouro e um casaco de correntes que voa quando você corre. Cinco Gotas giram em volta de quem a veste. Cada uma segura metade de um golpe, se desfaz e volta em 4 segundos, ou em menos de 2 dentro da água ou na chuva. Quando a última se desfaz, uma cópia falsa sua fica para trás e atrai os monstros. !p #1Passo da Maré#0 !d Pule correndo e agache no ar. Uma onda leva você para a frente, nada o acerta enquanto ela o carrega, e os inimigos no caminho são arrastados. Gasta uma Gota. !p #1Corpo d'Água#0 !d O golpe que mataria atravessa você. Você fica com 40% da vida, invisível por um instante, com todas as Gotas de volta e duas cópias que estouram sobre quem as ataca. Descansa 2 minutos, e a gota do cinto fica apagada até voltar. Chefes não se deixam enganar pelas cópias. !p #1Amiga da água#0 !d Você anda sobre a água parada (agache para mergulhar), respira e enxerga dentro dela, minera nela como em terra, não é empurrado por correntes, não fica em chamas e se cura aos poucos enquanto está molhado. Magias com água custam 30% menos mana.</desc>
       <relatedEntries />
     </item>
     <item id="fire_ears">

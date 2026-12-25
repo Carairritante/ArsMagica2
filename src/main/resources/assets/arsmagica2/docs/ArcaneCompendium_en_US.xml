@@ -1501,7 +1501,7 @@
     </item>
     <item id="water_orbs">
       <name>Water Orbs</name>
-      <desc>The water orbs allow you to control water subconsciously.  While wearing them (they are a leg slot item), you will not be pushed by flowing liquids.  You will also have infinite breath while underwater.</desc>
+      <desc>The Guardian's water worn on the legs: trousers of deep water, golden knees and a coat of streams that flies when you run. Five Drops circle whoever wears it. Each holds back half of one blow, falls apart and returns in 4 seconds, or in less than 2 in water or rain. When the last one falls apart, a false copy of you stays behind and draws the monsters. !p #1Tide Step#0 !d Jump while sprinting and sneak in the air. A wave carries you forward, nothing hits you while it does, and enemies in the way are dragged along. It spends a Drop. !p #1Body of Water#0 !d The blow that would kill passes through you. You are left with 40% of your life, unseen for a moment, with every Drop back and two copies that burst on whoever attacks them. It rests for 2 minutes, and the drop on the belt stays dark until then. Bosses are not deceived by the copies. !p #1Friend of water#0 !d You walk on still water (sneak to dive), breathe and see in it, mine in it as on land, are not pushed by currents, do not stay on fire, and heal slowly while wet. Spells with water in them cost 30% less mana.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="fire_ears">

@@ -47,6 +47,13 @@ public final class WaterShow{
 	/** x, y, z: the waves that had not left yet are ice */
 	public static final int WAVE_ICE = 28;
 
+	/** From here on they are of the Water Orbs a player wears (TideOrbs). x, y, z, drops left */
+	public static final int ORB_BURST = 40;
+	/** x, y, z */
+	public static final int ORB_BACK = 41, REBORN = 43, COPY_BURST = 44;
+	/** x, y, z, direction x, z */
+	public static final int SURF = 42;
+
 	private WaterShow(){}
 
 	public static void send(Entity boss, int what, double... values){
