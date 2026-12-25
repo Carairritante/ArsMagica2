@@ -208,6 +208,9 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		int pause = 10 + (open > 0 ? EarthRules.PAUSE_OPEN : currentAction == BossActions.STAGGERED || currentAction == BossActions.JUDGEMENT ? EarthRules.PAUSE_STUNNED : EarthRules.PAUSE);
 		if (hurtResistantTime > pause) hurtResistantTime = pause;
 		SpellElement element = digging ? SpellElement.EARTH : SpellElement.of(source);
+		// while its fist is up frost always counts, unless it has learnt frost
+		boolean freezes = !worldObj.isRemote && element == SpellElement.FROST && source.getEntity() != null && memory.force(element) >= 1.0F && getMoves().freezable();
+		if (freezes) hurtResistantTime = 0;
 		struckBy = element;
 		if (!super.attackEntityFrom(source, amount)) return false;
 		hurtResistantTime = pause;
@@ -216,7 +219,8 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		memory.take(element);
 		showLearnt();
 		getMoves().struck();
-		crack(cracks);
+		if (freezes && getHealth() > 0) getMoves().freeze();
+		else crack(cracks);
 		return true;
 	}
 
@@ -258,7 +262,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
-		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && currentAction != BossActions.LEAPING){
+		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F){
 			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
 			harden();
 			memory.clear();

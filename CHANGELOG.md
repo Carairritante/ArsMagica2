@@ -1,5 +1,17 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião da Terra como chefe de início, e terreno das arenas)
+
+- **Menos golpes**: na primeira fase, só soco duplo, esmagada e arremesso de rocha. Com metade da vida entram a fissura (uma só, 14 blocos), quatro monólitos e a rocha gigante, menor que antes. O salto e a fissura tripla saíram.
+- **Aviso mais longo**: a esmagada agora marca o chão 1,1 s antes, a rocha fica 1,1 s nas mãos, a fissura avisa 1,4 s antes, cada monólito 1,8 s e a rocha gigante 1,8 s. As pausas entre golpes também cresceram.
+- **Área e dano menores**: esmagada 6 (era 8), rocha 6 (era 10), fissura 6 (era 9), monólito 5 (era 8), rocha gigante 10 no centro e 5 na borda (eram 18 e 9), com raio de 5,5 (era 9).
+- **Respostas com magias azuis**: Dano de Gelo congela o punho erguido na esmagada e na fissura, se ele não estiver acostumado ao gelo. Escavar despedaça a rocha nas mãos, no ar ou sobre a cabeça. Refletir e Parede continuam funcionando para quem já as tem.
+- O atordoamento dura 4 s (era 3) e o núcleo fica exposto por 8 s (era 6). Três acertos quebram a rocha gigante (eram quatro).
+- **Terreno das arenas**: `BossArena` ganhou `take`, `put`, `crater` e `ball`, que mudam blocos só dentro da arena. Tudo volta quando a luta acaba, quando o chefe some ou depois de fechar o mundo no meio. Blocos com conteúdo, inquebráveis, árvores, vizinhos de líquido e claims de outros não são tocados, nada disso solta itens, e a regra `mobGriefing` desligada impede tudo. O Guardião da Terra não usa; é para os chefes do fim.
+- Compêndio: página do Guardião refeita em português e inglês, com nível recomendado 15 (era 25), o mesmo em que o Compêndio o libera.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe sem resposta, Gelo e Escavar em cada caso, luta inteira com um jogador automático (cerca de 55 s sem errar), e terreno devolvido com tocha, trilho, areia, tapete, porta, baú e água por perto, com o chefe removido e com o mundo reaberto no meio.
+- Não testado: servidor dedicado, outro jogador na partida, claims do FTB Chunks, queda do servidor no meio da luta, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
 - O JAR caiu de 55,6 para uns 40,8 MB. As imagens foram recomprimidas sem perda, inclusive as de dentro dos modelos `.bbmodel`. As 1.620 imagens que ficaram foram lidas pelo Java antes e depois, e saíram iguais pixel por pixel.

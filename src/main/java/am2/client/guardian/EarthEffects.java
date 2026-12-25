@@ -139,9 +139,6 @@ public final class EarthEffects {
 		case EarthShow.WAVE:
 			add(new EarthScenes.Wave(x, y, z, v[3], tint));
 			break;
-		case EarthShow.LEAP:
-			add(new EarthScenes.Leap(id, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], tint));
-			break;
 		case EarthShow.FISSURE:
 			add(new EarthScenes.Fissure(world, seed, x, y, z, v[3], v[4], v[5] / 20.0D, tint));
 			break;
@@ -182,6 +179,7 @@ public final class EarthEffects {
 		}
 		case EarthShow.STOPPED:
 			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Fissure) ((EarthScenes.Fissure)s).stop(x, z, v[3], v[4], v[5]);
+			else if (s instanceof EarthScenes.Aim && v[5] <= 0 && Math.hypot(s.x - x, s.z - z) < 1.0D) s.life = s.age();
 			break;
 		case EarthShow.DEATH:
 			add(new EarthScenes.Death(world, id, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z, boss == null || boss.getLearnt() == SpellElement.NONE ? GuardianDraw.GOLD : GuardianDraw.rgb(boss.getLearnt().colour)));
@@ -207,16 +205,6 @@ public final class EarthEffects {
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
 				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
-	}
-
-	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */
-	static double[] leaping(EntityEarthGuardian boss, double tick){
-		if (tick > EarthRules.LEAP_LAND + 2) return null;
-		for (int i = SCENES.size() - 1; i >= 0; i--){
-			EarthScenes.Scene s = SCENES.get(i);
-			if (s instanceof EarthScenes.Leap && ((EarthScenes.Leap)s).boss == boss.getEntityId() && s.age() < 2.6D) return EarthRules.leap(tick, ((EarthScenes.Leap)s).from, ((EarthScenes.Leap)s).to, ((EarthScenes.Leap)s).height);
-		}
-		return null;
 	}
 
 	// ---------------------------------------------------------------- the game's events

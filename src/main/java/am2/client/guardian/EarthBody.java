@@ -81,12 +81,6 @@ public final class EarthBody {
 		boolean dying = real && boss.getHealth() <= 0;
 		double death = dying ? Math.max(0.0D, boss.getDyingTicks() - 1 + partial) : 0;
 		if (dying && death >= EarthRules.DIE_BURST) return;
-		double[] leap = action == BossActions.LEAPING && !dying ? EarthEffects.leaping(boss, tick) : null;
-		if (leap != null){
-			x = leap[0] - RenderManager.renderPosX;
-			y = leap[1] - RenderManager.renderPosY;
-			z = leap[2] - RenderManager.renderPosZ;
-		}
 		double turn = real ? boss.prevBodyYaw + net.minecraft.util.MathHelper.wrapAngleTo180_float(boss.bodyYaw - boss.prevBodyYaw) * partial : yaw;
 		float[] pose = pose(boss, action, tick, dying, death, age, partial, real);
 		double rage = rage(boss, action, tick, dying, death);
@@ -406,8 +400,8 @@ public final class EarthBody {
 
 	/** The boulder between its hands before it is thrown. */
 	private static void held(EntityEarthGuardian boss, Tessellator t, double[][] bones, double tick, double size){
-		double grown = GuardianShapes.overshoot((tick - 6) / 5.0D);
-		if (tick < 6 || tick >= EarthRules.ROCK_THROW || grown <= 0) return;
+		double grown = GuardianShapes.overshoot((tick - EarthRules.ROCK_LIFT + 1) / 5.0D);
+		if (tick < EarthRules.ROCK_LIFT - 1 || tick >= EarthRules.ROCK_THROW || grown <= 0) return;
 		double[] l = GuardianShapes.apply(bones[model.bone("handL")], 14, 10, 4), r = GuardianShapes.apply(bones[model.bone("handR")], -14, 10, 4);
 		double[] m = GuardianShapes.scaled(GuardianShapes.at((l[0] + r[0]) / 2, (l[1] + r[1]) / 2, (l[2] + r[2]) / 2), grown);
 		GL11.glDisable(GL11.GL_BLEND);

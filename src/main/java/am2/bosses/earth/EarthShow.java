@@ -17,8 +17,6 @@ public final class EarthShow {
 	public static final int IMPACT = 3;
 	/** x, y, z, how far it runs */
 	public static final int WAVE = 4;
-	/** from x, y, z, to x, y, z, height */
-	public static final int LEAP = 5;
 	/** x, y, z, direction x, z, ticks until the fist lands */
 	public static final int FISSURE = 6;
 	/** from x, y, z, to x, y, z, ticks */
@@ -32,7 +30,7 @@ public final class EarthShow {
 	public static final int RITUAL_END = 16;
 	/** x, y, z, colour: the right magic met a move */
 	public static final int ANSWER = 17;
-	/** x, y, z, direction x, z, how far the fissure got before a wall stopped it */
+	/** x, y, z, direction x, z, how far the fissure got before a wall stopped it, 0 when the fist never fell */
 	public static final int STOPPED = 18;
 	/** From 40 on the kinds are of the Arcane Guardian. */
 

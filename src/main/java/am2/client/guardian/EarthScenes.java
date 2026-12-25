@@ -449,62 +449,7 @@ final class EarthScenes {
 
 	// ---------------------------------------------------------------- stones that fly
 
-	/** The jump: dust as it leaves, a hot tail as it falls. */
-	static final class Leap extends Scene {
-		@Override
-		boolean warns(){
-			return true;
-		}
-
-		final int boss;
-		final double[] from, to;
-		final double height;
-
-		Leap(int boss, double[] from, double[] to, double height, float[] tint){
-			this.boss = boss;
-			this.from = from;
-			this.to = to;
-			this.height = height;
-			this.tint = tint;
-			x = to[0];
-			y = to[1];
-			z = to[2];
-			life = 2.6D;
-		}
-
-		@Override
-		void lights(Tessellator t, double[] cam, double[][] view){
-			double tick = EarthRules.LEAP_JUMP + age() * 20.0D, fall = (tick - EarthRules.LEAP_FALL) / (EarthRules.LEAP_LAND - EarthRules.LEAP_FALL);
-			if (fall < 0 || tick > EarthRules.LEAP_LAND + 4) return;
-			double left = 1 - GuardianShapes.clamp((tick - EarthRules.LEAP_LAND) / 4.0D);
-			double[] at = EarthRules.leap(tick, from, to, height), top = EarthRules.leap(EarthRules.LEAP_FALL, from, to, height);
-			long f = frame();
-			t.startDrawingQuads();
-			for (int i = 0; i < 26; i++){
-				double a = Math.PI * 2 * h(f, i, 0), r = 0.4D + 1.9D * h(f, i, 1), tall = (top[1] + 5 - at[1]) * (0.35D + 0.75D * h(f, i, 2));
-				double[] foot = {at[0] + Math.cos(a) * r - cam[0], at[1] + 0.8D + 2.2D * h(f, i, 3) - cam[1], at[2] + Math.sin(a) * r - cam[2]};
-				GuardianDraw.colour(t, i % 4 == 0 ? GuardianDraw.GOLD : tint, 0.25D + 0.5D * h(f, i, 4), 0.55D * left);
-				GuardianDraw.line(t, foot, new double[]{foot[0], foot[1] + tall, foot[2]}, (0.10D + 0.22D * h(f, i, 5)) * left, 0);
-			}
-			t.draw();
-			// the air pushed out of its way
-			GL11.glPushMatrix();
-			GuardianDraw.wall(t, at[0] - cam[0], at[1] - 0.6D - cam[1], at[2] - cam[2], 1.4D, 2.6D, 6.5D, tint, 0.3D, 0.55D * left, f);
-			GL11.glPopMatrix();
-		}
-
-		@Override
-		void stars(Tessellator t, double[] cam, double[][] view){
-			// a glint on its fist while it hangs in the air
-			double tick = EarthRules.LEAP_JUMP + age() * 20.0D, k = (tick - 28) / 8.0D;
-			if (k <= 0 || k >= 1) return;
-			double[] at = EarthRules.leap(tick, from, to, height);
-			GuardianDraw.colour(t, tint, 0.75D, 1);
-			GuardianDraw.sprite(t, view, at[0] - cam[0], at[1] + 5.2D - cam[1], at[2] - cam[2], 3.8D * Math.sin(Math.PI * k), k * 1.6D);
-		}
-	}
-
-	/** Nine standing stones torn out of the ground circle it, each until its turn to be thrown. */
+	/** Standing stones torn out of the ground circle it, each until its turn to be thrown. */
 	static final class Monoliths extends Scene {
 		@Override
 		boolean warns(){
@@ -691,7 +636,7 @@ final class EarthScenes {
 
 		final int boss;
 		private static final int STONES = 96;
-		private static final double UP = 11.4D, SIZE = 3.8D;
+		private static final double UP = EarthRules.JUDGE_UP, SIZE = 2.6D;
 		private final int seed;
 		private final GuardianRock.Look[] looks = new GuardianRock.Look[2];
 		private double[] target;
@@ -778,7 +723,7 @@ final class EarthScenes {
 				double k = (i + 0.5D) / n, up = 1 - 2 * ((i * 0.7548776662D) % 1.0D), round = Math.sqrt(1 - up * up), a = i * 2.399963D, r = SIZE * (0.35D + 0.65D * Math.sqrt(k)) * (0.9D + 0.2D * h(seed, i, 0)) * (1 + squeeze);
 				double start = 0.45D + 3.0D * k, fly = GuardianShapes.clamp((age - start) / 0.65D), in = GuardianShapes.easeIn(fly);
 				if (fly <= 0) continue;
-				double s = (0.66D + 0.46D * h(seed, i, 1)) * (AMCore.config.LowGFX() ? 1.35D : 1);
+				double s = (0.45D + 0.32D * h(seed, i, 1)) * (AMCore.config.LowGFX() ? 1.35D : 1);
 				double[] m = GuardianShapes.moved(whole, Math.cos(a) * round * r, up * r, Math.sin(a) * round * r);
 				if (in < 1){
 					double b = h(seed, i, 2) * Math.PI * 2, far = 5 + 9 * h(seed, i, 3), gx = x + Math.cos(b) * far - cam[0], gz = z + Math.sin(b) * far - cam[2], gy = y - 0.6D - cam[1] + 3.0D * GuardianShapes.easeOut(fly * 1.6D);
@@ -809,7 +754,7 @@ final class EarthScenes {
 				double[] way = GuardianShapes.unit(new double[]{sx + back[0] * (thrownAt < 0 ? 0.5D : 2.2D), sy + back[1] * (thrownAt < 0 ? 0.5D : 2.2D), sz + back[2] * (thrownAt < 0 ? 0.5D : 2.2D)});
 				double[] foot = {cx + sx * r * 0.85D, cy + sy * r * 0.85D, cz + sz * r * 0.85D}, side = GuardianShapes.unit(GuardianShapes.cross(way, foot));
 				GuardianDraw.colour(t, i % 3 == 0 ? GuardianDraw.GOLD : tint, 0.1D, 0.72D * g);
-				GuardianDraw.flame(t, foot, side, way, 0.62D, tall, (h(f, i, 2) - 0.5D) * 0.9D);
+				GuardianDraw.flame(t, foot, side, way, 0.44D, tall * 0.7D, (h(f, i, 2) - 0.5D) * 0.9D);
 			}
 			t.draw();
 			GuardianDraw.additive();
@@ -831,12 +776,12 @@ final class EarthScenes {
 			double[] c = centre();
 			double g = grown(), beat = 1 + 0.12D * Math.sin(age() * 24);
 			GuardianDraw.colour(t, tint, 0.25D, 0.85D * GuardianShapes.clamp(age() * 2));
-			GuardianDraw.sprite(t, view, c[0] - cam[0], c[1] - cam[1], c[2] - cam[2], (1.5D + 9.0D * g) * beat, age() * 0.5D);
+			GuardianDraw.sprite(t, view, c[0] - cam[0], c[1] - cam[1], c[2] - cam[2], (1.2D + 6.2D * g) * beat, age() * 0.5D);
 			// and its heat, over the stones that are on this side
 			double[] near = GuardianShapes.unit(new double[]{cam[0] - c[0], cam[1] - c[1], cam[2] - c[2]});
 			double out = SIZE + 1.3D;
 			GuardianDraw.colour(t, tint, 0.0D, 0.55D * g * beat);
-			GuardianDraw.sprite(t, view, c[0] - cam[0] + near[0] * out, c[1] - cam[1] + near[1] * out, c[2] - cam[2] + near[2] * out, 4.6D * g * beat, 0);
+			GuardianDraw.sprite(t, view, c[0] - cam[0] + near[0] * out, c[1] - cam[1] + near[1] * out, c[2] - cam[2] + near[2] * out, 3.2D * g * beat, 0);
 		}
 
 		@Override
@@ -845,8 +790,8 @@ final class EarthScenes {
 			double k = GuardianShapes.overshoot(age() / 0.6D);
 			t.startDrawingQuads();
 			GuardianDraw.colour(t, tint, 0.15D, 0.85D * (thrownAt < 0 ? 1 : 1 - GuardianShapes.clamp((age() - thrownAt) * 2)));
-			GuardianDraw.flat(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 8.5D * k, age() * 0.6D);
-			GuardianDraw.flat(t, x - cam[0], y + 6.6D - cam[1], z - cam[2], 4.6D * k * grown(), -age() * 1.4D);
+			GuardianDraw.flat(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 6.0D * k, age() * 0.6D);
+			GuardianDraw.flat(t, x - cam[0], y + 6.0D - cam[1], z - cam[2], 3.2D * k * grown(), -age() * 1.4D);
 			t.draw();
 		}
 
