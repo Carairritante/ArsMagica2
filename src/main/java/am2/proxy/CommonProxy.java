@@ -101,6 +101,9 @@ public class CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new AMEventHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.spell.SpellImmunity.Handler());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.earth.EarthAnswers());
+		am2.bosses.magic.ArenaGround.Events arenaGround = new am2.bosses.magic.ArenaGround.Events();
+		MinecraftForge.EVENT_BUS.register(arenaGround);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(arenaGround);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.arcane.ArcaneDuel());
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.ender.EnderWatch());
 		am2.spell.phase.PhaseSync.init();

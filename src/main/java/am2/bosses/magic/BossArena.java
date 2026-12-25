@@ -2,16 +2,20 @@ package am2.bosses.magic;
 
 import am2.bosses.AM2Boss;
 import am2.network.AMNetHandler;
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
 
 import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The barrier a ritual raises around a Guardian. No block is touched. Whoever is inside is held in, anyone may come in,
- * and nothing done from outside reaches it. It falls with the Guardian, or when nobody is left inside for a while.
+ * The barrier a ritual raises around a Guardian. Whoever is inside is held in, anyone may come in, and nothing done from
+ * outside reaches it. It falls with the Guardian, or when nobody is left inside for a while. The Guardian may tear up the
+ * ground inside it with take, put, crater and ball: ArenaGround puts all of it back when the fight is over.
  */
 public final class BossArena{
 	public static final double RADIUS = 18.0D;
@@ -72,7 +76,9 @@ public final class BossArena{
 	}
 
 	public void close(){
-		if (isOpen()) boss.getDataWatcher().updateObject(watcher, "");
+		if (!isOpen()) return;
+		if (!boss.worldObj.isRemote) ArenaGround.of(boss.worldObj).over(at()[0], at()[1], at()[2]);
+		boss.getDataWatcher().updateObject(watcher, "");
 	}
 
 	public double distance(Entity e){
@@ -87,6 +93,7 @@ public final class BossArena{
 	/** Server, every tick. The clients hold their own player too: this is for whoever got past that. */
 	public void tick(){
 		if (!isOpen()) return;
+		ArenaGround.of(boss.worldObj).alive(at()[0], at()[1], at()[2]);
 		double off = distance(boss);
 		if (off > RADIUS - 1.5D){
 			double k = (RADIUS - 1.5D) / off;
@@ -105,6 +112,52 @@ public final class BossArena{
 		}
 		empty = any ? 0 : empty + 1;
 		if (empty >= EMPTY) close();
+	}
+
+	// ---------------------------------------------------------------- the ground: server only, and only while it is open
+
+	/** Breaks a block. False when it has to stay: outside, air, unbreakable, with contents, beside water, in a claim. */
+	public boolean take(int x, int y, int z){
+		return put(x, y, z, Blocks.air, 0);
+	}
+
+	/** Changes a block into another, never a liquid, fire, sand or one with contents. */
+	public boolean put(int x, int y, int z, Block block, int meta){
+		return isOpen() && !boss.worldObj.isRemote && ArenaGround.of(boss.worldObj).change(at()[0], at()[1], at()[2], x, y, z, block, meta);
+	}
+
+	/** Whether this block was broken or changed in a fight and is not back yet. */
+	public boolean changed(int x, int y, int z){
+		return !boss.worldObj.isRemote && ArenaGround.of(boss.worldObj).changed(x, y, z);
+	}
+
+	/** A bowl in the ground around a point on it, with a ragged rim. Clears two blocks above too. How many broke. */
+	public int crater(double x, double y, double z, double radius, double depth){
+		int broken = 0, floor = MathHelper.floor_double(y + 0.01D) - 1;
+		for (int bx = MathHelper.floor_double(x - radius); bx <= x + radius; bx++) for (int bz = MathHelper.floor_double(z - radius); bz <= z + radius; bz++){
+			double far = Math.hypot(bx + 0.5D - x, bz + 0.5D - z) / radius + ragged(bx, 0, bz) * 0.18D;
+			if (far >= 1.0D) continue;
+			int down = (int)Math.ceil(depth * (1.0D - far * far));
+			for (int by = floor + 2; by > floor - down; by--) if (take(bx, by, bz)) broken++;
+		}
+		return broken;
+	}
+
+	/** A ragged ball around a point. How many broke. */
+	public int ball(double x, double y, double z, double radius){
+		int broken = 0;
+		for (int by = MathHelper.floor_double(y + radius); by >= y - radius - 1; by--) for (int bx = MathHelper.floor_double(x - radius); bx <= x + radius; bx++) for (int bz = MathHelper.floor_double(z - radius); bz <= z + radius; bz++){
+			double dx = bx + 0.5D - x, dy = by + 0.5D - y, dz = bz + 0.5D - z;
+			if (Math.sqrt(dx * dx + dy * dy + dz * dz) / radius + ragged(bx, by, bz) * 0.18D < 1.0D && take(bx, by, bz)) broken++;
+		}
+		return broken;
+	}
+
+	/** 0..1, always the same for a place. */
+	private static double ragged(int x, int y, int z){
+		int h = x * 374761393 + y * 1103515245 + z * 668265263;
+		h = (h ^ h >>> 13) * 1274126177;
+		return ((h ^ h >>> 16) & 0xFFFF) / 65535.0D;
 	}
 
 	public void write(NBTTagCompound compound){
