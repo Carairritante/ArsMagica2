@@ -25,7 +25,6 @@ import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
 import am2.playerextensions.ExtendedProperties;
 import am2.spell.SpellUtils.SpellRequirements;
-import am2.spell.components.LightningStrikeRateLimiter;
 import am2.spell.modifiers.Colour;
 import am2.utility.EntityUtilities;
 import am2.utility.KeystoneUtilities;
@@ -300,7 +299,6 @@ public class SpellHelper{
 		SpellCastingEvent.Pre checkEvent = null;
 		if (consumeMBR){
 			checkEvent = preSpellCast(parsedStack, caster, false);
-			LightningStrikeRateLimiter.applyCastLimit(checkEvent, parsedStack, caster, world);
 			if (checkEvent.castResult != SpellCastResult.SUCCESS){
 				if (checkEvent.castResult == SpellCastResult.NOT_ENOUGH_MANA && caster.worldObj.isRemote && caster instanceof EntityPlayer){
 					AMCore.proxy.flashManaBar();

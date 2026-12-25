@@ -117,7 +117,7 @@
     </component>
     <component id="LightningStrike">
       <name>Raio</name>
-      <desc>Aviso: Raio, Explosão e Escavar compartilham um limite de 3 conjurações por jogador a cada 10 segundos. Novas conjurações ficam bloqueadas até o tempo terminar. Zonas de Raio e Explosão pulsam no máximo uma vez a cada 30 ticks, ou 1,5 segundo. Duração pode acrescentar pulsos. Magias grandes de Área de Efeito ou Zona ainda podem causar bastante lentidão no jogo.</desc>
+      <desc>Aviso: Zonas com Raio, Explosão ou Escavar pulsam no máximo uma vez a cada 30 ticks, ou 1,5 segundo. Duração pode acrescentar pulsos. Magias grandes de Área de Efeito ou Zona ainda podem causar bastante lentidão no jogo.</desc>
       <modifiedBy />
     </component>
     <component id="FireDamage">
@@ -132,7 +132,7 @@
     </component>
     <component id="Explosion">
       <name>Explosão</name>
-      <desc>Esses são os sons das fortalezas inimigas desmoronando. Suas forças inteiras, reduzidas a pedaços. Com esta magia, seu poder destrutivo finalmente se torna incontestável. Aviso: Explosão compartilha com Raio e Escavar o limite de 3 conjurações por jogador a cada 10 segundos. Em magias de Zona, os pulsos ocorrem no máximo uma vez a cada 30 ticks, ou 1,5 segundo. Duração pode acrescentar pulsos. Magias grandes de Área de Efeito ou Zona ainda podem causar bastante lentidão no jogo.</desc>
+      <desc>Esses são os sons das fortalezas inimigas desmoronando. Suas forças inteiras, reduzidas a pedaços. Com esta magia, seu poder destrutivo finalmente se torna incontestável. Aviso: Em magias de Zona, os pulsos ocorrem no máximo uma vez a cada 30 ticks, ou 1,5 segundo. Duração pode acrescentar pulsos. Magias grandes de Área de Efeito ou Zona ainda podem causar bastante lentidão no jogo.</desc>
       <modifiedBy>MINING_POWER</modifiedBy>
     </component>
     <component id="Forge">
@@ -318,7 +318,7 @@
     </component>
     <component id="Dig">
       <name>Escavar</name>
-      <desc>O chão se despedaça com um estalar de dedos. Blocos mais duros exigem mais mana para quebrar. Escavar começa com a capacidade de uma picareta de ferro e pode ser aprimorado com Poder de Mineração. Aviso: Escavar compartilha com Raio e Explosão o limite de 3 conjurações por jogador a cada 10 segundos. O limite vale apenas para novas conjurações. Escavar não altera a frequência dos pulsos da Zona.</desc>
+      <desc>O chão se despedaça com um estalar de dedos. Blocos mais duros exigem mais mana para quebrar. Escavar começa com a capacidade de uma picareta de ferro e pode ser aprimorado com Poder de Mineração. Em magias de Zona, os pulsos ocorrem no máximo uma vez a cada 30 ticks, ou 1,5 segundo.</desc>
       <modifiedBy>MINING_POWER,FORTUNE_LEVEL,SILKTOUCH_LEVEL</modifiedBy>
     </component>
     <component id="Light">

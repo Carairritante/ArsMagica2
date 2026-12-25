@@ -1,5 +1,11 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Raio, Explosão e Escavar sem limite de conjurações)
+
+- O limite de 3 conjurações a cada 10 segundos, compartilhado por Raio, Explosão e Escavar, foi retirado, com a mensagem "3/3: aguarde".
+- Continuam como estavam: raios e explosões seguidos do mesmo conjurador se juntam num só, um raio por bloco em cada tick, Zonas dessas magias pulsam a cada 1,5 segundo e Ondas têm no máximo 3 pulsos.
+- Dano, custo de mana e exaustão não mudaram. O Compêndio foi atualizado em português e inglês.
+
 ## CR-47 — 25/12/2026 (Guardião do Fogo: calor, golpes de anime, ritual e morte)
 
 - **Corpo**: a fornalha antiga continua, com rabo de fogo, orelhas e punhos grandes, agora em basalto, ouro e rocha derretida, com chamas desenhadas em código. Não há textura nova: ele usa ícones de blocos do próprio jogo.
