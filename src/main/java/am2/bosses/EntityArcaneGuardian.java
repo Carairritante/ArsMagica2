@@ -92,6 +92,12 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 		return arena;
 	}
 
+	/** The place of his ritual stays as it was. */
+	@Override
+	protected boolean breaksBlocks(){
+		return !isIllusion() && !arena.isOpen();
+	}
+
 	private byte stage(){
 		return dataWatcher.getWatchableObjectByte(STAGE);
 	}

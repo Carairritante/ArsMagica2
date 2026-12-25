@@ -35,11 +35,12 @@ public final class ArcaneDuel {
 		}
 	}
 
+	/** Dispel cast inside of the domain breaks it, also when it found nothing to take away from its target. */
 	@SubscribeEvent
 	public void after(SpellCastingEvent.Post event){
-		if (!(event.caster instanceof EntityPlayer) || event.caster.worldObj.isRemote || event.castResult != SpellCastResult.SUCCESS || !dispels(event.stack)) return;
+		if (!(event.caster instanceof EntityPlayer) || event.caster.worldObj.isRemote || !(event.castResult == SpellCastResult.SUCCESS || event.castResult == SpellCastResult.EFFECT_FAILED) || !dispels(event.stack)) return;
 		for (EntityArcaneGuardian boss : near(event.caster, ArcaneRules.DOMAIN_RADIUS * 2.0D + 4.0D)){
-			if (boss.isIllusion() || !boss.getMoves().insideDomain(event.caster)) continue;
+			if (boss.isIllusion() || ArcaneMoves.listening(boss) || !boss.getMoves().insideDomain(event.caster)) continue;
 			boss.getMoves().shatterDomain();
 			boss.stagger();
 		}
