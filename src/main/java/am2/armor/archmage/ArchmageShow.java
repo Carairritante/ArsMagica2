@@ -7,16 +7,14 @@ import net.minecraft.entity.Entity;
 public final class ArchmageShow {
 	/** The kind of EarthShow all of these are; which one it is follows the place. */
 	public static final int KIND = 78;
-	/** stones lit, ticks of supreme magic left, ticks until the domain, ticks until the rebirth */
+	/** stones lit, ticks of supreme magic left, ticks until the domain */
 	public static final int STATE = 0;
 	/** nothing more */
-	public static final int SUPREME = 1, REBIRTH = 2;
-	/** the way he slips aside, x and z */
-	public static final int STEP = 3;
+	public static final int SUPREME = 1;
 	/** ticks it lasts */
-	public static final int DOMAIN = 4;
+	public static final int DOMAIN = 2;
 	/** which stone, how tall the creature is */
-	public static final int BLOW = 5;
+	public static final int BLOW = 3;
 
 	private ArchmageShow(){}
 

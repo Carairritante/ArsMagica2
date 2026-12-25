@@ -1563,7 +1563,7 @@
     </item>
     <item id="enderBoots">
       <name>Ender Boots</name>
-      <desc>The Ender Boots are a rare drop from the #5Ender Guardian#0.  When wearing these boots, #9sneaking and jumping will reverse gravity#0!  This will only apply to you, and you will fall upwards.  Normal falling damage applies.  You cannot reverse gravity while airborne.</desc>
+      <desc>A rare drop from the #5Ender Guardian#0: plates of obsidian, claws of bone and wings of void at the ankles. They absorb 30% of damage, make you 40% faster, steady against knockback, jump higher and walk up whole blocks. Falls do not hurt.!d#9Shadowstep#0: jump again in mid-air, or press its own key (G), to cross up to 16 blocks where you look and come out clawing the monsters on the way (28 magic damage). Walls stop it. It rests for 1 second, but a kill readies it at once.!d#9Fall of the Abyss#0: hold sneak while falling to dive. From 4 blocks or more the ground opens and hurts the monsters around, up to 90 damage by height.!d#9Body of Void#0: every 7 seconds the blow of a creature goes through you. Shadowstep is ready again at once, and for 2.5 seconds the claw hurts twice as much.!d#9Reversed gravity#0: sneak and jump, on the ground or in mid-air. It only affects you, and you will fall upwards.!d#9The void gives back#0: whoever falls out of the world returns to the last firm place they stood on, once every 20 seconds.</desc>
       <relatedEntries></relatedEntries>
     </item>
     <item id="lightningcharm">

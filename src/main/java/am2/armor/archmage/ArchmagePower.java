@@ -38,30 +38,28 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What the armour of the Archmage does, on the server. Every piece has a power of its own, and the whole set has three:
- * four spells light its stones and make the next ones supreme, a mortal blow lets him rise from the ashes, and with a
- * key he opens his domain.
+ * What the armour of the Archmage does, on the server. Every piece has all the powers of the Guardian's piece it was made
+ * from (FireHelm, EarthArmorPower, TideOrbs and EnderBoots accept it) and more of its own. The whole set has two: four
+ * spells light its stones and make the next ones supreme, and with a key he opens his domain.
  */
 public final class ArchmagePower {
 	/** Saved with the player: the time of the world when each can be used again. */
-	private static final String REBIRTH = "am2ArchmageRebirth", DOMAIN = "am2ArchmageDomain";
+	private static final String DOMAIN = "am2ArchmageDomain";
 
 	private static final class State {
-		int lit, supreme, safe;
-		long stoneAt = -100, stepAt = -100, burnAt = -100;
+		int lit, supreme;
+		long stoneAt = -100;
 		/** Of his domain: where it is, how long it still lasts and how many blows it has struck. */
 		double x, y, z;
 		int domain, blows, dimension;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<UUID, State>();
-	/** A blow in answer to a blow is not answered. */
-	private static boolean answering;
-	/** While his domain, his fire or his rebirth strikes: that is not a blow of his hand. */
+	/** While his domain strikes: that is not a blow of his hand. */
 	private static boolean striking;
 
 	public static boolean striking(){
-		return striking || answering;
+		return striking;
 	}
 
 	private static void strike(EntityLivingBase e, DamageSource source, float damage){
@@ -132,77 +130,12 @@ public final class ArchmagePower {
 
 	// ---------------------------------------------------------------- blows
 
-	@SubscribeEvent(priority = EventPriority.HIGH)
-	public void attacked(LivingAttackEvent event){
-		if (!(event.entityLiving instanceof EntityPlayer) || !server(event.entityLiving)) return;
-		EntityPlayer player = (EntityPlayer)event.entityLiving;
-		if (event.source.canHarmInCreative()) return;
-		State s = of(player);
-		if (s.safe > 0){
-			event.setCanceled(true);
-			return;
-		}
-		Entity from = event.source.getEntity();
-		if (from == null || from == player || !ArchmageRules.wears(player, ArchmageRules.BOOTS)) return;
-		if (player.hurtResistantTime > player.maxHurtResistantTime / 2 || time(player) - s.stepAt < ArchmageRules.STEP_EVERY || player.getRNG().nextFloat() >= ArchmageRules.STEP_CHANCE) return;
-		s.stepAt = time(player);
-		event.setCanceled(true);
-		double dx = from.posX - player.posX, dz = from.posZ - player.posZ, far = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz)), side = player.getRNG().nextBoolean() ? 1 : -1;
-		ArchmageShow.send(player, ArchmageShow.STEP, player.posX, player.posY, player.posZ, -dz / far * side, dx / far * side);
-		sound(player, "guardian.arcane.veil", 0.8F, 1.6F);
-	}
-
+	/** Inside his domain he takes half. */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void hurt(LivingHurtEvent event){
-		if (!server(event.entityLiving)) return;
-		Entity from = event.source.getEntity();
-		if (from instanceof EntityPlayer && from != event.entityLiving && ArchmageRules.wears((EntityPlayer)from, ArchmageRules.HOOD) && !answering){
-			if (event.entityLiving.isBurning()) event.ammount *= ArchmageRules.BURNING;
-			event.entityLiving.setFire(ArchmageRules.IGNITE_SECONDS);
-		}
-		if (!(event.entityLiving instanceof EntityPlayer)) return;
-		EntityPlayer player = (EntityPlayer)event.entityLiving;
-		State s = of(player);
-		if (s.domain > 0 && inside(s, player)) event.ammount *= ArchmageRules.DOMAIN_SHELTER;
-		if (!answering && from instanceof EntityLivingBase && from != player && ArchmageRules.wears(player, ArchmageRules.HOOD) && time(player) - s.burnAt >= ArchmageRules.RETALIATION_EVERY){
-			s.burnAt = time(player);
-			answering = true;
-			try {
-				from.attackEntityFrom(DamageSources.causeEntityFireDamage(player), ArchmageRules.RETALIATION);
-				from.setFire(8);
-			} finally {
-				answering = false;
-			}
-		}
-	}
-
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public void death(LivingDeathEvent event){
-		if (!(event.entityLiving instanceof EntityPlayerMP) || event.source.canHarmInCreative() || !ArchmageRules.full(event.entityLiving)) return;
-		EntityPlayer player = (EntityPlayer)event.entityLiving;
-		if (left(player, REBIRTH, ArchmageRules.REBIRTH_EVERY) > 0) return;
-		event.setCanceled(true);
-		again(player, REBIRTH, ArchmageRules.REBIRTH_EVERY);
-		State s = of(player);
-		s.safe = ArchmageRules.REBIRTH_SAFE;
-		player.isDead = false;
-		player.deathTime = 0;
-		player.setHealth(Math.max(1.0F, player.getMaxHealth() * ArchmageRules.REBIRTH_LIFE));
-		player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), ArchmageRules.SHELL / 2));
-		player.extinguish();
-		for (Object o : player.getActivePotionEffects().toArray()){
-			int id = ((PotionEffect)o).getPotionID();
-			if (id == Potion.poison.id || id == Potion.wither.id || id == Potion.moveSlowdown.id || id == Potion.weakness.id || id == Potion.blindness.id) player.removePotionEffect(id);
-		}
-		for (EntityLivingBase e : near(player, player.posX, player.posY, player.posZ, ArchmageRules.REBIRTH_REACH, ArchmageRules.REBIRTH_REACH)){
-			e.hurtResistantTime = 0;
-			strike(e, DamageSources.causeEntityFireDamage(player), ArchmageRules.REBIRTH_FIRE);
-			e.setFire(8);
-			if (!(e instanceof AM2Boss)) push(e, player.posX, player.posZ, 1.3D, 0.55D);
-		}
-		ArchmageShow.send(player, ArchmageShow.REBIRTH, player.posX, player.posY, player.posZ);
-		sound(player, "guardian.fire.phoenix", 2.5F, 1.0F);
-		tell(player, s);
+		if (!(event.entityLiving instanceof EntityPlayer) || !server(event.entityLiving) || event.source.canHarmInCreative()) return;
+		State s = STATES.get(((EntityPlayer)event.entityLiving).getUniqueID());
+		if (s != null && s.domain > 0 && inside(s, event.entityLiving)) event.ammount *= ArchmageRules.DOMAIN_SHELTER;
 	}
 
 	// ---------------------------------------------------------------- the domain
@@ -275,7 +208,6 @@ public final class ArchmagePower {
 			if (!full) return;
 			s = of(event.player);
 		}
-		if (s.safe > 0) s.safe--;
 		if (s.domain > 0){
 			if (event.player.isDead || event.player.getHealth() <= 0) s.domain = 0;
 			else domain(event.player, s);
@@ -290,7 +222,7 @@ public final class ArchmagePower {
 	}
 
 	private static void tell(EntityPlayer player, State s){
-		ArchmageShow.send(player, ArchmageShow.STATE, player.posX, player.posY, player.posZ, s.lit, s.supreme, left(player, DOMAIN, ArchmageRules.DOMAIN_AGAIN), left(player, REBIRTH, ArchmageRules.REBIRTH_EVERY));
+		ArchmageShow.send(player, ArchmageShow.STATE, player.posX, player.posY, player.posZ, s.lit, s.supreme, left(player, DOMAIN, ArchmageRules.DOMAIN_AGAIN));
 	}
 
 	/** The old robe wrote its resistance to knockback over the player's own, and every other blow wrote a wrong one. */

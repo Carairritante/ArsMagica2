@@ -1610,8 +1610,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 		boolean flipped = getIsFlipped();
 
 		if (entity instanceof EntityPlayer){
-			ItemStack boots = ((EntityPlayer)entity).inventory.armorInventory[0];
-			if (boots == null || boots.getItem() != ItemsCommonProxy.enderBoots)
+			if (!am2.armor.ender.EnderBoots.worn((EntityPlayer)entity))
 				setIsFlipped(false);
 		}
 

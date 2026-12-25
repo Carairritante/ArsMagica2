@@ -10,26 +10,18 @@ public final class ArchmageRules {
 	/** As the game counts what one wears. */
 	public static final int BOOTS = 0, LEGGINGS = 1, ROBE = 2, HOOD = 3;
 
-	/** Hood: what whoever hits him takes back, and how much more he does to what burns. */
-	public static final float RETALIATION = 6.0F, BURNING = 1.25F;
-	public static final int RETALIATION_EVERY = 10, IGNITE_SECONDS = 5;
-	/** Robe: absorption it builds up, how much each second, and what a blow of his hand adds. */
-	public static final float SHELL = 60.0F, SHELL_EACH = 2.0F, FIST = 8.0F;
+	/** Robe: absorption it builds up, and how much each second. */
+	public static final float SHELL = 60.0F, SHELL_EACH = 2.0F;
 	/** Leggings: what is left of the mana and of the burnout a spell costs. */
 	public static final float MANA = 0.80F, BURNOUT = 0.60F;
-	/** Boots: how often a blow goes through him, and the ticks before it can again. */
-	public static final float STEP_CHANCE = 0.30F;
-	public static final int STEP_EVERY = 24;
+	/** Boots: how much faster he walks. */
+	public static final double SPEED = 0.50D;
 
 	/** The whole set: strength and length of his spells, and the time his mana takes to come back. */
 	public static final float SPELLS = 1.35F, DURATION = 2.5F, REGEN = 0.35F;
 	/** Four spells light the four stones; then, for a while, his magic is supreme. A stone needs a moment between spells. */
 	public static final int STONES = 4, STONE_EVERY = 8, SUPREME = 120;
 	public static final float SUPREME_SPELLS = 2.0F;
-	/** Ticks until he can rise from the ashes again, how much life he rises with, how far the fire goes and what it does. */
-	public static final int REBIRTH_EVERY = 6000, REBIRTH_SAFE = 60;
-	public static final float REBIRTH_LIFE = 0.6F, REBIRTH_FIRE = 20.0F;
-	public static final double REBIRTH_REACH = 9.0D;
 	/** His domain, in ticks and blocks. A blow takes a share of the life of a common creature, up to a limit, over the damage. */
 	public static final int DOMAIN = 200, DOMAIN_FIRST = 20, DOMAIN_EVERY = 12, DOMAIN_AGAIN = 1200, DOMAIN_MOST = 12;
 	public static final double DOMAIN_REACH = 14.0D, DOMAIN_HIGH = 8.0D;

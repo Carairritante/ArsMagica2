@@ -1,6 +1,7 @@
 package am2.armor.fire;
 
 import am2.armor.ItemFireGuardianEars;
+import am2.items.ItemsCommonProxy;
 import am2.bosses.AM2Boss;
 import am2.bosses.earth.EarthShow;
 import am2.bosses.fire.FireShow;
@@ -62,7 +63,7 @@ public final class FireHelm {
 
 	/** Whether an item has these powers. */
 	public static boolean has(ItemStack stack){
-		return stack != null && stack.getItem() instanceof ItemFireGuardianEars;
+		return stack != null && (stack.getItem() instanceof ItemFireGuardianEars || stack.getItem() == ItemsCommonProxy.archmageHood);
 	}
 
 	/** The helm someone wears, or null. */

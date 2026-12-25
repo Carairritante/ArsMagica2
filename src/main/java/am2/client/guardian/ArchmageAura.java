@@ -18,7 +18,7 @@ final class ArchmageAura {
 	static final class State {
 		private int lit;
 		/** Moments of GuardianDraw.now(). */
-		private double from = -100, until = -100, domain = -100, rebirth = -100;
+		private double from = -100, until = -100, domain = -100;
 
 		/** Whether a stone, 0 to 3, is lit. */
 		boolean lit(int stone){
@@ -66,23 +66,12 @@ final class ArchmageAura {
 				s.until = now + v[5] / 20.0D;
 			}
 			s.domain = now + v[6] / 20.0D;
-			s.rebirth = now + v[7] / 20.0D;
 			break;
 		}
 		case ArchmageShow.SUPREME:
 			EarthEffects.add(new ArchmageScenes.Supreme(id, x, y, z));
 			for (int i = GuardianBits.many(60); i > 0; i--) GuardianBits.streak(x, y + 1.1D, z, GuardianBits.jitter(9), 1 + GuardianBits.jitter(7), GuardianBits.jitter(9), 0.55D, 0.06D, ArchmageBody.TINTS[i & 3]);
 			if (id == mc.thePlayer.getEntityId()) GuardianScreen.hit(x, y + 1, z, 0.35D, ArchmageBody.STARLIGHT);
-			break;
-		case ArchmageShow.STEP:
-			EarthEffects.add(new ArchmageScenes.Step(world, id, x, y, z, v[4], v[5]));
-			break;
-		case ArchmageShow.REBIRTH:
-			EarthEffects.add(new ArchmageScenes.Rebirth(x, EarthShow.ground(world, x, y, z, 2, 4), z));
-			EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.0D, GuardianDraw.EMBER));
-			EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, (float)ArchmageRules.REBIRTH_REACH * 0.8D, 9, GuardianDraw.EMBER, 4.0D));
-			GuardianBits.burst(world, x, y, z, 0.8D, GuardianDraw.EMBER);
-			GuardianScreen.hit(x, y + 1, z, 0.95D * near, GuardianDraw.EMBER);
 			break;
 		case ArchmageShow.DOMAIN:
 			EarthEffects.add(new ArchmageScenes.Domain(world, x, EarthShow.ground(world, x, y, z, 2, 4), z, v[4] / 20.0D));
@@ -101,11 +90,11 @@ final class ArchmageAura {
 
 	// ---------------------------------------------------------------- for whoever wears it, on the screen
 
-	/** Four stones beside the hotbar, and under them how far the domain (gold) and the rebirth (orange) are. */
+	/** Four stones beside the hotbar and the flame of the hood, and under them how far the domain is. */
 	static void screen(Minecraft mc, ScaledResolution resolution){
 		if (mc.thePlayer == null || mc.gameSettings.hideGUI || !ArchmageRules.full(mc.thePlayer)) return;
 		State s = of(mc.thePlayer);
-		double now = GuardianDraw.now(), supreme = s.supreme(), x = resolution.getScaledWidth() / 2.0D + 102, y = resolution.getScaledHeight() - 14;
+		double now = GuardianDraw.now(), supreme = s.supreme(), x = resolution.getScaledWidth() / 2.0D + 118, y = resolution.getScaledHeight() - 14;
 		Tessellator t = Tessellator.instance;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -125,7 +114,6 @@ final class ArchmageAura {
 			diamond(t, cx, y, r);
 		}
 		bar(t, x - 4, y + 7, 38, 1 - Math.max(0, s.domain - now) * 20 / ArchmageRules.DOMAIN_AGAIN, ArchmageBody.STARLIGHT);
-		bar(t, x - 4, y + 10, 38, 1 - Math.max(0, s.rebirth - now) * 20 / ArchmageRules.REBIRTH_EVERY, GuardianDraw.EMBER);
 		t.draw();
 		GL11.glPopAttrib();
 		GL11.glColor4f(1, 1, 1, 1);

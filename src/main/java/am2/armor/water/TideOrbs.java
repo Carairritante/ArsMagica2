@@ -67,7 +67,7 @@ public final class TideOrbs{
 	public static ItemStack worn(EntityLivingBase who){
 		if (!(who instanceof EntityPlayer)) return null;
 		ItemStack legs = ((EntityPlayer)who).inventory.armorInventory[1];
-		return legs != null && legs.getItem() == ItemsCommonProxy.waterGuardianOrbs ? legs : null;
+		return legs != null && (legs.getItem() == ItemsCommonProxy.waterGuardianOrbs || legs.getItem() == ItemsCommonProxy.archmageLeggings) ? legs : null;
 	}
 
 	/** How many drops it has. */

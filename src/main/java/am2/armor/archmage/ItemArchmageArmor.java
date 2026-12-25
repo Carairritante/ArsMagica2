@@ -13,6 +13,7 @@ import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
@@ -22,6 +23,7 @@ import java.util.UUID;
 /** One piece of the Archmage's armour: how it looks when worn, and what it says about itself. Its powers are in ArchmagePower. */
 public class ItemArchmageArmor extends AMArmor {
 	private static final UUID STEADY = UUID.fromString("6b0c4f1e-3b1c-4c8e-9d52-1f6f0b7d2a31");
+	private static final UUID SWIFT = UUID.fromString("6b0c4f1e-3b1c-4c8e-9d52-1f6f0b7d2a32");
 	private static final String[] NAMES = {"hood", "robe", "leggings", "boots"};
 
 	public ItemArchmageArmor(ArmorMaterial inheritFrom, ArsMagicaArmorMaterial material, int renderIndex, int type){
@@ -36,18 +38,22 @@ public class ItemArchmageArmor extends AMArmor {
 
 	@Override
 	public void onArmorTick(World world, EntityPlayer player, ItemStack stack){
-		if (armorType == 0 && player.isBurning()) player.extinguish();
 		if (armorType != 1 || world.isRemote || player.ticksExisted % 20 != 0) return;
 		float shell = player.getAbsorptionAmount();
 		if (shell < ArchmageRules.SHELL) player.setAbsorptionAmount(Math.min(ArchmageRules.SHELL, shell + ArchmageRules.SHELL_EACH));
 	}
 
-	/** The robe stands like a mountain. As a property of the item it goes when the robe goes. */
+	/** Pure essence does not wear away: a piece that broke on a deadly blow could not stop it. */
+	@Override
+	public void damageArmor(EntityLivingBase entity, ItemStack stack, DamageSource source, int damage, int slot){}
+
+	/** The robe stands like a mountain, the boots are swift. As properties of the item they go when it goes. */
 	@Override
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public Multimap getAttributeModifiers(ItemStack stack){
 		Multimap all = HashMultimap.create(super.getAttributeModifiers(stack));
 		if (armorType == 1) all.put(SharedMonsterAttributes.knockbackResistance.getAttributeUnlocalizedName(), new AttributeModifier(STEADY, "Archmage robe", 1.0D, 0));
+		if (armorType == 3) all.put(SharedMonsterAttributes.movementSpeed.getAttributeUnlocalizedName(), new AttributeModifier(SWIFT, "Archmage boots", ArchmageRules.SPEED, 2));
 		return all;
 	}
 

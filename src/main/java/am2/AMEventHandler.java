@@ -397,11 +397,7 @@ public class AMEventHandler{
 		}
 
 		if (event.entityLiving instanceof EntityPlayer){
-			ItemStack boots = ((EntityPlayer)event.entityLiving).inventory.armorInventory[0];
-			if (boots != null && boots.getItem() == ItemsCommonProxy.enderBoots && event.entityLiving.isSneaking()){
-				ExtendedProperties.For(event.entityLiving).toggleFlipped();
-			}
-
+			// sneaking and jumping with the Ender Boots turns gravity around: EnderBootsClient asks for it, once for each press
 			if (ExtendedProperties.For(event.entityLiving).getFlipRotation() > 0)
 				event.entityLiving.addVelocity(0, -2 * event.entityLiving.motionY, 0);
 		}
@@ -1534,27 +1530,6 @@ public class AMEventHandler{
 
 
 		Entity entitySource = event.source.getSourceOfDamage();
-		if (entitySource instanceof EntityPlayer
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
-			event.ammount += am2.armor.archmage.ArchmageRules.FIST;
-
-			double deltaZ = event.entityLiving.posZ - entitySource.posZ;
-			double deltaX = event.entityLiving.posX - entitySource.posX;
-			double angle = Math.atan2(deltaZ, deltaX);
-			double speed = entitySource.isSprinting() ? 5 : 3;
-			double vertSpeed = entitySource.isSprinting() ? 1 : 0.65;
-
-			if (event.entityLiving instanceof EntityPlayer){
-				AMNetHandler.INSTANCE.sendVelocityAddPacket(event.entityLiving.worldObj, event.entityLiving, speed * Math.cos(angle), vertSpeed, speed * Math.sin(angle));
-			}else{
-				event.entityLiving.motionX += (speed * Math.cos(angle));
-				event.entityLiving.motionZ += (speed * Math.sin(angle));
-				event.entityLiving.motionY += vertSpeed;
-			}
-			event.entityLiving.worldObj.playSoundAtEntity(event.entityLiving, "arsmagica2:spell.cast.earth", 0.4f, event.entityLiving.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-		}
-
 		ExtendedProperties extendedProperties = ExtendedProperties.For(event.entityLiving);
 		EntityLivingBase ent = event.entityLiving;
 		if (!(extendedProperties.getContingencyEffect(0).getItem() instanceof ItemSnowball)){

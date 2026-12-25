@@ -44,6 +44,14 @@ public final class EnderShow {
 	public static final int ALL = 3, LAST_BREAK = 4, LAST_BLAST = 5;
 	/** his last phase: he gathers, and then he is it */
 	public static final int UNBINDING = 6, UNBOUND = 7;
+	/** Of his boots (EnderBoots), the id is of who wears them: to x, y, z, yaw, upside down, doubled */
+	public static final int BOOTS_STEP = 20;
+	/** a blow went through: yaw, upside down */
+	public static final int BOOTS_VOID = 21;
+	/** landed: power 0..1, reach, upside down */
+	public static final int BOOTS_FALL = 22;
+	/** up and down changed places: upside down now */
+	public static final int BOOTS_FLIP = 23;
 
 	private EnderShow(){}
 }

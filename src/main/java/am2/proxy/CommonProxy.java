@@ -147,6 +147,7 @@ public class CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new ArmorEventHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.armor.earth.EarthArmorPower());
 		FMLCommonHandler.instance().bus().register(new ArmorEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.armor.ender.EnderBoots());
 		MinecraftForge.EVENT_BUS.register(EntityManager.instance);
 		MinecraftForge.EVENT_BUS.register(new AMWorldEventHandler());
 

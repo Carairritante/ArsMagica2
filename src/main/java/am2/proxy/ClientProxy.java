@@ -161,6 +161,7 @@ public class ClientProxy extends CommonProxy{
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(guardianEffects);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.guardian.ArcaneEffects());
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.guardian.FireEffects());
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new am2.client.guardian.EnderBootsClient());
 		am2.client.phase.PhaseRenderer phaseRenderer = new am2.client.phase.PhaseRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(phaseRenderer);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(phaseRenderer);
@@ -190,6 +191,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.fireEars, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.waterGuardianOrbs, new am2.client.guardian.TideItemRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.earthGuardianArmor, CustomItemRenderer.instance);
+		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.enderBoots, new am2.client.guardian.EnderBootsItemRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.wardingCandle, CustomItemRenderer.instance);
 
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.boxOfIllusions, new RenderItemBoxOfIllusions());

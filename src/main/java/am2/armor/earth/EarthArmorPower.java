@@ -47,7 +47,7 @@ public class EarthArmorPower {
 	public static ItemStack worn(Entity entity){
 		if (!(entity instanceof EntityPlayer)) return null;
 		ItemStack stack = ((EntityPlayer)entity).inventory.armorInventory[2];
-		return stack != null && stack.getItem() == ItemsCommonProxy.earthGuardianArmor ? stack : null;
+		return stack != null && (stack.getItem() == ItemsCommonProxy.earthGuardianArmor || stack.getItem() == ItemsCommonProxy.archmageArmor) ? stack : null;
 	}
 
 	private static long now(Entity entity){
