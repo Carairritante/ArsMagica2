@@ -733,6 +733,126 @@
 			"slash/stone"
 		]
 	},
+	"guardian.water.burst": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/burst"
+		]
+	},
+	"guardian.water.chill": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/chill"
+		]
+	},
+	"guardian.water.collapse": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/collapse"
+		]
+	},
+	"guardian.water.cut": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/cut"
+		]
+	},
+	"guardian.water.drank": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/drank"
+		]
+	},
+	"guardian.water.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/dying"
+		]
+	},
+	"guardian.water.flood": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/flood"
+		]
+	},
+	"guardian.water.freeze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/freeze"
+		]
+	},
+	"guardian.water.fury": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/fury"
+		]
+	},
+	"guardian.water.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/gather"
+		]
+	},
+	"guardian.water.geyser": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/geyser"
+		]
+	},
+	"guardian.water.hit": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/hit"
+		]
+	},
+	"guardian.water.hurt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/hurt"
+		]
+	},
+	"guardian.water.melt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/melt"
+		]
+	},
+	"guardian.water.needle": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/needle"
+		]
+	},
+	"guardian.water.open": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/open"
+		]
+	},
+	"guardian.water.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/rise"
+		]
+	},
+	"guardian.water.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/shatter"
+		]
+	},
+	"guardian.water.spin": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/spin"
+		]
+	},
+	"guardian.water.through": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/through"
+		]
+	},
 	"guardian.air.gust": {
 		"category": "hostile",
 		"sounds": [
