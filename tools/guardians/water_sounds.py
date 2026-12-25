@@ -1,169 +1,92 @@
 #!/usr/bin/env python3
-"""Synthesises the Water Guardian's sounds. Needs numpy and ffmpeg. Nothing is sampled: noise, sines and filters.
-Its voice is bubbles, a stream, and the low body of a wave.
+"""The Water Guardian's sounds: waves, splashes, whales made of wolves, ice and bells. How, and what it needs: recorded.py."""
+from recorded import S, air, chord, main, sound, sub
 
-usage: water_sounds.py   (writes assets/arsmagica2/sounds/guardian/water/*.ogg, mono so that they have a place in the world)
-"""
-import os
-import subprocess
-import numpy as np
+G, M = 'guardian/water/', 'mob/waterguardian/'
 
-RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds/guardian/water')
-rnd = np.random.default_rng(64)
+sound(G + 'burst', [
+    S('splash/big', -5, 0, 0), S('splash/big', -9, 0, .05, seed=1), S('explosion/near', -4, -2, 0), S('waves/rocks', -2, -3, .1, cut=[.8, 3.2], fade_out=1.6), S('hose/spray', -6, -8, .1, cut=[.3, 1.8], fade_out=1.4), S('splash/plunge', -2, -6, .35, events=dict(count=4, gap=.25, softer=-2, loose=.6)), sub(90, 30, 1, -3)],
+      lufs=-7.5, seconds=2.8, space='hall', over=.45)
+sound(G + 'chill', [
+    S('ice/crack', -2, 0, 0, cut=[0, .8], fade_out=.4), S('ice/crack', 3, -3, .1, seed=1, cut=[.1, 1.0], fade_out=.3), S('wind/window', 2, -5, 0, cut=[1.1, 2.6], fade_in=.1, fade_out=.8), S('note/glockenspiel', -1, -13, .1, cut=[0, 1.2], fade_out=1), S('splash/small', -4, -5, 0)],
+      lufs=-11, seconds=1.6)
+sound(G + 'collapse', [
+    S('splash/big', -8, 0, .1), S('splash/big', -4, -1, .35, seed=1), S('water/pour', -10, -3, 0, cut=[0, 1.6], fade_out=.8), S('waves/rocks', -5, -2, 0, cut=[.6, 2.4], fade_in=.1, fade_out=1.4), S('underwater/deep', -5, -6, .2, cut=[3, 5], fade_out=1.5), S('wolf/howl', -14, -8, 0, cut=[.8, 2.0], fade_in=.2, fade_out=1, lowpass=2200)],
+      lufs=-9, seconds=2.9, space='hall')
+# a blade of water: the edge first, the weight after it
+sound(G + 'cut', *[[
+    S('sword/swing', -3 - s, 0, 0, seed=s), S('swish/zing', -4, -3, 0), S('hose/spray', -2, -4, .03, cut=[.25, 1.0], fade_out=.6), S('splash/big', -4, -1, .09, seed=s - 1), S('waves/rocks', 0, -6, .1, cut=[.8, 2.4], fade_out=1.2), sub(110, 40, .4, -5, .08)] for s in (1, 2)],
+    lufs=-9, seconds=1.9)
+sound(G + 'dragon', [
+    S('elephant/trumpet', -10, 0, .05, cut=[0, 1.3], fade_out=.6), S('lion/roar', -10, -1, .05, seed=2, cut=[.08, 1.6], fade_out=.7), S('wolf/howl', -9, -4, .1, cut=[.5, 2.0], fade_out=.8), S('splash/big', -6, -2, 0), S('waves/rocks', -3, -3, .1, cut=[.6, 3.2], fade_in=.2, fade_out=1.6), S('hose/spray', -8, -9, .2, cut=[.3, 2.2], fade_out=1.5), S('thunder/roll', 0, -9, 0, cut=[.1, 3], fade_out=1.5)],
+      lufs=-7, seconds=3.9, space='hall')
+sound(G + 'drank', [
+    S('impact/suck', -3, -2, 0, cut=[0, .45]), S('water/plop', -3, 0, .5, fade_out=.5), S('drain/gurgle', -2, -2, .1, cut=[.2, 1.4], fade_out=.5), S('bubble/rise', -3, -3, .5, events=dict(count=2, gap=.5)), S('note/kalimba', 0, -11, .55, events=dict(count=3, gap=.12))],
+      lufs=-10, seconds=1.8)
+sound(G + 'flood', [
+    S('waves/rocks', -5, 0, 0, cut=[.3, 4.3], fade_in=1.2, fade_out=1.6), S('stream/river', -4, -1, 0, cut=[1, 5], fade_in=1, fade_out=1.8), S('underwater/deep', -6, -3, .5, cut=[2, 5.5], fade_in=1, fade_out=1.8), S('splash/big', -9, -2, .8, events=dict(count=4, gap=.9, loose=.5)), S('rumble/quake', -2, -6, 0, dur=5.5, fade_in=1, fade_out=2), S('wolf/howl', -16, -7, 1, cut=[.5, 2.2], fade_in=.8, fade_out=1.4, lowpass=2000), S('thunder/roll', 0, -8, .3, cut=[.1, 5], fade_in=.6, fade_out=2)],
+      lufs=-8, seconds=6.0, space='hall')
+sound(G + 'freeze', [
+    S('ice/crack', -5, 0, 0), S('ice/crack', -1, -1, .2, seed=1, cut=[.05, 1.1]), S('ice/crack', 2, -4, .6, seed=1, events=dict(count=3, gap=.45, softer=-1.5)), S('wind/window', 0, -5, 0, cut=[1.0, 3.2], fade_out=1.2), S('glass/break', -5, -8, .1), S('note/wine_glass', -3, -12, .2, fade_out=1.5), S('explosion/far', -3, -5, 0, seed=1, cut=[0, 1.6], fade_out=1)],
+      lufs=-8, seconds=2.9, space='hall')
+# it screams, and its jets run until 5.2 s
+sound(G + 'fury', [
+    S('elephant/trumpet', -8, 0, .05, seed=2, cut=[0, 1.4], fade_out=.5), S('wolf/howl', -7, -3, .1, cut=[.5, 1.8], fade_out=.6), S('scream/person', -11, -8, .1, cut=[.2, 1.2], fade_out=.8, lowpass=3400), S('splash/big', -7, -1, 0),
+    S('hose/spray', -5, -1, .8, cut=[.25, 3.5], fade_in=.3, fade_out=.4, spin=dict(rate=10, depth=.6, shape='smooth')), S('stream/river', -2, -2, .7, cut=[1, 5], fade_in=.4, fade_out=.5), S('rocket/launch', -2, -5, .8, cut=[.6, 4.4], fade_in=.4, fade_out=.5), S('splash/big', -8, -4, 1.4, seed=1, events=dict(count=5, gap=.75, loose=.5))],
+      lufs=-7, seconds=5.9, space='hall')
+# it swells until 2.2 s, and stops
+sound(G + 'gather', [
+    S('waves/rocks', -2, 0, reverse=True, cut=[.9, 2.9], fade_in=1.6, ends=2.2), S('splash/big', -4, -1, reverse=True, cut=[0, 1.2], fade_in=.6, ends=2.2), S('rise/breath', -1, -3, cut=[.1, 1.5], ends=2.2), S('underwater/deep', 0, -5, 0, cut=[4, 6.2], fade_in=1.2, fade_out=.05), S('water/pour', 0, -8, 0, cut=[0, 1.75]), S('wolf/howl', -14, -8, cut=[.3, 1.2], fade_in=1, ends=2.2, lowpass=2200)],
+      lufs=-9, seconds=2.25, fade=0.05)
+sound(G + 'geyser', [
+    S('explosion/near', -5, -2, 0), S('splash/big', -6, 0, 0), S('hose/spray', -4, -2, .03, cut=[.25, 2.2], fade_out=1.2), S('rocket/launch', 0, -5, 0, cut=[.5, 2.2], fade_out=1), S('splash/plunge', -3, -5, .8, events=dict(count=5, gap=.22, softer=-1.5, loose=.6)), sub(95, 32, .8, -3)],
+      lufs=-8.5, seconds=2.3)
+sound(G + 'hit', *[[
+    S('splash/big', -2 - s, 0, 0, seed=s % 2), S('splash/plunge', -5, -2, 0), S('punch/body', -4, -3, 0, seed=s), S('explosion/small', -5, -7, 0), sub(110, 45, .3, -5)] for s in (1, 2)],
+    lufs=-10, seconds=1.0)
+sound(G + 'hurt', *[[
+    S('splash/plunge', -4, 0, 0, seed=s), S('wolf/howl', -4 - 2 * s, -1, .02, cut=[.5, 1.0], fade_in=.05, fade_out=.4, lowpass=3200), S('water/plop', -3, -4, .05, fade_out=.4), S('punch/body', -5, -4, 0, seed=s)] for s in (1, 2, 3)],
+    lufs=-11, seconds=1.2)
+sound(G + 'melt', [
+    S('water/sizzle', -5, 0, 0, fade_out=.6), S('ice/crack', -2, -2, 0, seed=1, cut=[.1, .9]), S('water/pour', -4, -2, .1, cut=[0, 1.1], fade_out=.6), S('drip/drop', -4, -6, .5, events=dict(count=5, gap=.17, loose=.6)), S('splash/small', -5, -4, .1)],
+      lufs=-11, seconds=1.6)
+sound(G + 'needle', *[[
+    S('swish/bright', -2 - s, 0, 0), S('splash/plunge', -1, -1, .08, seed=s), S('water/drop', -3, -5, .1), S('note/glass_clink', 0, -11, .06, cut=[0, .5], fade_out=.4), S('whip/swish', 0, -6, 0)] for s in (0, 2)],
+    lufs=-12, seconds=.8)
+sound(G + 'open', [
+    S('braam/brass', -3, -4, 0, cut=[.55, 2.8], fade_out=1.5), S('wolf/howl', -12, -1, .05, cut=[.5, 2.2], fade_out=1.4, lowpass=2600), S('elephant/trumpet', -12, -3, .05, cut=[0, 1.3], fade_out=.8), S('splash/big', -7, 0, 0), S('waves/rocks', -4, -2, .1, cut=[.7, 3.6], fade_out=2), S('explosion/far', -3, -3, 0, cut=[0, 2.5], fade_out=1.4), *chord('note/hand_bell', (-12, -5, 0), -13, .1, .15, cut=[0, 3], fade_out=2.5)],
+      lufs=-7, seconds=4.4, space='cathedral')
+# the water climbs until 4.15 s, with three things that fall into it, and opens
+sound(G + 'rise', [
+    S('stream/river', -5, -2, 0, cut=[2, 5.1], fade_in=2, fade_out=.05), S('underwater/deep', -6, -4, 0, cut=[3, 5.9], fade_in=2, fade_out=.05), S('splash/big', -6, -1, .9, events=dict(count=3, gap=.6, softer=1)), S('waves/rocks', -4, -1, reverse=True, cut=[.9, 3.2], fade_in=2.2, ends=4.15), S('swell/gong', -6, -8, cut=[0, 2.5], ends=4.15),
+    S('rise/breath', -2, -2, cut=[0, 1.5], ends=4.15), S('splash/big', -7, 1, 4.15, seed=1), S('explosion/near', -5, -2, 4.15), S('wolf/howl', -12, -2, 4.25, cut=[.5, 1.5], fade_in=.1, fade_out=.9, lowpass=2800), S('waves/rocks', -3, -4, 4.25, cut=[.9, 2.9], fade_out=1.5), sub(80, 30, 1.2, -3, 4.15)],
+      lufs=-8, seconds=6.4, space='hall')
+sound(G + 'shatter', [
+    S('glass/break', -4, 0, 0), S('ice/crack', -3, -1, 0), S('splash/big', -5, 0, .05), S('break/glass', -2, -4, .03), S('explosion/near', -3, -3, 0), S('glass/clink', 5, -14, .3, scatter=dict(rate=8, rate_to=2, dur=1.6, pitch=7, gain=8)), S('waves/rocks', 0, -7, .2, cut=[.9, 2.9], fade_out=1.6), sub(110, 35, .7, -4)],
+      lufs=-7, seconds=2.9, space='hall')
+# a whirl, held from .7 to 4.8 s
+sound(G + 'spin', [
+    S('stream/river', -2, 0, 0, cut=[1, 6], fade_in=.7, fade_out=.9, spin=dict(rate=3.4, depth=.6, shape='smooth')), S('hose/spray', -7, -4, 0, cut=[.3, 3.8], fade_in=.7, fade_out=.9, spin=dict(rate=3.4, depth=.7, shape='smooth')), S('drain/gurgle', -5, -5, .3, cut=[.2, 2.2], fade_in=.4, fade_out=.5), S('whoosh/low', 2, -3, .4, cut=[.05, .9], events=dict(count=8, gap=.58)), S('underwater/deep', -5, -5, 0, cut=[3, 7], fade_in=.7, fade_out=1), S('splash/plunge', -4, -8, .5, events=dict(count=12, gap=.38, loose=.7))],
+      lufs=-9.5, seconds=5.6)
+sound(G + 'through', [
+    S('water/plop', -4, 0, 0, fade_out=.4), S('splash/plunge', -5, -1, 0), S('bubble/rise', -2, -4, .1), S('note/kalimba', -5, -11, 0, cut=[0, .8], fade_out=.6)],
+      lufs=-11.5, seconds=1.0)
+# a wall of water that comes from .3 s, breaks at .9 s and runs out
+sound(G + 'wave', [
+    S('waves/rocks', -6, 0, 0, cut=[.2, 3.5], fade_in=.9, fade_out=2), S('stream/river', -5, -2, 0, cut=[1, 4.4], fade_in=1, fade_out=2.2), S('whoosh/low', -3, -2, 0, cut=[.0, 1.0], fade_out=.4), S('splash/big', -9, 0, .9, seed=1), S('splash/big', -5, -1, 1.1, events=dict(count=4, gap=.35, loose=.4)), S('explosion/huge', -5, -2, .9, cut=[0, 2.5], fade_out=1.6), S('hose/spray', -6, -9, 1, cut=[.3, 2.6], fade_in=.2, fade_out=2), sub(80, 28, 1.4, -3, .9)],
+      lufs=-7, seconds=5.2, space='hall', over=.4)
+# he comes apart, holds, is drawn in from 4.1 s, and bursts at 5.2 s; bells after it
+sound(G + 'dying', [
+    S('wolf/howl', -10, 0, 0, cut=[.45, 3.2], fade_out=2, lowpass=3000), S('elephant/trumpet', -11, -3, .05, seed=2, glide=-14), S('water/pour', -8, -4, .8, cut=[0, 1.7], fade_in=.3), S('splash/big', -7, -3, .1, events=dict(count=4, gap=.95, loose=.5)), S('underwater/deep', -5, -6, 1, cut=[3, 6.2], fade_in=1, fade_out=.3),
+    S('waves/rocks', -2, 0, reverse=True, cut=[.9, 2.2], fade_in=1, ends=5.2), S('rise/breath', 0, -2, cut=[.2, 1.5], ends=5.2), S('splash/big', -7, 2, 5.2), S('explosion/huge', -2, -1, 5.2, cut=[0, 2.8], fade_out=1.6), S('waves/rocks', -4, -4, 5.4, cut=[.8, 2.8], fade_out=2), *chord('note/glockenspiel', (-12, -5), -15, 5.5, .3, cut=[0, 2.4], fade_out=2)],
+      lufs=-7, seconds=8.2, space='cathedral')
 
+sound(M + 'idle',
+      [S('wolf/howl', -14, 0, 0, cut=[.4, 1.3], fade_in=.4, fade_out=1, lowpass=2400), S('bubble/rise', -4, -3, .2, events=dict(count=3, gap=.55, loose=.6)), S('underwater/deep', -4, -8, 0, cut=[3, 4.8], fade_in=.3, fade_out=.8)],
+      [S('elephant/trumpet', -18, 0, 0, seed=2, cut=[.05, .8], fade_in=.4, fade_out=.8, lowpass=2200), S('water/plop', -5, -3, .1, events=dict(count=2, gap=.8, loose=.5)), S('stream/brook', -2, -8, 0, cut=[2, 4], fade_in=.3, fade_out=.8)],
+      lufs=-12, seconds=2.4, space='hall')
+sound(M + 'death', [
+    S('wolf/howl', -9, 0, 0, cut=[.5, 2.4], fade_out=1.6, lowpass=3000), S('splash/big', -7, -1, .05), S('water/pour', -8, -4, .3, cut=[0, 1.6], fade_out=1), S('elephant/trumpet', -12, -4, .05, glide=-12), S('drain/gurgle', -4, -6, 1.0, cut=[.2, 1.6], fade_out=.8)],
+      lufs=-8, seconds=3.2, space='hall')
 
-def T(s): return np.arange(int(s * RATE)) / RATE
-
-
-def noise(s, low, high, slope=0.0):
-    """Noise between two frequencies; a slope above 0 is darker."""
-    n = int(s * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    gain = 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4) / np.maximum(f, 30) ** slope
-    x = np.fft.irfft(np.fft.rfft(rnd.standard_normal(n)) * gain, n)
-    return x / np.abs(x).max()
-
-
-def tone(f): return np.sin(2 * np.pi * np.cumsum(f) / RATE)
-
-
-def env(t, attack, decay): return np.minimum(1, t / attack) * np.exp(-np.maximum(0, t - attack) / decay)
-
-
-def bell(s, power=1.0): return np.sin(np.pi * (T(s) / s) ** power) ** 2
-
-
-def put(into, sound, at, gain=1.0):
-    i = int(at * RATE)
-    n = min(len(sound), len(into) - i)
-    if n > 0: into[i:i + n] += sound[:n] * gain
-
-
-def boom(s, start=95, end=32, drop=0.09, decay=0.5):
-    t = T(s)
-    return tone(end + (start - end) * np.exp(-t / drop)) * env(t, .003, decay)
-
-
-def bubble(f, s=.09):
-    """A bubble rings higher as it rises."""
-    t = T(s)
-    return tone(f * (1 + 1.1 * (t / s) ** 1.5)) * env(t, .002, s * .3)
-
-
-def bubbles(s, count, low=260, high=1500, power=1.0):
-    x = np.zeros(int(s * RATE))
-    for _ in range(count):
-        f = low * (high / low) ** rnd.random()
-        put(x, bubble(f, min(.2, 45 / f)), s * .92 * rnd.random() ** power, rnd.uniform(.15, .8) * (low / f) ** .3)
-    return x
-
-
-def sweep(s, a, b, wide=.6, power=1.0):
-    """Noise whose pitch goes from a to b."""
-    t = T(s)
-    p = 2 * np.pi * np.cumsum(a * (b / a) ** ((t / s) ** power)) / RATE
-    w = max(30, min(a, b) * wide * .5)
-    x = noise(s, 1, w) * np.cos(p) + noise(s, 1, w) * np.sin(p)
-    return x / np.abs(x).max()
-
-
-def rush(s, low=250, high=5000):
-    """A stream: noise that is never even."""
-    slow = noise(s, .5, 14)
-    return noise(s, low, high, .35) * (.62 + .38 * slow)
-
-
-def splash(s=.9, body=1.0):
-    x = np.zeros(int(s * RATE))
-    put(x, noise(s, 350, 6500, .3) * env(T(s), .008, s * .20), 0, .9)
-    put(x, boom(min(s, .7), 170, 52, .06, .16), 0, .8 * body)
-    put(x, bubbles(s, int(45 * s), 320, 1900, 1.3), .05, .7)
-    return x
-
-
-def glass(f, s=.9, decay=.25):
-    t = T(s)
-    return sum(tone(np.full(len(t), min(f * r, 15000.0))) * env(t, .001, decay / r ** .7) * g for r, g in ((1, 1), (2.76, .5), (5.4, .25), (8.9, .1)))
-
-
-def splinters(s, count, low=1800, high=7000):
-    x = np.zeros(int(s * RATE))
-    for _ in range(count): put(x, glass(rnd.uniform(low, high), .4, .07), s * .85 * rnd.random() ** 2.2, rnd.uniform(.1, .5))
-    return x
-
-
-def song(s, notes):
-    """Whales, far away."""
-    t = T(s)
-    x = np.zeros(len(t))
-    for f, g, bend in notes: x += g * sum(tone(f * n * (1 + bend * np.sin(np.pi * t / s) + .006 * np.sin(2 * np.pi * 4.1 * t + f))) / n ** 1.7 for n in range(1, 6))
-    return x / np.abs(x).max()
-
-
-def room(x, seconds=1.1, wet=.28):
-    n = int(seconds * RATE)
-    tail = noise(seconds, 90, 1800, .3) * np.exp(-np.arange(n) / RATE / (seconds * .28))
-    size = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(tail, size), size)
-    y /= np.abs(y).max() + 1e-9
-    return np.concatenate([x, np.zeros(n)]) + wet * np.abs(x).max() * y
-
-
-def save(name, x, drive=1.6, peak=.95):
-    x = np.tanh(x / np.abs(x).max() * drive)
-    x *= peak / np.abs(x).max()
-    fade = min(len(x), int(.08 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-c:a', 'libvorbis', '-q:a', '1', os.path.join(OUT, name + '.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
-
-
-def mix(s, *parts):
-    x = np.zeros(int(s * RATE))
-    for sound, at, gain in parts: put(x, sound, at, gain)
-    return x
-
-
-def make():
-    save('needle', room(mix(.6, (sweep(.28, 4200, 700) * env(T(.28), .003, .08), 0, .9), (bubble(720, .12), 0, .6), (bubble(1100, .1), .05, .4)), .4, .2), 1.6, .85)
-    save('hit', room(mix(.6, (splash(.5, .8), 0, 1), (noise(.08, 500, 6000) * env(T(.08), .001, .02), 0, .6)), .4, .18), 1.7, .85)
-    save('through', room(mix(.6, (sweep(.4, 1500, 420) * bell(.4, .6), 0, .8), (bubbles(.5, 16, 400, 1400), .03, .9)), .4, .25), 1.3, .8)
-    save('hurt', room(mix(.7, (bubbles(.5, 20, 180, 700), 0, 1), (song(.5, ((310, .6, -.35), (466, .4, -.3))) * env(T(.5), .02, .16), 0, .7)), .5, .25), 1.5, .85)
-    save('cut', room(mix(1.2, (sweep(.24, 8000, 1300) * env(T(.24), .002, .08), 0, 1), (boom(.8, 140, 38, .06, .22), .03, .8), (rush(.8) * env(T(.8), .02, .2), .03, .7)), .7, .22), 1.9)
-    save('melt', room(mix(1.0, (sweep(.7, 1600, 160) * bell(.7, .7), 0, .9), (bubbles(.9, 40, 160, 900), .05, .9), (boom(.6, 120, 48, .12, .2), 0, .7)), .6, .25), 1.5, .9)
-    save('geyser', room(mix(1.5, (boom(1.0, 160, 34, .07, .32), 0, 1.2), (rush(1.4, 300, 7000) * env(T(1.4), .02, .35), 0, 1), (bubbles(1.2, 50, 250, 1600), .1, .6)), .8, .25), 2.0)
-    t = T(4.8)
-    hold = np.minimum(1, t / .7) * np.clip((4.8 - t) / .35, 0, 1)
-    save('spin', room(rush(4.8, 180, 4200) * hold * (.72 + .28 * np.sin(2 * np.pi * (2.2 + .5 * t) * t)) + .5 * tone(58 + 26 * t / 4.8) * hold + .5 * bubbles(4.8, 170, 180, 900) * hold, .8, .22), 1.6, .92)
-    save('burst', room(mix(1.8, (splash(1.6, 1.3), 0, 1.1), (boom(1.3, 130, 30, .08, .42), 0, 1.1), (rush(1.5) * env(T(1.5), .01, .3), 0, .5)), 1.0, .3), 2.0)
-    t = T(5.2)
-    save('fury', room(mix(5.2, (song(1.6, ((233, .5, .25), (349, .4, .25), (466, .3, .3))) * env(T(1.6), .05, .55), 0, 1.1), (rush(5.2, 300, 6500) * np.minimum(1, t / .6) * np.clip((5.2 - t) / .5, 0, 1) * (.7 + .3 * np.sign(np.sin(2 * np.pi * 10 * t))), 0, .7), (bubbles(5.0, 220, 300, 1700), .1, .6)), .7, .25), 1.7)
-    t = T(4.0)
-    save('wave', room(mix(4.0, (rush(4.0, 90, 3800) * np.clip(t / 1.1, .1, 1) ** 1.4 * np.exp(-np.maximum(0, t - 2.4) / .6), 0, 1.1), (boom(2.6, 60, 27, .5, 1.1), .9, 1.2), (sweep(1.0, 200, 2400) * (T(1.0) / 1.0) ** 2, .1, .5), (bubbles(3.0, 90, 200, 1100), .8, .4)), 1.2, .3), 2.0)
-    t = T(4.4)
-    save('flood', room(mix(4.4, (boom(3.4, 80, 24, .3, 1.3), 0, 1.4), (rush(4.4, 80, 3000) * np.minimum(1, t / .3) * np.exp(-np.maximum(0, t - 1.6) / .9), 0, 1), (song(3.4, ((98, .5, .12), (147, .5, .1), (220, .35, .15))) * bell(3.4), .3, .8), (bubbles(4.0, 160, 140, 900), .2, .6)), 1.6, .36), 1.9)
-    save('dragon', room(mix(2.6, (song(2.0, ((87, .6, .5), (131, .5, .45), (196, .4, .55), (311, .25, .5))) * env(T(2.0), .08, .75) * (.7 + .3 * np.sin(2 * np.pi * 27 * T(2.0))), 0, 1.3), (rush(2.4, 200, 5000) * env(T(2.4), .1, .7), 0, .8), (boom(1.6, 110, 32, .12, .5), 0, 1)), 1.3, .32), 2.2)
-    t = T(2.2)
-    k = t / 2.2
-    save('gather', (rush(2.2, 200, 4000) * k ** 1.6 + sweep(2.2, 160, 3200, .6, 1.4) * .5 * k ** 2 + .35 * tone(52 * 2 ** (1.6 * k ** 2)) * k + bubbles(2.2, 110, 200, 1600, .6) * .6) * np.minimum(1, (2.2 - t) / .06), 1.5, .92)
-    save('open', room(mix(2.8, (boom(2.2, 120, 28, .1, .7), 0, 1.3), (splash(2.0, 1.2), 0, 1), (song(2.4, ((147, .5, .1), (220, .5, .08), (294, .4, .1), (440, .3, .12))) * env(T(2.4), .03, .8), 0, 1.1)), 1.6, .35), 2.0)
-    t = T(5.4)
-    swell = np.clip(t / 3.9, 0, 1) ** 1.3 * np.clip((4.15 - t) / .06, 0, 1)
-    rise = mix(5.4, (rush(5.4, 150, 4500) * (.12 + .88 * swell) * np.minimum(1, t / .4) * np.clip((5.4 - t) / .8, 0, 1), 0, .9), (song(4.1, ((73, .5, .15), (110, .5, .12), (165, .4, .15))) * (T(4.1) / 4.1), 0, .8), (bubbles(4.1, 190, 150, 1300, .7), 0, .7))
-    for i in range(3): put(rise, splash(.8, .8), .9 + .6 * i, .5 + .15 * i)
-    save('rise', room(rise, 1.0, .3), 1.6, .9)
-    save('collapse', room(mix(1.9, (splash(1.5, 1.2), 0, 1.1), (sweep(1.0, 1800, 130) * env(T(1.0), .01, .35), 0, .7), (song(1.4, ((262, .5, -.4), (392, .4, -.4))) * env(T(1.4), .02, .4), 0, .8)), 1.0, .3), 1.8)
-    save('chill', room(mix(.9, (splinters(.7, 16, 2400, 7500), 0, 1), (glass(1865, .8, .2), 0, .4), (noise(.4, 3000, 11000) * bell(.4), 0, .3)), .7, .3), 1.3, .8)
-    save('freeze', room(mix(1.7, (noise(.25, 700, 10000) * env(T(.25), .001, .05), .0, 1), (splinters(1.4, 60, 1300, 6500), 0, 1), (boom(1.0, 150, 44, .06, .3), 0, 1), (glass(1175, 1.4, .5), .02, .4), (glass(1760, 1.4, .5), .06, .3)), 1.2, .35), 1.9)
-    save('shatter', room(mix(1.8, (noise(.3, 500, 11000) * env(T(.3), .001, .06), 0, 1.1), (splinters(1.7, 90, 1500, 7500), 0, 1), (boom(.9, 130, 40, .08, .28), 0, .8)), 1.1, .3), 1.9)
-    save('drank', room(mix(1.1, (sweep(.7, 300, 2600) * bell(.7), 0, .7), (bubbles(.9, 40, 300, 1800, .7), 0, 1), (song(.8, ((392, .5, .1), (523, .4, .1))) * bell(.8), .2, .5)), .7, .3), 1.3, .85)
-    t = T(6.6)
-    hold = np.clip(t / 3.4, 0, 1) * np.clip((5.2 - t) / .05, 0, 1)
-    dying = mix(6.6, (song(1.9, ((233, .5, -.35), (311, .4, -.35), (466, .3, -.4))) * env(T(1.9), .04, .7), 0, 1), (rush(6.6, 200, 6000) * hold, 0, .8), (bubbles(5.1, 230, 200, 1700, .6), 0, .6), (sweep(1.1, 240, 6000) * (T(1.1) / 1.1) ** 2.5, 4.1, .7), (splash(1.3, 1.2), 5.2, 1.3), (boom(1.3, 110, 27, .13, .6), 5.2, 1.3))
-    for i, f in enumerate((587.3, 740, 880, 1174.7, 1480, 1760)): put(dying, glass(f, 1.2, .5), 5.3 + i * .09, .22)
-    save('dying', room(dying, 1.6, .32), 1.7)
-
-
-make()
+main()

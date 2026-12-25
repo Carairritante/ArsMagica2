@@ -56,6 +56,12 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 		}
 	}
 
+	/** How far its voice reaches, 16 blocks for each 1: with the usual 1 it was almost gone at the edge of the arena. */
+	@Override
+	protected float getSoundVolume(){
+		return 4.0F;
+	}
+
 	//Bosses should be able to follow players through doors and hallways, so setSize is overridden to instead add a
 	//damageable entity based bounding box of the specified size, unless a boss already uses parts.
 	@Override

@@ -297,7 +297,7 @@ public final class WinterMoves {
 			boss.moveEntity(look[0] * 0.30D, 0.0D, look[1] * 0.30D);
 		}
 		if (tick != WinterRules.STRIKE_ONE && tick != WinterRules.STRIKE_TWO) return;
-		sound(boss.getAttackSound(), 1.0F, 1.0F);
+		sound(boss.getAttackSound(), 4.0F, 1.0F);
 		boolean first = tick == WinterRules.STRIKE_ONE;
 		double[] look = look();
 		for (EntityLivingBase e : near(boss.posX + look[0] * 2.2D, boss.posY + 1.0D, boss.posZ + look[1] * 2.2D, 2.9D, 3.0D))
@@ -313,7 +313,7 @@ public final class WinterMoves {
 		double[] look = look();
 		double x = boss.posX + look[0] * 1.8D, z = boss.posZ + look[1] * 1.8D, y = floor(x, boss.posY, z);
 		impact(x, y, z, 0.6D);
-		sound(boss.getAttackSound(), 1.0F, 0.8F);
+		sound(boss.getAttackSound(), 4.0F, 0.8F);
 		for (EntityLivingBase e : near(x, y, z, 4.0D, 3.5D)) if (attack(e, 8)){
 			chill(e, 60, 1);
 			fling(e, 0, 1.1D, 0);
@@ -399,7 +399,7 @@ public final class WinterMoves {
 		boss.setArm(side, false);
 		show(WinterShow.FIST, f.at[0], f.at[1], f.at[2], f.at[0] + f.dir[0] * f.left, f.at[1] + f.dir[1] * f.left, f.at[2] + f.dir[2] * f.left, side);
 		sound("launch", 3.0F, 1.0F);
-		sound(boss.getAttackSound(), 1.0F, 1.1F);
+		sound(boss.getAttackSound(), 4.0F, 1.1F);
 	}
 
 	private void fists(){

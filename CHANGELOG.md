@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
+
+- Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
+- Os sons que mais se repetem (dor, voz de espera, golpes curtos) têm duas ou três versões, e o jogo sorteia uma.
+- **Voz dos Guardiões**: o som de espera, de dor e de morte só alcançava 16 blocos e quase sumia na borda da arena. Agora alcança 64 em todos os dez.
+- As armaduras de Guardião e a do Arquimago usam alguns desses sons, então elas também mudam.
+- As gravações são de domínio público (CC0), renderizadas pelo earshot. Fontes em `tools/guardians/recorded.md`, receitas em `tools/guardians/*_sounds.py`, o que elas dividem em `recorded.py`.
+- O JAR cresce uns 2 MB. Medido por números e aberto num cliente pequeno; não ouvido em jogo.
+
 ## CR-47 — 25/12/2026 (JAR menor, etapas 2 e 3)
 
 - O JAR caiu de 45,2 para uns 26,3 MB, já com os dez chefes novos.

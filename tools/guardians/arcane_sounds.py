@@ -1,313 +1,92 @@
 #!/usr/bin/env python3
-"""Synthesises the Arcane Guardian's sounds. Needs numpy and ffmpeg. Nothing is sampled: noise, sines and filters.
-His voice is glass, paper and a choir with no words, over the low thud of a heavy book.
-
-usage: arcane_sounds.py   (writes assets/arsmagica2/sounds/guardian/arcane/*.ogg, mono so that they have a place in the world)
-"""
-import os
-import subprocess
-import numpy as np
-
-RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds/guardian/arcane')
-rnd = np.random.default_rng(23)
-
-
-def T(s): return np.arange(int(s * RATE)) / RATE
-
-
-def noise(s, low, high, slope=0.0):
-    """Noise between two frequencies; a slope above 0 is darker."""
-    n = int(s * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    spec = np.fft.rfft(rnd.standard_normal(n))
-    gain = 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4) / np.maximum(f, 30) ** slope
-    x = np.fft.irfft(spec * gain, n)
-    return x / np.abs(x).max()
-
-
-def tone(f, phase=0.0):
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE + phase)
-
-
-def env(t, attack, decay): return np.minimum(1, t / attack) * np.exp(-np.maximum(0, t - attack) / decay)
-
-
-def put(into, sound, at, gain=1.0):
-    i = int(at * RATE)
-    n = min(len(sound), len(into) - i)
-    if n > 0: into[i:i + n] += sound[:n] * gain
-
-
-def boom(s, start=95, end=32, drop=0.09, decay=0.5):
-    t = T(s)
-    return tone(end + (start - end) * np.exp(-t / drop)) * env(t, .003, decay)
-
-
-def glass(f, s=.9, decay=.25):
-    """A thin glass that is struck: partials that do not agree."""
-    t = T(s)
-    return sum(tone(np.full(len(t), min(f * r, 15000)), r) * env(t, .001, decay / r ** .7) * g for r, g in ((1, 1), (2.76, .5), (5.4, .25), (8.9, .1)))
-
-
-def splinters(s, count, low=1800, high=6500, tight=2.2):
-    x = np.zeros(int(s * RATE))
-    for _ in range(count): put(x, glass(rnd.uniform(low, high), .4, .07), s * .85 * rnd.random() ** tight, rnd.uniform(.1, .5))
-    return x
-
-
-def paper(s=.12):
-    """A page that turns."""
-    t = T(s)
-    return noise(s, 1200, 7500) * np.sin(np.pi * np.minimum(1, t / s)) ** 1.5 * (.6 + .4 * np.sin(2 * np.pi * 38 * t))
-
-
-def pages(s, count):
-    x = np.zeros(int(s * RATE))
-    for _ in range(count): put(x, paper(rnd.uniform(.06, .17)), s * .9 * rnd.random(), rnd.uniform(.2, .7))
-    return x
-
-
-def choir(s, notes, open_=lambda k: k):
-    """Voices with no words."""
-    t = T(s)
-    k = t / s
-    x = np.zeros(len(t))
-    for f, g in notes:
-        for d in (-.006, 0, .007):
-            p = 2 * np.pi * np.cumsum(f * (1 + d) * (1 + .004 * np.sin(2 * np.pi * 5.3 * t + f + d * 900))) / RATE
-            x += g * sum(np.sin(p * n) * np.exp(-((f * n - 480 - 500 * open_(k)) / 420) ** 2) + .25 * np.sin(p * n) / n ** 1.6 for n in range(1, 9))
-    return x / np.abs(x).max()
-
-
-def sweep(s, a, b, wide=.5, power=1.0):
-    """Noise whose pitch goes from a to b."""
-    t = T(s)
-    k = (t / s) ** power
-    f = a * (b / a) ** k
-    p = 2 * np.pi * np.cumsum(f) / RATE
-    slow = noise(s, 1, max(30, min(a, b) * wide * .5))
-    quad = noise(s, 1, max(30, min(a, b) * wide * .5))
-    x = slow * np.cos(p) + quad * np.sin(p)
-    return x / np.abs(x).max()
-
-
-def room(x, seconds=1.1, wet=.28):
-    n = int(seconds * RATE)
-    tail = noise(seconds, 90, 2400, .3) * np.exp(-np.arange(n) / RATE / (seconds * .28))
-    size = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(tail, size), size)
-    y /= np.abs(y).max() + 1e-9
-    out = np.concatenate([x, np.zeros(n)])
-    return out + wet * np.abs(x).max() * y
-
-
-def save(name, x, drive=1.6, peak=.95):
-    x = np.tanh(x / np.abs(x).max() * drive)
-    x *= peak / np.abs(x).max()
-    fade = min(len(x), int(.08 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-c:a', 'libvorbis', '-q:a', '1', os.path.join(OUT, name + '.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
-
-
-def seal():
-    x = np.zeros(int(1.0 * RATE))
-    for i, f in enumerate((622, 932, 1245, 1865)): put(x, glass(f, .8, .22), i * .045, .5)
-    put(x, sweep(.4, 400, 2600) * np.sin(np.pi * T(.4) / .4) ** 2, 0, .35)
-    save('seal', room(x, .9, .35), 1.2, .8)
-
-
-def lance():
-    x = np.zeros(int(.7 * RATE))
-    put(x, sweep(.35, 5200, 700) * env(T(.35), .004, .1), 0, .9)
-    put(x, glass(1480, .6, .12), 0, .5)
-    put(x, boom(.3, 240, 80, .03, .09), 0, .5)
-    save('lance', room(x, .5, .2), 1.7, .9)
-
-
-def hit():
-    x = np.zeros(int(.6 * RATE))
-    put(x, noise(.2, 300, 6000) * env(T(.2), .001, .04), 0, .8)
-    put(x, boom(.4, 170, 60, .04, .12), 0, .8)
-    put(x, splinters(.5, 12), 0, .7)
-    save('hit', room(x, .4, .2), 1.8, .9)
-
-
-def rune():
-    x = np.zeros(int(.8 * RATE))
-    put(x, sweep(.3, 900, 3800, .4) * np.sin(np.pi * T(.3) / .3) ** 2, 0, .5)
-    put(x, glass(988, .7, .16), .02, .5)
-    put(x, glass(1397, .7, .16), .09, .4)
-    save('rune', room(x, .6, .3), 1.2, .8)
-
-
-def cut():
-    """The air is cut: silence, a very thin blade, and then the weight of it."""
-    x = np.zeros(int(1.5 * RATE))
-    put(x, sweep(.22, 9000, 1800, .5) * env(T(.22), .002, .07), 0, 1.0)
-    put(x, glass(2637, 1.1, .32), 0, .45)
-    put(x, glass(3520, .9, .25), .012, .3)
-    put(x, boom(1.1, 150, 34, .06, .3), .05, 1.0)
-    put(x, noise(.5, 120, 2600) * env(T(.5), .002, .1), .05, .6)
-    save('cut', room(x, .9, .25), 2.0)
-
-
-def counter():
-    """The eye opens and waits: a chord that holds its breath."""
-    s = 2.6
-    t = T(s)
-    x = choir(s, ((220, .5), (311.1, .5), (440, .35), (622.3, .25))) * np.minimum(1, t / .25) * np.minimum(1, (s - t) / .5)
-    x *= .75 + .25 * np.sin(2 * np.pi * 7 * t)
-    put(x, sweep(.5, 200, 1800) * np.sin(np.pi * T(.5) / .5) ** 2, 0, .6)
-    put(x, glass(1865, 1.2, .5), .22, .4)
-    save('counter', room(x, 1.0, .3), 1.3, .9)
-
-
-def countered():
-    x = np.zeros(int(1.6 * RATE))
-    y = np.zeros(int(.35 * RATE))
-    put(y, sweep(.35, 2600, 300), 0, 1)
-    put(x, y * (T(.35) / .35) ** 2, 0, .7)
-    put(x, boom(1.1, 120, 30, .08, .4), .33, 1.2)
-    put(x, splinters(1.0, 40, 1200, 5200), .33, .9)
-    put(x, noise(.4, 150, 5000) * env(T(.4), .001, .07), .33, .8)
-    save('countered', room(x, .9, .28), 2.1)
-
-
-def veil():
-    x = np.zeros(int(.7 * RATE))
-    put(x, sweep(.42, 500, 5200, .7) * np.sin(np.pi * (T(.42) / .42) ** 1.6) ** 2, 0, .9)
-    put(x, pages(.35, 9), .1, .6)
-    put(x, boom(.25, 90, 50, .05, .08), .3, .7)
-    save('veil', room(x, .5, .22), 1.4, .85)
-
-
-def burst():
-    x = np.zeros(int(1.1 * RATE))
-    put(x, boom(.9, 140, 40, .07, .28), 0, 1.1)
-    put(x, sweep(.5, 500, 4200, .7) * env(T(.5), .01, .14), 0, .7)
-    put(x, splinters(.7, 16), .03, .5)
-    save('burst', room(x, .7, .25), 1.9, .9)
-
-
-def crack():
-    x = np.zeros(int(.7 * RATE))
-    for i in range(4): put(x, glass(rnd.uniform(1500, 3600), .5, .1), .018 * i, .7 - .1 * i)
-    put(x, noise(.12, 900, 8000) * env(T(.12), .001, .02), 0, .7)
-    save('crack', room(x, .5, .22), 1.6, .85)
-
-
-def shatter():
-    s = 2.2
-    x = np.zeros(int(s * RATE))
-    put(x, noise(.35, 500, 11000) * env(T(.35), .001, .07), 0, 1.1)
-    put(x, boom(1.4, 130, 34, .09, .4), 0, 1.0)
-    put(x, splinters(2.0, 110, 1400, 7500), 0, 1.0)
-    for f in (1174.7, 1661.2, 2349.3): put(x, glass(f, 1.5, .5), .01, .3)
-    save('shatter', room(x, 1.4, .35), 2.0)
-
-
-def drank():
-    s = 1.2
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, sweep(.6, 3600, 260, .6) * np.sin(np.pi * (T(.6) / .6) ** .8) ** 2, 0, .9)
-    put(x, choir(.8, ((392, .5), (523.3, .5), (784, .3))) * np.sin(np.pi * T(.8) / .8) ** 2, .35, .6)
-    save('drank', room(x, .8, .3), 1.3, .85)
-
-
-def stagger():
-    s = 1.8
-    t = T(s)
-    x = choir(s, ((233.1, .5), (277.2, .4), (349.2, .3)), lambda k: 1 - k)
-    x = np.interp(np.cumsum(1 - .45 * t / s) / RATE, t, x) * np.exp(-t / .7)
-    put(x, boom(1.0, 100, 30, .1, .35), 0, 1.0)
-    put(x, pages(1.0, 16), .1, .5)
-    save('stagger', room(x, .9, .28), 1.6, .9)
-
-
-def gather():
-    s = 2.4
-    t = T(s)
-    k = t / s
-    x = choir(s, ((110, .5), (164.8, .45), (220, .4), (329.6, .3))) * k ** 1.2
-    x += sweep(s, 180, 4200, .6, 1.4) * .5 * k ** 2
-    x += .3 * tone(55 * 2 ** (1.5 * k ** 2)) * k
-    for i in range(16): put(x, glass(660 * 2 ** (i / 9), .35, .08), s * (i / 16) ** .7, .07 + .012 * i)
-    save('gather', x * np.minimum(1, (s - t) / .06), 1.5, .92)
-
-
-def open_():
-    """The book opens: the first word is said."""
-    s = 2.8
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, boom(2.2, 130, 29, .1, .7), 0, 1.3)
-    put(x, noise(.5, 120, 7000) * env(T(.5), .001, .1), 0, .9)
-    put(x, choir(2.6, ((146.8, .5), (220, .5), (293.7, .4), (440, .35), (587.3, .25)), lambda k: 1 - k) * env(T(2.6), .02, .8), 0, 1.2)
-    put(x, pages(2.0, 60), .05, .6)
-    for i, f in enumerate((587.3, 880, 1174.7, 1760)): put(x, glass(f, 1.6, .5), .05 + .06 * i, .25)
-    save('open', room(x, 1.6, .35), 2.0)
-
-
-def rise():
-    s = 5.4
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    swell = np.clip(t / 4.3, 0, 1) ** 1.3 * np.clip((4.55 - t) / .06, 0, 1)
-    put(x, choir(s, ((73.4, .5), (110, .5), (146.8, .4), (220, .3), (293.7, .2))) * (.18 + .82 * swell) * np.minimum(1, t / .5) * np.clip((s - t) / .8, 0, 1), 0, .9)
-    # a ring closes every seven ticks
-    for i in range(6):
-        put(x, glass(440 * 2 ** (i * 2 / 12), 1.0, .3), .5 + .35 * i, .32)
-        put(x, boom(.4, 110, 55, .04, .1), .5 + .35 * i, .4)
-    put(x, pages(3.0, 120), 1.2, .55)
-    put(x, sweep(1.2, 220, 5200, .6) * (T(1.2) / 1.2) ** 2.4, 3.3, .7)
-    save('rise', room(x, 1.0, .3), 1.6, .9)
-
-
-def domain():
-    """Everything is drawn in, and the world is somewhere else."""
-    s = 3.6
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, boom(3.2, 95, 24, .25, 1.1), 0, 1.5)
-    put(x, noise(1.2, 60, 5000, .3) * env(T(1.2), .001, .3), 0, .9)
-    put(x, sweep(2.2, 3800, 90, .7, .6) * env(T(2.2), .01, .7), 0, .7)
-    put(x, choir(3.4, ((98, .5), (146.8, .5), (185, .4), (277.2, .35), (392, .25))) * env(T(3.4), .25, 1.3), 0, 1.1)
-    for i in range(12): put(x, glass(523.3 * 2 ** (rnd.integers(0, 24) / 12), 1.2, .4), .5 + .2 * i, .09)
-    save('domain', room(x, 2.0, .4), 2.0)
-
-
-def beam():
-    s = 3.0
-    t = T(s)
-    hold = np.minimum(1, t / .015) * np.clip((s - .12 - t) / .3, 0, 1)
-    x = np.zeros(int(s * RATE))
-    f = 82.4 * (1 + .01 * np.sin(2 * np.pi * 11 * t))
-    saw = sum(tone(f * n) / n ** .75 for n in range(1, 30))
-    x += saw / np.abs(saw).max() * hold * (.8 + .2 * np.sin(2 * np.pi * 23 * t)) * .8
-    x += noise(s, 400, 6500) * hold * .45
-    x += choir(s, ((164.8, .5), (247, .5), (329.6, .4), (493.9, .3))) * hold * .7
-    put(x, boom(1.5, 150, 30, .08, .5), 0, 1.4)
-    save('beam', room(x, .8, .22), 2.2)
-
-
-def dying():
-    """128 ticks: three seals break, the book gives up its pages, all is drawn in, and goes at 5.4 s."""
-    s = 7.0
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, choir(1.6, ((233.1, .5), (277.2, .5), (349.2, .4)), lambda k: 1 - k) * env(T(1.6), .03, .6), 0, .8)
-    hold = np.clip((t - 1.2) / 2.2, 0, 1) * np.clip((5.36 - t) / .06, 0, 1)
-    x += choir(s, ((146.8, .5), (185, .4), (220, .4), (293.7, .35), (440, .25))) * hold * .8
-    put(x, pages(3.2, 130), 2.2, .6)
-    put(x, sweep(1.1, 260, 6500, .6) * (T(1.1) / 1.1) ** 2.5, 4.3, .8)
-    put(x, boom(1.6, 110, 26, .14, .7), 5.4, 1.4)
-    put(x, splinters(1.4, 60, 1600, 7000), 5.4, .8)
-    for i, f in enumerate((587.3, 740, 880, 1174.7, 1480)): put(x, glass(f, 1.5, .5), 5.45 + i * .07, .25)
-    save('dying', room(x, 1.6, .32), 1.7)
-
-
-for make in (seal, lance, hit, rune, cut, counter, countered, veil, burst, crack, shatter, drank, stagger, gather, open_, rise, domain, beam, dying): make()
+"""The Arcane Guardian's sounds: bells, glass, the pages of his book and whispers. How, and what it needs: recorded.py.
+The Winter and Air Guardians use some of them too."""
+from recorded import S, air, chord, main, sound, sub
+
+G, M = 'guardian/arcane/', 'mob/arcaneguardian/'
+
+sound(G + 'beam', [
+    S('laser/beam', -9, 0, 0, dur=2.9, fade_in=.05, fade_out=.3), S('rocket/launch', 2, -1, 0, cut=[.6, 4.0], fade_in=.1, fade_out=.4), S('explosion/near', -4, -1, 0), S('thunder/crack', 1, -4, 0, seed=1, cut=[.12, 2.4], fade_out=1.2), S('hose/spray', 2, -8, .05, cut=[.3, 3.5], fade_out=.4),
+    *chord('note/church_bell', (-5, 2), -7, 0, 0, cut=[0, 3.4], fade_out=1.5), S('wind/window', 5, -6, 0, cut=[1.1, 5], fade_out=.6), sub(85, 40, 2.8, -5, decay=2.6)],
+      lufs=-7, seconds=3.8, space='hall')
+sound(G + 'burst', *[[
+    S('explosion/near', -2 - s, 0, 0), S('glass/break', -3, -3, .02, seed=s), S('note/hand_bell', -5 + 5 * s, -7, 0, cut=[0, 1.5], fade_out=1.2), S('magic/cast', 0, -5, 0, cut=[.35, 1.1]), S('thunder/crack', 2, -5, 0, seed=1, cut=[.12, 1.2], fade_out=.8), sub(110, 38, .6, -4)] for s in (0, 1)],
+    lufs=-8, seconds=1.8)
+# a glass wall that stands and hums
+sound(G + 'counter', [
+    S('note/wine_glass', -7, 0, 0, fade_out=1), S('note/wine_glass', 0, -4, .08, fade_out=1), S('note/singing_bowl', 3, -3, 0, cut=[0, 3.4], fade_in=.3, fade_out=1), S('sword/draw', -3, -3, 0, cut=[.05, 1.1], fade_out=.4), S('pad/glass', 3, -6, .1, fade_out=.8), S('shine/sweep', -5, -7, 0), S('gasp/breath', -7, -9, .1)],
+      lufs=-10.5, seconds=3.6, space='hall')
+# in for a moment, and out at .33 s
+sound(G + 'countered', [
+    S('whoosh_big/reverse', 4, -1, cut=[.35, .88], ends=.33), S('suck/in', 0, -4, cut=[.15, .6], ends=.33), S('glass/break', -4, 0, .33), S('clash/sword', -5, -1, .33), S('explosion/near', -2, 0, .33), S('note/church_bell', 0, -5, .33, cut=[0, 2], fade_out=1.6), S('note/crotales', -12, -11, .33, cut=[0, 1.6], fade_out=1.4), sub(110, 35, .7, -3, .33)],
+      lufs=-8, seconds=2.5, space='hall')
+# also the Winter Guardian's stagger
+sound(G + 'crack', *[[
+    S('glass/break', -5 - s, 0, 0, seed=s), S('ice/crack', -3, -1, 0, seed=s, cut=[.0, .8], fade_out=.2), S('break/glass', -1, -4, .04), S('hit/metal', -5, -6, 0), sub(130, 55, .3, -6)] for s in (0, 1)],
+    lufs=-9, seconds=1.2)
+# the edge of a page first, the weight .05 s after it
+sound(G + 'cut', *[[
+    S('sword/swing', 0, 0, 0, seed=s), S('swish/zing', -4 - s, -1, 0), S('paper/rip', -5, -3, .03, fade_out=.2), S('explosion/near', -3, -1, .05), S('glass/break', -2, -5, .06, seed=s), S('note/crotales', -9 - 2 * s, -11, 0, cut=[0, 2], fade_out=1.7), S('whoosh/pass', 2, -5, 0, cut=[.4, 1.4]), sub(100, 34, .7, -3, .05)] for s in (0, 1)],
+    lufs=-8, seconds=2.4, space='hall')
+sound(G + 'domain', [
+    S('explosion/huge', -4, 0, 0, cut=[0, 3], fade_out=1.8), S('note/church_bell', -12, 0, 0, cut=[0, 2.6], fade_out=1.6), S('note/church_bell', -5, -4, .45, cut=[0, 3.4], fade_out=2), S('note/tubular_bell', -10, -8, .9, cut=[0, 2.6], fade_out=2), S('page/turn', -4, -4, .1, events=dict(count=7, gap=.4, loose=.5)), S('gasp/breath', -9, -6, 1.0, events=dict(count=4, gap=.8, loose=.5)),
+    S('swell/gong', -5, -6, .2, cut=[1, 4.6], fade_in=.8, fade_out=2), S('wind/window', -2, -6, .2, cut=[1, 5], fade_in=.5, fade_out=2), sub(70, 28, 2, -3)],
+      lufs=-7.5, seconds=5.6, space='cathedral')
+sound(G + 'drank', [
+    S('impact/suck', -2, -1, 0, cut=[0, .45]), S('rise/breath', 5, -2, 0, cut=[.2, 1.5]), S('magic/cast', -5, -1, .45, fade_out=.5), S('note/hand_bell', 0, -9, .5, cut=[0, 1.4], fade_out=1), S('page/turn', -3, -4, 0, seed=1), S('bubble/rise', -5, -5, .6)],
+      lufs=-10, seconds=2.0)
+# it swells until 2.4 s and stops; also the Winter and Air Guardians'
+sound(G + 'gather', [
+    S('rise/breath', -2, 0, cut=[0, 1.5], ends=2.4), S('note/church_bell', 0, -2, reverse=True, cut=[0, 2.2], fade_in=1.6, ends=2.4), S('note/wine_glass', 0, -6, reverse=True, cut=[0, 2.0], fade_in=1.4, ends=2.4), S('riser/tension', 0, -9, cut=[.4, 2.8], ends=2.4), S('page/turn', -2, -5, .2, events=dict(count=6, gap=.5, faster=.85, softer=1)), S('thunder/crack', -2, -4, reverse=True, cut=[.2, 1.4], fade_in=1, ends=2.4)],
+      lufs=-9, seconds=2.45, space='hall', fade=.05)
+sound(G + 'hit', *[[
+    S('explosion/small', -3, -2, 0, seed=s), S('glass/break', 0 - s, 0, 0, seed=s), S('note/hand_bell', -s * 2, -8, 0, cut=[0, .8], fade_out=.6), S('punch/body', -3, -2, 0, seed=s), S('sparkle/burst', -7, -10, 0)] for s in (0, 1, 2)],
+    lufs=-11, seconds=1.0)
+sound(G + 'lance', *[[
+    S('bow/shot', -3, -2, 0), S('whoosh_fast/whip', -s, 0, 0), S('swish/zing', -1, -2, .02), S('note/crotales', -12 + s, -12, 0, cut=[0, 1], fade_out=.8), S('laser/pulse', -7, -8, 0), S('gasp/breath', -4, -9, 0)] for s in (0, 2)],
+    lufs=-11, seconds=1.2)
+sound(G + 'open', [
+    S('note/church_bell', -12, 0, 0, cut=[0, 2.2], fade_out=1.6), S('note/church_bell', -7, -4, 0, cut=[0, 2.8], fade_out=2), S('note/tubular_bell', -10, -8, .05, cut=[0, 2.4], fade_out=2), S('explosion/huge', -2, 0, 0, cut=[0, 3], fade_out=1.8), S('braam/brass', -5, -3, 0, cut=[.55, 2.6], fade_out=1.5), S('thunder/crack', -1, -4, 0, seed=1, cut=[.12, 2.4], fade_out=1.5), S('page/turn', -3, -5, .1, events=dict(count=6, gap=.3, softer=-1, loose=.5)), S('glass/break', -5, -6, 0)],
+      lufs=-7, seconds=4.4, space='cathedral')
+# six rings turn into their places from .5 s, one every .35 s; a breath from 3.3 s, and it stops at 4.55 s
+sound(G + 'rise', [
+    *[S('note/hand_bell', p, -10 + i * .5, .5 + .35 * i, cut=[0, 2], fade_out=1.6) for i, p in enumerate((-12, -9, -5, -2, 0, 3))], S('lock/latch', -7, -2, .5, events=dict(count=6, gap=.35, softer=.5)), S('gate/metal', -5, -6, .1, cut=[.3, 2.2], fade_out=1), S('page/turn', -2, -5, 1.2, events=dict(count=8, gap=.5, faster=.88, softer=.8)),
+    S('rise/breath', -1, 0, cut=[.2, 1.5], ends=4.55), S('thunder/crack', -3, -2, reverse=True, cut=[.2, 1.5], fade_in=1.2, ends=4.55), S('note/church_bell', -5, 0, 4.6, cut=[0, 1.2], fade_out=1.2)],
+      lufs=-8.5, seconds=6.4, space='cathedral')
+sound(G + 'rune', *[[
+    S('note/hand_bell', -5 + 4 * s, -3, 0, cut=[0, 1.3], fade_out=1), S('stamp/press', -4, -2, 0), S('magic/cast', 2, -2, 0, cut=[.1, 1.0]), S('match/strike', -8, -5, .02), S('explosion/small', -9, -7, 0)] for s in (0, 1)],
+    lufs=-11.5, seconds=1.4)
+sound(G + 'seal', [
+    S('sword/draw', -5, 0, 0, cut=[.05, 1.0], fade_out=.3), S('note/singing_bowl', 7, -4, .05, cut=[0, 1.8], fade_out=1.2), S('note/hand_bell', -7, -5, .1, cut=[0, 1.6], fade_out=1.2), S('page/turn', -2, -2, 0), S('gasp/breath', -8, -6, .1), S('whoosh/low', 3, -5, 0, cut=[.05, 1], fade_out=.4)],
+      lufs=-10.5, seconds=1.9, space='hall')
+# also the Winter and Air Guardians'
+sound(G + 'shatter', [
+    S('break/glass', -4, 0, 0), S('glass/break', -7, 0, .02), S('glass/break', -2, -4, .15, seed=1), S('ice/crack', -5, -2, 0), S('explosion/near', -3, -2, 0), S('glass/clink', 3, -13, .3, scatter=dict(rate=10, rate_to=2, dur=2.3, pitch=8, gain=9)), S('note/church_bell', -5, -7, 0, cut=[0, 2.4], fade_out=2), S('paper/rip', -5, -7, .2), sub(110, 34, .8, -3)],
+      lufs=-7.5, seconds=3.6, space='cathedral')
+sound(G + 'stagger', [
+    S('note/church_bell', -2, 0, 0, cut=[0, 2.4], fade_out=2, bend=[[0, 0], [2, -4]]), S('hit/metal', -6, -1, 0), S('glass/break', -4, -4, .03), S('scream/person', -11, -7, .05, cut=[.2, .9], fade_out=.7, lowpass=2800), S('page/turn', -2, -4, .2, events=dict(count=5, gap=.3, loose=.5)), S('explosion/near', -5, -3, 0)],
+      lufs=-9, seconds=2.7, space='hall')
+sound(G + 'veil', [
+    S('whoosh_big/reverse', 0, 0, 0, cut=[.2, 1.0], fade_out=.1), S('whoosh/airy', -5, -1, .75), S('note/wine_glass', 3, -10, reverse=True, cut=[0, .9], fade_in=.5, ends=.8), S('gasp/breath', -5, -5, .1), S('cloth/rustle', -3, -4, .3, fade_out=.3)],
+      lufs=-11.5, seconds=1.2)
+# three seals break, the pages fly from 2.2 to 5.4 s, all is drawn in from 4.3 s, and bursts at 5.4 s
+sound(G + 'dying', [
+    S('glass/break', -5, 0, 1.3, events=dict(count=3, gap=.95, softer=1)), S('note/church_bell', -5, -2, 0, cut=[0, 3], fade_out=2.4, bend=[[0, 0], [2.5, -7]]), S('scream/person', -12, -5, .05, cut=[.2, 1.3], fade_out=1, lowpass=2800), S('page/turn', -1, -2, 2.2, events=dict(count=14, gap=.32, faster=.95, softer=.4)), S('wind/window', 1, -5, 2, cut=[1, 4.6], fade_in=1.5, fade_out=.1),
+    S('rise/breath', -1, 0, cut=[.1, 1.5], ends=5.4), S('thunder/crack', -2, -2, reverse=True, cut=[.2, 1.4], fade_in=1, ends=5.4), S('explosion/huge', -2, 2, 5.4, cut=[0, 3], fade_out=1.8), S('note/church_bell', -12, 1, 5.4, cut=[0, 1.7], fade_out=1.6), S('break/glass', -3, 0, 5.42), S('glass/clink', 2, -12, 5.7, scatter=dict(rate=9, rate_to=2, dur=2.2, pitch=8, gain=9)), S('paper/rip', -6, -7, 5.45)],
+      lufs=-7, seconds=8.6, space='cathedral')
+
+sound(M + 'idle',
+      [S('sigh/person', -9, 0, .1, fade_out=.4), S('gasp/breath', -11, -4, .9), S('page/turn', -3, -4, .5), S('note/singing_bowl', -2, -9, 0, cut=[0, 2.2], fade_in=.3, fade_out=1.4)],
+      [S('gasp/breath', -8, 0, 0, reverse=True), S('sigh/person', -12, -1, .7, fade_out=.5), S('note/hand_bell', -9, -11, .3, cut=[0, 1.4], fade_out=1.2), S('page/turn', -4, -5, 1.2, seed=1)],
+      lufs=-12, seconds=2.8, space='cathedral')
+sound(M + 'hit', *[[
+    S('punch/body', -4, 0, 0, seed=s), S('glass/knock', -4, -3, 0, cut=[0, .4]), S('gasp/breath', -4 - s, -3, .02, fade_out=.2), S('paper/rip', -2, -4, 0, seed=s, cut=[0, .5], fade_out=.2), S('glass/break', 2 - s, -8, 0, seed=s, fade_out=.3)] for s in (0, 1, 2)],
+    lufs=-11, seconds=.9)
+sound(M + 'death', [
+    S('scream/person', -9, 0, 0, glide=-14, lowpass=3200), S('note/church_bell', -5, -2, 0, cut=[0, 2.4], fade_out=2), S('glass/break', -5, -2, .1), S('page/turn', -2, -4, .4, events=dict(count=6, gap=.35, loose=.4)), S('sigh/person', -10, -4, 1.2, fade_out=.6)],
+      lufs=-8.5, seconds=3.3, space='cathedral')
+sound(M + 'spell', *[[
+    S('whoosh_fast/' + w, -2, 0, 0), S('note/hand_bell', p, -8, .05, cut=[0, 1], fade_out=.8), S('page/turn', 1, -4, 0, seed=i % 2, cut=[.1, .6], fade_out=.2), S('magic/cast', 1 + i, -4, 0, cut=[.15, 1.0], fade_out=.3)] for i, (w, p) in enumerate((('whip', -5), ('crisp', 0), ('sleeve', -2), ('whistle', 3), ('heavy', -7)))],
+    lufs=-11, seconds=.95)
+
+main()
