@@ -2321,21 +2321,7 @@
     </boss>
     <boss id="BossArcaneGuardian">
       <name>Arcane Guardian</name>
-      <desc>
-				A mage of ancient times, the Arcane Guardian has access
-				to a wide variety of spells. From attacks to buffs to
-				debuffs, prepare for a magical duel that will test your
-				counterspell knowledge. Protected by a powerful sigil,
-				the Arcane Guardian has as many tricks against melee
-				opponents as it does against ranged attackers. !l Recommended level: 45 !p To
-				summon the Arcane Guardian, first construct a Shrine of
-				Knowledge. The shrine is 2 pillars of bookshelves, 3
-				high, with a lectern on the ground in between them
-				containing an Arcane Compendium. Place an iron inlay
-				circle directly in front of the structure, and throw an
-				Arcane Essence directly in the middle of the circle to
-				start the ritual.
-			</desc>
+      <desc>A mage of ancient times of whom only the robe, the staff and the book are left. He does not fight with strength but with spells, and expects the same of you. !l Recommended level: 45 !p Ward: three cards turn around him with the symbol of an affinity. A spell of an opposing affinity breaks the ward twice as fast; one of the same affinity heals him. Blades hardly get through, and he throws back whoever uses them. When the ward shatters he is staggered: that is the time to strike. Then he wears the affinity you used the most, so change your spell. !p Lances of Akasha: they come out of the seals behind him. Hide behind a block, or send them back with Reflect. !p Sealed Cuts: get off the lines before they close. !p Counterspell: while the eye is open, do not cast! He swallows the spell, hurts you and silences you. A blow with a weapon closes the eye and staggers him. !p Veil: he is gone, and leaves a seal that bursts where he stood. !p At half of his life the forbidden seal opens. Three Reflections: only the true one keeps his book open, and True Sight reveals him. Domain Expansion: he locks you into his library, where the ground bursts without end. Dispel, or breaking the ward, undoes it. Arcane Judgement: a beam that follows you slowly. Three spells that hit him, or Reflect, make it burst in his hand. !p To summon the Arcane Guardian, first construct a Shrine of Knowledge. The shrine is 2 pillars of bookshelves, 3 high, with a lectern on the ground in between them containing an Arcane Compendium. Place an iron inlay circle directly in front of the structure, and throw an Arcane Essence directly in the middle of the circle to start the ritual.</desc>
       <relatedEntries></relatedEntries>
     </boss>
     <boss id="BossAirGuardian">

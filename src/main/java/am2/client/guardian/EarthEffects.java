@@ -2,7 +2,9 @@ package am2.client.guardian;
 
 import am2.AMCore;
 import am2.bosses.BossActions;
+import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
+import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
@@ -203,7 +205,8 @@ public final class EarthEffects {
 
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
-		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST;
+		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */

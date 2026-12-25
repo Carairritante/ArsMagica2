@@ -547,7 +547,7 @@ final class ArcaneScenes {
 			GL11.glColor4f(0.02F, 0, 0.04F, 0.95F);
 			strip(t, cam, 0.30D * (1 - GuardianShapes.smooth(since / 1.4D)), ArcaneRules.CUT_HALF, 0.004D);
 			// ink: the blade is black before it is light
-			if (since < 0.16D) blade(t, cam, 1.25D, GuardianShapes.easeOut(since / 0.05D), INK, 0, 0.96D * (1 - since / 0.16D));
+			if (since < 0.16D) blade(t, cam, 1.0D, GuardianShapes.easeOut(since / 0.05D), INK, 0, 0.96D * (1 - since / 0.16D));
 		}
 
 		/** An upright crescent as long as the line. */
@@ -599,8 +599,8 @@ final class ArcaneScenes {
 			}
 			double k = since / 0.42D;
 			if (k < 1){
-				blade(t, cam, 1.5D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.1D, 0.85D * (1 - k));
-				blade(t, cam, 0.55D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.95D, 1 - k);
+				blade(t, cam, 1.15D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.1D, 0.85D * (1 - k));
+				blade(t, cam, 0.36D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.95D, 1 - k);
 			}
 			double heat = 1 - since / 1.3D;
 			if (heat <= 0) return;
@@ -632,8 +632,8 @@ final class ArcaneScenes {
 			return true;
 		}
 
-		void close(){
-			if (closed < 0) closed = age();
+		void close(double in){
+			if (closed < 0) closed = age() + in;
 		}
 
 		private double shown(){
@@ -1161,7 +1161,7 @@ final class ArcaneScenes {
 				return;
 			}
 			double w = ArcaneRules.BEAM_WIDTH * s * (0.9D + 0.1D * h(frame(), 1, 1)) * (1 + 0.5D * Math.max(0, 1 - (age() - ArcaneRules.BEAM_FIRE / 20.0D) / 0.25D));
-			double[][] layers = {{1.7D, 0, 0.30D}, {1.0D, 0.25D, 0.85D}, {0.55D, 1.0D, 1.0D}};
+			double[][] layers = {{2.1D, 0, 0.10D}, {1.75D, 0, 0.14D}, {1.45D, 0, 0.20D}, {1.2D, 0.1D, 0.35D}, {1.0D, 0.3D, 0.6D}, {0.82D, 0.6D, 0.8D}, {0.62D, 1.0D, 1.0D}};
 			for (double[] l : layers){
 				GuardianDraw.colour(t, tint, l[1], l[2] * s);
 				double[] neck = {a[0] + d[0] * 2.5D, a[1] + d[1] * 2.5D, a[2] + d[2] * 2.5D};
@@ -1176,8 +1176,8 @@ final class ArcaneScenes {
 				for (int i = 0; i <= steps; i++){
 					double g = c[6] * i / steps, r = w * 1.45D * Math.min(1, g / 2.5D), p = g * 0.75D - age() * 26 + n * Math.PI * 2 / 3;
 					double[] at = {a[0] + d[0] * g + (q[0][0] * Math.cos(p) + q[1][0] * Math.sin(p)) * r, a[1] + d[1] * g + (q[0][1] * Math.cos(p) + q[1][1] * Math.sin(p)) * r, a[2] + d[2] * g + (q[0][2] * Math.cos(p) + q[1][2] * Math.sin(p)) * r};
-					GuardianDraw.colour(t, ArcaneBody.PALE, 0.4D, 0.8D * s);
-					if (before != null) GuardianDraw.line(t, before, at, 0.05D, 0.05D);
+					GuardianDraw.colour(t, ArcaneBody.PALE, 0.4D, 0.55D * s);
+					if (before != null) GuardianDraw.line(t, before, at, 0.028D, 0.028D);
 					before = at;
 				}
 			}
@@ -1197,7 +1197,7 @@ final class ArcaneScenes {
 
 		@Override
 		double dark(){
-			return 0.85D * GuardianShapes.clamp(age()) * strength();
+			return (loosed ? 0.15D : 0.85D) * GuardianShapes.clamp(age()) * strength();
 		}
 	}
 

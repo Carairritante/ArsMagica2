@@ -16,7 +16,7 @@ final class ArcanePose {
 	/** W: the hand with the staff. BX..BZ: how far the book is from its place. OPEN: how open it is. FLARE: how far the robe spreads. */
 	static final int Y = 0, PITCH = 1, CX = 2, CY = 3, CZ = 4, HX = 5, HY = 6, AL = 7, AR = 10, FL = 13, FR = 14, W = 15, BX = 16, BY = 17, BZ = 18, OPEN = 19, FLARE = 20, SIZE = 21;
 	private static final String[] NAMES = {"y", "rp", "cx", "cy", "cz", "hx", "hy", "", "", "", "", "", "", "fL", "fR", "w", "bx", "by", "bz", "o", "s"};
-	private static final String REST = "aL -26 0 14 fL -58 aR -22 0 -14 fR -44 w 62 o 1 s 0 ";
+	private static final String REST = "aL -26 0 14 fL -58 aR -22 0 -14 fR -44 w 62 by 4 bz 5 o 1 s 0 ";
 
 	private static final class Key {
 		final double at;

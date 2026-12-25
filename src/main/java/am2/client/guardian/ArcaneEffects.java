@@ -71,12 +71,13 @@ public final class ArcaneEffects {
 			EarthEffects.add(new ArcaneScenes.Counter(id, x, y, z, tint));
 			break;
 		case ArcaneShow.COUNTERED:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof ArcaneScenes.Counter) ((ArcaneScenes.Counter)s).close(0.55D);
 			EarthEffects.add(new ArcaneScenes.Countered(id, x, y, z, tint));
 			EarthEffects.add(new ArcaneScenes.Shards(x, y + 1.0D, z, 0.6D, 30, 6, 0.22D, 0.8D, GuardianDraw.DANGER));
 			GuardianScreen.hit(x, y + 1, z, 0.75D * near, GuardianDraw.DANGER);
 			break;
 		case ArcaneShow.COUNTER_BROKEN: {
-			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof ArcaneScenes.Counter) ((ArcaneScenes.Counter)s).close();
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof ArcaneScenes.Counter) ((ArcaneScenes.Counter)s).close(0);
 			double yaw = boss == null ? 0 : Math.toRadians(boss.bodyYaw);
 			EarthEffects.add(new ArcaneScenes.Shards(x - Math.sin(yaw) * 1.9D, y + 2.5D, z + Math.cos(yaw) * 1.9D, 1.4D, 60, 7, 0.36D, 1.1D, ArcaneBody.PALE));
 			GuardianScreen.hit(x, y + 2.5D, z, 0.7D * near, ArcaneBody.PALE);
