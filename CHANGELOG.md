@@ -7,8 +7,27 @@
 - **Respostas com magias azuis**: Dano de Gelo congela o punho erguido na esmagada e na fissura, se ele não estiver acostumado ao gelo. Escavar agora também despedaça a rocha ainda nas mãos dele. Refletir, Parede, Passo Etéreo e voo continuam como antes.
 - **Terreno das arenas**: `BossArena` ganhou `take`, `put`, `crater` e `ball`, que mudam blocos só dentro da arena. Tudo volta quando a luta acaba, quando o chefe some ou depois de fechar o mundo no meio. Blocos com conteúdo, inquebráveis, árvores, vizinhos de líquido e claims de outros não são tocados, nada disso solta itens, e a regra `mobGriefing` desligada impede tudo. O Guardião da Terra não usa; é para os chefes do fim.
 - Compêndio: a página do Guardião explica as respostas novas, em português e inglês.
-- Testado em jogo num cliente pequeno, em mundo de um jogador: @T@, e terreno devolvido com tocha, trilho, areia, tapete, porta, baú e água por perto, com o chefe removido e com o mundo reaberto no meio.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, Gelo e Escavar em cada caso, Orbes soltos em 60 mortes, luta inteira do ritual aos prêmios com um jogador automático, e terreno devolvido com tocha, trilho, areia, tapete, porta, baú e água por perto, com o chefe removido e com o mundo reaberto no meio.
 - Não testado: servidor dedicado, outro jogador na partida, claims do FTB Chunks, queda do servidor no meio da luta, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Guardião da Água: Boss de início, visual de anime e ritual)
+
+- **Lugar na progressão**: é um dos dois primeiros Bosses (orbe azul). Tem poucos golpes, áreas pequenas e mais de um segundo de aviso antes de cada um. Todas as respostas são magias de ponto azul: gelo, raio, Nado Veloz e Visão Verdadeira.
+- **O que veio do antigo**: relativamente fraco e trapaceiro, agulhas de água, giro, cópias que confundem e a resistência a golpes comuns, com raio como fraqueza.
+- **Corpo**: um ser de água com máscara escura, cabelo de ondas e um aro de ouro, com cinco gotas girando em volta. É azul na primeira fase e verde abissal na segunda. Corpo e efeitos são desenhados por código, sem textura nova.
+- **Fluidez**: enquanto houver gotas, 60% de cada golpe atravessa a água. Uma lâmina tira um quarto de gota, uma magia tira uma e o raio tira duas e fere em dobro. Magia de água o cura. Sem gotas ele perde a forma por 3,5 segundos e recebe 25% a mais.
+- **Gelo**: uma magia de gelo o deixa lento e a segunda o congela. No meio do redemoinho ou da maré cheia, uma só basta. Depois de quebrado, ele fica 13 segundos sem poder ser congelado.
+- **Chuva de Agulhas** (5, ou 7 na segunda fase; 5 de dano cada): gelo antes de elas saírem derruba todas e tira duas gotas dele. Quem já tem Refletir pode devolvê-las.
+- **Sob o Espelho** (9): ele vira poça, segue o alvo e sobe num jato. Lâminas não o acertam ali; o raio o arranca do chão.
+- **Redemoinho** (4 por acerto e 6 no estouro): puxa quem está a até 7 blocos.
+- **Três Águas**, a marca do Boss antigo: ele se esconde entre duas cópias falsas logo no começo e de novo 15 segundos depois que elas somem, nas duas fases. As cópias imitam as agulhas dele, e o aro de ouro delas gira ao contrário. Bater numa falsa solta a Fúria do Enganado; acertar o verdadeiro desfaz as cópias e o derruba. Com Visão Verdadeira as cópias não aparecem.
+- **Segunda fase**, com metade da vida: Lâminas da Maré Lunar (3; 8 de dano; pule a deitada, saia da que vem em pé) e Maré Cheia (poça de 9 blocos de raio por 10 segundos, com jatos de 8 de dano).
+- **Ritual**: a receita é a mesma. O selo se abre e ele surge dentro da mesma barreira dos outros Guardiões, em azul. Quebrar uma das incrustações antes do fim cancela e devolve as oferendas. Aparição de 5,4 segundos e morte de 6,6 segundos, com chuva e arco-íris.
+- Vida (75), armadura (10), limite de 7 por golpe e prêmios não mudaram.
+- 20 sons novos, feitos por `tools/guardians/water_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página explica a fluidez, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano e área de cada golpe, espada, fogo, raio, água e gelo contra ele, gelo e Refletir contra as agulhas, raio contra a poça, cópia falsa e verdadeira, Visão Verdadeira, gelo na maré cheia, troca de fase, ritual completo e cancelado, luta inteira do ritual aos prêmios (40 segundos, com 9 de dano sofrido, só com magias de ponto azul), sair do mundo e voltar com ele na segunda fase e partículas mínimas. Testes novos para as regras e as poses.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 25/12/2026 (Guardião do Ar: concentração, tornados e ritual)
 
@@ -45,6 +64,7 @@
 - Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
 
 - **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.
