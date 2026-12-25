@@ -1,5 +1,25 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
+
+- **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.
+- **O que vem do Guardião antigo**: ele continua entrando no chão, atirando ao longe, investindo contra o alvo, rugindo, se fechando nas asas, aprendendo com o que o fere e se curando quando um enderman o ataca. As Mãos dos Mortos, que tinham ficado fora do jogo, agora existem.
+- **Memória**: ele guarda o último tipo de golpe que o feriu, e a luz do peito mostra qual é. O mesmo golpe de novo não faz nada e, a partir da quinta repetição, o cura. Ele esquece em 8 segundos ou quando outro tipo o acerta. Magia continua ferindo o dobro.
+- **Passo Sombrio** (garra, 11 de dano): afunda no chão e sai atrás do alvo. Virar e bater antes da garra o atordoa por 3,5 segundos, recebendo 25% a mais.
+- **Asas do Vazio** (3 ou 5 crescentes, 8 cada) e **Pérolas do Exílio** (4 ou 6, 7 cada, e jogam quem acertam para outro lugar): Refletir devolve os dois.
+- **Buraco Negro** (4,5 segundos): puxa quem está perto, com a vida e a mana, e estoura no fim (9). Três magias que o firam o fazem desabar e o atordoam.
+- **Rugido do Outro Mundo** (4, a até 11 blocos): cega, silencia e empurra. Um bloco no caminho protege; Visão Verdadeira evita a cegueira.
+- **Casulo de Asas**: devolve magias e estoura no fim (7). Dissipar abre as asas e o atordoa.
+- **Investida do Vazio** (1 ou 3 passadas, 15 cada): o caminho aparece antes no chão. No fim as garras ficam presas por 1,7 segundo. Matar um jogador com ela o cura em 200.
+- **Mãos dos Mortos** (3 ou 5, 7 cada): prendem quem está no chão e não alcançam quem está no ar.
+- **Segunda fase**, com metade da vida: **Olho do Fim**, três olhares. Quem estiver olhando quando ele se abre leva 13, perde um quarto da mana e fica cego. Virar o rosto basta; Refletir devolve o olhar e o atordoa.
+- **Ritual**: a receita é a mesma. O carvão e o Black Aurem se acendem, e ele sobe de uma poça de vazio, dentro da mesma barreira dos outros Guardiões. Quebrar o carvão antes do fim cancela e devolve as oferendas. Aparição de 5,8 segundos e morte de 6,7 segundos.
+- Vida (490), armadura (16), limite de 7 por golpe e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- Dez sons novos, feitos por `tools/guardians/ender_sounds.py`. O corpo vem de `tools/guardians/ender_guardian.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página conta como ele luta e a resposta para cada golpe, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe nas duas fases, Refletir contra crescentes, pérolas e olhar, garra interrompida com espada, três magias de verdade contra o Buraco Negro, Dissipar no Casulo, Visão Verdadeira e bloco no caminho do Rugido, Mãos desviadas no ar, rosto virado para o Olho, memória, cura e esquecimento, enderman que o ataca, ritual completo e cancelado, Guardião preso na arena, gravar e reler a segunda fase, luta com a inteligência dele ligada (três trechos, de 180, 120 e 20 segundos, o último até a morte), prêmios, página do Compêndio, partículas mínimas e o disfarce da Caixa de Ilusões, que continua com o visual antigo. Testes novos para as regras, as poses, as asas e o modelo.
+- Não testado: uma luta inteira sem interrupção (com magias fracas ela passa de 5 minutos), servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
 - O JAR caiu de 55,6 para uns 40,8 MB. As imagens foram recomprimidas sem perda, inclusive as de dentro dos modelos `.bbmodel`. As 1.620 imagens que ficaram foram lidas pelo Java antes e depois, e saíram iguais pixel por pixel.

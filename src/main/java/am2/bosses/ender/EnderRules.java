@@ -49,7 +49,7 @@ public final class EnderRules {
 	public static final int EYE_FIRST = 14, EYE_OPEN = 34, EYE_EVERY = 48, EYE_COUNT = 3;
 	public static final double EYE_ANGLE = 50.0D, EYE_HIGH = 5.5D;
 
-	public static final int HOLE_WAIT = 520, ROAR_WAIT = 260, COCOON_WAIT = 300, RUSH_WAIT = 200, HANDS_WAIT = 180, EYE_WAIT = 620;
+	public static final int HOLE_WAIT = 520, ROAR_WAIT = 260, COCOON_WAIT = 400, RUSH_WAIT = 200, HANDS_WAIT = 180, EYE_WAIT = 620;
 
 	private EnderRules(){}
 
@@ -116,6 +116,9 @@ public final class EnderRules {
 		return action == BossActions.SPINNING && tick >= STEP_OUT && tick <= STEP_CLAW;
 	}
 
+	/** After he rose or changed: his name still covers the screen, and the name of a move would be lost in it. */
+	public static final int PAUSE_NAMED = 44;
+
 	/** What stands between two moves. */
 	public static int pause(boolean enraged){
 		return enraged ? 12 : 22;
@@ -134,7 +137,7 @@ public final class EnderRules {
 		if (s.enraged && s.eye) return BossActions.JUDGEMENT;
 		boolean near = distance < 5.0D;
 		BossActions[] moves = {BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING};
-		double[] weights = {near ? 2 : 4, near ? 2 : 4, near ? 1 : 4, s.hole ? 5 : 0, s.roar && distance < ROAR_REACH ? near ? 6 : 3 : 0, s.cocoon && s.struck ? 8 : 0, s.rush && distance > 4.0D ? 5 : 0, s.hands ? 4 : 0};
+		double[] weights = {near ? 3 : 6, near ? 2 : 4, near ? 1 : 4, s.hole ? 5 : 0, s.roar && distance < ROAR_REACH ? near ? 6 : 3 : 0, s.cocoon && s.struck ? 6 : 0, s.rush && distance > 4.0D ? 5 : 0, s.hands ? 4 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;

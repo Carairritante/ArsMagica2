@@ -612,7 +612,7 @@ final class EnderScenes {
 			double s = size(), px = x - cam[0], py = y + EnderRules.HOLE_HIGH - cam[1], pz = z - cam[2], now = age();
 			if (s < 0.03D) return;
 			disc(t, px, py, pz, s * 1.12D, s * 2.9D, 20 + 6 * Math.sin(now), tint, 0.95D, 5.5D);
-			disc(t, px, py, pz, s * 1.05D, s * 2.0D, -14, EnderBody.PALE, 0.5D, 8.0D);
+			disc(t, px, py, pz, s * 1.05D, s * 2.0D, -14, tint, 0.4D, 8.0D);
 			// light bent around it
 			double[] a = view[0], b = view[1];
 			for (int i = 0; i < 2; i++){

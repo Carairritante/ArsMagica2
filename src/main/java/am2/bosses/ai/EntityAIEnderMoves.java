@@ -34,6 +34,7 @@ public class EntityAIEnderMoves extends EntityAIBase{
 		if (target == null) return;
 		boss.getLookHelper().setLookPositionWithEntity(target, 30, 30);
 		if (boss.getCurrentAction() != BossActions.IDLE){
+			if (boss.getCurrentAction() == BossActions.RISING || boss.getCurrentAction() == BossActions.ENRAGING) pause = EnderRules.PAUSE_NAMED;
 			boss.drift(0, 0);
 			return;
 		}
