@@ -109,7 +109,7 @@ public final class BossRitual{
 		if (tick < LENGTH) return false;
 		sound("guardian.earth.impact", 3.0F, 1.0F);
 		boss.setPosition(x + 0.5D, y, z + 0.5D);
-		if (world.spawnEntityInWorld(boss) && boss instanceof IArenaBoss) ((IArenaBoss)boss).getArena().open(x, y, z);
+		if (world.spawnEntityInWorld(boss) && boss instanceof IArenaBoss) ((IArenaBoss)boss).getArena().open(x, y, z, colour);
 		return true;
 	}
 

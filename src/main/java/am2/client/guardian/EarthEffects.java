@@ -5,6 +5,8 @@ import am2.bosses.BossActions;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.magic.IArenaBoss;
+import am2.bosses.magic.SpellElement;
 import am2.network.AMDataReader;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.FOVUpdateEvent;
@@ -89,7 +92,7 @@ public final class EarthEffects {
 	}
 
 	/** How strongly something this far is felt, 0..1. */
-	private static double felt(Minecraft mc, double x, double y, double z, double reach){
+	static double felt(Minecraft mc, double x, double y, double z, double reach){
 		return Math.max(0.0D, 1.0D - Math.sqrt(mc.thePlayer.getDistanceSq(x, y, z)) / reach);
 	}
 
@@ -157,13 +160,45 @@ public final class EarthEffects {
 			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Judgement && ((EarthScenes.Judgement)s).boss == id) ((EarthScenes.Judgement)s).shatter(world);
 			GuardianScreen.hit(x, y + 9, z, 0.8D * felt(mc, x, y, z, 48), GuardianDraw.WHITE);
 			break;
+		case EarthShow.RITUAL:
+			add(new RitualScenes.Ritual(v));
+			break;
+		case EarthShow.RITUAL_END:
+			for (EarthScenes.Scene s : showing()) if (s instanceof RitualScenes.Ritual) ((RitualScenes.Ritual)s).end(x, z);
+			break;
+		case EarthShow.ANSWER: {
+			float[] c = GuardianDraw.rgb((int)v[3]);
+			add(new EarthScenes.Shout(x, y, z, c, 0.75D));
+			for (int i = GuardianBits.many(46); i > 0; i--) GuardianBits.streak(x, y, z, GuardianBits.jitter(11), 2 + GuardianBits.jitter(9), GuardianBits.jitter(11), 0.6D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : c);
+			GuardianScreen.hit(x, y, z, 0.6D * felt(mc, x, y, z, 48), c);
+			break;
+		}
+		case EarthShow.STOPPED:
+			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Fissure) ((EarthScenes.Fissure)s).stop(x, z, v[3], v[4], v[5]);
+			break;
 		case EarthShow.DEATH:
-			add(new EarthScenes.Death(id, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z));
+			add(new EarthScenes.Death(world, id, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z, boss == null || boss.getLearnt() == SpellElement.NONE ? GuardianDraw.GOLD : GuardianDraw.rgb(boss.getLearnt().colour)));
 			GuardianScreen.hit(x, y + 3, z, 0.9D * felt(mc, x, y, z, 48), GuardianDraw.WHITE);
 			break;
 		default:
 			break;
 		}
+	}
+
+	/** A barrier for every Guardian that has one. */
+	private static void arenas(){
+		for (Object o : world.loadedEntityList){
+			if (!(o instanceof IArenaBoss) || !((IArenaBoss)o).getArena().isOpen() || ((EntityLivingBase)o).getHealth() <= 0) continue;
+			int id = ((Entity)o).getEntityId();
+			boolean shown = false;
+			for (EarthScenes.Scene s : SCENES) shown |= s instanceof RitualScenes.Arena && ((RitualScenes.Arena)s).boss == id;
+			if (!shown) add(new RitualScenes.Arena(world, id, ((IArenaBoss)o).getArena()));
+		}
+	}
+
+	/** The barrier stands until a dying Guardian bursts. */
+	static boolean dying(Entity e){
+		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */
@@ -201,6 +236,7 @@ public final class EarthEffects {
 			EarthScenes.Scene s = it.next();
 			if (s.age() > s.life) it.remove();
 		}
+		arenas();
 		// a scene may add others while it is asked
 		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
@@ -257,6 +293,12 @@ public final class EarthEffects {
 			GuardianRock.ink(t, 0.045D);
 			// marks on the ground, dark first
 			GL11.glDisable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_ALPHA_TEST);
+			mc.getTextureManager().bindTexture(TextureMap.locationItemsTexture);
+			t.startDrawingQuads();
+			for (EarthScenes.Scene s : SCENES) s.items(t, cam, view);
+			t.draw();
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
 			GL11.glEnable(GL11.GL_BLEND);
 			GL11.glDepthMask(false);
 			GL11.glShadeModel(GL11.GL_SMOOTH);

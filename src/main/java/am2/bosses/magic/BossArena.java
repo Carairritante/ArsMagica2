@@ -33,12 +33,12 @@ public final class BossArena{
 		boss.getDataWatcher().addObject(watcher, "");
 	}
 
-	/** Block x, y, z, or null when there is no barrier. */
+	/** Block x, y, z and colour, or null when there is no barrier. */
 	private int[] at(){
 		String now = boss.getDataWatcher().getWatchableObjectString(watcher);
 		if (!now.equals(read)){
 			String[] w = now.split(" ");
-			place = w.length == 3 ? new int[]{Integer.parseInt(w[0]), Integer.parseInt(w[1]), Integer.parseInt(w[2])} : null;
+			place = w.length == 4 ? new int[]{Integer.parseInt(w[0]), Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3])} : null;
 			read = now;
 		}
 		return place;
@@ -60,9 +60,13 @@ public final class BossArena{
 		return at()[2] + 0.5D;
 	}
 
+	public int colour(){
+		return at()[3];
+	}
+
 	/** Around the middle of a block, on its floor. */
-	public void open(int x, int y, int z){
-		boss.getDataWatcher().updateObject(watcher, x + " " + y + " " + z);
+	public void open(int x, int y, int z, int colour){
+		boss.getDataWatcher().updateObject(watcher, x + " " + y + " " + z + " " + colour);
 		inside.clear();
 		empty = 0;
 	}
@@ -109,6 +113,6 @@ public final class BossArena{
 
 	public void read(NBTTagCompound compound){
 		int[] saved = compound.getIntArray("Arena");
-		if (saved.length == 3) open(saved[0], saved[1], saved[2]);
+		if (saved.length == 4) open(saved[0], saved[1], saved[2], saved[3]);
 	}
 }

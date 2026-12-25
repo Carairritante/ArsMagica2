@@ -4,7 +4,10 @@ import am2.AMCore;
 import am2.bosses.BossActions;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.items.ItemsCommonProxy;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.init.Items;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
@@ -43,6 +46,9 @@ final class EarthScenes {
 
 		/** Blocks texture and light of the world, in a batch that is open. */
 		void stones(Tessellator t, double[] cam){}
+
+		/** Pictures of items, in a batch that is open. */
+		void items(Tessellator t, double[] cam, double[][] view){}
 
 		/** No texture, normal blending. */
 		void marks(Tessellator t, double[] cam){}
@@ -305,6 +311,8 @@ final class EarthScenes {
 		private final List<GuardianRock.Look> looks = new ArrayList<GuardianRock.Look>();
 		private final double[][] path;
 		private int next;
+		/** A wall of magic stopped it here. */
+		private double end = 99;
 
 		Fissure(World world, int seed, double x, double y, double z, double dx, double dz, double wait, float[] tint){
 			this.x = x;
@@ -330,6 +338,10 @@ final class EarthScenes {
 			}
 		}
 
+		void stop(double px, double pz, double ax, double az, double at){
+			if (Math.hypot(px - x, pz - z) < 0.5D && Math.abs(ax - dx) + Math.abs(az - dz) < 0.02D) end = at;
+		}
+
 		private double up(double d){
 			return wait + EarthRules.fissure(d) / 20.0D;
 		}
@@ -338,6 +350,10 @@ final class EarthScenes {
 		void tick(World world){
 			while (next < spikes.size() && age() >= up(spikes.get(next)[3])){
 				double[] s = spikes.get(next);
+				if (s[3] > end){
+					next++;
+					continue;
+				}
 				GuardianRock.Look look = GuardianRock.ground(world, s[0], s[1], s[2]);
 				if (next % 2 == 0) GuardianBits.dust(s[0], s[1] + 0.3D, s[2], -dz * s[6] * 3, 1.2D, dx * s[6] * 3, 0.8D, 0.85D, GuardianBits.dust(look));
 				for (int i = GuardianBits.many(3); i > 0; i--) GuardianBits.chip(world, look, s[0], s[1] + 0.4D, s[2], GuardianBits.jitter(3.5D), 5 + GuardianBits.jitter(3), GuardianBits.jitter(3.5D), 1.4D, 0.13D);
@@ -351,6 +367,7 @@ final class EarthScenes {
 			double age = age();
 			for (int i = 0; i < spikes.size(); i++){
 				double[] s = spikes.get(i);
+				if (s[3] > end) continue;
 				double since = age - up(s[3]) + 0.05D, k = since <= 0 ? 0 : since < 0.17D ? GuardianShapes.overshoot(since / 0.17D) : 1 - GuardianShapes.easeIn((since - 1.25D) / 0.45D);
 				if (k <= 0.01D) continue;
 				double[] m = GuardianShapes.at(s[0] - cam[0], s[1] - cam[1] - 0.1D - s[4] * (1 - k), s[2] - cam[2]);
@@ -366,7 +383,7 @@ final class EarthScenes {
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
 			for (int i = 0; i < path.length; i++){
 				double[] p = path[i], a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
-				if (p[3] > front || p[3] < back) continue;
+				if (p[3] > front || p[3] < back || p[3] > end) continue;
 				double ux = b[0] - a[0], uz = b[2] - a[2], length = Math.max(1.0E-4D, Math.hypot(ux, uz)), w = half * Math.min(1, (EarthRules.FISSURE_LENGTH - p[3]) / 3 + 0.1D) * GuardianShapes.clamp(front - p[3]) * GuardianShapes.clamp((p[3] - back) / 3);
 				t.addVertex(p[0] - uz / length * w - cam[0], p[1] + lift - cam[1], p[2] + ux / length * w - cam[2]);
 				t.addVertex(p[0] + uz / length * w - cam[0], p[1] + lift - cam[1], p[2] - ux / length * w - cam[2]);
@@ -1003,8 +1020,20 @@ final class EarthScenes {
 	static final class Death extends Scene {
 		private final int boss, seed;
 		private boolean burst;
+		/** Of the magic that ended it. */
+		private final float[] last;
+		/** Pieces of the ground that its power lifts: home x, y, z, height, when. */
+		private final List<double[]> ground = new ArrayList<double[]>();
+		private final List<GuardianRock.Look> looks = new ArrayList<GuardianRock.Look>();
+		private final IIcon[] gems = {RitualScenes.icon(Items.emerald, 0), RitualScenes.icon(ItemsCommonProxy.itemOre, ItemsCommonProxy.itemOre.META_BLUETOPAZ), RitualScenes.icon(ItemsCommonProxy.itemOre, ItemsCommonProxy.itemOre.META_CHIMERITE)};
 
-		Death(int boss, int seed, double x, double y, double z){
+		Death(World world, int boss, int seed, double x, double y, double z, float[] last){
+			this.last = last;
+			for (int i = GuardianBits.many(52); i > 0; i--){
+				double a = Math.PI * 2 * i * 0.618D, r = 2.2D + 6.8D * Math.sqrt(h(seed, i, 20)), px = Math.floor(x + Math.cos(a) * r) + 0.5D, pz = Math.floor(z + Math.sin(a) * r) + 0.5D, g = EarthShow.ground(world, px, y, pz, 2, 4);
+				ground.add(new double[]{px, g, pz, 0.7D + 4.6D * h(seed, i, 21) * (1.15D - r / 12), 26 + 26 * h(seed, i, 22)});
+				looks.add(GuardianRock.ground(world, px, g, pz));
+			}
 			this.boss = boss;
 			this.seed = seed;
 			this.x = x;
@@ -1025,7 +1054,7 @@ final class EarthScenes {
 			}
 			if (!burst){
 				burst = true;
-				EarthEffects.add(new Shout(x, cy, z, GuardianDraw.GOLD, 1.4D));
+				EarthEffects.add(new Shout(x, cy, z, last, 1.4D));
 				EarthEffects.add(new Blow(x, y, z, 1.3D, GuardianDraw.GOLD));
 				EarthEffects.add(new Cracks(world, seed, x, y, z, 10, 11, GuardianDraw.JADE, 4.5D));
 				EarthEffects.add(new Slabs(world, seed, x, y, z, 6));
@@ -1040,6 +1069,47 @@ final class EarthScenes {
 			}
 			// what is left of it comes down slowly
 			if (tick < EarthRules.DIE_BURST + 55) for (int i = GuardianBits.many(2); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(8), y + 0.2D, z + GuardianBits.jitter(8), 0, 0.7D, 0, 1.8D, 0.06D, i % 2 == 0 ? GuardianDraw.JADE : GuardianDraw.GOLD);
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			double tick = age() * 20, fall = GuardianShapes.easeIn((tick - EarthRules.DIE_BURST) / 9.0D);
+			if (tick > EarthRules.DIE_BURST + 11) return;
+			for (int i = 0; i < ground.size(); i++){
+				double[] p = ground.get(i);
+				double k = GuardianShapes.smooth((tick - p[4]) / 40.0D) * (1 - fall);
+				if (tick <= p[4]) continue;
+				// they go around it as they rise, and back to where they were
+				double turn = k * k * (0.9D + 0.5D * h(seed, i, 23)), dx = p[0] - x, dz = p[2] - z, c = Math.cos(turn), s = Math.sin(turn);
+				double[] m = GuardianShapes.at(x + dx * c - dz * s - cam[0], p[1] - 0.49D + p[3] * k + 0.08D * k * Math.sin(tick * 0.2D + i) - cam[1], z + dx * s + dz * c - cam[2]);
+				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, -Math.toDegrees(turn)), i % 2 * 2, k * 50 * (h(seed, i, 24) - 0.5D));
+				double size = 0.49D * (1 - 0.35D * k);
+				GuardianRock.cube(t, m, size, size, size, looks.get(i), k > 0.02D);
+			}
+		}
+
+		/** The three stones that called it leave it, rise and fade. */
+		private double[] gem(int i){
+			double k = (age() * 20 - EarthRules.DIE_BURST) / 64.0D, a = i * Math.PI * 2 / 3 + 7.0D * GuardianShapes.easeOut(k), r = 2.6D * GuardianShapes.easeOut(k * 2) * (1 - 0.7D * GuardianShapes.easeIn(k));
+			return new double[]{x + Math.cos(a) * r, y + 4 + 4.5D * GuardianShapes.smooth(k) - 2.2D * Math.sin(Math.PI * Math.min(1, k * 1.6D)), z + Math.sin(a) * r, k};
+		}
+
+		@Override
+		void items(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < gems.length; i++){
+				double[] p = gem(i);
+				if (p[3] > 0 && p[3] < 1 && gems[i] != null) GuardianDraw.icon(t, view, p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], 0.42D * (1 - GuardianShapes.easeIn((p[3] - 0.7D) / 0.3D)), gems[i]);
+			}
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < gems.length; i++){
+				double[] p = gem(i);
+				if (p[3] <= 0 || p[3] >= 1.08D) continue;
+				GuardianDraw.colour(t, last, 0.4D, 0.7D * Math.min(1, (1.08D - p[3]) * 6));
+				GuardianDraw.sprite(t, view, p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], 0.9D + 1.6D * Math.max(0, 1 - Math.abs(p[3] - 0.98D) * 14), p[3] * 4);
+			}
 		}
 
 		@Override
@@ -1063,7 +1133,7 @@ final class EarthScenes {
 			if (k < 1){
 				double w = 2.2D * (1 - GuardianShapes.easeOut(k)) + 0.05D;
 				t.startDrawingQuads();
-				GuardianDraw.colour(t, GuardianDraw.GOLD, 0.3D, 0.8D * (1 - k));
+				GuardianDraw.colour(t, last, 0.15D, 0.9D * (1 - k));
 				GuardianDraw.line(t, new double[]{cx, y - cam[1], cz}, new double[]{cx, cy + 60, cz}, w, w * 0.6D);
 				GuardianDraw.colour(t, GuardianDraw.GOLD, 1, 1 - k);
 				GuardianDraw.line(t, new double[]{cx, y - cam[1], cz}, new double[]{cx, cy + 60, cz}, w * 0.45D, w * 0.25D);

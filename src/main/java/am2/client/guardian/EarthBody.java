@@ -37,6 +37,9 @@ public final class EarthBody {
 		float[] from, now;
 		double at;
 		boolean dying;
+		/** Plates of armour in the last frame, and when they last came back. */
+		int plates = EarthRules.PLATES;
+		double back = -99;
 	}
 
 	private EarthBody(){}
@@ -50,7 +53,7 @@ public final class EarthBody {
 				double[] when = {0.02D, 0.26D, 0.34D, 0.40D, 0.46D, 0.56D, 0.62D, 0.70D, 0.76D, 0.88D};
 				for (int i = 0; i < order.length; i++)
 					for (int b = 0; b < bones.length; b++)
-						if (model.bone(bones[b]) == model.boxes.get(i).bone) order[i] = i == 0 ? 0 : when[b] + 0.12D * GuardianShapes.hash(11, i, b);
+						if (model.bone(bones[b]) == model.boxes.get(i).bone) order[i] = i == 0 ? 0 : model.boxes.get(i).plate >= 0 ? 0.90D + 0.09D * model.boxes.get(i).plate / EarthRules.PLATES : when[b] + 0.12D * GuardianShapes.hash(11, i, b);
 			} catch (Exception e){
 				broken = true;
 				FMLLog.warning("[guardian] the body of the Earth Guardian could not be read: %s", e);
@@ -60,7 +63,13 @@ public final class EarthBody {
 	}
 
 	static float[] tint(EntityEarthGuardian boss){
-		return boss.isEnraged() ? GuardianDraw.EMBER : GuardianDraw.JADE;
+		return learnt(boss, boss.isEnraged() ? GuardianDraw.EMBER : GuardianDraw.JADE);
+	}
+
+	/** The more it is used to an element, the more its light is the colour of that element. */
+	private static float[] learnt(EntityEarthGuardian boss, float[] own){
+		int level = boss.getLearntLevel();
+		return level == 0 ? own : GuardianDraw.mix(own, GuardianDraw.rgb(boss.getLearnt().colour), 0.2D + 0.25D * level);
 	}
 
 	public static void render(EntityEarthGuardian boss, double x, double y, double z, float yaw, float partial){
@@ -82,6 +91,7 @@ public final class EarthBody {
 		float[] pose = pose(boss, action, tick, dying, death, age, partial, real);
 		double rage = rage(boss, action, tick, dying, death);
 		float[] light = GuardianDraw.mix(GuardianDraw.JADE, GuardianDraw.EMBER, boss.isEnraged() ? action == BossActions.ENRAGING ? (tick - 12) / 20.0D : 1.0D : 0.0D);
+		if (real) light = learnt(boss, light);
 		if (dying) light = GuardianDraw.mix(light, GuardianDraw.GOLD, death / 60.0D);
 
 		// ---- where everything is
@@ -109,6 +119,8 @@ public final class EarthBody {
 			if (action == BossActions.RISING && !dying) at[i] = gathered(at[i], i, tick, x, y, z, boss.getEntityId());
 			if (dying) at[i] = scattered(at[i], i, death, GuardianShapes.apply(bones[0], 0, 50, 0), size);
 		}
+		double[] plates = real ? plates(boss, at, age, dying, x, y, z) : null;
+		boolean open = real && !dying && boss.isOpen();
 
 		// ---- drawing
 		Tessellator t = Tessellator.instance;
@@ -130,7 +142,7 @@ public final class EarthBody {
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++){
 				int m = model.boxes.get(i).material;
-				if (m > GuardianModel.GOLD) continue;
+				if (m > GuardianModel.GOLD && m != GuardianModel.PLATE) continue;
 				GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, 1, 1 - 0.35D * flash, 1 - 0.35D * flash, 1);
 			}
 			t.draw();
@@ -149,7 +161,7 @@ public final class EarthBody {
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++){
 				GuardianModel.Box box = model.boxes.get(i);
-				if (box.material < GuardianModel.CRYSTAL) continue;
+				if (box.material < GuardianModel.CRYSTAL || box.material == GuardianModel.PLATE) continue;
 				float[] c = box.material == GuardianModel.CORE ? GuardianDraw.mix(GuardianDraw.GOLD, light, 0.35D * rage) : light;
 				double white = box.material == GuardianModel.EYE ? 0.55D : box.material == GuardianModel.CORE ? 0.35D : 0.12D, k = box.material == GuardianModel.EYE ? eyes(action, tick, dying, death) : beat;
 				GuardianModel.sides(t, at[i], box, 0, box.material == GuardianModel.CRYSTAL, k * (c[0] + (1 - c[0]) * white), k * (c[1] + (1 - c[1]) * white), k * (c[2] + (1 - c[2]) * white), 1);
@@ -162,8 +174,9 @@ public final class EarthBody {
 			double lit = action == BossActions.RISING ? GuardianShapes.clamp((tick - LAST) / 12.0D) : 1.0D;
 			marks(t, RUNES, at, light, lit * (0.75D + 0.25D * beat), 0.03D);
 			if (rage > 0.02D) marks(t, CRACKS, at, light, Math.min(1.0D, rage) * beat, 0.05D);
+			if (plates != null) for (int p = 0; p < plates.length; p++) if (plates[p] > 0) cracked(t, at, p, plates[p] * (0.75D + 0.25D * beat));
 			if (flash > 0) marks(t, CRACKS, at, GuardianDraw.WHITE, flash * 0.8D, 0.06D);
-			halos(t, at, light, rage, beat, action, tick, dying, death, size);
+			halos(t, at, light, rage + (open ? 0.9D : 0), beat, action, tick, dying, death, size);
 			if (action == BossActions.THROWING_ROCK && !dying) held(boss, t, bones, tick, size);
 			if (action == BossActions.STRIKE && !dying) swings(t, x, y + size * 34.0D, z, turn, tick, light);
 		} finally {
@@ -228,6 +241,47 @@ public final class EarthBody {
 		return look.now;
 	}
 
+	/**
+	 * Hides the plates it has lost, throws the ones it loses now and brings them back when they grow again. How cracked
+	 * each one is comes back.
+	 */
+	private static double[] plates(EntityEarthGuardian boss, double[][] at, double age, boolean dying, double x, double y, double z){
+		Look look = (Look)boss.look;
+		int left = dying ? 0 : (int)Math.ceil(boss.getPlates());
+		if (left > look.plates) look.back = age;
+		if (left < look.plates){
+			double[] cam = {RenderManager.renderPosX, RenderManager.renderPosY, RenderManager.renderPosZ};
+			RitualScenes.Torn torn = new RitualScenes.Torn(boss.worldObj, x + cam[0], y + cam[1] + 1, z + cam[2]);
+			for (int i = 0; i < at.length; i++){
+				GuardianModel.Box box = model.boxes.get(i);
+				if (box.plate < EarthRules.PLATES - look.plates || box.plate >= EarthRules.PLATES - left) continue;
+				double[] m = at[i].clone();
+				for (int k = 0; k < 3; k++) m[k * 4 + 3] += cam[k];
+				torn.piece(boss.worldObj, m, box.hx, box.hy, box.hz);
+			}
+			EarthEffects.add(torn);
+		}
+		look.plates = left;
+		double[] cracks = new double[EarthRules.PLATES];
+		if (left > 0) cracks[EarthRules.PLATES - left] = left - boss.getPlates();
+		for (int i = 0; i < at.length; i++){
+			int plate = model.boxes.get(i).plate;
+			if (plate < 0) continue;
+			double k = GuardianShapes.easeIn((age - look.back - plate * 2.0D) / 9.0D);
+			if (plate < EarthRules.PLATES - left || k <= 0) at[i] = GuardianShapes.scaled(at[i], 0);
+			else if (k < 1){
+				// out of the ground around it and into its place
+				double a = GuardianShapes.hash(21, i, 0) * Math.PI * 2;
+				double[] m = GuardianShapes.turned(at[i], 1, (1 - k) * 260);
+				m[3] = GuardianShapes.lerp(x + Math.cos(a) * 3.2D, at[i][3], k);
+				m[7] = GuardianShapes.lerp(y + 0.4D, at[i][7], k);
+				m[11] = GuardianShapes.lerp(z + Math.sin(a) * 3.2D, at[i][11], k);
+				at[i] = m;
+			}
+		}
+		return cracks;
+	}
+
 	// ---------------------------------------------------------------- coming together and coming apart
 
 	/** When a piece finds its place, in ticks since it began to appear. */
@@ -273,7 +327,15 @@ public final class EarthBody {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 		t.startDrawingQuads();
 		for (int i = 0; i < at.length; i++)
-			if (model.boxes.get(i).material == GuardianModel.STONE) GuardianModel.sides(t, at[i], model.boxes.get(i), grow, false, tint[0] * 0.85D + 0.15D, tint[1] * 0.85D + 0.15D, tint[2] * 0.85D + 0.15D, alpha);
+			if (model.boxes.get(i).material == GuardianModel.STONE || texture == RUNES && model.boxes.get(i).material == GuardianModel.PLATE) GuardianModel.sides(t, at[i], model.boxes.get(i), grow, false, tint[0] * 0.85D + 0.15D, tint[1] * 0.85D + 0.15D, tint[2] * 0.85D + 0.15D, alpha);
+		t.draw();
+	}
+
+	/** One plate about to go: light through its cracks. */
+	private static void cracked(Tessellator t, double[][] at, int plate, double alpha){
+		Minecraft.getMinecraft().getTextureManager().bindTexture(CRACKS);
+		t.startDrawingQuads();
+		for (int i = 0; i < at.length; i++) if (model.boxes.get(i).plate == plate) GuardianModel.sides(t, at[i], model.boxes.get(i), 0.05D, false, 1, 0.95D, 0.8D, alpha);
 		t.draw();
 	}
 

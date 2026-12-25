@@ -17,7 +17,7 @@ import java.util.Map;
  * Every corner is worked out here and not by the graphics card, so that a box can leave the body and come back.
  */
 final class GuardianModel {
-	static final int STONE = 0, GOLD = 1, CRYSTAL = 2, CORE = 3, EYE = 4;
+	static final int STONE = 0, GOLD = 1, CRYSTAL = 2, CORE = 3, EYE = 4, PLATE = 5;
 	private static final String[] MATERIALS = {"stone", "gold", "crystal", "core", "eye"};
 	/** The corners of each side, seen from outside, against the clock from the bottom left: down, up, north, south, west, east. */
 	static final int[][][] CORNERS = {
@@ -34,6 +34,8 @@ final class GuardianModel {
 
 	static final class Box {
 		int bone, material;
+		/** Of a plate of armour: which one it is of. */
+		int plate = -1;
 		double x, y, z, hx, hy, hz;
 		/** Its own turn, around its middle. */
 		double[] turn;
@@ -76,6 +78,10 @@ final class GuardianModel {
 		Box box = new Box();
 		box.bone = names.get(w[1]);
 		for (int i = 0; i < MATERIALS.length; i++) if (MATERIALS[i].equals(w[2])) box.material = i;
+		if (w[2].startsWith("plate")){
+			box.material = PLATE;
+			box.plate = Integer.parseInt(w[2].substring(5));
+		}
 		box.x = n[0];
 		box.y = n[1];
 		box.z = n[2];
