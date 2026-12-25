@@ -584,7 +584,7 @@ public final class EnderMoves {
 		if (at == 0){
 			// the first one is over his back, where one is looking; the others open anywhere around
 			double[] look = look();
-			eye = new double[]{boss.posX - look[0] * 8.0D, boss.posY + EnderRules.EYE_HIGH + 5.0D, boss.posZ - look[1] * 8.0D};
+			eye = new double[]{boss.posX - look[0] * 8.0D, boss.posY + EnderRules.EYE_HIGH + 10.0D, boss.posZ - look[1] * 8.0D};
 			if (number > 0 && target != null){
 				double a = boss.getRNG().nextDouble() * Math.PI * 2;
 				eye = new double[]{target.posX + Math.cos(a) * EnderRules.EYE_FAR, target.posY + EnderRules.EYE_HIGH, target.posZ + Math.sin(a) * EnderRules.EYE_FAR};
