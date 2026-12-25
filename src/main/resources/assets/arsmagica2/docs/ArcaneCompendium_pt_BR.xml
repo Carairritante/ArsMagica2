@@ -1186,25 +1186,25 @@
     </item>
     <item id="armorArchmage">
       <name>Armadura de Arquimago</name>
-      <desc>A armadura suprema de um mago: resistente, durável e capaz de oferecer muitas habilidades mágicas. Pode competir com as melhores armaduras de outras disciplinas, como Taumaturgia e Magia do Sangue. O conjunto completo acelera a regeneração de mana e permite lançar criaturas ao céu, invertendo sua gravidade por um breve período ao golpeá-las enquanto você está agachado. Cada peça também concede habilidades próprias.</desc>
+      <desc>A armadura suprema de um mago, forjada das peças de quatro Guardiões, com todos os poderes de cada uma. Nunca se gasta. Com o conjunto completo, as magias ficam um terço mais fortes, duram mais, e a mana volta muito mais rápido. !p #9Magia Suprema:#0 !l Cada magia acende uma das quatro pedras flutuantes. Com as quatro acesas, suas magias causam o dobro de dano por 6 segundos. !p #9Domínio do Arquimago:#0 !l Com a tecla dele (H), o chão vira o céu da noite, 14 blocos em volta. Por 10 segundos fogo, terra, água e fim golpeiam em turnos cada inimigo dentro dele, e ali você recebe metade do dano e recupera mana. Descansa por um minuto. !p #9Lançar ao céu:#0 !l Golpear uma criatura agachado inverte a gravidade dela por um breve período.</desc>
       <subitem id="helmet_archmage">
         <name>Capuz de Arquimago</name>
-        <desc>Concede visão noturna e resistência ao fogo. Incendeia entidades que atacam você.</desc>
+        <desc>Feito do elmo do Guardião do Fogo, com todos os poderes dele: a fornalha que fortalece você, o Sopro do Inferno e o Renascer da Fênix. Também concede visão noturna.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="chest_archmage">
         <name>Vestes de Arquimago</name>
-        <desc>Você resiste à repulsão e aplica uma força considerável aos próprios golpes. Fica muito mais difícil matar você.</desc>
+        <desc>Feitas da armadura do Guardião da Terra, com todos os poderes dela: placas de pedra, Punhos da Montanha, o mergulho e o Coração da Montanha. A absorção cresce até 30 corações, e nada empurra você.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="legs_archmage">
         <name>Calças de Arquimago</name>
-        <desc>Você pode respirar, correr e interagir com objetos debaixo d'água sem dificuldade.</desc>
+        <desc>Feitas dos orbes do Guardião da Água, com todos os poderes deles: as cinco Gotas, o Passo da Maré e o Corpo d'Água. Magias custam um quinto a menos de mana.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="boots_archmage">
         <name>Botas de Arquimago</name>
-        <desc>Suas quedas são amortecidas e efeitos de lentidão deixam de prendê-lo. Finalmente livre, você pode voar pelos céus.</desc>
+        <desc>Feitas das botas do Guardião do Ender, com todos os poderes delas: Passo Sombrio (na tecla dele), Queda do Abismo e Corpo de Vazio. Você fica mais rápido e sobe ao céu enquanto segura pular.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <relatedEntries>infusion</relatedEntries>

@@ -331,7 +331,11 @@ public final class EarthEffects {
 	public void screen(RenderGameOverlayEvent.Pre event){
 		if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
 		GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
-		ArchmageAura.screen(Minecraft.getMinecraft(), event.resolution);
+	}
+
+	@SubscribeEvent
+	public void screen(RenderGameOverlayEvent.Post event){
+		if (event.type == RenderGameOverlayEvent.ElementType.HOTBAR) ArchmageAura.screen(Minecraft.getMinecraft(), event.resolution);
 	}
 
 	@SubscribeEvent

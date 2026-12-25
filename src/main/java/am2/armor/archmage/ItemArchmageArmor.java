@@ -58,12 +58,13 @@ public class ItemArchmageArmor extends AMArmor {
 	}
 
 	@Override
+	@SideOnly(Side.CLIENT)
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced){
 		String key = "am2.tooltip.archmage." + NAMES[armorType];
 		for (int i = 1; StatCollector.canTranslate(key + i); i++) lines.add(StatCollector.translateToLocal(key + i));
 		lines.add(StatCollector.translateToLocal(ArchmageRules.full(player) ? "am2.tooltip.archmage.full" : "am2.tooltip.archmage.set"));
-		for (int i = 1; StatCollector.canTranslate("am2.tooltip.archmage.set" + i); i++) lines.add(StatCollector.translateToLocal("am2.tooltip.archmage.set" + i));
+		for (int i = 1; StatCollector.canTranslate("am2.tooltip.archmage.set" + i); i++) lines.add(StatCollector.translateToLocalFormatted("am2.tooltip.archmage.set" + i, net.minecraft.client.settings.GameSettings.getKeyDisplayString(am2.AMKeyBindings.ArchmageDomainKey.getKeyCode())));
 		super.addInformation(stack, player, lines, advanced);
 	}
 

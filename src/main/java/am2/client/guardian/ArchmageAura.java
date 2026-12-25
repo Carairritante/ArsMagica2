@@ -90,11 +90,11 @@ final class ArchmageAura {
 
 	// ---------------------------------------------------------------- for whoever wears it, on the screen
 
-	/** Four stones beside the hotbar and the flame of the hood, and under them how far the domain is. */
+	/** Four stones over the bar of mana, and under them how far the domain is. */
 	static void screen(Minecraft mc, ScaledResolution resolution){
 		if (mc.thePlayer == null || mc.gameSettings.hideGUI || !ArchmageRules.full(mc.thePlayer)) return;
 		State s = of(mc.thePlayer);
-		double now = GuardianDraw.now(), supreme = s.supreme(), x = resolution.getScaledWidth() / 2.0D + 118, y = resolution.getScaledHeight() - 14;
+		double now = GuardianDraw.now(), supreme = s.supreme(), x = resolution.getScaledWidth() / 2.0D + 110, y = resolution.getScaledHeight() - 28;
 		Tessellator t = Tessellator.instance;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);

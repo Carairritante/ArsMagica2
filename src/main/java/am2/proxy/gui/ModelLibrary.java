@@ -20,10 +20,7 @@ public class ModelLibrary{
 
 		dummyArcaneSpellbook = new ModelArcaneGuardianSpellBook();
 		winterGuardianArm = new ModelWinterGuardianArm();
-		fireEars = new ModelFireGuardianEars();
 		fireHelm = new ModelFireHelm();
-		waterOrbs = new ModelWaterGuardianOrbs();
-		earthArmor = new ModelEarthGuardianChest();
 		airSled = new ModelAirGuardianHoverball();
 		wardingCandle = new ModelCandle();
 		caster = new modelBlockCaster();
@@ -36,11 +33,7 @@ public class ModelLibrary{
 	public final ModelArcaneGuardianSpellBook dummyArcaneSpellbook;
 	public final ModelWinterGuardianArm winterGuardianArm;
 
-	/** The old antennae, that the archmage's hood still shows; the helm of the Fire Guardian itself is the next one. */
-	public final ModelFireGuardianEars fireEars;
 	public final ModelFireHelm fireHelm;
-	public final ModelWaterGuardianOrbs waterOrbs;
-	public final ModelEarthGuardianChest earthArmor;
 
 	public final ModelAirGuardianHoverball airSled;
 
