@@ -2,17 +2,26 @@ package am2.client.guardian;
 
 import am2.AMCore;
 import am2.bosses.BossActions;
+import am2.bosses.EntityAirGuardian;
+import am2.bosses.air.AirRules;
+import am2.bosses.air.AirShow;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.arcane.ArcaneShow;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.EntityWinterGuardian;
+import am2.bosses.EntityWaterGuardian;
+import am2.bosses.EntityLifeGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
+import am2.bosses.life.LifeRules;
+import am2.bosses.life.LifeShow;
 import am2.bosses.magic.IArenaBoss;
 import am2.bosses.magic.SpellElement;
 import am2.bosses.winter.WinterRules;
 import am2.bosses.winter.WinterShow;
+import am2.bosses.water.WaterRules;
+import am2.bosses.water.WaterShow;
 import am2.network.AMDataReader;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -105,6 +114,22 @@ public final class EarthEffects {
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		if (kind == WinterShow.KIND){
 			WinterEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == WaterShow.KIND){
+			WaterEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == AirShow.AIR){
+			AirEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == 70){
+			LightningEffects.show(mc, id, seed, v);
+			return;
+		}
+		if (kind == LifeShow.KIND){
+			LifeEffects.show(mc, id, seed, v);
 			return;
 		}
 		if (kind >= ArcaneShow.FIRST){
@@ -214,7 +239,11 @@ public final class EarthEffects {
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
 				|| e instanceof EntityWinterGuardian && ((EntityWinterGuardian)e).getDyingTicks() < WinterRules.DIE_BURST
-				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST;
+				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
+				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
+				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityLightningGuardian && ((am2.bosses.EntityLightningGuardian)e).getDyingTicks() < am2.bosses.lightning.LightningRules.DIE_BURST
+				|| e instanceof EntityAirGuardian && ((EntityAirGuardian)e).getDyingTicks() < AirRules.DIE_BURST;
 	}
 
 	/** Where it is in its jump, exactly, or null when it is not jumping or it was not seen to jump. */

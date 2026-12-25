@@ -1,49 +1,252 @@
 package am2.bosses;
 
-import am2.AMCore;
-import am2.bosses.ai.EntityAICastSpell;
 import am2.bosses.ai.EntityAIDispel;
-import am2.bosses.ai.EntityAISummonAllies;
-import am2.bosses.ai.ISpellCastCallback;
-import am2.entities.EntityDarkling;
-import am2.entities.EntityEarthElemental;
-import am2.entities.EntityFireElemental;
-import am2.entities.EntityManaElemental;
+import am2.bosses.ai.EntityAILifeMoves;
+import am2.bosses.earth.EarthShow;
+import am2.bosses.life.LifeMoves;
+import am2.bosses.life.LifeRules;
+import am2.bosses.life.LifeShow;
+import am2.bosses.magic.BossArena;
+import am2.bosses.magic.IArenaBoss;
+import am2.bosses.magic.SpellElement;
+import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
+import am2.network.AMNetHandler;
 import am2.playerextensions.ExtendedProperties;
-import am2.utility.NPCSpells;
-import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
-
-import java.util.ArrayList;
-import java.util.Iterator;
 
 import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
-public class EntityLifeGuardian extends AM2Boss{
+/**
+ * The Life Guardian: a seed that hardly ever fights alone. It calls children and ties their lives to its own: what
+ * strikes it, they take. When the last one falls its heart is open; when it opens by itself, to heal, anyone can reach
+ * it. The moves are in LifeMoves; how it looks is drawn by am2.client.guardian.
+ */
+public class EntityLifeGuardian extends AM2Boss implements IArenaBoss{
+	/** Data watcher: how many children, see the values below, the barrier, and the ids of whoever is tied to it. */
+	private static final int DATA_MINION_COUNT = 20, STAGE = 21, ARENA = 22, THREADS = 23;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
 
-	private ArrayList<EntityLiving> minions;
-	public ArrayList<EntityLiving> queued_minions;
+	private LifeMoves moves;
+	private BossArena arena;
+	private int dying;
+	private double driftX, driftZ;
 
-	private static final int DATA_MINION_COUNT = 20;
+	/** Client: where the body points, turned smoothly. */
+	public float bodyYaw, prevBodyYaw;
+	/** Client: the pose it was in when the move changed, kept by its renderer. */
+	public Object look;
 
 	public EntityLifeGuardian(World par1World){
 		super(par1World);
-		this.setSize(1, 2);
-		minions = new ArrayList<EntityLiving>();
-		queued_minions = new ArrayList<EntityLiving>();
+		this.setSize(2.2F, 4.2F);
+		this.ignoreFrustumCheck = true;
+		this.currentAction = BossActions.RISING;
 	}
 
 	@Override
 	protected void entityInit(){
 		super.entityInit();
 		this.dataWatcher.addObject(DATA_MINION_COUNT, 0);
+		this.dataWatcher.addObject(STAGE, STAGE_RISING);
+		this.arena = new BossArena(this, ARENA);
+		this.dataWatcher.addObject(THREADS, "");
 	}
+
+	@Override
+	protected void initSpecificAI(){
+		this.tasks.addTask(1, new EntityAIDispel(this));
+		this.tasks.addTask(2, new EntityAILifeMoves(this));
+	}
+
+	@Override
+	protected void applyEntityAttributes(){
+		super.applyEntityAttributes();
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(200D);
+	}
+
+	public LifeMoves getMoves(){
+		if (moves == null) moves = new LifeMoves(this);
+		return moves;
+	}
+
+	@Override
+	public BossArena getArena(){
+		return arena;
+	}
+
+	/** The place where it was called stays as it was. */
+	@Override
+	protected boolean breaksBlocks(){
+		return !arena.isOpen();
+	}
+
+	private byte stage(){
+		return dataWatcher.getWatchableObjectByte(STAGE);
+	}
+
+	/** Second phase: below half of its life. */
+	public boolean isEnraged(){
+		return stage() == STAGE_ENRAGED;
+	}
+
+	public int getDyingTicks(){
+		return dying;
+	}
+
+	public int getNumMinions(){
+		return this.dataWatcher.getWatchableObjectInt(DATA_MINION_COUNT);
+	}
+
+	/** Server: how many children it has, and the ids of those tied to it now, with a space between them. */
+	public void setThreads(int children, String ids){
+		dataWatcher.updateObject(DATA_MINION_COUNT, children);
+		dataWatcher.updateObject(THREADS, ids);
+	}
+
+	public String getThreads(){
+		return dataWatcher.getWatchableObjectString(THREADS);
+	}
+
+	/** Nothing hurts it while it appears or changes. */
+	private boolean untouchable(){
+		return currentAction == BossActions.RISING || currentAction == BossActions.ENRAGING;
+	}
+
+	public boolean canBeStaggered(){
+		return !untouchable() && currentAction != BossActions.STAGGERED && getHealth() > 0;
+	}
+
+	/** Its heart is open: struck harder, and more often. */
+	public void stagger(){
+		if (!canBeStaggered()) return;
+		setCurrentAction(BossActions.STAGGERED);
+		sound("stagger", 4.0F, 1.0F);
+	}
+
+	private void sound(String name, float volume, float pitch){
+		worldObj.playSoundAtEntity(this, "arsmagica2:guardian.life." + name, volume, pitch);
+	}
+
+	// ---------------------------------------------------------------- what strikes it
+
+	@Override
+	public boolean attackEntityFrom(DamageSource source, float amount){
+		Entity by = source.getSourceOfDamage();
+		boolean absolute = source.canHarmInCreative() || by instanceof EntityPlayer && ((EntityPlayer)by).capabilities.isCreativeMode && SpellElement.of(source) == SpellElement.NONE;
+		if (by == this) return false;
+		if (untouchable() && !absolute) return false;
+		if (worldObj.isRemote || absolute || getHealth() <= 0 || by == null && source.getEntity() == null) return super.attackEntityFrom(source, amount);
+		if (!arena.holds(source.getEntity() == null ? by : source.getEntity())) return false;
+		SpellElement element = SpellElement.of(source);
+		if (element == SpellElement.HOLY){
+			// its own element feeds it
+			heal(3.0F);
+			return false;
+		}
+		boolean open = currentAction == BossActions.STAGGERED || getMoves().heartBare();
+		if (!open && getMoves().shielded()){
+			getMoves().pass(source, amount);
+			return false;
+		}
+		if (!super.attackEntityFrom(source, amount)) return false;
+		if (getHealth() > 0) getMoves().wounded(LifeRules.harm(element));
+		return true;
+	}
+
+	/** One of its own seeds came back. */
+	public void struckByItsOwn(EntityLivingBase by, float damage){
+		if (untouchable() || getHealth() <= 0) return;
+		hurtResistantTime = 0;
+		super.attackEntityFrom(DamageSources.causeEntityMagicDamage(by), damage);
+	}
+
+	@Override
+	protected float modifyDamageAmount(DamageSource source, float damageAmt){
+		return currentAction == BossActions.STAGGERED ? damageAmt * LifeRules.OPEN : damageAmt;
+	}
+
+	// ---------------------------------------------------------------- living
+
+	/** Server: the move is over. */
+	public void finish(){
+		if (stage() == STAGE_RISING) dataWatcher.updateObject(STAGE, STAGE_WHOLE);
+		setCurrentAction(BossActions.IDLE);
+	}
+
+	/** Turns toward a point, at most this many degrees. */
+	public void turnTo(double x, double z, float most){
+		double dx = x - posX, dz = z - posZ;
+		if (dx * dx + dz * dz < 0.04D) return;
+		float want = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
+		rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(want - rotationYaw), -most, most);
+		renderYawOffset = rotationYaw;
+	}
+
+	/** Floats this way until told otherwise. */
+	public void drift(double x, double z){
+		driftX = x;
+		driftZ = z;
+	}
+
+	@Override
+	protected boolean isMovementBlocked(){
+		return super.isMovementBlocked() || untouchable() || currentAction == BossActions.STAGGERED;
+	}
+
+	@Override
+	public void knockBack(Entity by, float amount, double x, double z){
+	}
+
+	@Override
+	public void setCurrentAction(BossActions action){
+		super.setCurrentAction(action);
+		if (!worldObj.isRemote) AMNetHandler.INSTANCE.sendActionUpdateToAllAround(this);
+	}
+
+	@Override
+	public void onUpdate(){
+		if (motionY < 0) motionY *= 0.8D;
+		if (!worldObj.isRemote && currentAction == BossActions.IDLE && (driftX != 0 || driftZ != 0)){
+			motionX += (driftX - motionX) * 0.4D;
+			motionZ += (driftZ - motionZ) * 0.4D;
+		}
+		super.onUpdate();
+		if (worldObj.isRemote){
+			// whoever comes near later was not told what it is doing, but the watcher says that it is up
+			if (currentAction == BossActions.RISING && stage() != STAGE_RISING) currentAction = BossActions.IDLE;
+			if (getHealth() <= 0) dying++;
+			prevBodyYaw = bodyYaw;
+			float want = MathHelper.wrapAngleTo180_float(rotationYaw - bodyYaw);
+			bodyYaw += ticksExisted < 3 ? want : MathHelper.clamp_float(want * 0.4F, -20.0F, 20.0F);
+			return;
+		}
+		if (isDead || getHealth() <= 0) return;
+		int guard = maxHurtResistantTime / 2 + (currentAction == BossActions.STAGGERED ? LifeRules.PAUSE_OPEN : LifeRules.PAUSE);
+		if (hurtResistantTime > guard) hurtResistantTime = guard;
+		if (ticksExisted % 40 == 0 && currentAction != BossActions.STAGGERED) heal(2.0F);
+		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F){
+			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
+			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
+		}
+		if (currentAction != BossActions.IDLE && currentAction != BossActions.CASTING) motionX = motionZ = 0;
+		arena.tick();
+		getMoves().tick();
+	}
+
+	@Override
+	protected void fall(float par1){
+	}
+
+	// ---------------------------------------------------------------- dying
 
 	@Override
 	public void onDeath(DamageSource src)
@@ -58,78 +261,45 @@ public class EntityLifeGuardian extends AM2Boss{
 		}
 	}
 
+	/** It takes its time to die: its heart slows down, the seed falls, and a tree of light grows out of it and flowers. */
 	@Override
-	protected void initSpecificAI(){
-		this.tasks.addTask(1, new EntityAIDispel(this));
-		this.tasks.addTask(1, new EntityAICastSpell(this, NPCSpells.instance.healSelf, 16, 23, 100, BossActions.CASTING, new ISpellCastCallback<EntityLifeGuardian>(){
-			@Override
-			public boolean shouldCast(EntityLifeGuardian host, ItemStack spell){
-				return host.getHealth() < host.getMaxHealth();
-			}
-		}));
-		this.tasks.addTask(2, new EntityAICastSpell(this, NPCSpells.instance.nauseate, 16, 23, 20, BossActions.CASTING, new ISpellCastCallback<EntityLifeGuardian>(){
-			@Override
-			public boolean shouldCast(EntityLifeGuardian host, ItemStack spell){
-				return minions.size() == 0;
-			}
-		}));
-		this.tasks.addTask(3, new EntityAISummonAllies(this, EntityEarthElemental.class, EntityFireElemental.class, EntityManaElemental.class, EntityDarkling.class));
-	}
-
-	@Override
-	public boolean attackEntityFrom(DamageSource par1DamageSource, float par2){
-		if (par1DamageSource.getSourceOfDamage() != null && par1DamageSource.getSourceOfDamage() instanceof EntityLivingBase){
-			for (EntityLivingBase minion : minions.toArray(new EntityLivingBase[minions.size()])){
-				((EntityLiving)minion).setAttackTarget((EntityLivingBase)par1DamageSource.getSourceOfDamage());
-			}
+	protected void onDeathUpdate(){
+		motionX = motionZ = 0;
+		if (worldObj.isRemote) return;
+		dying++;
+		if (dying == 1){
+			getMoves().clear();
+			setCurrentAction(BossActions.IDLE);
+			LifeShow.send(this, LifeShow.DEATH, posX, EarthShow.ground(worldObj, posX, posY, posZ, 2, 6), posZ);
+			sound("dying", 5.0F, 1.0F);
 		}
-		return super.attackEntityFrom(par1DamageSource, par2);
-	}
-
-	@Override
-	protected float modifyDamageAmount(DamageSource source, float damageAmt){
-		if (minions.size() > 0){
-			damageAmt = 0;
-			minions.get(getRNG().nextInt(minions.size())).attackEntityFrom(source, damageAmt);
+		if (dying == LifeRules.DIE_BURST) sound("open", 5.0F, 1.15F);
+		if (dying >= LifeRules.DIE_END){
+			deathTime = 19;
+			super.onDeathUpdate();
 		}
-		return damageAmt;
-	}
-
-	public int getNumMinions(){
-		return this.dataWatcher.getWatchableObjectInt(DATA_MINION_COUNT);
 	}
 
 	@Override
-	protected void applyEntityAttributes(){
-		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(200D);
+	public void writeEntityToNBT(NBTTagCompound compound){
+		super.writeEntityToNBT(compound);
+		compound.setByte("LifeStage", stage());
+		arena.write(compound);
+	}
+
+	/** One saved before this, or put in the world by a command, is already up. */
+	@Override
+	public void readEntityFromNBT(NBTTagCompound compound){
+		super.readEntityFromNBT(compound);
+		byte stage = compound.hasKey("LifeStage") ? compound.getByte("LifeStage") : STAGE_WHOLE;
+		dataWatcher.updateObject(STAGE, stage);
+		arena.read(compound);
+		currentAction = stage == STAGE_RISING ? BossActions.RISING : BossActions.IDLE;
 	}
 
 	@Override
-	public void onUpdate(){
-		//Minion management - add any queued minions to the minion list and prune out any fallen or nonexistant ones
-		if (!worldObj.isRemote){
-			minions.addAll(queued_minions);
-			queued_minions.clear();
-			Iterator<EntityLiving> it = minions.iterator();
-			while (it.hasNext()){
-				EntityLiving minion = it.next();
-				if (minion == null || minion.isDead)
-					it.remove();
-			}
-
-			this.dataWatcher.updateObject(DATA_MINION_COUNT, minions.size());
-
-			if (this.ticksExisted % 100 == 0){
-				for (EntityLivingBase e : minions)
-					AMCore.proxy.particleManager.spawn(worldObj, "textures/blocks/oreblocksunstone.png", this, e);
-			}
-		}
-
-		if (this.ticksExisted % 40 == 0)
-			this.heal(2f);
-
-		super.onUpdate();
+	public boolean isInRangeToRenderDist(double distanceSq){
+		return distanceSq < 16384.0D;
 	}
 
 	@Override
@@ -172,6 +342,6 @@ public class EntityLifeGuardian extends AM2Boss{
 
 	@Override
 	public float getEyeHeight(){
-		return 1.5f;
+		return 2.5f;
 	}
 }
