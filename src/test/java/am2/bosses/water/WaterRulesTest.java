@@ -33,10 +33,23 @@ public class WaterRulesTest {
 
 	@Test
 	public void theFirstPhaseHasFourMovesAndNoneTwice(){
-		Set<BossActions> moves = all(6, ready(false), BossActions.IDLE);
-		assertEquals(EnumSet.of(BossActions.VOLLEY, BossActions.SPINNING, BossActions.VEIL, BossActions.CLONE), moves);
-		for (BossActions last : moves) assertFalse(all(6, ready(false), last).contains(last));
-		assertNull(WaterRules.choose(31, ready(false), BossActions.IDLE, 0.5));
+		WaterRules.State s = ready(false);
+		s.clone = false;
+		Set<BossActions> moves = all(6, s, BossActions.IDLE);
+		assertEquals(EnumSet.of(BossActions.VOLLEY, BossActions.SPINNING, BossActions.VEIL), moves);
+		for (BossActions last : moves) assertFalse(all(6, s, last).contains(last));
+		assertNull(WaterRules.choose(31, s, BossActions.IDLE, 0.5));
+	}
+
+	@Test
+	public void itHidesAmongCopiesWheneverItCan(){
+		WaterRules.State s = ready(false);
+		assertEquals(EnumSet.of(BossActions.CLONE), all(6, s, BossActions.VOLLEY));
+		s.enraged = true;
+		s.flood = false;
+		assertEquals(EnumSet.of(BossActions.CLONE), all(6, s, BossActions.VOLLEY));
+		s.split = true;
+		assertFalse(all(6, s, BossActions.VOLLEY).contains(BossActions.CLONE));
 	}
 
 	@Test

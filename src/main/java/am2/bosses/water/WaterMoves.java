@@ -83,7 +83,6 @@ public final class WaterMoves{
 		case VOLLEY: volley++; reflecting.clear(); break;
 		case VEIL: diveWait = WaterRules.DIVE_WAIT; break;
 		case SPINNING: spinWait = WaterRules.SPIN_WAIT; break;
-		case CLONE: cloneWait = WaterRules.CLONE_WAIT; break;
 		case DOMAIN: floodWait = WaterRules.FLOOD_WAIT; break;
 		default: break;
 		}
@@ -389,6 +388,8 @@ public final class WaterMoves{
 		face(target, 20);
 		if (tick == 2) sound("gather", 3.0F, 1.2F);
 		if (tick != WaterRules.CLONE_SPLIT) return;
+		// stopped before this, it tries again soon
+		cloneWait = WaterRules.CLONE_WAIT;
 		sound("melt", 3.0F, 1.3F);
 		double cx = target == null ? boss.posX : target.posX, cy = target == null ? boss.posY : target.posY, cz = target == null ? boss.posZ : target.posZ, start = boss.getRNG().nextDouble() * Math.PI * 2.0D;
 		double[] own = {boss.posX, boss.posY, boss.posZ};

@@ -36,7 +36,7 @@ public final class WaterRules{
 	/** Its high tide: a pool around where it stood, that anyone can walk out of. */
 	public static final int FLOOD_OPEN = 34, FLOOD_END = 54, FLOOD_LAST = 200, FLOOD_EVERY = 44, GEYSER_WARN = 34;
 	public static final double FLOOD_RADIUS = 9.0D, FLOOD_HIGH = 0.9D, GEYSER_RADIUS = 1.7D;
-	public static final int DIVE_WAIT = 90, SPIN_WAIT = 150, CLONE_WAIT = 640, FLOOD_WAIT = 700;
+	public static final int DIVE_WAIT = 90, SPIN_WAIT = 150, CLONE_WAIT = 300, FLOOD_WAIT = 700;
 
 	/** Its flow: five drops of four parts each. While it has any, most of a blow goes through it. */
 	public static final int DROP = 4, FLOW_FULL = 5 * DROP;
@@ -95,9 +95,11 @@ public final class WaterRules{
 	public static BossActions choose(double distance, State s, BossActions last, double roll){
 		if (distance > 30.0D) return null;
 		if (s.enraged && s.flood && !s.split && !s.flooded) return BossActions.DOMAIN;
+		// what it is known for: it hides among copies as often as it can
+		if (s.clone && !s.split && !s.flooded && last != BossActions.CLONE) return BossActions.CLONE;
 		boolean near = distance < 5.0D, alone = !s.split;
-		BossActions[] moves = {BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.SPINNING, BossActions.VEIL, BossActions.CLONE};
-		double[] weights = {near ? 1 : 4, !s.enraged ? 0 : near ? 1 : 4, alone && s.spin && distance < 7.0D ? near ? 6 : 2 : 0, alone && s.dive ? near ? 2 : 3 : 0, alone && s.clone && !s.flooded ? 4 : 0};
+		BossActions[] moves = {BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.SPINNING, BossActions.VEIL};
+		double[] weights = {near ? 1 : 4, !s.enraged ? 0 : near ? 1 : 4, alone && s.spin && distance < 7.0D ? near ? 6 : 2 : 0, alone && s.dive ? near ? 2 : 3 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;

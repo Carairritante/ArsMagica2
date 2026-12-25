@@ -10,7 +10,7 @@
 - **Chuva de Agulhas** (5, ou 7 na segunda fase; 5 de dano cada): gelo antes de elas saírem derruba todas e tira duas gotas dele. Quem já tem Refletir pode devolvê-las.
 - **Sob o Espelho** (9): ele vira poça, segue o alvo e sobe num jato. Lâminas não o acertam ali; o raio o arranca do chão.
 - **Redemoinho** (4 por acerto e 6 no estouro): puxa quem está a até 7 blocos.
-- **Três Águas**: duas cópias imitam as agulhas dele. Bater numa falsa solta a Fúria do Enganado; acertar o verdadeiro desfaz as cópias e o derruba. Com Visão Verdadeira as cópias não aparecem.
+- **Três Águas**, a marca do Boss antigo: ele se esconde entre duas cópias falsas logo no começo e de novo 15 segundos depois que elas somem, nas duas fases. As cópias imitam as agulhas dele, e o aro de ouro delas gira ao contrário. Bater numa falsa solta a Fúria do Enganado; acertar o verdadeiro desfaz as cópias e o derruba. Com Visão Verdadeira as cópias não aparecem.
 - **Segunda fase**, com metade da vida: Lâminas da Maré Lunar (3; 8 de dano; pule a deitada, saia da que vem em pé) e Maré Cheia (poça de 9 blocos de raio por 10 segundos, com jatos de 8 de dano).
 - **Ritual**: a receita é a mesma. O selo se abre e ele surge dentro da mesma barreira dos outros Guardiões, em azul. Quebrar uma das incrustações antes do fim cancela e devolve as oferendas. Aparição de 5,4 segundos e morte de 6,6 segundos, com chuva e arco-íris.
 - Vida (75), armadura (10), limite de 7 por golpe e prêmios não mudaram.
