@@ -29,7 +29,7 @@ public class NatureBodyTest {
 
 	@Test
 	public void everyPoseIsReadAndNoneJumps(){
-		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.THROWING_SICKLE, BossActions.SPINNING, BossActions.SHIELD_BASH, BossActions.FISSURE, BossActions.VEIL, BossActions.DOMAIN, BossActions.JUDGEMENT, BossActions.STAGGERED};
+		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.THROWING_SICKLE, BossActions.SPINNING, BossActions.SHIELD_BASH, BossActions.FISSURE, BossActions.VEIL, BossActions.DOMAIN, BossActions.JUDGEMENT, BossActions.ROCK_RAIN, BossActions.RUNE_CUT, BossActions.STAGGERED};
 		for (BossActions move : moves) smooth(move, NatureRules.length(move, true));
 		smooth(null, NatureRules.DIE_END);
 	}

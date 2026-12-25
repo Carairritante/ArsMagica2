@@ -6,7 +6,7 @@ import net.minecraft.entity.Entity;
 /** What the server tells everyone near to show of the Nature Guardian. All of it goes through EarthShow under one kind; the first value says which. */
 public final class NatureShow {
 	public static final int KIND = 68;
-	/** x, y, z */
+	/** x, y, z. Both of ENRAGE have 1 after that when it is winter that comes */
 	public static final int RISE = 0, NAME = 1, ENRAGE = 2, ENRAGED = 3, DEATH = 4;
 	/** A move with a name to call. x, y, z, which one */
 	public static final int CALL = 5;
@@ -48,6 +48,17 @@ public final class NatureShow {
 	public static final int DRANK = 24;
 	/** A dryad fell to a player. x, y, z, how many so far, then x, y, z of each one before it */
 	public static final int DRYAD = 25;
+
+	/** The tree at the end of the world. x, y, z of its foot, the angle of the first slice, direction x, z that he looks in */
+	public static final int TREE = 26;
+	/** x, y, z, which slices, a bit for each, ticks until the roots are down */
+	public static final int SLAM = 27;
+	/** x, y, z, 1 when it was cut down */
+	public static final int TREE_END = 28;
+	/** The great scythe. x, y, z, the angle where it begins */
+	public static final int REAP = 29;
+	/** x, y, z */
+	public static final int REAP_END = 30;
 
 	private NatureShow(){}
 

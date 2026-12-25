@@ -168,7 +168,7 @@ final class NatureScenes {
 	static final class Season extends EarthScenes.Scene {
 		final int boss;
 		private float[][] colours = {GuardianDraw.WHITE};
-		private double seen = GuardianDraw.now(), wind;
+		private double seen = GuardianDraw.now(), wind, frost;
 
 		Season(int boss){
 			this.boss = boss;
@@ -192,6 +192,14 @@ final class NatureScenes {
 			if (b.getCurrentAction() != BossActions.ENRAGING) colours = NatureBody.leaves(b);
 			seen = GuardianDraw.now();
 			wind += b.isEnraged() ? 0.055D : 0.025D;
+			frost += ((b.isWinter() && b.getCurrentAction() != BossActions.ENRAGING ? 1 : 0) - frost) * 0.06D;
+		}
+
+		/** In winter the ground goes white. */
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = frost * GuardianShapes.clamp((life - age()) / 2.0D);
+			if (k > 0.02D) GuardianDraw.ring(t, x - cam[0], y + 0.04D - cam[1], z - cam[2], 0, 18.0D * k, NatureBody.FROST, 0.4D, 0.20D * k, 0.02D);
 		}
 
 		@Override
@@ -622,18 +630,18 @@ final class NatureScenes {
 		final int boss;
 		private final double[] from, to;
 		private final double side, wait, ticks;
-		private final boolean autumn;
+		private final int season;
 		private final double[] ground;
 		private double cut = -1;
 
-		Flying(World world, int boss, double[] from, double[] to, double side, double wait, double ticks, boolean autumn, float[] tint){
+		Flying(World world, int boss, double[] from, double[] to, double side, double wait, double ticks, int season, float[] tint){
 			this.boss = boss;
 			this.from = from;
 			this.to = to;
 			this.side = side;
 			this.wait = wait / 20.0D;
 			this.ticks = ticks;
-			this.autumn = autumn;
+			this.season = season;
 			this.tint = tint;
 			x = from[0];
 			y = from[1];
@@ -695,7 +703,7 @@ final class NatureScenes {
 			double k = k();
 			if (k < 0 || k >= 1) return;
 			double[] p = place(k);
-			wheel(t, cam, p, side, autumn);
+			wheel(t, cam, p, side, season);
 		}
 
 		@Override
@@ -717,10 +725,10 @@ final class NatureScenes {
 	}
 
 	/** The spinning scythe at a point. */
-	private static void wheel(Tessellator t, double[] cam, double[] p, double side, boolean autumn){
+	private static void wheel(Tessellator t, double[] cam, double[] p, double side, int season){
 		double[] m = GuardianShapes.at(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]);
 		m = GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.turned(m, 0, 8), 1, -GuardianDraw.now() * 1150 * side), 0, 90);
-		NatureBody.scythe(t, GuardianShapes.turned(m, 1, side > 0 ? -90 : 90), autumn);
+		NatureBody.scythe(t, GuardianShapes.turned(m, 1, side > 0 ? -90 : 90), season);
 	}
 
 	/** What the eye keeps of it: a ring of light, brighter where the blade was last. */
@@ -741,12 +749,12 @@ final class NatureScenes {
 	/** Reflected: straight at him, in the violet of the spell that turned it. */
 	static final class Returned extends EarthScenes.Scene {
 		private final double[] from, to;
-		private final boolean autumn;
+		private final int season;
 
-		Returned(double[] from, double[] to, double ticks, boolean autumn){
+		Returned(double[] from, double[] to, double ticks, int season){
 			this.from = from;
 			this.to = to;
-			this.autumn = autumn;
+			this.season = season;
 			tint = ArcaneBody.PALE;
 			x = from[0];
 			y = from[1];
@@ -760,7 +768,7 @@ final class NatureScenes {
 
 		@Override
 		void marks(Tessellator t, double[] cam){
-			if (age() < life) wheel(t, cam, at(age() / life), 1, autumn);
+			if (age() < life) wheel(t, cam, at(age() / life), 1, season);
 		}
 
 		@Override
@@ -1212,7 +1220,9 @@ final class NatureScenes {
 	/** The day goes red, a moon like a sickle comes up behind him, and the field is mown from one end to the other. */
 	static final class Harvest extends EarthScenes.Scene {
 		final int boss;
-		private double[] way, ground;
+		private final int season;
+		/** Direction x, z, and the ground along each line. One, or three in winter. */
+		private final List<double[][]> lines = new ArrayList<double[][]>();
 		private double aimed = -1, cut = -1, broken = -1, wait = 1;
 		private double lx, ly, lz;
 
@@ -1221,7 +1231,8 @@ final class NatureScenes {
 			this.x = x;
 			this.y = y;
 			this.z = z;
-			tint = NatureBody.AUTUMN;
+			season = NatureBody.season(NatureScenes.boss(boss));
+			tint = NatureBody.light(season);
 			life = NatureRules.HARVEST_END / 20.0D + 1.2D;
 		}
 
@@ -1231,30 +1242,34 @@ final class NatureScenes {
 		}
 
 		void aim(World world, double[] v){
-			way = new double[]{v[3], v[4]};
 			lx = v[0];
 			ly = v[1];
 			lz = v[2];
 			wait = v[5] / 20.0D;
 			aimed = age();
-			ground = profile(world, lx, ly, lz, way[0], way[1], NatureRules.HARVEST_FAR);
+			lines.add(new double[][]{{v[3], v[4]}, profile(world, lx, ly, lz, v[3], v[4], NatureRules.HARVEST_FAR)});
 		}
 
 		void cut(World world){
-			if (way == null || cut >= 0) return;
+			if (lines.isEmpty() || cut >= 0) return;
 			cut = age();
 			life = cut + 1.9D;
-			Leaves l = Leaves.thrown(lx, ly, lz, 0, 0, 0, 0, 3.4D, new float[][]{NatureBody.AUTUMN, NatureBody.GOLDEN, {0.86F, 0.14F, 0.10F}}).on(ly);
-			for (int i = GuardianBits.many(170); i > 0; i--){
-				double d = NatureRules.HARVEST_FAR * random(), s = random() < 0.5D ? 1 : -1, v = 2 + 8 * random();
-				l.from(lx + way[0] * d, height(ground, d) + 0.3D, lz + way[1] * d, -way[1] * s * v + way[0] * 4, 2 + 7 * random(), way[0] * s * v + way[1] * 4);
+			Leaves l = Leaves.thrown(lx, ly, lz, 0, 0, 0, 0, 3.4D, season == 2 ? new float[][]{GuardianDraw.WHITE, NatureBody.FROST} : new float[][]{NatureBody.AUTUMN, NatureBody.GOLDEN, {0.86F, 0.14F, 0.10F}}).on(ly);
+			float[] spark = season == 2 ? NatureBody.FROST : NatureBody.GOLDEN;
+			for (double[][] line : lines){
+				double[] way = line[0], ground = line[1];
+				for (int i = GuardianBits.many(170 / lines.size()); i > 0; i--){
+					double d = NatureRules.HARVEST_FAR * random(), s = random() < 0.5D ? 1 : -1, v = 2 + 8 * random();
+					l.from(lx + way[0] * d, height(ground, d) + 0.3D, lz + way[1] * d, -way[1] * s * v + way[0] * 4, 2 + 7 * random(), way[0] * s * v + way[1] * 4);
+				}
+				for (int i = GuardianBits.many(40); i > 0; i--){
+					double d = NatureRules.HARVEST_FAR * random(), s = random() < 0.5D ? 1 : -1;
+					GuardianBits.streak(lx + way[0] * d, height(ground, d) + 0.3D, lz + way[1] * d, -way[1] * s * 9 * random(), 5 + 11 * random(), way[0] * s * 9 * random(), 0.7D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : i % 3 == 1 ? spark : tint);
+				}
+				for (double d = 2; d < NatureRules.HARVEST_FAR; d += lines.size() > 1 ? 7 : 5) EarthEffects.add(new EarthScenes.Slabs(world, (int)(d * 7), lx + way[0] * d, height(ground, d), lz + way[1] * d, 2.6D));
 			}
 			EarthEffects.add(l);
-			for (int i = GuardianBits.many(50); i > 0; i--){
-				double d = NatureRules.HARVEST_FAR * random(), s = random() < 0.5D ? 1 : -1;
-				GuardianBits.streak(lx + way[0] * d, height(ground, d) + 0.3D, lz + way[1] * d, -way[1] * s * 9 * random(), 5 + 11 * random(), way[0] * s * 9 * random(), 0.7D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : i % 3 == 1 ? NatureBody.GOLDEN : tint);
-			}
-			for (double d = 2; d < NatureRules.HARVEST_FAR; d += 5) EarthEffects.add(new EarthScenes.Slabs(world, (int)(d * 7), lx + way[0] * d, height(ground, d), lz + way[1] * d, 2.6D));
+			double[] way = lines.get(0)[0];
 			double near = EarthEffects.felt(Minecraft.getMinecraft(), lx + way[0] * 12, ly, lz + way[1] * 12, 60);
 			GuardianScreen.hit(lx + way[0] * 9, ly + 2, lz + way[1] * 9, 1.2D * near, tint);
 		}
@@ -1265,7 +1280,7 @@ final class NatureScenes {
 			life = broken + 0.5D;
 			double[] m = moon();
 			EarthEffects.add(new ArcaneScenes.Shards(m[0], m[1], m[2], 3.0D, 90, 9, 0.5D, 1.5D, tint));
-			GuardianScreen.hit(x, y + 4, z, 0.8D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), NatureBody.GOLDEN);
+			GuardianScreen.hit(x, y + 4, z, 0.8D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), tint);
 		}
 
 		private double[] moon(){
@@ -1291,7 +1306,7 @@ final class NatureScenes {
 				return;
 			}
 			if ((int)(age() * 20) % 6 == 0) EarthEffects.add(Leaves.into(b.posX, b.posY + 4.5D, b.posZ, 12, 16, 0.3D, 0.7D, NatureBody.leaves(b)));
-			for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.inward(b.posX, b.posY + 4.6D, b.posZ, 7, 0.4D, 0.06D, i % 2 == 0 ? NatureBody.GOLDEN : tint);
+			for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.inward(b.posX, b.posY + 4.6D, b.posZ, 7, 0.4D, 0.06D, i % 2 == 0 ? season == 2 ? GuardianDraw.WHITE : NatureBody.GOLDEN : tint);
 		}
 
 		/** A sickle moon that faces whoever looks. */
@@ -1310,21 +1325,22 @@ final class NatureScenes {
 		void marks(Tessellator t, double[] cam){
 			double k = shown();
 			if (k > 0.01D){
-				GL11.glColor4f(0.16F, 0.01F, 0.01F, (float)(0.80D * k));
+				GL11.glColor4f(0.14F * tint[0] + 0.02F, 0.03F * tint[1], 0.12F * tint[2], (float)(0.80D * k));
 				sickle(t, cam, GuardianDraw.view(), 6.4D * GuardianShapes.overshoot(age() / 1.2D), 0.42D, 0.28D);
 			}
 			if (cut < 0) return;
 			double since = age() - cut;
 			GL11.glColor4f(0.03F, 0.01F, 0.01F, 0.95F);
-			strip(t, cam, lx, lz, way[0], way[1], ground, 0, NatureRules.HARVEST_FAR, 0.55D * (1 - GuardianShapes.smooth(since / 1.8D)), 0.004D);
+			for (double[][] l : lines) strip(t, cam, lx, lz, l[0][0], l[0][1], l[1], 0, NatureRules.HARVEST_FAR, 0.55D * (1 - GuardianShapes.smooth(since / 1.8D)), 0.004D);
 			if (since < 0.18D){
 				GL11.glColor4f(INK[0], INK[1], INK[2], (float)(0.96D * (1 - since / 0.18D)));
-				wave(t, cam, 1.6D, since);
+				for (double[][] l : lines) wave(t, cam, l, 1.6D, since);
 			}
 		}
 
 		/** The blade over the field: a crescent on its edge, as tall as a house, all along the line. */
-		private void wave(Tessellator t, double[] cam, double wide, double since){
+		private void wave(Tessellator t, double[] cam, double[][] line, double wide, double since){
+			double[] way = line[0], ground = line[1];
 			double run = NatureRules.HARVEST_FAR * GuardianShapes.easeOut(since / 0.10D);
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
 			for (int i = 0; i <= 40; i++){
@@ -1339,36 +1355,338 @@ final class NatureScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double k = shown(), age = age();
+			float r1 = tint[0], g1 = tint[1], b1 = tint[2];
 			if (k > 0.01D){
 				double r = 6.4D * GuardianShapes.overshoot(age / 1.2D);
-				GL11.glColor4f(1, 0.22F, 0.06F, (float)(0.75D * k));
+				GL11.glColor4f(r1, g1 * 0.7F, b1 * 0.8F, (float)(0.75D * k));
 				sickle(t, cam, view, r, 0.42D, 0);
-				GL11.glColor4f(1, 0.70F, 0.35F, (float)(0.8D * k));
+				GL11.glColor4f(r1 * 0.5F + 0.5F, g1 * 0.5F + 0.5F, b1 * 0.5F + 0.3F, (float)(0.8D * k));
 				sickle(t, cam, view, r, 0.10D, 0);
-				GL11.glColor4f(1, 0.25F, 0.08F, (float)(0.18D * k));
+				GL11.glColor4f(r1, g1 * 0.7F, b1, (float)(0.18D * k));
 				sickle(t, cam, view, r, 0.42D, 0.7D);
 			}
-			if (aimed >= 0 && cut < 0 && broken < 0) lane(t, cam, lx, lz, way[0], way[1], ground, NatureRules.HARVEST_FAR, NatureRules.HARVEST_HALF, (age - aimed) / wait);
+			if (aimed >= 0 && cut < 0 && broken < 0) for (double[][] l : lines) lane(t, cam, lx, lz, l[0][0], l[0][1], l[1], NatureRules.HARVEST_FAR, NatureRules.HARVEST_HALF, (age - aimed) / wait);
 			if (cut < 0) return;
 			double since = age - cut, q = since / 0.7D, heat = 1 - since / 1.8D;
-			if (q < 1){
-				GL11.glColor4f(tint[0], tint[1], tint[2], (float)(0.85D * (1 - q)));
-				wave(t, cam, 2.4D * (1 - q), since);
-				GL11.glColor4f(1, 0.85F, 0.6F, (float)(1 - q));
-				wave(t, cam, 0.7D * (1 - q), since);
-				GL11.glColor4f(1, 0.4F, 0.1F, (float)(0.5D * (1 - q)));
-				strip(t, cam, lx, lz, way[0], way[1], ground, 0, NatureRules.HARVEST_FAR, NatureRules.HARVEST_HALF * (1 + q), 0.01D);
+			for (double[][] l : lines){
+				if (q < 1){
+					GL11.glColor4f(r1, g1, b1, (float)(0.85D * (1 - q)));
+					wave(t, cam, l, 2.4D * (1 - q), since);
+					GL11.glColor4f(1, 0.6F + 0.4F * g1, 0.5F + 0.5F * b1, (float)(1 - q));
+					wave(t, cam, l, 0.7D * (1 - q), since);
+					GL11.glColor4f(r1, g1, b1, (float)(0.5D * (1 - q)));
+					strip(t, cam, lx, lz, l[0][0], l[0][1], l[1], 0, NatureRules.HARVEST_FAR, NatureRules.HARVEST_HALF * (1 + q), 0.01D);
+				}
+				if (heat <= 0) continue;
+				GL11.glColor4f(r1, g1, b1, (float)(0.8D * heat));
+				strip(t, cam, lx, lz, l[0][0], l[0][1], l[1], 0, NatureRules.HARVEST_FAR, 0.8D * heat, 0.012D);
+				GL11.glColor4f(1, 0.9F, 0.6F + 0.4F * b1, (float)heat);
+				strip(t, cam, lx, lz, l[0][0], l[0][1], l[1], 0, NatureRules.HARVEST_FAR, 0.2D * heat, 0.02D);
 			}
-			if (heat <= 0) return;
-			GL11.glColor4f(tint[0], tint[1], tint[2], (float)(0.8D * heat));
-			strip(t, cam, lx, lz, way[0], way[1], ground, 0, NatureRules.HARVEST_FAR, 0.8D * heat, 0.012D);
-			GL11.glColor4f(1, 0.9F, 0.7F, (float)heat);
-			strip(t, cam, lx, lz, way[0], way[1], ground, 0, NatureRules.HARVEST_FAR, 0.2D * heat, 0.02D);
 		}
 
 		@Override
 		double dark(){
 			return 0.85D * shown();
+		}
+	}
+
+	// ---------------------------------------------------------------- winter: the tree
+
+	/** A slice of a ring on the ground. Angles in degrees, of x over z. */
+	private static void slice(Tessellator t, double x, double y, double z, double from, double to, double inner, double outer, float[] c, double white, double alphaIn, double alphaOut){
+		int n = Math.max(2, (int)Math.ceil(Math.abs(to - from) / 6.0D));
+		t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+		for (int i = 0; i <= n; i++){
+			double a = Math.toRadians(GuardianShapes.lerp(from, to, i / (double)n)), s = Math.sin(a), k = Math.cos(a);
+			GuardianDraw.colour(t, c, white, alphaIn);
+			t.addVertex(x + s * inner, y, z + k * inner);
+			GuardianDraw.colour(t, c, white, alphaOut);
+			t.addVertex(x + s * outer, y, z + k * outer);
+		}
+		t.draw();
+	}
+
+	/** The tree at the end of the world: dead wood as tall as a tower. Roots as thick as a house come down around it, and it falls when it is cut. */
+	static final class Tree extends EarthScenes.Scene {
+		private static final int JOINTS = 9;
+		private static final double GROW = 1.9D, FALL = 1.25D;
+		final int boss;
+		private final World world;
+		private final GuardianRock.Look bark;
+		/** Of each piece of wood: from, to, half, when it grows. */
+		private final List<double[]> wood = new ArrayList<double[]>();
+		/** Of each root that comes down: its slice, when it began, how long it waits, 1 once it is down. */
+		private final List<double[]> slams = new ArrayList<double[]>();
+		private final double base, fx, fz;
+		private double ended = -1;
+		private boolean cut, down;
+
+		Tree(World world, int boss, double x, double y, double z, double base, double lookX, double lookZ){
+			this.world = world;
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.base = base;
+			// it falls away from him
+			fx = -lookX;
+			fz = -lookZ;
+			tint = NatureBody.FROST;
+			life = NatureRules.TREE_END / 20.0D + 1.5D;
+			bark = bark(world, x, y + 1, z);
+			bark.r = 0.62F;
+			bark.g = 0.62F;
+			bark.b = 0.68F;
+			double[] p = {0, -1, 0};
+			for (int i = 0; i < 9; i++){
+				double[] q = {0.9D * Math.sin(i * 0.8D + 1), -1 + 2.2D * (i + 1), 0.9D * Math.cos(i * 1.1D)};
+				put(p, q, 1.55D - 0.135D * i, i / 14.0D);
+				if (i >= 3) for (int j = 0; j < 2; j++) branch(q, i * 2.4D + j * 2.7D + h(3, i, j), 5.2D - 0.42D * (i - 3), 0.55D - 0.04D * i, (i + 1) / 14.0D, i * 10 + j);
+				p = q;
+			}
+			// what holds it up
+			for (int i = 0; i < 8; i++){
+				double a = TAU * (i + 0.5D) / 8, s = Math.sin(a), c = Math.cos(a);
+				put(new double[]{s * 0.8D, 2.6D, c * 0.8D}, new double[]{s * 2.2D, 0.5D, c * 2.2D}, 0.5D, 0.05D);
+				put(new double[]{s * 2.2D, 0.5D, c * 2.2D}, new double[]{s * 3.8D, -0.3D, c * 3.8D}, 0.38D, 0.12D);
+			}
+		}
+
+		private void put(double[] a, double[] b, double half, double when){
+			wood.add(new double[]{a[0], a[1], a[2], b[0], b[1], b[2], half, when});
+		}
+
+		private void branch(double[] from, double a, double length, double half, double when, int seed){
+			double[] p = from;
+			for (int i = 0; i < 3; i++){
+				a += (h(seed, i, 1) - 0.5D) * 1.3D;
+				double l = length / 3 * (1.1D - 0.15D * i), up = l * (0.35D + 0.35D * i * h(seed, i, 2));
+				double[] q = {p[0] + Math.sin(a) * l, p[1] + up, p[2] + Math.cos(a) * l};
+				put(p, q, half * (1 - 0.25D * i), when + 0.07D * i);
+				if (i > 0){
+					double b = a + (h(seed, i, 3) < 0.5D ? 1 : -1) * 0.9D, m = l * 0.8D;
+					put(q, new double[]{q[0] + Math.sin(b) * m, q[1] + m * 0.7D, q[2] + Math.cos(b) * m}, half * 0.45D, when + 0.07D * i + 0.08D);
+				}
+				p = q;
+			}
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		void slam(int slices, double wait){
+			for (int i = 0; i < 8; i++) if ((slices >> i & 1) != 0) slams.add(new double[]{i, age(), wait, 0});
+		}
+
+		void end(boolean cut){
+			if (ended >= 0) return;
+			ended = age();
+			this.cut = cut;
+			life = ended + (cut ? FALL + 1.3D : 1.4D);
+			for (double[] s : slams) if (s[3] == 0) s[2] = 1.0E6D;
+			if (cut) GuardianScreen.hit(x, y + 3, z, 0.8D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), GuardianDraw.WHITE);
+		}
+
+		/** Where a point of the wood is now, x and z from its foot. */
+		private double[] place(double px, double py, double pz){
+			if (ended < 0) return new double[]{x + px, y + py, z + pz};
+			double since = age() - ended;
+			if (!cut) return new double[]{x + px, y + py - 24 * GuardianShapes.easeIn(since / 1.4D), z + pz};
+			double a = Math.PI / 2 * 0.97D * GuardianShapes.easeIn(since / FALL), along = px * fx + pz * fz, more = along * Math.cos(a) + py * Math.sin(a) - along, sink = 2.2D * GuardianShapes.easeIn((since - FALL - 0.4D) / 0.9D);
+			return new double[]{x + px + fx * more, y + py * Math.cos(a) - along * Math.sin(a) + 1.2D * Math.sin(a) - sink, z + pz + fz * more};
+		}
+
+		@Override
+		void tick(World world){
+			double age = age();
+			if (ended < 0 && age > 0.5D && !doing(boss, BossActions.ROCK_RAIN)) end(false);
+			if (age < GROW) for (int i = GuardianBits.many(4); i > 0; i--){
+				double a = random() * TAU;
+				GuardianBits.dust(x + Math.cos(a) * 2.4D, y + 0.3D, z + Math.sin(a) * 2.4D, Math.cos(a) * 3, 1.5D, Math.sin(a) * 3, 1.0D, 1.1D, GuardianBits.dust(GuardianRock.ground(world, x, y, z)));
+			}
+			for (double[] s : slams){
+				if (s[3] > 0 || age < s[1] + s[2]) continue;
+				s[3] = 1;
+				double a = Math.toRadians(base + s[0] * NatureRules.SLICE), dx = Math.sin(a), dz = Math.cos(a);
+				for (int i = 0; i < 3; i++){
+					double d = 5 + 6 * i, px = x + dx * d, pz = z + dz * d, g = EarthShow.ground(world, px, y, pz, 3, 4);
+					EarthEffects.add(new EarthScenes.Slabs(world, (int)(s[0] * 31 + i), px, g, pz, 1.8D + 0.7D * i));
+					for (int j = GuardianBits.many(5); j > 0; j--) GuardianBits.dust(px + GuardianBits.jitter(2), g + 0.3D, pz + GuardianBits.jitter(2), GuardianBits.jitter(5), 2 * random(), GuardianBits.jitter(5), 1.0D, 1.2D, GuardianBits.dust(GuardianRock.ground(world, px, g, pz)));
+				}
+				if (shaken != age) GuardianScreen.hit(x + dx * 6, y + 1, z + dz * 6, 0.9D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), tint);
+				shaken = age;
+			}
+			if (cut && !down && age > ended + FALL){
+				down = true;
+				for (int i = 0; i < 4; i++) EarthEffects.add(new EarthScenes.Blow(x + fx * (4 + 5 * i), y, z + fz * (4 + 5 * i), 0.5D, tint));
+				EarthEffects.add(Leaves.thrown(x + fx * 11, y + 1, z + fz * 11, 6, 120, 9, 7, 3.0D, new float[][]{GuardianDraw.WHITE, NatureBody.FROST}).on(y));
+				for (int i = GuardianBits.many(50); i > 0; i--){
+					double d = 20 * random();
+					GuardianBits.chip(world, bark, x + fx * d, y + 1.5D, z + fz * d, GuardianBits.jitter(7), 3 + 6 * random(), GuardianBits.jitter(7), 1.8D, 0.25D);
+				}
+				GuardianScreen.hit(x + fx * 8, y + 1, z + fz * 8, 1.1D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), tint);
+			}
+		}
+
+		private double shaken = -1;
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			double age = age(), grown = GuardianShapes.easeOut(age / GROW) * 1.25D, thin = cut ? 1 - GuardianShapes.easeIn((age - ended - FALL - 0.4D) / 0.9D) : 1;
+			for (double[] w : wood){
+				double k = GuardianShapes.clamp((grown - w[7]) / 0.16D);
+				if (k <= 0) continue;
+				limb(t, cam, place(w[0], w[1], w[2]), place(GuardianShapes.lerp(w[0], w[3], k), GuardianShapes.lerp(w[1], w[4], k), GuardianShapes.lerp(w[2], w[5], k)), w[6] * (0.4D + 0.6D * GuardianShapes.clamp(grown)) * thin, bark);
+			}
+			for (double[] s : slams) root(t, cam, s, age);
+		}
+
+		/** It rears out of the ground, hangs over the slice, comes down, and sinks. */
+		private void root(Tessellator t, double[] cam, double[] s, double age){
+			double since = age - s[1], wait = Math.min(s[2], 1.8D), left = s[2] - since, gone = left > 0 ? ended >= 0 ? GuardianShapes.clamp((age - ended) / 0.4D) : 0 : GuardianShapes.easeIn((-left - 0.45D) / 0.6D);
+			if (gone >= 1) return;
+			double up = GuardianShapes.easeOut(since / (wait * 0.7D)), fall = left > 0.16D ? 0 : GuardianShapes.easeIn(1 - Math.max(0, left) / 0.16D), a = Math.toRadians(base + s[0] * NatureRules.SLICE), dx = Math.sin(a), dz = Math.cos(a);
+			double[] before = null;
+			for (int j = 0; j <= JOINTS; j++){
+				double k = j / (double)JOINTS, bend = Math.toRadians(76 - 62 * k), far = 19.5D * k;
+				// reared: a curl over the slice; down: flat along it
+				double rx = 1.5D + 11.5D * Math.sin(k * 1.5D) * up, ry = -2 + (15.5D * Math.sin(Math.min(1, k * 1.15D) * 2.5D) + 2) * up * (0.55D + 0.45D * Math.sin(bend));
+				double d = GuardianShapes.lerp(rx, 1.5D + far, fall), v = GuardianShapes.lerp(ry, 0.35D + 0.5D * Math.sin(k * 9 + s[0]), fall) - 3.0D * gone, side = 0.8D * Math.sin(k * 5 + s[0] * 2) * k;
+				double[] p = {x + dx * d + dz * side, y + v, z + dz * d - dx * side};
+				if (before != null) limb(t, cam, before, p, (1.05D - 0.72D * k) * (0.3D + 0.7D * up) * (1 - 0.7D * gone), bark);
+				before = p;
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double age = age(), cx = x - cam[0], cy = y + 0.07D - cam[1], cz = z - cam[2];
+			for (double[] s : slams){
+				double since = age - s[1], k = since / s[2], mid = base + s[0] * NatureRules.SLICE, half = NatureRules.SLICE / 2 - 0.6D;
+				if (s[2] > 1000) continue;
+				if (k >= 1){
+					double left = 1 - (since - s[2]) / 0.7D;
+					if (left > 0) slice(t, cx, cy, cz, mid - half, mid + half, 1.5D, NatureRules.TREE_FAR, tint, 0.4D, 0.75D * left, 0.2D * left);
+					continue;
+				}
+				double in = GuardianShapes.clamp(k * 6);
+				slice(t, cx, cy, cz, mid - half, mid + half, 0, NatureRules.TREE_FAR, GuardianDraw.DANGER, 0, 0.20D * in, 0.20D * in);
+				slice(t, cx, cy + 0.01D, cz, mid - half, mid + half, 0, NatureRules.TREE_FAR * k, GuardianDraw.DANGER, 0, 0.10D, 0.42D);
+				slice(t, cx, cy + 0.012D, cz, mid - half, mid + half, NatureRules.TREE_FAR - 0.2D, NatureRules.TREE_FAR, GuardianDraw.DANGER, 0.45D, 0.9D * in, 0.9D * in);
+				slice(t, cx, cy + 0.012D, cz, mid - half, mid - half + 0.6D, 1, NatureRules.TREE_FAR, GuardianDraw.DANGER, 0.45D, 0.9D * in, 0.9D * in);
+				slice(t, cx, cy + 0.012D, cz, mid + half - 0.6D, mid + half, 1, NatureRules.TREE_FAR, GuardianDraw.DANGER, 0.45D, 0.9D * in, 0.9D * in);
+			}
+			if (ended < 0) GuardianDraw.ring(t, cx, cy, cz, 0, 4.5D * GuardianShapes.easeOut(age), tint, 0.2D, 0.45D, 0);
+		}
+
+		@Override
+		double dark(){
+			return 0.75D * GuardianShapes.clamp(age() / 1.2D) * (ended < 0 ? 1 : 1 - GuardianShapes.clamp((age() - ended) / 0.8D));
+		}
+	}
+
+	// ---------------------------------------------------------------- winter: the great scythe
+
+	/** His scythe, as long as the field is wide, at the height of a knee. Close to him, or in the air, is safe. */
+	static final class Reap extends EarthScenes.Scene {
+		private static final double SIZE = 3.35D;
+		final int boss;
+		private final double base;
+		private final int season;
+		private double ended = -1;
+		private int laps;
+
+		Reap(int boss, double x, double y, double z, double base, int season, float[] tint){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.base = base;
+			this.season = season;
+			this.tint = tint;
+			life = (NatureRules.REAP_END - 6) / 20.0D + 0.3D;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		void end(){
+			if (ended >= 0) return;
+			ended = age();
+			life = ended + 0.4D;
+			EarthEffects.add(new ArcaneScenes.Shards(x, y + 1.5D, z, 2.5D, 60, 12, 0.4D, 1.2D, tint));
+		}
+
+		/** Ticks since the move began, that was six before this. */
+		private double tick(){
+			return age() * 20 + 6;
+		}
+
+		private double shown(){
+			double tick = tick();
+			return GuardianShapes.overshoot((tick - NatureRules.REAP_GROW) / 16.0D) * (1 - GuardianShapes.easeIn((tick - NatureRules.REAP_SECOND - NatureRules.REAP_LAP2 - 1) / 9.0D)) * (ended < 0 ? 1 : 1 - GuardianShapes.clamp((age() - ended) / 0.3D));
+		}
+
+		@Override
+		void tick(World world){
+			if (ended < 0 && age() > 0.5D && age() < life - 0.4D && !doing(boss, BossActions.RUNE_CUT)) end();
+			double tick = tick(), now = NatureRules.reap(tick);
+			boolean runs = ended < 0 && now != NatureRules.reap(tick - 1);
+			if (!runs) return;
+			if (laps == 0 || laps == 1 && tick > NatureRules.REAP_SECOND){
+				laps++;
+				GuardianScreen.hit(x, y + 2, z, 0.7D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 40), tint);
+			}
+			double a = Math.toRadians(base + now), s = Math.sin(a), c = Math.cos(a), way = tick < NatureRules.REAP_SECOND ? 1 : -1;
+			Leaves l = Leaves.thrown(x, y, z, 0, 0, 0, 0, 2.2D, season == 2 ? new float[][]{GuardianDraw.WHITE, NatureBody.FROST} : new float[][]{NatureBody.AUTUMN, NatureBody.GOLDEN}).on(y);
+			for (int i = GuardianBits.many(9); i > 0; i--){
+				double d = NatureRules.REAP_NEAR + (NatureRules.REAP_FAR - NatureRules.REAP_NEAR) * random(), px = x + s * d, pz = z + c * d;
+				if (i % 2 == 0) l.from(px, y + 0.4D, pz, c * way * 6, 2 + 5 * random(), -s * way * 6);
+				else GuardianBits.streak(px, y + 0.4D, pz, c * way * 14, 2 + 4 * random(), -s * way * 14, 0.45D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+				if (i % 3 == 0) GuardianBits.dust(px, y + 0.2D, pz, c * way * 5, 1.2D, -s * way * 5, 0.8D, 0.9D, GuardianBits.dust(GuardianRock.ground(world, px, y, pz)));
+			}
+			EarthEffects.add(l);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = shown(), tick = tick();
+			if (k <= 0.02D) return;
+			// the edge goes ahead
+			double turn = 90 * GuardianShapes.lerp(1, -1, GuardianShapes.smooth((tick - NatureRules.REAP_FIRST - NatureRules.REAP_LAP) / (NatureRules.REAP_SECOND - NatureRules.REAP_FIRST - NatureRules.REAP_LAP)));
+			double[] m = GuardianShapes.at(x - cam[0], y + 0.6D - cam[1], z - cam[2]);
+			m = GuardianShapes.turned(GuardianShapes.turned(m, 1, base + NatureRules.reap(tick)), 0, 90 - 1.5D);
+			NatureBody.scythe(t, GuardianShapes.moved(GuardianShapes.scaled(GuardianShapes.turned(m, 1, turn), SIZE * k), 0, 3.2D, 0), season);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double tick = tick(), k = GuardianShapes.clamp(shown()), cx = x - cam[0], cy = y + 0.06D - cam[1], cz = z - cam[2], fill = GuardianShapes.clamp((tick - 6) / (NatureRules.REAP_FIRST - 6.0D));
+			double on = GuardianShapes.clamp((tick - 6) / 5.0D) * (1 - GuardianShapes.clamp((tick - NatureRules.REAP_SECOND - NatureRules.REAP_LAP2) / 5.0D)) * (ended < 0 ? 1 : 0);
+			if (on > 0){
+				GuardianDraw.ring(t, cx, cy, cz, NatureRules.REAP_NEAR, NatureRules.REAP_FAR, GuardianDraw.DANGER, 0, 0.16D * on, 0.16D * on);
+				if (fill < 1) GuardianDraw.ring(t, cx, cy + 0.01D, cz, NatureRules.REAP_NEAR, GuardianShapes.lerp(NatureRules.REAP_NEAR, NatureRules.REAP_FAR, fill), GuardianDraw.DANGER, 0, 0.08D, 0.36D);
+				GuardianDraw.ring(t, cx, cy + 0.012D, cz, NatureRules.REAP_FAR - 0.18D, NatureRules.REAP_FAR, GuardianDraw.DANGER, 0.45D, 0.9D * on, 0.9D * on);
+				// inside of this he does not reach
+				GuardianDraw.ring(t, cx, cy + 0.012D, cz, NatureRules.REAP_NEAR - 0.18D, NatureRules.REAP_NEAR, NatureBody.SPRING, 0.4D, 0.95D * on, 0.95D * on);
+			}
+			double now = NatureRules.reap(tick), way = tick < NatureRules.REAP_SECOND ? 1 : -1, back = Math.min(80, way > 0 ? now : 360 - now);
+			if (k <= 0.02D || now == NatureRules.reap(tick - 2) || back < 1) return;
+			for (int i = 0; i < 8; i++){
+				double a = base + now - way * back * i / 8, b = base + now - way * back * (i + 1) / 8, f = 1 - i / 8.0D;
+				slice(t, cx, cy + 0.5D, cz, a, b, NatureRules.REAP_NEAR, NatureRules.REAP_FAR * 0.98D, tint, 0.5D * f, 0.05D * f, 0.75D * f * f);
+				slice(t, cx, cy + 0.52D, cz, a, b, NatureRules.REAP_FAR * 0.93D, NatureRules.REAP_FAR, GuardianDraw.WHITE, 1, 0, 0.8D * f * f);
+			}
+		}
+
+		@Override
+		double dark(){
+			return 0.6D * GuardianShapes.clamp(shown());
 		}
 	}
 

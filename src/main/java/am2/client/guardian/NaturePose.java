@@ -105,6 +105,24 @@ final class NaturePose {
 		key(k, NatureRules.HARVEST_CUT + 1, 'i', "y -12 cx 46 cy 40 cz -8 hx -26 hy -20 aR -74 0 24 fR -2 w 172 r 10 aL 30 0 50 fL -30 s 48");
 		key(k, NatureRules.HARVEST_CUT + 12, 's', "y -12 cx 44 cy 40 cz -8 hx -22 hy -20 aR -72 0 24 fR -4 w 170 r 10 aL 28 0 48 fL -34 s 22");
 		key(k, NatureRules.HARVEST_END, 's', "");
+		k = move(BossActions.ROCK_RAIN);
+		key(k, 10, 'o', "y -10 cx 34 hx 24 aL -70 0 -24 fL -64 aR -66 0 20 fR -64 w 130 s -10");
+		key(k, NatureRules.TREE_UP, 's', GLORY);
+		for (int i = 0; i < 3; i++){
+			int slam = NatureRules.SLAMS[i];
+			key(k, slam - 14, 's', "y 8 cx -26 hx -18 aL -150 0 34 fL -20 aR -160 0 -30 fR -20 w 170 s 40");
+			key(k, slam - 4, 's', "y 10 cx -32 hx -20 aL -160 0 30 fL -20 aR -170 0 -28 fR -20 w 172 s 46");
+			key(k, slam, 'i', "y -12 cx 42 hx -24 aL -60 0 40 fL -10 aR -60 0 -24 fR -20 w 110 s 24");
+			key(k, slam + 8, 's', "y -12 cx 40 hx -22 aL -58 0 40 fL -12 aR -58 0 -24 fR -22 w 110 s 20");
+		}
+		key(k, NatureRules.TREE_END, 's', "");
+		k = move(BossActions.RUNE_CUT);
+		key(k, NatureRules.REAP_GROW, 'o', "y -4 cx 8 cy -50 hy 30 aR -90 0 -60 fR -10 w 180 aL -60 0 40 fL -40 s 10");
+		key(k, NatureRules.REAP_FIRST - 4, 's', "y -10 cx 14 cy -66 hy 40 aR -84 0 -66 fR -4 w 180 aL -70 0 60 fL -30 s 26");
+		key(k, NatureRules.REAP_FIRST + 6, 's', "y -8 cx 20 cy -30 hy 14 aR -86 0 -60 fR -2 w 180 aL -76 0 70 fL -14 s 44");
+		key(k, NatureRules.REAP_FIRST + NatureRules.REAP_LAP, 's', "y -10 cx 22 cy -24 hy 10 aR -86 0 -58 fR -2 w 180 aL -78 0 72 fL -12 s 46");
+		key(k, NatureRules.REAP_SECOND + NatureRules.REAP_LAP2, 's', "y -10 cx 18 cy -60 hy 34 aR -86 0 -64 fR -2 w 180 aL -78 0 72 fL -12 s 46");
+		key(k, NatureRules.REAP_END, 's', "");
 		k = move(BossActions.ENRAGING);
 		key(k, 10, 'o', "y -8 " + SEED);
 		key(k, NatureRules.ENRAGE_BURST - 5, 's', "y -12 " + SEED);

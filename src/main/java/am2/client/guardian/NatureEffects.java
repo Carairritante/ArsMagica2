@@ -20,7 +20,7 @@ final class NatureEffects {
 		System.arraycopy(all, 1, v, 0, v.length);
 		World world = mc.theWorld;
 		EntityNatureGuardian boss = NatureScenes.boss(id);
-		boolean autumn = boss != null && boss.isEnraged();
+		int season = NatureBody.season(boss);
 		float[] tint = NatureBody.tint(boss);
 		float[][] leaves = NatureBody.leaves(boss);
 		double x = v[0], y = v[1], z = v[2], near = EarthEffects.felt(mc, x, y, z, 48);
@@ -33,10 +33,16 @@ final class NatureEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossNatureGuardian.name"), StatCollector.translateToLocal("am2.guardian.nature.title"), tint);
 			break;
 		case NatureShow.ENRAGE:
-			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, NatureRules.ENRAGE_BURST / 20.0D, NatureBody.AUTUMN));
+			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, NatureRules.ENRAGE_BURST / 20.0D, v[3] > 0 ? NatureBody.FROST : NatureBody.AUTUMN));
 			EarthEffects.add(NatureScenes.Leaves.into(x, y + 2.7D, z, 11, 90, 1.0D, 0.8D, leaves));
 			break;
 		case NatureShow.ENRAGED:
+			if (v[3] > 0){
+				opened(world, seed, x, y, z, near, NatureBody.FROST, new float[][]{GuardianDraw.WHITE, NatureBody.FROST, {0.62F, 0.72F, 0.84F}}, 1.5D);
+				EarthEffects.add(new ArcaneScenes.Shards(x, y + 2.6D, z, 1.5D, 90, 13, 0.3D, 1.6D, NatureBody.FROST));
+				if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.nature.winter"), StatCollector.translateToLocal("am2.guardian.nature.winter.title"), NatureBody.FROST);
+				break;
+			}
 			opened(world, seed, x, y, z, near, NatureBody.AUTUMN, new float[][]{NatureBody.AUTUMN, {0.86F, 0.14F, 0.10F}, NatureBody.GOLDEN}, 1.2D);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.nature.enraged"), StatCollector.translateToLocal("am2.guardian.nature.enraged.title"), NatureBody.AUTUMN);
 			break;
@@ -54,11 +60,11 @@ final class NatureEffects {
 			EarthEffects.add(new NatureScenes.Crescent(world, x, y, z, v[3], v[4], v[5] / 20.0D, v[6], tint, leaves));
 			break;
 		case NatureShow.SCYTHE:
-			EarthEffects.add(new NatureScenes.Flying(world, id, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], v[7], v[8], autumn, tint));
+			EarthEffects.add(new NatureScenes.Flying(world, id, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], v[7], v[8], season, tint));
 			break;
 		case NatureShow.SCYTHE_BACK:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof NatureScenes.Flying && ((NatureScenes.Flying)s).boss == id && ((NatureScenes.Flying)s).turned(x, y, z)) break;
-			EarthEffects.add(new NatureScenes.Returned(new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], autumn));
+			EarthEffects.add(new NatureScenes.Returned(new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], season));
 			EarthEffects.add(new EarthScenes.Shout(x, y, z, ArcaneBody.PALE, 0.6D));
 			EarthEffects.add(new ArcaneScenes.Shards(x, y, z, 0.6D, 26, 7, 0.2D, 0.8D, ArcaneBody.PALE));
 			GuardianScreen.hit(x, y, z, 0.6D * near, ArcaneBody.PALE);
@@ -110,6 +116,22 @@ final class NatureEffects {
 			break;
 		case NatureShow.HARVEST_BREAK:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof NatureScenes.Harvest && ((NatureScenes.Harvest)s).boss == id) ((NatureScenes.Harvest)s).fail();
+			break;
+		case NatureShow.TREE:
+			EarthEffects.add(new NatureScenes.Tree(world, id, x, y, z, v[3], v[4], v[5]));
+			GuardianScreen.hit(x, y + 5, z, 0.6D * near, tint);
+			break;
+		case NatureShow.SLAM:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof NatureScenes.Tree && ((NatureScenes.Tree)s).boss == id) ((NatureScenes.Tree)s).slam((int)v[3], v[4] / 20.0D);
+			break;
+		case NatureShow.TREE_END:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof NatureScenes.Tree && ((NatureScenes.Tree)s).boss == id) ((NatureScenes.Tree)s).end(v[3] > 0);
+			break;
+		case NatureShow.REAP:
+			EarthEffects.add(new NatureScenes.Reap(id, x, y, z, v[3], season, tint));
+			break;
+		case NatureShow.REAP_END:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof NatureScenes.Reap && ((NatureScenes.Reap)s).boss == id) ((NatureScenes.Reap)s).end();
 			break;
 		case NatureShow.SHIELD: {
 			double yaw = boss == null ? 0 : Math.toRadians(boss.bodyYaw), px = x - Math.sin(yaw) * 1.3D, pz = z + Math.cos(yaw) * 1.3D;

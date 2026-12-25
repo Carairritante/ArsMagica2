@@ -50,8 +50,11 @@ public final class NatureMoves {
 	private final List<EntityNatureBlossom> blossoms = new ArrayList<EntityNatureBlossom>();
 	private final Set<Integer> bashed = new HashSet<Integer>();
 	private EntityLivingBase target;
-	private int spinWait = 60, chargeWait, burrowWait = 80, bloomWait, harvestWait = 120, disarmed, frozen, broken, recover, bloomLeft, sown;
+	private int spinWait = 60, chargeWait, burrowWait = 80, bloomWait, harvestWait = 120, treeWait, reapWait, disarmed, frozen, broken, recover, bloomLeft, sown;
 	private double[] way, out;
+	private double[] tree;
+	private double base;
+	private int slices;
 	private double spinX, spinZ;
 
 	public NatureMoves(EntityNatureGuardian boss){
@@ -69,6 +72,9 @@ public final class NatureMoves {
 		s.burrow = burrowWait <= 0;
 		s.bloom = bloomWait <= 0 && blossoms.isEmpty();
 		s.harvest = harvestWait <= 0;
+		s.winter = boss.isWinter();
+		s.tree = treeWait <= 0;
+		s.reap = reapWait <= 0;
 		return s;
 	}
 
@@ -86,6 +92,8 @@ public final class NatureMoves {
 		case VEIL: burrowWait = NatureRules.BURROW_WAIT; break;
 		case DOMAIN: bloomWait = NatureRules.BLOOM_WAIT; break;
 		case JUDGEMENT: harvestWait = NatureRules.HARVEST_WAIT; broken = 0; break;
+		case ROCK_RAIN: treeWait = NatureRules.TREE_WAIT; broken = 0; tree = null; break;
+		case RUNE_CUT: reapWait = NatureRules.REAP_WAIT; break;
 		default: break;
 		}
 		if (action != BossActions.RISING && action != BossActions.ENRAGING && action != BossActions.STAGGERED && action != BossActions.VEIL) show(NatureShow.CALL, boss.posX, boss.posY, boss.posZ, action.ordinal());
@@ -98,6 +106,8 @@ public final class NatureMoves {
 		if (burrowWait > 0) burrowWait--;
 		if (bloomWait > 0 && blossoms.isEmpty()) bloomWait--;
 		if (harvestWait > 0) harvestWait--;
+		if (treeWait > 0) treeWait--;
+		if (reapWait > 0) reapWait--;
 		scythes();
 		crescents();
 		roots();
@@ -115,6 +125,8 @@ public final class NatureMoves {
 		case VEIL: burrow(tick); break;
 		case DOMAIN: bloom(tick); break;
 		case JUDGEMENT: harvest(tick); break;
+		case ROCK_RAIN: tree(tick); break;
+		case RUNE_CUT: reap(tick); break;
 		default: break;
 		}
 		int length = NatureRules.length(boss.getCurrentAction(), boss.isEnraged());
@@ -125,6 +137,11 @@ public final class NatureMoves {
 	public void stop(){
 		if (boss.getCurrentAction() == BossActions.SPINNING) show(NatureShow.SPIN_END, boss.posX, boss.posY, boss.posZ);
 		if (boss.getCurrentAction() == BossActions.JUDGEMENT) show(NatureShow.HARVEST_BREAK, boss.posX, boss.posY, boss.posZ);
+		if (boss.getCurrentAction() == BossActions.ROCK_RAIN && tree != null) show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 1);
+		if (boss.getCurrentAction() == BossActions.RUNE_CUT){
+			show(NatureShow.REAP_END, boss.posX, boss.posY, boss.posZ);
+			disarmed = 0;
+		}
 		boss.hide(false);
 	}
 
@@ -155,15 +172,17 @@ public final class NatureMoves {
 	private void enraging(int tick){
 		if (tick == 1){
 			clear();
-			show(NatureShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
+			show(NatureShow.ENRAGE, boss.posX, boss.posY, boss.posZ, boss.isWinter() ? 1 : 0);
 			sound("gather", 4.0F, 1.0F);
 		}
 		if (tick == NatureRules.ENRAGE_BURST){
-			show(NatureShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
+			show(NatureShow.ENRAGED, boss.posX, boss.posY, boss.posZ, boss.isWinter() ? 1 : 0);
 			sound("open", 5.0F, 0.75F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 9.0D, 4.0D)) push(e, boss.posX, boss.posZ, 1.3D, 0.5D);
 			boss.growShield();
 			bloomWait = 0;
+			treeWait = 0;
+			reapWait = 60;
 		}
 	}
 
@@ -482,14 +501,80 @@ public final class NatureMoves {
 		}
 		if (tick == NatureRules.HARVEST_AIM){
 			way = look();
-			show(NatureShow.HARVEST_LINE, boss.posX, boss.posY, boss.posZ, way[0], way[1], NatureRules.HARVEST_CUT - tick);
+			for (double[] d : lines()) show(NatureShow.HARVEST_LINE, boss.posX, boss.posY, boss.posZ, d[0], d[1], NatureRules.HARVEST_CUT - tick);
 		}
 		if (tick != NatureRules.HARVEST_CUT || way == null) return;
 		show(NatureShow.HARVEST_CUT, boss.posX, boss.posY, boss.posZ, way[0], way[1]);
 		sound("harvest", 8.0F, 1.0F);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, NatureRules.HARVEST_FAR, 16.0D)){
-			double[] l = NatureRules.line(e.posX, e.posZ, boss.posX, boss.posZ, way[0], way[1]);
-			if (l[0] > -2.0D && l[0] < NatureRules.HARVEST_FAR && l[1] < NatureRules.HARVEST_HALF + e.width / 2.0D && cut(e, 18)) fling(e, way[0] * 0.9D, 0.6D, way[1] * 0.9D);
+			for (double[] d : lines()){
+				double[] l = NatureRules.line(e.posX, e.posZ, boss.posX, boss.posZ, d[0], d[1]);
+				if (l[0] <= -2.0D || l[0] >= NatureRules.HARVEST_FAR || l[1] >= NatureRules.HARVEST_HALF + e.width / 2.0D) continue;
+				if (cut(e, 18)) fling(e, d[0] * 0.9D, 0.6D, d[1] * 0.9D);
+				break;
+			}
+		}
+	}
+
+	/** Where the harvest falls: one line, and in winter one more to each side. */
+	private double[][] lines(){
+		return !boss.isWinter() ? new double[][]{way} : new double[][]{way, NatureRules.turn(way[0], way[1], NatureRules.HARVEST_FAN), NatureRules.turn(way[0], way[1], -NatureRules.HARVEST_FAN)};
+	}
+
+	// ---------------------------------------------------------------- winter
+
+	/** He takes root, and the tree at the end of the world grows behind him. */
+	private void tree(int tick){
+		if (tick < 6) face(target, 20);
+		if (tick == 6){
+			double[] look = look();
+			double x = boss.posX - look[0] * NatureRules.TREE_BACK, z = boss.posZ - look[1] * NatureRules.TREE_BACK;
+			tree = new double[]{x, ground(x, boss.posY, z), z};
+			base = Math.toDegrees(Math.atan2(look[0], look[1]));
+			show(NatureShow.TREE, tree[0], tree[1], tree[2], base, look[0], look[1]);
+			sound("rise", 6.0F, 0.7F);
+		}
+		if (tree == null) return;
+		for (int i = 0; i < 3; i++){
+			if (tick == NatureRules.SLAMS[i] - NatureRules.SLAM_WARN[i]){
+				int at = target == null ? 0 : NatureRules.slice(target.posX - tree[0], target.posZ - tree[2], base);
+				slices = NatureRules.slices(i, at + (boss.getRNG().nextBoolean() ? 1 : 7));
+				show(NatureShow.SLAM, tree[0], tree[1], tree[2], slices, NatureRules.SLAM_WARN[i]);
+				sound("ground", 5.0F, 0.7F);
+			}
+			if (tick != NatureRules.SLAMS[i]) continue;
+			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.root", 8.0F, 0.5F);
+			for (EntityLivingBase e : near(tree[0], tree[1], tree[2], NatureRules.TREE_FAR, 6.0D)){
+				double dx = e.posX - tree[0], dz = e.posZ - tree[2];
+				if ((slices >> NatureRules.slice(dx, dz, base) & 1) != 0 && cut(e, 16)) push(e, tree[0], tree[2], 0.7D, 0.8D);
+			}
+		}
+		if (tick == NatureRules.TREE_END - 1) show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 0);
+	}
+
+	/** The scythe grows until it reaches from one side of the field to the other, and he turns. */
+	private void reap(int tick){
+		if (tick < 6) face(target, 20);
+		if (tick == 6){
+			double[] look = look();
+			base = Math.toDegrees(Math.atan2(look[0], look[1])) + 90.0D;
+			show(NatureShow.REAP, boss.posX, boss.posY, boss.posZ, base);
+			sound("grow", 5.0F, 0.6F);
+		}
+		if (tick == NatureRules.REAP_GROW){
+			boss.arm(false);
+			disarmed = NatureRules.REAP_END - 8 - tick;
+		}
+		if (tick == NatureRules.REAP_FIRST || tick == NatureRules.REAP_SECOND) sound("harvest", 7.0F, tick == NatureRules.REAP_FIRST ? 0.75F : 0.9F);
+		double from = NatureRules.reap(tick - 1), to = NatureRules.reap(tick);
+		if (from == to || tick == NatureRules.REAP_SECOND) return;
+		if (tick % 6 == 0) sound("whirl", 4.0F, 0.6F);
+		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, NatureRules.REAP_FAR, 5.0D)){
+			double dx = e.posX - boss.posX, dz = e.posZ - boss.posZ;
+			if (Math.hypot(dx, dz) < NatureRules.REAP_NEAR || !NatureRules.reaped(Math.toDegrees(Math.atan2(dx, dz)) - base, from, to)) continue;
+			// over it, if his feet are off the ground
+			if (e.boundingBox.minY - ground(e.posX, e.boundingBox.minY, e.posZ) >= NatureRules.REAP_JUMP) continue;
+			if (cut(e, 16)) push(e, boss.posX, boss.posZ, 0.8D, 0.5D);
 		}
 	}
 
@@ -499,6 +584,10 @@ public final class NatureMoves {
 		if (boss.getCurrentAction() == BossActions.JUDGEMENT && tick < NatureRules.HARVEST_CUT){
 			broken += element == SpellElement.FIRE ? 2 : 1;
 			if (broken >= NatureRules.HARVEST_BREAK) boss.stagger();
+		}
+		if (boss.getCurrentAction() == BossActions.ROCK_RAIN && tick < NatureRules.SLAMS[2]){
+			broken += element == SpellElement.FIRE ? 2 : 1;
+			if (broken >= NatureRules.TREE_BREAK) boss.stagger();
 		}
 		if (boss.getCurrentAction() == BossActions.SPINNING && tick < NatureRules.SPIN_TO && element == SpellElement.FROST && ++frozen >= NatureRules.SPIN_FREEZE) boss.stagger();
 	}

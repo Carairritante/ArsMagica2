@@ -28,13 +28,13 @@ import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 /**
  * The Nature Guardian: the reaper that comes for whoever cuts down the dryads. A scythe that he sweeps, throws and
  * spins with, and a shield that covers him from the front: it is burned down, or gone around. At half of his life
- * autumn comes, and he sows a garden that heals him. The moves are in NatureMoves; how he looks is drawn by
+ * autumn comes, and he sows a garden that heals him; the last third is winter, when he takes the whole field. The moves are in NatureMoves; how he looks is drawn by
  * am2.client.guardian.
  */
 public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 	/** Data watcher: see the values below. SHIELD is what is left of it, FLAGS what he has not now. */
 	private static final int STAGE = 20, SHIELD = 21, FLAGS = 22, ARENA = 23;
-	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2;
+	private static final byte STAGE_RISING = 0, STAGE_WHOLE = 1, STAGE_ENRAGED = 2, STAGE_WINTER = 3;
 	private static final byte NO_SCYTHE = 1, HIDDEN = 2;
 
 	private NatureMoves moves;
@@ -98,9 +98,14 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 		return dataWatcher.getWatchableObjectByte(STAGE);
 	}
 
-	/** Second phase: below half of his life. */
+	/** Below half of his life: autumn, and winter after it. */
 	public boolean isEnraged(){
-		return stage() == STAGE_ENRAGED;
+		return stage() >= STAGE_ENRAGED;
+	}
+
+	/** Third phase: the last third of his life. */
+	public boolean isWinter(){
+		return stage() == STAGE_WINTER;
 	}
 
 	public int getDyingTicks(){
@@ -167,7 +172,7 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 
 	/** Whether the shield is between him and whoever strikes. He does not hold it up while he spins, reaps or reels. */
 	private boolean covered(Entity by){
-		if (shieldLeft() <= 0 || by == null || currentAction == BossActions.STAGGERED || currentAction == BossActions.SPINNING || currentAction == BossActions.JUDGEMENT) return false;
+		if (shieldLeft() <= 0 || by == null || currentAction == BossActions.STAGGERED || currentAction == BossActions.SPINNING || currentAction == BossActions.JUDGEMENT || currentAction == BossActions.ROCK_RAIN || currentAction == BossActions.RUNE_CUT) return false;
 		return NatureRules.covers(rotationYaw, by.posX - posX, by.posZ - posZ);
 	}
 
@@ -293,9 +298,13 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 			if (currentAction != BossActions.IDLE) getMoves().stop();
 			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
 			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
+		}else if (stage() == STAGE_ENRAGED && getHealth() <= getMaxHealth() * NatureRules.WINTER && currentAction != BossActions.VEIL && currentAction != BossActions.ENRAGING){
+			if (currentAction != BossActions.IDLE) getMoves().stop();
+			dataWatcher.updateObject(STAGE, STAGE_WINTER);
+			getMoves().begin(BossActions.ENRAGING, getAttackTarget());
 		}
 		// what carries him in a move is his own
-		if (currentAction == BossActions.RISING || currentAction == BossActions.ENRAGING || currentAction == BossActions.STAGGERED) motionX = motionZ = 0;
+		if (currentAction == BossActions.RISING || currentAction == BossActions.ENRAGING || currentAction == BossActions.STAGGERED || currentAction == BossActions.ROCK_RAIN || currentAction == BossActions.RUNE_CUT) motionX = motionZ = 0;
 		if (shieldLeft() <= 0 && currentAction != BossActions.STAGGERED && --shieldWait <= 0) growShield();
 		arena.tick();
 		getMoves().tick();

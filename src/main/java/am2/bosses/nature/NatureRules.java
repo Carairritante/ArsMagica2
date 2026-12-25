@@ -48,6 +48,18 @@ public final class NatureRules {
 	public static final int HARVEST_BREAK = 4;
 	public static final int CHARGE_WAIT = 70, SPIN_WAIT = 150, BURROW_WAIT = 160, BLOOM_WAIT = 900, HARVEST_WAIT = 460;
 
+	/** The last third of his life is winter. */
+	public static final float WINTER = 1.0F / 3.0F;
+	/** ROCK_RAIN is the tree at the end of the world: its roots come down on whole slices of the ground, eight of them around it. Three times: when, and how long before that it is seen. */
+	public static final int[] SLAMS = {68, 100, 140}, SLAM_WARN = {28, 28, 36};
+	public static final int TREE_UP = 40, TREE_END = 164, TREE_BREAK = 7, TREE_WAIT = 520;
+	public static final double TREE_FAR = 21.0D, TREE_BACK = 3.0D, SLICE = 45.0D;
+	/** RUNE_CUT is the great scythe: twice around at the height of a knee. Whoever is close to him, or in the air, is not touched. */
+	public static final int REAP_GROW = 12, REAP_FIRST = 38, REAP_LAP = 30, REAP_SECOND = 78, REAP_LAP2 = 24, REAP_END = 118, REAP_WAIT = 420;
+	public static final double REAP_NEAR = 4.0D, REAP_FAR = 18.5D, REAP_JUMP = 0.5D;
+	/** In winter the harvest falls on three lines. */
+	public static final double HARVEST_FAN = 30.0D;
+
 	/** What the shield stands, and how much of a blow goes through it. It covers him from the front. */
 	public static final int SHIELD_FULL = 18, SHIELD_AGAIN = 280, SHIELD_WALL = 6;
 	public static final double SHIELD_ANGLE = 75.0D;
@@ -69,6 +81,8 @@ public final class NatureRules {
 		case VEIL: return BURROW_END;
 		case DOMAIN: return BLOOM_END;
 		case JUDGEMENT: return HARVEST_END;
+		case ROCK_RAIN: return TREE_END;
+		case RUNE_CUT: return REAP_END;
 		default: return -1;
 		}
 	}
@@ -84,16 +98,17 @@ public final class NatureRules {
 
 	/** What he can do now. */
 	public static final class State {
-		public boolean enraged, sees = true, scythe = true, shield = true, spin, charge, burrow, bloom, harvest;
+		public boolean enraged, sees = true, scythe = true, shield = true, spin, charge, burrow, bloom, harvest, winter, tree, reap;
 	}
 
 	/** What he does next. roll is 0..1. Never the same move twice in a row. Null: he cannot reach, he comes closer. */
 	public static BossActions choose(double distance, State s, BossActions last, double roll){
 		if (!s.sees || distance > 17.0D) return s.burrow && distance < 46.0D ? BossActions.VEIL : null;
-		if (s.enraged && s.bloom && last != BossActions.DOMAIN) return BossActions.DOMAIN;
+		if (s.winter && s.tree && last != BossActions.ROCK_RAIN && last != BossActions.RUNE_CUT) return BossActions.ROCK_RAIN;
+		if (s.enraged && !s.winter && s.bloom && last != BossActions.DOMAIN) return BossActions.DOMAIN;
 		boolean near = distance < 6.0D;
-		BossActions[] moves = {BossActions.STRIKE, BossActions.THROWING_SICKLE, BossActions.SPINNING, BossActions.SHIELD_BASH, BossActions.FISSURE, BossActions.VEIL, BossActions.JUDGEMENT};
-		double[] weights = {!s.scythe || distance > 10.0D ? 0 : near ? 5 : 2, !s.scythe ? 0 : near ? 1 : 4, !s.scythe || !s.spin || distance > 9.0D ? 0 : 3.5D, !s.shield || !s.charge || distance > 11.0D ? 0 : 3, near ? 1.5D : 3, !s.burrow ? 0 : near ? 0.5D : 2, s.enraged && s.scythe && s.harvest ? 6 : 0};
+		BossActions[] moves = {BossActions.STRIKE, BossActions.THROWING_SICKLE, BossActions.SPINNING, BossActions.SHIELD_BASH, BossActions.FISSURE, BossActions.VEIL, BossActions.JUDGEMENT, BossActions.RUNE_CUT};
+		double[] weights = {!s.scythe || distance > 10.0D ? 0 : near ? 5 : 2, !s.scythe ? 0 : near ? 1 : 4, !s.scythe || !s.spin || distance > 9.0D ? 0 : 3.5D, !s.shield || !s.charge || distance > 11.0D ? 0 : 3, near ? 1.5D : 3, !s.burrow ? 0 : near ? 0.5D : 2, s.enraged && s.scythe && s.harvest ? 6 : 0, s.winter && s.scythe && s.reap ? 9 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;
@@ -140,6 +155,29 @@ public final class NatureRules {
 	public static boolean swept(double yaw, double dx, double dz, double wide){
 		double length = Math.hypot(dx, dz), a = Math.toRadians(yaw);
 		return length <= SWEEP_REACH + wide && (length < 1.6D || (-Math.sin(a) * dx + Math.cos(a) * dz) / length > -0.17D);
+	}
+
+	/** Which of the eight slices around the tree a point is in. base is where the first one's middle is, in degrees; the angle of a direction is that of its x over its z. */
+	public static int slice(double dx, double dz, double base){
+		double a = Math.toDegrees(Math.atan2(dx, dz)) - base + SLICE / 2;
+		return (int)Math.floor((a % 360.0D + 360.0D) % 360.0D / SLICE) & 7;
+	}
+
+	/** Which slices are struck: every other one, then the ones between, then all but one and the one across from it. safe is a neighbour of where the hunted one stands. */
+	public static int slices(int wave, int safe){
+		return wave == 0 ? 0x55 : wave == 1 ? 0xAA : 0xFF & ~(1 << (safe & 7) | 1 << (safe + 4 & 7));
+	}
+
+	/** How far around the great scythe has gone, in degrees: once around, and back. */
+	public static double reap(double tick){
+		if (tick < REAP_SECOND) return 360.0D * clamp((tick - REAP_FIRST) / REAP_LAP);
+		return 360.0D * (1.0D - clamp((tick - REAP_SECOND) / REAP_LAP2));
+	}
+
+	/** Whether the great scythe went over an angle, measured from where it began, between two moments. */
+	public static boolean reaped(double angle, double from, double to){
+		double low = Math.min(from, to) - 4.0D, high = Math.max(from, to) + 4.0D, a = (angle % 360.0D + 360.0D) % 360.0D;
+		return from != to && (a >= low && a <= high || a - 360.0D >= low || a + 360.0D <= high);
 	}
 
 	/** How far along a line a point is, and how far off it: two numbers. The direction is a unit vector. */

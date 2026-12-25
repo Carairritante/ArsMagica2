@@ -108,12 +108,22 @@ public final class NatureBody {
 		return out;
 	}
 
+	/** 0 spring, 1 autumn, 2 winter. */
+	static int season(EntityNatureGuardian boss){
+		return boss == null || !boss.isEnraged() ? WHOLE : boss.isWinter() ? WINTER : FALL;
+	}
+
 	static float[] tint(EntityNatureGuardian boss){
-		return boss != null && boss.isEnraged() ? AUTUMN : SPRING;
+		return light(season(boss));
+	}
+
+	static float[] light(int season){
+		return season == WINTER ? FROST : season == FALL ? AUTUMN : SPRING;
 	}
 
 	/** The colours of what falls from him. */
 	static float[][] leaves(EntityNatureGuardian boss){
+		if (season(boss) == WINTER) return new float[][]{GuardianDraw.WHITE, {0.86F, 0.94F, 1.00F}, GuardianDraw.WHITE, {0.62F, 0.72F, 0.84F}};
 		return boss != null && boss.isEnraged() ? new float[][]{AUTUMN, {0.86F, 0.14F, 0.10F}, GOLDEN, {0.98F, 0.50F, 0.12F}} : new float[][]{PETAL, {1.00F, 0.80F, 0.90F}, PETAL, {0.46F, 0.84F, 0.34F}};
 	}
 
@@ -130,9 +140,12 @@ public final class NatureBody {
 		if (pose[NaturePose.Y] < -96) return;
 		double turn = real ? boss.prevBodyYaw + MathHelper.wrapAngleTo180_float(boss.bodyYaw - boss.prevBodyYaw) * partial : yaw;
 		if (action == BossActions.SPINNING && !dying) turn += NaturePose.whirl(tick);
+		if (action == BossActions.RUNE_CUT && !dying) turn -= NatureRules.reap(tick);
 		double rage = rage(boss, action, tick, dying, death);
-		boolean autumn = boss.isEnraged() && (action != BossActions.ENRAGING || tick >= NatureRules.ENRAGE_BURST);
-		float[] light = autumn ? AUTUMN : SPRING;
+		int season = season(boss);
+		if (season > WHOLE && action == BossActions.ENRAGING && tick < NatureRules.ENRAGE_BURST) season--;
+		boolean autumn = season > WHOLE;
+		float[] light = light(season);
 		if (dying) light = GuardianDraw.mix(light, FROST, death / 60.0D);
 
 		// ---- where everything is
@@ -160,7 +173,8 @@ public final class NatureBody {
 			if (part < 1) at[i] = GuardianShapes.scaled(at[i], Math.max(0, part));
 			// the hand behind the shield would come out through it
 			if (box.bone == grip && (look == null || look.shield > 0.3D)) at[i] = GuardianShapes.scaled(at[i], 0);
-			if (dying && leaf[i]) at[i] = fallen(at[i], i, death, y);
+			if (season == WINTER && leaf[i]) at[i] = GuardianShapes.scaled(at[i], 0);
+			else if (dying && leaf[i]) at[i] = fallen(at[i], i, death, y);
 		}
 
 		// ---- drawing
@@ -181,7 +195,7 @@ public final class NatureBody {
 			double flash = boss.hurtTime > 0 && !dying ? (boss.hurtTime - partial) / 10.0D : 0;
 			if (real && !dying && autumn) aura(t, x, y + Math.min(0, pose[NaturePose.Y] * UNIT), z, age, light, action == BossActions.ENRAGING ? GuardianShapes.clamp((tick - NatureRules.ENRAGE_BURST) / 6.0D) : 1.0D, Math.max(LEAST, bx), by);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			skin(autumn ? FALL : WHOLE);
+			skin(season);
 			// what is left of the shield shows on it: it chars as it is burned
 			double worn = real ? 1 - 0.62D * (1 - boss.shieldLeft() / (double)NatureRules.SHIELD_FULL) : 1;
 			solid(t, at, flash, worn, 1);
@@ -261,7 +275,7 @@ public final class NatureBody {
 	}
 
 	/** Only the scythe, wherever it is told to be: m is its middle, its staff along y, its blade along z. */
-	static void scythe(Tessellator t, double[] m, boolean autumn){
+	static void scythe(Tessellator t, double[] m, int season){
 		if (!ready()) return;
 		GuardianModel.Bone bone = model.bones.get(scythe);
 		double[] q = GuardianShapes.moved(GuardianShapes.scaled(m, UNIT), -bone.x, -48, -10);
@@ -277,11 +291,11 @@ public final class NatureBody {
 		GL11.glCullFace(GL11.GL_BACK);
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		skin(autumn ? FALL : WHOLE);
+		skin(season);
 		solid(t, at, 0, 1, 1);
-		shining(t, at, autumn ? AUTUMN : SPRING, 1, BossActions.IDLE, 0, false, 0, scythe);
+		shining(t, at, light(season), 1, BossActions.IDLE, 0, false, 0, scythe);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
-		ink(t, at, 0.5D, autumn ? AUTUMN : SPRING, 0.8D);
+		ink(t, at, 0.5D, light(season), season == WINTER ? 0.4D : 0.8D);
 		GL11.glPopAttrib();
 	}
 
@@ -438,7 +452,7 @@ public final class NatureBody {
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 		GuardianDraw.normal();
 		int n = AMCore.config.LowGFX() ? 11 : 21;
-		float[] ink = {0.20F, 0.03F, 0.02F};
+		float[] ink = light == FROST ? new float[]{0.05F, 0.10F, 0.20F} : new float[]{0.20F, 0.03F, 0.02F};
 		for (int layer = 0; layer < 2; layer++){
 			t.startDrawingQuads();
 			for (int i = 0; i < n; i++){

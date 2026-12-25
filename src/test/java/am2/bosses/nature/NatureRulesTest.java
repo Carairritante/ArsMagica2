@@ -106,4 +106,39 @@ public class NatureRulesTest {
 		assertEquals(3, l[1], 0);
 		assertEquals(-1, NatureRules.turn(0, 1, 90)[0], 1.0E-9D);
 	}
+
+	@Test
+	public void theTreeAlwaysLeavesSomewhereToStandNextToWhereYouAre(){
+		for (int safe = 0; safe < 8; safe++){
+			assertEquals(4, Integer.bitCount(NatureRules.slices(0, safe)));
+			assertEquals(0xFF, NatureRules.slices(0, safe) | NatureRules.slices(1, safe));
+			assertEquals(6, Integer.bitCount(NatureRules.slices(2, safe)));
+			assertEquals(0, NatureRules.slices(2, safe) >> safe & 1);
+			double a = Math.toRadians(30 + safe * NatureRules.SLICE);
+			assertEquals(safe, NatureRules.slice(Math.sin(a) * 9, Math.cos(a) * 9, 30));
+		}
+	}
+
+	@Test
+	public void theGreatScytheGoesOverEveryAngleOnceEachWay(){
+		for (int angle = 0; angle < 360; angle += 5){
+			int first = 0, second = 0;
+			for (int tick = 1; tick <= NatureRules.REAP_END; tick++) if (NatureRules.reaped(angle, NatureRules.reap(tick - 1), NatureRules.reap(tick)) && tick != NatureRules.REAP_SECOND){
+				if (tick < NatureRules.REAP_SECOND) first++;
+				else second++;
+			}
+			assertTrue(angle + ": " + first + " " + second, first >= 1 && first <= 4 && second >= 1 && second <= 4);
+		}
+	}
+
+	@Test
+	public void inWinterHeSowsNoMoreAndTheTreeComesFirst(){
+		NatureRules.State s = ready(true);
+		s.winter = s.tree = s.reap = true;
+		assertEquals(BossActions.ROCK_RAIN, NatureRules.choose(5, s, BossActions.STRIKE, 0.5D));
+		s.tree = false;
+		Set<BossActions> found = all(5, s, BossActions.STRIKE);
+		assertTrue(found.contains(BossActions.RUNE_CUT) && found.contains(BossActions.JUDGEMENT) && !found.contains(BossActions.DOMAIN));
+		for (BossActions a : new BossActions[]{BossActions.ROCK_RAIN, BossActions.RUNE_CUT}) assertTrue(NatureRules.length(a, true) > 0 && NatureRules.length(a, true) < 200);
+	}
 }
