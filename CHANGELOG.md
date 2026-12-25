@@ -1,5 +1,22 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião do Relâmpago: tambores de trovão, visual de anime e ritual)
+
+- **Corpo**: um senhor da tempestade sem pernas, feito de relâmpago e preso em bronze, com os mesmos braceletes grandes do antigo e seis tambores de trovão girando às costas. É azul na primeira fase e dourado na segunda. As duas texturas antigas (uns 250 KB) saíram; as novas somam 17 KB, e os efeitos são desenhados por código, com o raio novo do Lightning Strike.
+- **Tambores**: guardam 12 marcas. Cheios, seguram metade de cada golpe e dão mais lanças a ele. Gelo, Água, Terra e Ender apagam 3 marcas; outras magias, 2; armas, 1. Sem marcas ele entra em curto por 4,2 segundos: a armadura deixa de contar, ele recebe 25% a mais e aceita golpes mais seguidos. Depois o céu o reacende.
+- **Defeito antigo corrigido**: magia de Raio devia curá-lo, mas a regra comparava um nome de dano que não existe e nunca valeu. Agora cura e acende os tambores.
+- **Lanças de trovão** (2 a 5; 7 de dano): um anel avisa onde cada uma cai. Param em blocos, voltam com Refletir e derrubam quem voa ou está montado, como as antigas.
+- **Descarga Estática** (3 descargas de 8, raio de 8 blocos): a mesma nuvem e o mesmo ritmo do antigo. Água ou Gelo nesse tempo o põe em curto.
+- **Para-raios**, abaixo de 75% da vida: ergue o alvo, queima, joga no chão e chama um raio, como antes. Agora há saída: sumir da vista dele, Passo Etéreo, Dissipar, duas magias certeiras ou uma oposta.
+- **Runas do Trovão** (3 ou 5; 10 de dano), que Dissipar apaga; **Pulso Sináptico** (3 de dano e controles embaralhados por 10 segundos), que se pula ou se barra com Refletir; **Passo Relâmpago** (8 de dano, 1 ou 4 vezes), a investida que o código antigo deixou pela metade.
+- **Segunda fase**, com metade da vida: Trovão Dourado, golpes mais seguidos e **Juízo do Trovão**: raios (6) por 5 segundos e uma lança do céu (18) em 20 blocos. Quatro para-raios servem de abrigo. Apagar os tambores a desfaz.
+- **Ritual**: a receita é a mesma e continua pedindo tempestade e três raios. Depois deles o selo se abre e o Guardião surge dentro da barreira dos outros. Quebrar o anel no meio cancela e devolve as grades e a bateria. Bateria com mana continua caindo no chão, como antes.
+- Vida (250), armadura (18), limite de 7 por golpe e prêmios não mudaram.
+- 15 sons novos, feitos por `tools/guardians/lightning_sounds.py`. Corpo e texturas vêm de `tools/guardians/lightning_guardian.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- O verificador `VerifyAnimationInheritanceJar` pedia a classe antiga do para-raios, que saiu; agora ele confere todas as inteligências do mod, não só as da AnimationAPI.
+- Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
 ## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
 
 - **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.

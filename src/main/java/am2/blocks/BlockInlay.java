@@ -244,8 +244,7 @@ public class BlockInlay extends BlockRailBase{
 					fenceMeta++;
 					world.setBlockMetadataWithNotify(x + 1, y + 2, z + 1, fenceMeta, 2);
 					if (!world.isRemote){
-						for (int i = 0; i < 5; ++i)
-							AMCore.proxy.particleManager.BoltFromPointToPoint(world, x + 1.5, y + 30, z + 1.5, x + 1.5, y + 2, z + 1.5);
+						am2.bosses.earth.EarthShow.at(world, 0, am2.bosses.lightning.LightningShow.KIND, x + 1.5, y + 2.9, z + 1.5, am2.bosses.lightning.LightningShow.SKY, 0.6 + 0.3 * fenceMeta);
 						for (int i = 0; i < fenceMeta; ++i)
 							world.playSoundEffect(x, y, z, "ambient.weather.thunder", 1.0f, world.rand.nextFloat() + 0.5f);
 					}
