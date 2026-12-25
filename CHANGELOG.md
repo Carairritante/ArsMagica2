@@ -11,6 +11,12 @@
 - Compêndio atualizado em português e inglês.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, gelo contra agulhas, onda, dragão e inundação, Refletir, clones, luta inteira do ritual aos prêmios (59 segundos) e a quantidade de orbes em 60 quedas. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 25/12/2026 (Bosses de orbe verde: mais prêmio e mais vida)
+
+- **Ar, Arcano, Vida e Relâmpago** deixam de 1 a 3 orbes verdes do infinito, em vez de sempre 1. Como antes, só quando um jogador dá o golpe final. Os outros prêmios não mudaram.
+- **Pequeno reforço na vida**: Ar de 220 para 260, Arcano de 115 para 150, Vida de 200 para 240 e Relâmpago de 250 para 290. A segunda fase continua na metade.
+- Dano, armadura, limite de 7 por golpe e regras de cada luta não mudaram.
+
 ## CR-47 — 25/12/2026 (Guardião da Água: Boss de início, visual de anime e ritual)
 
 - **Lugar na progressão**: é um dos dois primeiros Bosses (orbe azul). Tem poucos golpes, áreas pequenas e mais de um segundo de aviso antes de cada um. Todas as respostas são magias de ponto azul: gelo, raio, Nado Veloz e Visão Verdadeira.
