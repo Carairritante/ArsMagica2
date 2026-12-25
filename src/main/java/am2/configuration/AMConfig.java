@@ -71,6 +71,7 @@ public class AMConfig extends Configuration{
 	private final String KEY_TelekinesisSpells = "Telekinesis_Spells";
 	private final String KEY_TelekinesisSpellsNotReturned = "Telekinesis_Spells_Not_Returned";
 	private final String KEY_TelekinesisMaxBlockHardness = "Telekinesis_Max_Block_Hardness";
+	private final String KEY_GuardianScreenEffects = "Guardian_Screen_Effects";
 	private final String KEY_PassageEnabled = "Passage_Enabled";
 	private final String KEY_PassageScreenEffects = "Passage_Screen_Effects";
 	private final String KEY_PassageManaCost = "Passage_Mana_Cost";
@@ -295,7 +296,7 @@ public class AMConfig extends Configuration{
 	private boolean TelekinesisCrushPlayers;
 	private boolean TelekinesisBlocks;
 	private boolean SlashBlocks;
-	private boolean SlashImpactFrames;
+	private boolean SlashImpactFrames, GuardianScreenEffects;
 	private double WorldSlashManaCost;
 	private boolean TelekinesisProjectiles;
 	private boolean TelekinesisSpells;
@@ -474,6 +475,7 @@ public class AMConfig extends Configuration{
 		SlashImpactFrames = get(CATEGORY_GENERAL, KEY_SlashImpactFrames, true, "Client only: when a Dismantle or World Slash lands, show it over the whole screen like an anime: a very short inverted frame, the picture split along the cut, speed lines and a zoom. Turn it off if you are sensitive to flashing lights; the cut in the world stays.").getBoolean(true);
 		TelekinesisBlocks = get(CATEGORY_GENERAL, KEY_TelekinesisBlocks, true, "Whether the Telekinesis hand lifts and throws plain blocks (full cubes without contents).").getBoolean(true);
 		TelekinesisMaxBlockHardness = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxBlockHardness, 10.0, "Hardest block the Telekinesis hand lifts: stone is 1.5, iron block 5, obsidian 50. Unbreakable blocks are never lifted.").getDouble(10.0)));
+		GuardianScreenEffects = get(CATEGORY_GENERAL, KEY_GuardianScreenEffects, true, "Client: the blows of a Guardian (so far the Earth Guardian) show inverted frames, speed lines, zoom and a dark sky on the screen. False leaves only its name and the effects in the world: use it if flashing pictures bother you.").getBoolean(true);
 		PassageEnabled = get(CATEGORY_GENERAL, KEY_PassageEnabled, true, "Arcane Passage (Golden spell): a switch that lets the caster walk and fly through blocks. False turns it off.").getBoolean(true);
 		PassageScreenEffects = get(CATEGORY_GENERAL, KEY_PassageScreenEffects, true, "Client: the Arcane Passage flashes a ring of negative colours, stretches the picture and draws speed lines on the caster's screen. False leaves only a soft glow at the edges: use it if flashing pictures bother you.").getBoolean(true);
 		PassageManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_PassageManaCost, 1500.0, "Arcane Passage: mana of the component when it is turned on (turning it off is free).").getDouble(1500.0)));
@@ -1008,6 +1010,11 @@ public class AMConfig extends Configuration{
 	/** Client only: the full screen effects of a cut that lands. */
 	public boolean slashImpactFrames(){
 		return SlashImpactFrames;
+	}
+
+	/** Turning off the flashes of the cut turns these off too. */
+	public boolean guardianScreenEffects(){
+		return GuardianScreenEffects && SlashImpactFrames;
 	}
 
 	public boolean slashBlocks(){

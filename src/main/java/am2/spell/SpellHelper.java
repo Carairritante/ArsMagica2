@@ -393,6 +393,9 @@ public class SpellHelper{
 		return applyStackStage(stack, caster, target, x, y, z, 0, world, consumeMBR, giveXP, ticks);
 	}
 
+	/** Server thread: true while a spell deals its damage. The physical damage of a spell has the same source as a sword. */
+	public static boolean striking;
+
 	public boolean attackTargetSpecial(ItemStack spellStack, Entity target, DamageSource damagesource, float magnitude){
 
 		if (target.worldObj.isRemote)
@@ -448,10 +451,16 @@ public class SpellHelper{
 		ItemStack oldItemStack = null;
 
 		boolean success = false;
-		if (target instanceof EntityDragon){
-			success = ((EntityDragon)target).attackEntityFromPart(((EntityDragon)target).dragonPartHead, damagesource, magnitude);
-		}else{
-			success = target.attackEntityFrom(damagesource, magnitude);
+		boolean before = striking;
+		striking = true;
+		try{
+			if (target instanceof EntityDragon){
+				success = ((EntityDragon)target).attackEntityFromPart(((EntityDragon)target).dragonPartHead, damagesource, magnitude);
+			}else{
+				success = target.attackEntityFrom(damagesource, magnitude);
+			}
+		}finally{
+			striking = before;
 		}
 
 		if (dmgSrcPlayer != null){

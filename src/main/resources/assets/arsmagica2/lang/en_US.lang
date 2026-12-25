@@ -1735,3 +1735,6 @@ am2.slash.noManaOpen=Not enough mana: this cut takes at least %s.
 am2.slash.hint=Draw the cut with the mouse
 am2.slash.hintGolden=Draw one long cut with the mouse
 am2.slash.hintKeys=Hold the left button and draw a slash, release to cut. A stroke that runs too long or scribbles ends by itself. Closing arcs mark what you will cut; your pets are spared. Esc cancels.
+am2.guardian.earth.title=Heart of the Mountain
+am2.guardian.earth.enraged=Mountain Enraged
+am2.guardian.earth.enraged.title=The core has broken open

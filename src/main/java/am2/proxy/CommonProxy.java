@@ -100,6 +100,7 @@ public class CommonProxy{
 
 		MinecraftForge.EVENT_BUS.register(new AMEventHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.spell.SpellImmunity.Handler());
+		MinecraftForge.EVENT_BUS.register(new am2.bosses.earth.EarthAnswers());
 		am2.spell.phase.PhaseSync.init();
 		am2.spell.phase.Phasing phasing = new am2.spell.phase.Phasing();
 		MinecraftForge.EVENT_BUS.register(phasing);

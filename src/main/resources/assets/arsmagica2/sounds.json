@@ -732,5 +732,53 @@
 		"sounds": [
 			"slash/stone"
 		]
+	},
+	"guardian.earth.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/rise"
+		]
+	},
+	"guardian.earth.roar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/roar"
+		]
+	},
+	"guardian.earth.impact": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/impact"
+		]
+	},
+	"guardian.earth.crack": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/crack"
+		]
+	},
+	"guardian.earth.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/gather"
+		]
+	},
+	"guardian.earth.whoosh": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/whoosh"
+		]
+	},
+	"guardian.earth.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/shatter"
+		]
+	},
+	"guardian.earth.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/dying"
+		]
 	}
 }

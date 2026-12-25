@@ -116,6 +116,8 @@ public class Dig implements ISpellComponent{
 
 	@Override
 	public boolean applyEffectEntity(ItemStack stack, World world, EntityLivingBase caster, Entity target){
+		// it is made of stone
+		if (target instanceof am2.bosses.EntityEarthGuardian) return world.isRemote || ((am2.bosses.EntityEarthGuardian)target).dig(caster);
 		return false;
 	}
 

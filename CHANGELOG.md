@@ -1,5 +1,35 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (Guardião da Terra: combate de magia, ritual e morte)
+
+- **Armadura de pedra**: seis placas cobrem o Guardião. A espada quebra um quarto de placa por golpe, a magia uma, terra uma e meia, gelo duas e raio meia. Sem placas, o núcleo fica exposto por 6 segundos e ele recebe o dano inteiro, sem armadura; com placas, só metade. Depois as placas voltam. Na segunda fase elas racham um quarto mais devagar.
+- **Cada golpe tem uma resposta mágica**, que quebra duas placas e o deixa atordoado: Refletir devolve a rocha arremessada, uma Parede segura a fissura e a onda no chão, Passo Etéreo ou voo escapam do salto no último instante, e Escavar mirado na rocha gigante a despedaça. Quem não tem essas magias ainda pode desviar de tudo, como antes.
+- **Ele aprende**: repetir o mesmo elemento baixa a força da magia para 70% e depois 35%, e o núcleo fica da cor desse elemento. Ele esquece com o tempo, ou quando outro elemento o acerta.
+- **Ritual**: a receita é a mesma. As três oferendas flutuam, as tochas se acendem uma a uma, o selo se abre e o Guardião surge. Quebrar uma tocha antes do fim cancela e devolve as oferendas; fechar o servidor no meio também devolve. O ritual não destrói mais o terreno.
+- **Arena**: uma barreira de 18 blocos de raio cerca a luta, segura o Guardião e empurra de volta quem tenta sair. Golpes de fora não o ferem, e ele não quebra blocos ali dentro. Some no fim, ou depois de 30 segundos sem ninguém vivo dentro.
+- **Morte**: a armadura que resta cai, o chão se ergue em volta dele, a luz do último elemento que o feriu escapa pelas rachaduras e, no estouro, as três oferendas sobem e viram estrelas.
+- **Defeito antigo**: em mundo de um jogador, os itens jogados nos rituais eram vigiados pela parte do cliente. Agora é a do servidor, como no servidor dedicado. Vale para todos os rituais que usam itens.
+- Compêndio: a página explica a armadura, as respostas, o aprendizado e a arena, em português e inglês.
+- Base comum para outros chefes em `am2/bosses/magic` (elementos, memória, arena e ritual).
+- Testado em jogo num cliente pequeno, em mundo de um jogador: ritual completo e cancelado, cada resposta mágica com e sem a magia (contra o salto, Passo Etéreo e voo), golpe de fora ignorado, Guardião preso na arena, salvar e reler a armadura e a arena, luta só com fogo, e uma luta inteira do ritual aos prêmios com os blocos intactos. Testes novos para as regras da armadura.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 24/12/2026 (Guardião da Terra: visual de anime e luta nova)
+
+- **Corpo**: golem de pedra novo, com contorno de tinta, moldura de ouro, núcleo de luz e cristais. Braços e mãos articulados, com poses próprias em cada golpe. A energia é verde na primeira fase e cor de brasa na segunda.
+- **Aparição** (5 segundos, intocável): um selo se abre no chão, as pedras saem da terra e se encaixam uma a uma, os olhos acendem e o rugido empurra quem está perto. O nome dele aparece na tela.
+- **Golpes**: soco duplo (4 e 5 de dano), esmagada (8), arremesso de rocha (10, ou 5 ao lado), Punho Meteoro (salto, 12) e fissura de espinhos (9). A área do salto e o caminho da fissura aparecem em vermelho antes. Esmagada e salto soltam uma onda no chão (4 a 5), que se evita pulando.
+- **Segunda fase**, com metade da vida: o núcleo se rompe, ele cresce um pouco, fica mais rápido, abre três fissuras e ganha a Chuva de Monólitos (9 pedras, 8 cada) e o Juízo da Montanha (18 no centro, 9 na borda). Quatro acertos enquanto ele junta a rocha a quebram e o deixam atordoado por 3 segundos.
+- **Morte** (5,6 segundos): cai de joelhos, as pedras flutuam, a luz escapa e tudo estoura em ouro. Os prêmios caem no fim. A cena de vitória espera essa animação, e o Cortar não deixa metades dele.
+- **Defeitos do Guardião antigo**: a mira do soco confundia graus com radianos e acertava para o lado errado, e só um dos braços se mexia. Os dois foram substituídos.
+- Vida (140), armadura, limite de 7 por golpe, prêmios e ritual não mudaram. O corpo que recebe golpes ficou maior: 2,4 por 4,4 blocos (era 1,5 por 3,5).
+- Oito sons novos, sintetizados por `tools/guardians/earth_sounds.py`. Corpo e texturas vêm de `tools/guardians/earth_guardian.py`.
+- Nova opção de cliente `Guardian_Screen_Effects` (ligada): desligue se for sensível a luz piscando. Desligar `Slash_Impact_Frames` também tira os clarões daqui. Com partículas "Mínimas" ficam só o corpo, os golpes e os avisos de perigo.
+- Compêndio: a página do Guardião explica os golpes e como escapar, em português e inglês. O texto dizia que ele destrói uma grande área ao surgir, o que o código nunca fez; foi tirado. Na página, o corpo agora cabe na moldura.
+- Há um pacote novo: servidor e jogadores precisam do mesmo JAR, como sempre.
+- Testado em jogo num cliente pequeno (AM2.5 e bibliotecas), em mundo de um jogador: dano e alcance de cada golpe, onda evitada no ar, luta completa até a morte, prêmios, rocha quebrada, salvar e recarregar na segunda fase, sair do mundo no meio de um golpe, partículas reduzidas e mínimas, opção desligada e página do Compêndio. Testes novos para tempos, escolha dos golpes, poses e modelo.
+- Não testado: invocação pelo ritual, servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio do dano com armaduras do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 24/12/2026 (Cortar e Fim do Mundo: visual de anime e quatro defeitos)
 
 - **Visual**: o traço corre pela linha com ponta de estrela; no impacto há um quadro negativo muito curto, a tela se parte ao longo do corte e volta, linhas de velocidade, zoom e barras de cinema (o Cortar usa uma versão mais discreta). A fenda ferve, solta raios negros, corta também o céu e se fecha das pontas para o meio com um brilho. As metades de criaturas e blocos esperam um instante, escorregam pelo corte e mostram a face cortada em brasa, com faíscas, sangue e estilhaços. A tela de desenho ganhou pincelada, vinheta na cor do feitiço e arcos de alvo. Tudo segue a cor do feitiço.

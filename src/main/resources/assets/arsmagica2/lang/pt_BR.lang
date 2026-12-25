@@ -1398,3 +1398,6 @@ am2.slash.noManaOpen=Mana insuficiente: este corte gasta pelo menos %s.
 am2.slash.hint=Desenhe o corte com o mouse
 am2.slash.hintGolden=Desenhe um único corte longo com o mouse
 am2.slash.hintKeys=Segure o botão esquerdo e trace um corte, solte para cortar. Traço longo demais ou rabiscado termina sozinho. Os arcos marcam quem você vai cortar, e seus animais são poupados. Esc cancela.
+am2.guardian.earth.title=Coração da Montanha
+am2.guardian.earth.enraged=Montanha em Fúria
+am2.guardian.earth.enraged.title=O núcleo se rompeu
