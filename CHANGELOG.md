@@ -21,6 +21,39 @@
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, magia de água e de fogo de verdade, apagar e reacender, gelo na pedra, água no sopro, Escavar e três golpes no mergulho, Refletir contra a Marca e as setas, resistência a fogo nas duas fases, sombra e enfraquecimento do Pequeno Sol, ritual no Nether completo e cancelado, gravar e reler o calor e a arena, uma luta inteira com as três fases e a inteligência dele ligada, os três ataques gigantes com e sem resposta, o terreno todo de volta depois de uma luta no Nether, conquista, página do Compêndio e partículas mínimas. Testes novos para as regras e o corpo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
+## CR-47 — 25/12/2026 (Guardião da Água: mais forte e mais recompensador)
+
+- Troca a versão simplificada da seção do Guardião da Água abaixo. Os clones falsos continuam como estão lá.
+- **De volta**: a Grande Onda (9 de dano, uma parede de água com uma só abertura), o Mundo Submerso (a arena toda inundada por 14 segundos, com jatos de 8), o Dragão das Profundezas (14) e as Lâminas da Maré Lunar já na primeira fase. As áreas e os tempos dos golpes voltaram aos da primeira versão.
+- **Reforço**: vida de 100 (era 75), Chuva de Agulhas com 7, ou 12 na segunda fase (eram 6 e 10).
+- **Gelo**: além de congelá-lo, uma magia de gelo derruba a água que ele ainda não soltou, seja agulha, onda ou dragão, e tira duas gotas. Continua sendo possível responder a tudo com magias de ponto azul. Refletir devolve as agulhas e o dragão, e uma parede faz o dragão estourar.
+- **Prêmio**: de 1 a 3 orbes azuis (era sempre 1). Os outros prêmios não mudaram.
+- 22 sons do Guardião da Água, com os da onda e do dragão.
+- Compêndio atualizado em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, gelo contra agulhas, onda, dragão e inundação, Refletir, clones, luta inteira do ritual aos prêmios (59 segundos) e a quantidade de orbes em 60 quedas. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Guardião da Terra: novas respostas e mais orbes, e terreno das arenas)
+
+- **Mais fortinho**: a vida passa de 140 para 170 e o soco duplo dá 5 e 6 de dano (eram 4 e 5). Os outros golpes não mudam.
+- **Prêmio**: solta de 1 a 3 Orbes do Infinito azuis (era 1).
+- **Respostas com magias azuis**: Dano de Gelo congela o punho erguido na esmagada e na fissura, se ele não estiver acostumado ao gelo. Escavar agora também despedaça a rocha ainda nas mãos dele. Refletir, Parede, Passo Etéreo e voo continuam como antes.
+- **Terreno das arenas**: `BossArena` ganhou `take`, `put`, `crater` e `ball`, que mudam blocos só dentro da arena. Tudo volta quando a luta acaba, quando o chefe some ou depois de fechar o mundo no meio. Blocos com conteúdo, inquebráveis, árvores, vizinhos de líquido e claims de outros não são tocados, nada disso solta itens, e a regra `mobGriefing` desligada impede tudo. O Guardião da Terra não usa; é para os chefes do fim.
+- Compêndio: a página do Guardião explica as respostas novas, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, Gelo e Escavar em cada caso, Orbes soltos em 60 mortes, luta inteira do ritual aos prêmios com um jogador automático, e terreno devolvido com tocha, trilho, areia, tapete, porta, baú e água por perto, com o chefe removido e com o mundo reaberto no meio.
+- Não testado: servidor dedicado, outro jogador na partida, claims do FTB Chunks, queda do servidor no meio da luta, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Guardião da Natureza: Boss de fim de jogo, três fases e arena que se quebra)
+
+- **Como o antigo**: continua o ceifador de troncos com foice e escudo, chamado pela morte de cinco dríades. Vida (500), armadura (20), fraqueza a fogo, cura com água e prêmios não mudaram.
+- **Um ano em uma luta**: primavera, outono com metade da vida, inverno com um terço, e a primavera volta quando ele morre. Corpo e efeitos são desenhados por código sobre uma única textura.
+- **Primavera**: Ceifa em três cortes, Foice Bumerangue (Refletir devolve, tira 24 e o derruba), Redemoinho (duas magias de gelo param), Investida da Besta (uma parede gasta o escudo) e Raízes Famintas. O escudo protege a frente e queima com fogo; quebrado, ele cai e fica sem armadura.
+- **Outono**: Jardim das Dríades (cortar as três flores que o curam o derruba) e Última Colheita (duas magias de fogo ou quatro de outro tipo interrompem).
+- **Inverno, a terceira fase**: Árvore do Fim do Mundo (três batidas de raízes em fatias marcadas, 16 de dano cada; quatro magias de fogo ou sete de outro tipo derrubam a árvore), Foice dos Mil Invernos (18 blocos, duas voltas, 16 cada; pule ou fique colado nele) e a Última Colheita em três faixas.
+- **Arena que se quebra**: no inverno a neve cobre o chão, raízes e colheita abrem valas e a foice corta o que está em pé. Só dentro da barreira, e o terreno volta depois da luta. Com `mobGriefing` desligado nada quebra. A peça (`ArenaGround`) é comum a todos os Guardiões.
+- 20 sons novos, feitos por `tools/guardians/nature_sounds.py`. Compêndio atualizado em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano e resposta de cada golpe, ritual, barreira, salvamento, prêmios, terreno comparado bloco a bloco antes e depois, e luta completa com um robô (77 segundos).
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Bosses de orbe verde: mais prêmio e mais vida)
 
 - **Ar, Arcano, Vida e Relâmpago** deixam de 1 a 3 orbes verdes do infinito, em vez de sempre 1. Como antes, só quando um jogador dá o golpe final. Os outros prêmios não mudaram.
@@ -81,6 +114,7 @@
 - Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
 
 - **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.

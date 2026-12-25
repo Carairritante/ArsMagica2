@@ -208,6 +208,9 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		int pause = 10 + (open > 0 ? EarthRules.PAUSE_OPEN : currentAction == BossActions.STAGGERED || currentAction == BossActions.JUDGEMENT ? EarthRules.PAUSE_STUNNED : EarthRules.PAUSE);
 		if (hurtResistantTime > pause) hurtResistantTime = pause;
 		SpellElement element = digging ? SpellElement.EARTH : SpellElement.of(source);
+		// while its fist is up frost always counts, unless it has learnt frost
+		boolean freezes = !worldObj.isRemote && element == SpellElement.FROST && source.getEntity() != null && memory.force(element) >= 1.0F && getMoves().freezable();
+		if (freezes) hurtResistantTime = 0;
 		struckBy = element;
 		if (!super.attackEntityFrom(source, amount)) return false;
 		hurtResistantTime = pause;
@@ -216,7 +219,8 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		memory.take(element);
 		showLearnt();
 		getMoves().struck();
-		crack(cracks);
+		if (freezes && getHealth() > 0) getMoves().freeze();
+		else crack(cracks);
 		return true;
 	}
 
@@ -236,7 +240,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(140D);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(170D);
 	}
 
 	@Override
@@ -335,7 +339,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void dropFewItems(boolean par1, int par2){
 		if (par1)
-			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1, ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
+			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1 + rand.nextInt(3), ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
 
 		int i = rand.nextInt(4);
 

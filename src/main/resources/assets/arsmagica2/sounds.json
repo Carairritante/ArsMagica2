@@ -859,6 +859,138 @@
 			"guardian/fire/phoenix"
 		]
 	},
+	"guardian.nature.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/rise"
+		]
+	},
+	"guardian.nature.open": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/open"
+		]
+	},
+	"guardian.nature.gather": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/gather"
+		]
+	},
+	"guardian.nature.sweep": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/sweep"
+		]
+	},
+	"guardian.nature.crescent": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/crescent"
+		]
+	},
+	"guardian.nature.throw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/throw"
+		]
+	},
+	"guardian.nature.whirl": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/whirl"
+		]
+	},
+	"guardian.nature.clang": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/clang"
+		]
+	},
+	"guardian.nature.grow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/grow"
+		]
+	},
+	"guardian.nature.ground": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/ground"
+		]
+	},
+	"guardian.nature.root": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/root"
+		]
+	},
+	"guardian.nature.bloom": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/bloom"
+		]
+	},
+	"guardian.nature.free": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/free"
+		]
+	},
+	"guardian.nature.leaves": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/leaves"
+		]
+	},
+	"guardian.nature.harvest": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/harvest"
+		]
+	},
+	"guardian.nature.block": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/block"
+		]
+	},
+	"guardian.nature.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/shatter"
+		]
+	},
+	"guardian.nature.stagger": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/stagger"
+		]
+	},
+	"guardian.nature.dying": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/dying"
+		]
+	},
+	"guardian.nature.charge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/charge"
+		]
+	},
+	"guardian.water.dragon": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/dragon"
+		]
+	},
+	"guardian.water.wave": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/wave"
+		]
+	},
 	"guardian.water.burst": {
 		"category": "hostile",
 		"sounds": [

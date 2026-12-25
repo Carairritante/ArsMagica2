@@ -80,7 +80,7 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(75D);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(100D);
 	}
 
 	public WaterMoves getMoves(){
@@ -183,10 +183,10 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 		if (isFrozen()) frost(0);
 	}
 
-	/** Frost never hurt it. The first one chills it, and the next makes it ice; while it spins or floods the place one is enough. Its waiting needles fall as ice. */
+	/** Frost never hurt it. The first one chills it, and the next makes it ice; while it spins or floods the place one is enough. Water that still waits to be thrown falls as ice. */
 	private void chill(){
 		if (isFrozen() || untouchable()) return;
-		if (getMoves().freezeNeedles()){
+		if (getMoves().freezeWater()){
 			sound("shatter", 2.5F, 1.4F);
 			setFlow(getFlow() - 2 * WaterRules.DROP);
 			if (getFlow() <= 0){
@@ -253,7 +253,7 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 		return hurt;
 	}
 
-	/** One of its own needles came back. */
+	/** One of its own needles, or its dragon, came back. */
 	public void struckByItsOwn(EntityLivingBase by, float damage, int drops){
 		if (by == null || untouchable() || getHealth() <= 0) return;
 		hurtResistantTime = 0;
@@ -496,7 +496,7 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 	protected void dropFewItems(boolean par1, int par2){
 		if (isClone()) return;
 		if (par1)
-			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1, ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
+			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1 + rand.nextInt(3), ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
 
 		int i = rand.nextInt(4);
 

@@ -116,6 +116,10 @@ public final class EarthEffects {
 			FireEffects.show(mc, kind, id, seed, v);
 			return;
 		}
+		if (kind == am2.bosses.nature.NatureShow.KIND){
+			NatureEffects.show(mc, id, seed, v);
+			return;
+		}
 		if (kind == WaterShow.KIND){
 			WaterEffects.show(mc, id, seed, v);
 			return;
@@ -238,6 +242,7 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityNatureGuardian && ((am2.bosses.EntityNatureGuardian)e).getDyingTicks() < am2.bosses.nature.NatureRules.DIE_BURST
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
 				|| e instanceof EntityLifeGuardian && ((EntityLifeGuardian)e).getDyingTicks() < LifeRules.DIE_BURST
 				|| e instanceof EntityArcaneGuardian && ((EntityArcaneGuardian)e).getDyingTicks() < ArcaneRules.DIE_BURST
