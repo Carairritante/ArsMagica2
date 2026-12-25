@@ -23,8 +23,6 @@ public class CustomItemRenderer implements IItemRenderer{
 	private static final ResourceLocation arcaneBookLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/arcane_guardian.png"));
 	private static final ResourceLocation winterArmLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/ice_guardian.png"));
 	private static final ResourceLocation airLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/air_guardian.png"));
-	private static final ResourceLocation waterLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/water_guardian.png"));
-	private static final ResourceLocation fireLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/fire_guardian.png"));
 	private static final ResourceLocation earthLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("bosses/earth_guardian.png"));
 	private static final ResourceLocation broomLocation = new ResourceLocation("arsmagica2", ResourceManager.getMobTexturePath("broom.png"));
 	private static final ResourceLocation candleLocation = new ResourceLocation("arsmagica2", ResourceManager.getCustomBlockTexturePath("candle.png"));
@@ -63,6 +61,10 @@ public class CustomItemRenderer implements IItemRenderer{
 				SpellScrollRenderer.instance.renderItem(type, item, data);
 				return;
 			}
+		}
+		if (item.getItem() == ItemsCommonProxy.fireEars){
+			am2.client.guardian.FireHelmBody.item(type, item);
+			return;
 		}
 		bindTextureByItem(item);
 
@@ -110,12 +112,6 @@ public class CustomItemRenderer implements IItemRenderer{
 			}else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor){
 				GL11.glRotatef(90, 1, 0, 0);
 				GL11.glTranslatef(0, 0, -3f);
-			}else if (stack.getItem() == ItemsCommonProxy.fireEars){
-				GL11.glRotatef(90, 1, 0, 0);
-				GL11.glTranslatef(0, 0, -1f);
-			}else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs){
-				GL11.glRotatef(90, 1, 0, 0);
-				GL11.glTranslatef(0, 0, -2f);
 			}else if (stack.getItem() == ItemsCommonProxy.airGuardianLower){
 				GL11.glRotatef(90, 1, 0, 0);
 				GL11.glTranslatef(0, 0, -2f);
@@ -146,12 +142,6 @@ public class CustomItemRenderer implements IItemRenderer{
 			}else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor){
 				GL11.glRotatef(90, 1, 0, 0);
 				GL11.glTranslatef(0f, 0.7f, -2f);
-			}else if (stack.getItem() == ItemsCommonProxy.fireEars){
-				GL11.glRotatef(90, 0, 1, 0);
-				GL11.glTranslatef(-0.8f, 1.2f, -1f);
-			}else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs){
-				GL11.glRotatef(45, 0, 1, 0);
-				GL11.glTranslatef(0f, 0.8f, -0.5f);
 			}else if (stack.getItem() == ItemsCommonProxy.airGuardianLower){
 				GL11.glTranslatef(0, 0.8f, -0.8f);
 			}else if (stack.getItem() == ItemsCommonProxy.wardingCandle){
@@ -182,11 +172,6 @@ public class CustomItemRenderer implements IItemRenderer{
 			}else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor){
 				GL11.glRotatef(60F, 1, 0, 0);
 				GL11.glTranslatef(-1f, -1f, -1.2f);
-			}else if (stack.getItem() == ItemsCommonProxy.fireEars){
-				GL11.glTranslatef(0, 0.15f, -2f);
-			}else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs){
-				GL11.glRotatef(45, 0, 0, 1);
-				GL11.glTranslatef(-0.7f, -0.7f, -3f);
 			}else if (stack.getItem() == ItemsCommonProxy.airGuardianLower){
 				GL11.glTranslatef(0, 0.2f, -2.5f);
 			}else if (stack.getItem() == ItemsCommonProxy.wardingCandle){
@@ -219,14 +204,6 @@ public class CustomItemRenderer implements IItemRenderer{
 				GL11.glRotatef(90, 1, 0, 0);
 				scale = 1.0f;
 				GL11.glTranslatef(0.2f, 0.8f, -1.6f);
-			}else if (stack.getItem() == ItemsCommonProxy.fireEars){
-				GL11.glRotatef(90, 1, 0, 0.7f);
-				scale = 1.7f;
-				GL11.glTranslatef(0.2f, 0.2f, -0.8f);
-			}else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs){
-				GL11.glRotatef(90, 0, 1, 1);
-				scale = 1.2f;
-				GL11.glTranslatef(-0.4f, 0.3f, -0.4f);
 			}else if (stack.getItem() == ItemsCommonProxy.airGuardianLower){
 				scale = 2.4f;
 				GL11.glTranslatef(0f, 0.45f, -1.75f);
@@ -288,12 +265,8 @@ public class CustomItemRenderer implements IItemRenderer{
 			ModelLibrary.instance.winterGuardianArm.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == ItemsCommonProxy.airGuardianLower)
 			ModelLibrary.instance.airSled.render(null, 0, 0, 0, 0, 0, 0.0625F);
-		else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs)
-			ModelLibrary.instance.waterOrbs.render(null, 0, 0, 0, 0, 0, 0.0625F);
-		else if (stack.getItem() == ItemsCommonProxy.fireEars)
-			ModelLibrary.instance.fireEars.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor)
-			ModelLibrary.instance.earthArmor.render(null, 0, 0, 0, 0, 0, 0.0625F);
+			am2.client.guardian.EarthArmorBody.INSTANCE.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == Item.getItemFromBlock(BlocksCommonProxy.caster))
 			ModelLibrary.instance.caster.render(null, 0, 0, 0, 0, 0, 0.0625F);
 		else if (stack.getItem() == ItemsCommonProxy.wardingCandle){
@@ -315,10 +288,6 @@ public class CustomItemRenderer implements IItemRenderer{
 			Minecraft.getMinecraft().renderEngine.bindTexture(winterArmLocation);
 		else if (stack.getItem() == ItemsCommonProxy.airGuardianLower)
 			Minecraft.getMinecraft().renderEngine.bindTexture(airLocation);
-		else if (stack.getItem() == ItemsCommonProxy.waterGuardianOrbs)
-			Minecraft.getMinecraft().renderEngine.bindTexture(waterLocation);
-		else if (stack.getItem() == ItemsCommonProxy.fireEars)
-			Minecraft.getMinecraft().renderEngine.bindTexture(fireLocation);
 		else if (stack.getItem() == ItemsCommonProxy.earthGuardianArmor)
 			Minecraft.getMinecraft().renderEngine.bindTexture(earthLocation);
 		else if (stack.getItem() == ItemsCommonProxy.wardingCandle)

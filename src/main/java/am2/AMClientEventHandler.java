@@ -31,6 +31,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiPlayerInfo;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemArmor;
@@ -218,17 +219,10 @@ public class AMClientEventHandler{
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	public void onPlayerRender(RenderPlayerEvent.Pre event){
-		double dX = AMCore.proxy.getLocalPlayer().posX - event.entityPlayer.posX;
-		double dY = AMCore.proxy.getLocalPlayer().posY - event.entityPlayer.posY;
-		double dZ = AMCore.proxy.getLocalPlayer().posZ - event.entityPlayer.posZ;
-
-		double dpX = AMCore.proxy.getLocalPlayer().prevPosX - event.entityPlayer.prevPosX;
-		double dpY = AMCore.proxy.getLocalPlayer().prevPosY - event.entityPlayer.prevPosY;
-		double dpZ = AMCore.proxy.getLocalPlayer().prevPosZ - event.entityPlayer.prevPosZ;
-
-		double transX = dpX + (dX - dpX) * event.partialRenderTick;
-		double transY = dpY + (dY - dpY) * event.partialRenderTick;
-		double transZ = dpZ + (dZ - dpZ) * event.partialRenderTick;
+		// from the camera, which is not always in the eyes of the local player
+		double transX = RenderManager.renderPosX - (event.entityPlayer.lastTickPosX + (event.entityPlayer.posX - event.entityPlayer.lastTickPosX) * event.partialRenderTick);
+		double transY = RenderManager.renderPosY - (event.entityPlayer.lastTickPosY + (event.entityPlayer.posY - event.entityPlayer.lastTickPosY) * event.partialRenderTick - event.entityPlayer.yOffset);
+		double transZ = RenderManager.renderPosZ - (event.entityPlayer.lastTickPosZ + (event.entityPlayer.posZ - event.entityPlayer.lastTickPosZ) * event.partialRenderTick);
 
 		if (ExtendedProperties.For(event.entityPlayer).getFlipRotation() > 0){
 			GL11.glPushMatrix();

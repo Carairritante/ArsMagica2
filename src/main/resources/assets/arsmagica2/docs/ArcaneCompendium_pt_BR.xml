@@ -1186,25 +1186,25 @@
     </item>
     <item id="armorArchmage">
       <name>Armadura de Arquimago</name>
-      <desc>A armadura suprema de um mago: resistente, durável e capaz de oferecer muitas habilidades mágicas. Pode competir com as melhores armaduras de outras disciplinas, como Taumaturgia e Magia do Sangue. O conjunto completo acelera a regeneração de mana e permite lançar criaturas ao céu, invertendo sua gravidade por um breve período ao golpeá-las enquanto você está agachado. Cada peça também concede habilidades próprias.</desc>
+      <desc>A armadura suprema de um mago, forjada das peças de quatro Guardiões, com todos os poderes de cada uma. Nunca se gasta. Com o conjunto completo, as magias ficam um terço mais fortes, duram mais, e a mana volta muito mais rápido. !p #9Magia Suprema:#0 !l Cada magia acende uma das quatro pedras flutuantes. Com as quatro acesas, suas magias causam o dobro de dano por 6 segundos. !p #9Domínio do Arquimago:#0 !l Com a tecla dele (H), o chão vira o céu da noite, 14 blocos em volta. Por 10 segundos fogo, terra, água e fim golpeiam em turnos cada inimigo dentro dele, e ali você recebe metade do dano e recupera mana. Descansa por um minuto. !p #9Lançar ao céu:#0 !l Golpear uma criatura agachado inverte a gravidade dela por um breve período.</desc>
       <subitem id="helmet_archmage">
         <name>Capuz de Arquimago</name>
-        <desc>Concede visão noturna e resistência ao fogo. Incendeia entidades que atacam você.</desc>
+        <desc>Feito do elmo do Guardião do Fogo, com todos os poderes dele: a fornalha que fortalece você, o Sopro do Inferno e o Renascer da Fênix. Também concede visão noturna.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="chest_archmage">
         <name>Vestes de Arquimago</name>
-        <desc>Você resiste à repulsão e aplica uma força considerável aos próprios golpes. Fica muito mais difícil matar você.</desc>
+        <desc>Feitas da armadura do Guardião da Terra, com todos os poderes dela: placas de pedra, Punhos da Montanha, o mergulho e o Coração da Montanha. A absorção cresce até 30 corações, e nada empurra você.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="legs_archmage">
         <name>Calças de Arquimago</name>
-        <desc>Você pode respirar, correr e interagir com objetos debaixo d'água sem dificuldade.</desc>
+        <desc>Feitas dos orbes do Guardião da Água, com todos os poderes deles: as cinco Gotas, o Passo da Maré e o Corpo d'Água. Magias custam um quinto a menos de mana.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <subitem id="boots_archmage">
         <name>Botas de Arquimago</name>
-        <desc>Suas quedas são amortecidas e efeitos de lentidão deixam de prendê-lo. Finalmente livre, você pode voar pelos céus.</desc>
+        <desc>Feitas das botas do Guardião do Ender, com todos os poderes delas: Passo Sombrio (na tecla dele), Queda do Abismo e Corpo de Vazio. Você fica mais rápido e sobe ao céu enquanto segura pular.</desc>
         <relatedEntries>infusion,armor_xp_infusion</relatedEntries>
       </subitem>
       <relatedEntries>infusion</relatedEntries>
@@ -1460,17 +1460,17 @@
     </item>
     <item id="earth_armor">
       <name>Armadura da Terra</name>
-      <desc>É o peitoral do guardião da terra. Oferece grande resistência a dano físico para uma única peça e acrescenta bastante dano, mais 4, e repulsão aos golpes desarmados, sem item equipado.</desc>
+      <desc>É o peitoral do Guardião da Terra, vivo como ele. Segura 80% do dano, dá mais 10 corações, conserta-se sozinho e nunca quebra. !p #1Placas de pedra#0 !l Quatro placas flutuam nas suas costas. Cada golpe forte quebra uma, que segura 60% dele e joga estilhaços em quem bateu. Elas voltam uma a uma, a cada 5 segundos. Enquanto houver uma, nada empurra você. !p #1Punhos da Montanha#0 !l De mão vazia, um punho de rocha acompanha cada soco: mais 12 de dano. O terceiro seguido causa mais 26, abala o chão, fere os inimigos em volta e os joga longe. !p #1Mergulho#0 !l No ar, a 3 blocos ou mais do chão, olhe para baixo e agache. Você cai como um meteoro, sem se ferir, e quanto maior a queda, maior o estrago. !p #1Coração da Montanha#0 !l Um golpe mortal não mata você: a vida volta à metade, as placas voltam todas e a armadura arde por 10 segundos. Enquanto arde, você recebe metade do dano, bate 50% mais forte e as placas voltam a cada segundo. O coração descansa 2 minutos.</desc>
       <relatedEntries />
     </item>
     <item id="water_orbs">
       <name>Orbes de Água</name>
-      <desc>Permitem controlar a água de forma inconsciente. Quando usadas no espaço das pernas, impedem que correntes de líquidos empurrem você e concedem respiração ilimitada debaixo d'água.</desc>
+      <desc>A água do Guardião vestida nas pernas: calça de água funda, joelhos de ouro e um casaco de correntes que voa quando você corre. Cinco Gotas giram em volta de quem a veste. Cada uma segura metade de um golpe, se desfaz e volta em 4 segundos, ou em menos de 2 dentro da água ou na chuva. Quando a última se desfaz, uma cópia falsa sua fica para trás e atrai os monstros. !p #1Passo da Maré#0 !d Pule correndo e agache no ar. Uma onda leva você para a frente, nada o acerta enquanto ela o carrega, e os inimigos no caminho são arrastados. Gasta uma Gota. !p #1Corpo d'Água#0 !d O golpe que mataria atravessa você. Você fica com 40% da vida, invisível por um instante, com todas as Gotas de volta e duas cópias que estouram sobre quem as ataca. Descansa 2 minutos, e a gota do cinto fica apagada até voltar. Chefes não se deixam enganar pelas cópias. !p #1Amiga da água#0 !d Você anda sobre a água parada (agache para mergulhar), respira e enxerga dentro dela, minera nela como em terra, não é empurrado por correntes, não fica em chamas e se cura aos poucos enquanto está molhado. Magias com água custam 30% menos mana.</desc>
       <relatedEntries />
     </item>
     <item id="fire_ears">
-      <name>Antenas de Fogo</name>
-      <desc>Quando equipadas, concedem imunidade completa a fogo e lava.</desc>
+      <name>Elmo do Guardião do Fogo</name>
+      <desc>O rosto do Guardião, feito máscara de guerra. Fogo e lava não ferem quem o usa: o elmo os bebe e devolve vida e mana. Absorve 35% de todo dano. Dentro dele há uma fornalha, que aquece com cada golpe dado, cada golpe levado e cada chama bebida, e esfria com o descanso e com a água. Quanto mais quente, mais fortes ficam seus golpes e magias, principalmente os de fogo, e menos você sofre. Quem o fere de perto pega fogo. Cheia, a fornalha arde em #5fogo azul#0: ainda mais forte, e nem a resistência a fogo protege do elmo. #5Sopro do Inferno#0: agache duas vezes seguidas, com 35 de calor ou mais, para soprar fogo na direção do olhar. Não funciona voando nem dentro da água. #5Renascer da Fênix#0: um golpe mortal queima você de volta à vida com metade da saúde, limpa os efeitos ruins, explode em volta e o deixa como uma estrela branca por 12 segundos, sofrendo muito menos. A joia da testa escurece e só volta a brilhar depois de 4 minutos. Nada o salva do vazio. A chama ao lado da barra rápida mostra o calor.</desc>
       <relatedEntries />
     </item>
     <item id="workbenchUpgrade">
@@ -1525,7 +1525,7 @@
     </item>
     <item id="enderBoots">
       <name>Botas do Ender</name>
-      <desc>Um espólio raro do #5Guardião do Ender#0. Ao usá-las, #9agachar-se e saltar inverte a gravidade#0! Isso afeta apenas você, que passa a cair para cima. O dano normal de queda continua valendo. Não é possível inverter a gravidade enquanto está no ar.</desc>
+      <desc>Um espólio raro do #5Guardião do Ender#0: placas de obsidiana, garras de osso e asas de vazio nos tornozelos. Absorvem 30% do dano, deixam você 40% mais rápido, firme contra empurrões, com saltos mais altos e subindo blocos sem pular. Quedas não ferem.!d#9Passo Sombrio#0: salte de novo no ar, ou use a tecla própria (G), para atravessar até 16 blocos na direção do olhar e sair rasgando os monstros do caminho com a garra (28 de dano mágico). Paredes o detêm. Descansa 1 segundo, mas uma morte o libera na hora.!d#9Queda do Abismo#0: segure agachar enquanto cai para mergulhar. De 4 blocos ou mais, o chão se abre e fere os monstros em volta, até 90 de dano conforme a altura.!d#9Corpo de Vazio#0: a cada 7 segundos, o golpe de uma criatura atravessa você. O Passo Sombrio volta na hora, e nos 2,5 segundos seguintes a garra fere em dobro.!d#9Gravidade invertida#0: agache-se e salte, no chão ou no ar. Isso afeta apenas você, que passa a cair para cima.!d#9O vazio devolve#0: quem cai para fora do mundo volta ao último lugar firme em que pisou, uma vez a cada 20 segundos.</desc>
       <relatedEntries />
     </item>
     <item id="lightningcharm">

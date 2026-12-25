@@ -20,9 +20,7 @@ public class ModelLibrary{
 
 		dummyArcaneSpellbook = new ModelArcaneGuardianSpellBook();
 		winterGuardianArm = new ModelWinterGuardianArm();
-		fireEars = new ModelFireGuardianEars();
-		waterOrbs = new ModelWaterGuardianOrbs();
-		earthArmor = new ModelEarthGuardianChest();
+		fireHelm = new ModelFireHelm();
 		airSled = new ModelAirGuardianHoverball();
 		wardingCandle = new ModelCandle();
 		caster = new modelBlockCaster();
@@ -35,9 +33,7 @@ public class ModelLibrary{
 	public final ModelArcaneGuardianSpellBook dummyArcaneSpellbook;
 	public final ModelWinterGuardianArm winterGuardianArm;
 
-	public final ModelFireGuardianEars fireEars;
-	public final ModelWaterGuardianOrbs waterOrbs;
-	public final ModelEarthGuardianChest earthArmor;
+	public final ModelFireHelm fireHelm;
 
 	public final ModelAirGuardianHoverball airSled;
 

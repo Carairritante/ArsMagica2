@@ -139,6 +139,10 @@ public final class EarthEffects {
 			AirEffects.show(mc, id, seed, v);
 			return;
 		}
+		if (kind == am2.armor.archmage.ArchmageShow.KIND){
+			ArchmageAura.show(mc, id, seed, v);
+			return;
+		}
 		if (kind == 70){
 			LightningEffects.show(mc, id, seed, v);
 			return;
@@ -149,6 +153,10 @@ public final class EarthEffects {
 		}
 		if (kind >= ArcaneShow.FIRST){
 			ArcaneEffects.show(mc, kind, id, seed, v);
+			return;
+		}
+		if (kind == EarthShow.ARMOR){
+			EarthArmorEffects.show(mc, id, seed, v);
 			return;
 		}
 		EntityEarthGuardian boss = boss(id);
@@ -300,6 +308,7 @@ public final class EarthEffects {
 			if (s.age() > s.life) it.remove();
 		}
 		arenas();
+		EarthArmorEffects.tick(world);
 		// a scene may add others while it is asked
 		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
@@ -320,7 +329,13 @@ public final class EarthEffects {
 
 	@SubscribeEvent
 	public void screen(RenderGameOverlayEvent.Pre event){
-		if (event.type == RenderGameOverlayEvent.ElementType.ALL) GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+		if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+		GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+	}
+
+	@SubscribeEvent
+	public void screen(RenderGameOverlayEvent.Post event){
+		if (event.type == RenderGameOverlayEvent.ElementType.HOTBAR) ArchmageAura.screen(Minecraft.getMinecraft(), event.resolution);
 	}
 
 	@SubscribeEvent

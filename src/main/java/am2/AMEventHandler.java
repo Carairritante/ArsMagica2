@@ -397,11 +397,7 @@ public class AMEventHandler{
 		}
 
 		if (event.entityLiving instanceof EntityPlayer){
-			ItemStack boots = ((EntityPlayer)event.entityLiving).inventory.armorInventory[0];
-			if (boots != null && boots.getItem() == ItemsCommonProxy.enderBoots && event.entityLiving.isSneaking()){
-				ExtendedProperties.For(event.entityLiving).toggleFlipped();
-			}
-
+			// sneaking and jumping with the Ender Boots turns gravity around: EnderBootsClient asks for it, once for each press
 			if (ExtendedProperties.For(event.entityLiving).getFlipRotation() > 0)
 				event.entityLiving.addVelocity(0, -2 * event.entityLiving.motionY, 0);
 		}
@@ -1512,18 +1508,8 @@ public class AMEventHandler{
 				event.setCanceled(true);
 				return;
 			}
-		} else if (!event.source.isMagicDamage() && event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3] != null && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3].getItem() == ItemsCommonProxy.archmageHood) {
-			Entity attacker = event.source.getEntity();
-			if (attacker != null) {
-				attacker.attackEntityFrom(new DamageSourceFire(event.entityLiving), event.entityLiving.worldObj.rand.nextInt(3));
-				attacker.setFire(8);
-			}
 		}
-
-
 	}
-
-	private double oldKnockbackValue = -1;
 
 	@SubscribeEvent
 	public void onEntityHurt(LivingHurtEvent event){
@@ -1533,26 +1519,6 @@ public class AMEventHandler{
 				event.setCanceled(true);
 				return;
 			}
-		} else if (event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3] != null && ((EntityPlayer)event.entityLiving).inventory.armorInventory[3].getItem() == ItemsCommonProxy.archmageHood) {
-			if (event.source.getEntity() != null) {
-				event.source.getEntity().attackEntityFrom(new DamageSourceFire(event.entityLiving), event.entityLiving.worldObj.rand.nextInt(3));
-				event.source.getEntity().setFire(8);
-			}
-		}
-
-		if (event.entityLiving instanceof EntityPlayer && ((EntityPlayer)event.entityLiving).inventory.armorInventory[2] != null){
-			if (((EntityPlayer)event.entityLiving).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
-				if (oldKnockbackValue == -1) {
-					oldKnockbackValue = event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).getAttributeValue();
-				}
-				event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
-			} else {
-				event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(oldKnockbackValue);
-				oldKnockbackValue = -1;
-			}
-		} else {
-			event.entityLiving.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(oldKnockbackValue);
-			oldKnockbackValue = -1;
 		}
 
 		PotionEffect magicShield = event.entityLiving.getActivePotionEffect(BuffList.magicShield);
@@ -1564,48 +1530,6 @@ public class AMEventHandler{
 
 
 		Entity entitySource = event.source.getSourceOfDamage();
-		if (entitySource instanceof EntityPlayer
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.earthGuardianArmor
-				&& ((EntityPlayer)entitySource).getCurrentEquippedItem() == null){
-			event.ammount += 4;
-
-			double deltaZ = event.entityLiving.posZ - entitySource.posZ;
-			double deltaX = event.entityLiving.posX - entitySource.posX;
-			double angle = Math.atan2(deltaZ, deltaX);
-			double speed = entitySource.isSprinting() ? 3 : 2;
-			double vertSpeed = entitySource.isSprinting() ? 0.5 : 0.325;
-
-			if (event.entityLiving instanceof EntityPlayer){
-				AMNetHandler.INSTANCE.sendVelocityAddPacket(event.entityLiving.worldObj, event.entityLiving, speed * Math.cos(angle), vertSpeed, speed * Math.sin(angle));
-			}else{
-				event.entityLiving.motionX += (speed * Math.cos(angle));
-				event.entityLiving.motionZ += (speed * Math.sin(angle));
-				event.entityLiving.motionY += vertSpeed;
-			}
-			event.entityLiving.worldObj.playSoundAtEntity(event.entityLiving, "arsmagica2:spell.cast.earth", 0.4f, event.entityLiving.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-		}
-		if (entitySource instanceof EntityPlayer
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
-				&& ((EntityPlayer)entitySource).inventory.armorInventory[2].getItem() == ItemsCommonProxy.archmageArmor){
-			event.ammount += 5;
-
-			double deltaZ = event.entityLiving.posZ - entitySource.posZ;
-			double deltaX = event.entityLiving.posX - entitySource.posX;
-			double angle = Math.atan2(deltaZ, deltaX);
-			double speed = entitySource.isSprinting() ? 5 : 3;
-			double vertSpeed = entitySource.isSprinting() ? 1 : 0.65;
-
-			if (event.entityLiving instanceof EntityPlayer){
-				AMNetHandler.INSTANCE.sendVelocityAddPacket(event.entityLiving.worldObj, event.entityLiving, speed * Math.cos(angle), vertSpeed, speed * Math.sin(angle));
-			}else{
-				event.entityLiving.motionX += (speed * Math.cos(angle));
-				event.entityLiving.motionZ += (speed * Math.sin(angle));
-				event.entityLiving.motionY += vertSpeed;
-			}
-			event.entityLiving.worldObj.playSoundAtEntity(event.entityLiving, "arsmagica2:spell.cast.earth", 0.4f, event.entityLiving.worldObj.rand.nextFloat() * 0.1F + 0.9F);
-		}
-
 		ExtendedProperties extendedProperties = ExtendedProperties.For(event.entityLiving);
 		EntityLivingBase ent = event.entityLiving;
 		if (!(extendedProperties.getContingencyEffect(0).getItem() instanceof ItemSnowball)){
@@ -1615,7 +1539,7 @@ public class AMEventHandler{
 			extendedProperties.procContingency(4, (event.source.getEntity() != null && event.source.getEntity() instanceof EntityLivingBase) ? (EntityLivingBase)event.source.getEntity() : null);
 		}
 
-		if (entitySource instanceof EntityPlayer
+		if (entitySource instanceof EntityPlayer && !am2.armor.archmage.ArchmagePower.striking()
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[3] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[2] != null
 				&& ((EntityPlayer)entitySource).inventory.armorInventory[1] != null

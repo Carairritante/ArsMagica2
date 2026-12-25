@@ -96,7 +96,7 @@ public class ArmorEventHandler{
 
 			if (player.worldObj.isRemote) {
 				if (AMCore.proxy.utils.isJumpKeyPressed()) {
-					player.motionY += 0.135;
+					player.motionY += am2.playerextensions.ExtendedProperties.For(player).getIsFlipped() ? -0.135 : 0.135;
 				}
 			}
 		} else {
@@ -232,8 +232,6 @@ public class ArmorEventHandler{
 			}else{
 				event.texture = "arsmagica2:textures/models/bound_1.png";
 			}
-		}else if (event.renderIndex == ArmorHelper.getArmorRenderIndex("ender")){
-			event.texture = "arsmagica2:textures/models/ender_1.png";
 		}else if (event.renderIndex == ArmorHelper.getArmorRenderIndex("magitech")){
 			event.texture = "arsmagica2:textures/models/magitech_1.png";
 		}

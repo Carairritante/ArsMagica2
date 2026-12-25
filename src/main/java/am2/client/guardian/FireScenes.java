@@ -1,5 +1,7 @@
 package am2.client.guardian;
 
+import am2.armor.fire.FireHelm;
+import am2.armor.fire.FireHelmRules;
 import am2.bosses.BossActions;
 import am2.bosses.EntityFireGuardian;
 import am2.bosses.earth.EarthShow;
@@ -7,8 +9,11 @@ import am2.bosses.fire.FireRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 
@@ -1660,6 +1665,176 @@ final class FireScenes {
 		@Override
 		double dark(){
 			return 0.7D * GuardianShapes.clamp(tick() / 30.0D) * (1 - GuardianShapes.clamp(since() / 1.2D));
+		}
+	}
+
+	// ---------------------------------------------------------------- his helm, on someone else
+
+	/** The breath of whoever wears the helm: it follows their eyes, and is thinner to those same eyes. */
+	static final class HelmBreath extends Fire {
+		private static final double LASTS = 0.55D, FIRE = FireHelmRules.BREATH_FIRE / 20.0D, STOP = FireHelmRules.BREATH_STOP / 20.0D;
+		final int wearer;
+		private final double length;
+		private double ended = STOP;
+		private double[] mouth, dir;
+		private final List<double[]> puffs = new ArrayList<double[]>();
+
+		HelmBreath(int wearer, double x, double y, double z, int hue){
+			super(hue);
+			this.wearer = wearer;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			length = FireHelmRules.breathLength(hue);
+			life = STOP + LASTS;
+		}
+
+		void end(){
+			ended = Math.min(ended, age());
+		}
+
+		private boolean burns(){
+			return age() >= FIRE && age() < ended;
+		}
+
+		/** Whether the camera is behind the visor. */
+		private boolean own(){
+			Minecraft mc = Minecraft.getMinecraft();
+			return mc.renderViewEntity != null && mc.renderViewEntity.getEntityId() == wearer && mc.gameSettings.thirdPersonView == 0;
+		}
+
+		/** Where the mouth is in this frame. */
+		private boolean aim(){
+			World world = Minecraft.getMinecraft().theWorld;
+			Entity e = world == null ? null : world.getEntityByID(wearer);
+			if (!(e instanceof EntityLivingBase)) return false;
+			float p = FireEffects.partial, yaw = e.prevRotationYaw + (e.rotationYaw - e.prevRotationYaw) * p, pitch = (float)Math.toRadians(e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * p);
+			double[] at = at(e);
+			// of oneself the place is that of the eyes, of others that of the feet
+			double eyes = e == Minecraft.getMinecraft().thePlayer ? at[1] : at[1] + e.getEyeHeight(), a = Math.toRadians(yaw);
+			dir = new double[]{-Math.sin(a) * Math.cos(pitch), -Math.sin(pitch), Math.cos(a) * Math.cos(pitch)};
+			mouth = FireHelm.mouth(at[0], eyes, at[2], dir);
+			x = at[0];
+			y = eyes - 1.6D;
+			z = at[2];
+			return true;
+		}
+
+		@Override
+		void tick(World world){
+			if (!aim()) end();
+			if (age() < FIRE) for (int i = GuardianBits.many(6); i > 0; i--) GuardianBits.inward(mouth[0], mouth[1], mouth[2], 2.4D, 0.25D, 0.035D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			if (!burns()) return;
+			double[][] s = ArcaneScenes.across(dir);
+			for (int i = 0; i < Math.max(2, GuardianBits.many(4)) && puffs.size() < 90; i++){
+				double a = random() * Math.PI * 2, r = Math.tan(Math.toRadians(15)) * Math.sqrt(random()), p = Math.cos(a) * r, q = Math.sin(a) * r;
+				double[] d = GuardianShapes.unit(new double[]{dir[0] + s[0][0] * p + s[1][0] * q, dir[1] + s[0][1] * p + s[1][1] * q, dir[2] + s[0][2] * p + s[1][2] * q});
+				double far = length * (0.75D + 0.3D * random());
+				MovingObjectPosition hit = world.rayTraceBlocks(Vec3.createVectorHelper(mouth[0], mouth[1], mouth[2]), Vec3.createVectorHelper(mouth[0] + d[0] * far, mouth[1] + d[1] * far, mouth[2] + d[2] * far));
+				if (hit != null) far = Math.max(0.3D, Math.sqrt(hit.hitVec.squareDistanceTo(mouth[0], mouth[1], mouth[2])) - 0.15D);
+				puffs.add(new double[]{mouth[0], mouth[1], mouth[2], d[0], d[1], d[2], far, age() - random() * 0.05D, 0.42D + 0.45D * random(), GuardianBits.RANDOM.nextInt(900)});
+			}
+			if (GuardianBits.many(3) > 0) sparks(mouth[0] + dir[0] * length * 0.6D, mouth[1] + dir[1] * length * 0.6D, mouth[2] + dir[2] * length * 0.6D, 1.2D, 2, 2, tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			boolean own = own();
+			FireInk fire = new FireInk();
+			double age = age();
+			for (int i = puffs.size() - 1; i >= 0; i--){
+				double[] p = puffs.get(i);
+				double k = (age - p[7]) / LASTS;
+				if (k >= 1){
+					puffs.remove(i);
+					continue;
+				}
+				double g = p[6] * GuardianShapes.easeOut(k * 0.95D) * 1.02D, rise = 0.5D * k * k;
+				fire.puff(p[0] + p[3] * g - cam[0], p[1] + p[4] * g + rise - cam[1], p[2] + p[5] * g - cam[2], p[8] * (0.30D + 1.35D * Math.min(1, k * 1.5D)) * (own ? 0.6D : 1), k * k * 0.95D, (long)p[9]);
+			}
+			if (!own && burns() && aim()){
+				double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, side = GuardianShapes.unit(GuardianShapes.cross(dir, c));
+				for (int i = -2; i <= 2; i++) fire.flame(c[0] + side[0] * i * 0.07D, c[1] + side[1] * i * 0.07D, c[2] + side[2] * i * 0.07D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * i * 0.10D, dir[1] + side[1] * i * 0.10D, dir[2] + side[2] * i * 0.10D}), 0.26D, 3 + 2.8D * h(FireInk.frame(), i + 2, 1), 0);
+			}
+			fire.draw(t, ink, own ? 0.7D : 1);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			if (!burns() || !aim()) return;
+			boolean own = own();
+			double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]};
+			double[][] s = ArcaneScenes.across(dir);
+			t.startDrawingQuads();
+			if (!own) GuardianDraw.beam(t, c, new double[]{c[0] + dir[0] * length, c[1] + dir[1] * length, c[2] + dir[2] * length}, 0.16D, 3.6D, tint, 0.05D, 0.34D);
+			for (int i = 0; i < 4; i++){
+				double g = (i / 4.0D + age() * 1.9D) % 1.0D, far = length * g;
+				if (own && far < 2) continue;
+				GuardianDraw.colour(t, tint, 0.55D, (own ? 0.25D : 0.7D) * (1 - g) * Math.min(1, g * 6));
+				loop(t, c[0] + dir[0] * far, c[1] + dir[1] * far, c[2] + dir[2] * far, s[0], s[1], 0.3D + far * 0.33D, 0.05D + 0.06D * g, 28, 0);
+			}
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			if (own() || age() > ended || !aim()) return;
+			GuardianDraw.colour(t, tint, 0.5D, 0.8D);
+			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], (burns() ? 1.0D : 0.2D + 0.9D * GuardianShapes.clamp(age() / FIRE)) * (0.9D + 0.2D * h(FireInk.frame(), 1, 1)), 0);
+		}
+	}
+
+	/** Whoever was dead comes out of the fire: a great bird opens around them, goes up in a spiral, and is gone. */
+	static final class Reborn extends Fire {
+		private static final double OPEN = 0.55D;
+		private final int seed;
+
+		Reborn(int seed, double x, double y, double z){
+			super(FireHelmRules.STAR);
+			this.seed = seed;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			life = 3.0D;
+		}
+
+		private double[] bird(double s){
+			double a = s * 2.8D + seed, r = 2.4D * GuardianShapes.smooth(s / 1.2D);
+			return new double[]{x + (Math.cos(a) - Math.cos(seed)) * r, y + 1.4D + 5.0D * s + 1.8D * s * s, z + (Math.sin(a) - Math.sin(seed)) * r};
+		}
+
+		@Override
+		void tick(World world){
+			double s = age() - OPEN;
+			if (s < 0) return;
+			double[] p = bird(s);
+			sparks(p[0], p[1], p[2], 1.2D, 8, -1.5D, tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double s = Math.max(0, age() - OPEN), size = 2.6D * GuardianShapes.overshoot(age() / 0.35D);
+			double[] p = bird(s), q = bird(s + 0.05D), d = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+			FireInk fire = new FireInk();
+			fire.bird(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], d, size, 0.5D + 0.5D * Math.sin(age() * 9));
+			fire.draw(t, ink, 1 - GuardianShapes.smooth((s - 1.6D) / 0.8D));
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = age() / 1.2D;
+			if (k >= 1) return;
+			t.startDrawingQuads();
+			seal(t, x - cam[0], y + 0.07D - cam[1], z - cam[2], X, Z, FireHelmRules.BLAST_REACH * 0.55D * GuardianShapes.overshoot(k * 2.2D), age(), tint, 0.3D, 0.9D * (1 - GuardianShapes.smooth((k - 0.5D) * 2)));
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double s = Math.max(0, age() - OPEN);
+			double[] p = bird(s);
+			GuardianDraw.colour(t, tint, 0.3D, 0.6D * GuardianShapes.clamp(1 - s / 2.2D));
+			GuardianDraw.sprite(t, view, p[0] - cam[0], p[1] - cam[1], p[2] - cam[2], 5, 0);
 		}
 	}
 }
