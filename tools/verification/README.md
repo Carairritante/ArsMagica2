@@ -5,7 +5,7 @@ OpenAI Codex. Inspecionam a estrutura do JAR, sem iniciar Minecraft ou modificar
 o arquivo de entrada.
 
 - `VerifyLightningJar.java`: pontos de chamada dos limites, classes auxiliares,
-  intervalo de 30 ticks da Zone, três conjurações em 200 ticks e versão Java 8.
+  intervalo de 30 ticks da Zone, ausência do limite de conjurações e versão Java 8.
 - `VerifySolarLunarTierJar.java`: metadados de contagem e chamadas do escalonamento
   por uma, duas e três cópias de Solar/Lunar.
 - `VerifySilverPointsJar.java`: escrita dos quatro saldos nativos, leitura do quarto
