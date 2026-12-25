@@ -619,7 +619,8 @@ public final class EnderMoves {
 			// the one in the middle goes through the target, each set from another side
 			double a = gash == null ? boss.getRNG().nextDouble() * Math.PI : Math.atan2(gash[4], gash[3]) + Math.PI / 3 + boss.getRNG().nextDouble() * Math.PI / 3;
 			double[] m = target == null ? new double[]{boss.posX, boss.posY, boss.posZ} : new double[]{target.posX, target.posY, target.posZ};
-			gash = new double[]{m[0], ground(m[0], m[1], m[2]), m[2], Math.cos(a), Math.sin(a)};
+			// over the ground as it was, not in the hole somebody stands in
+			gash = new double[]{m[0], boss.getArena().isOpen() ? boss.getArena().y() : ground(m[0], m[1], m[2]), m[2], Math.cos(a), Math.sin(a)};
 			more(EnderShow.GASHES, gash[0], gash[1], gash[2], gash[3], gash[4], EnderRules.GASH_WARN);
 			sound("step", 4.0F, 0.6F);
 		}

@@ -8,11 +8,14 @@ import am2.bosses.ender.EnderRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Each thing the Ender Guardian does to the world around him: mostly he opens it, and the End is behind it. */
 final class EnderScenes {
@@ -666,8 +669,61 @@ final class EnderScenes {
 
 	// ---------------------------------------------------------------- the largest of his moves
 
+	/** The ground under a warning. It is drawn block by block, so that it is seen in the trenches and craters too. */
+	private static final class Floor{
+		private final Map<Long, Double> heights = new HashMap<Long, Double>();
+		private double asked = -1;
+
+		private double at(double x, double y, double z, double age){
+			if (age - asked > 0.2D){
+				asked = age;
+				heights.clear();
+			}
+			long key = (long)MathHelper.floor_double(x) << 32 ^ MathHelper.floor_double(z) & 0xFFFFFFFFL;
+			Double h = heights.get(key);
+			if (h == null) heights.put(key, h = EarthShow.ground(Minecraft.getMinecraft().theWorld, x, y, z, 6, 6));
+			return h;
+		}
+
+		/** From one distance to another along d, starting at x, y, z. The light goes from a0 to a1. */
+		void strip(Tessellator t, double[] cam, double x, double y, double z, double[] d, double[] side, double from, double to, double half, double high, double age, float[] c, double white, double a0, double a1){
+			if (to - from < 0.01D || half < 0.01D) return;
+			int along = MathHelper.ceiling_double_int(to - from), across = MathHelper.ceiling_double_int(half * 2);
+			t.startDrawingQuads();
+			for (int i = 0; i < along; i++) for (int j = 0; j < across; j++){
+				double f0 = from + (to - from) * i / along, f1 = from + (to - from) * (i + 1) / along, s0 = half * (2.0D * j / across - 1), s1 = half * (2.0D * (j + 1) / across - 1), f = (f0 + f1) / 2, s = (s0 + s1) / 2;
+				double py = at(x + d[0] * f + side[0] * s, y, z + d[2] * f + side[2] * s, age) + high - cam[1];
+				GuardianDraw.colour(t, c, white, a0 + (a1 - a0) * i / along);
+				t.addVertex(x + d[0] * f0 + side[0] * s0 - cam[0], py, z + d[2] * f0 + side[2] * s0 - cam[2]);
+				t.addVertex(x + d[0] * f0 + side[0] * s1 - cam[0], py, z + d[2] * f0 + side[2] * s1 - cam[2]);
+				GuardianDraw.colour(t, c, white, a0 + (a1 - a0) * (i + 1) / along);
+				t.addVertex(x + d[0] * f1 + side[0] * s1 - cam[0], py, z + d[2] * f1 + side[2] * s1 - cam[2]);
+				t.addVertex(x + d[0] * f1 + side[0] * s0 - cam[0], py, z + d[2] * f1 + side[2] * s0 - cam[2]);
+			}
+			t.draw();
+		}
+
+		void ring(Tessellator t, double[] cam, double x, double y, double z, double inner, double outer, double high, double age, float[] c, double white, double alphaIn, double alphaOut){
+			if (outer - inner < 0.01D) return;
+			int n = 40, wide = MathHelper.ceiling_double_int((outer - inner) / 0.8D);
+			t.startDrawingQuads();
+			for (int j = 0; j < wide; j++) for (int i = 0; i < n; i++){
+				double r0 = inner + (outer - inner) * j / wide, r1 = inner + (outer - inner) * (j + 1) / wide, a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n, r = (r0 + r1) / 2, a = (a0 + a1) / 2;
+				double px = x - cam[0], py = at(x + Math.cos(a) * r, y, z + Math.sin(a) * r, age) + high - cam[1], pz = z - cam[2];
+				GuardianDraw.colour(t, c, white, alphaIn + (alphaOut - alphaIn) * j / wide);
+				t.addVertex(px + Math.cos(a0) * r0, py, pz + Math.sin(a0) * r0);
+				t.addVertex(px + Math.cos(a1) * r0, py, pz + Math.sin(a1) * r0);
+				GuardianDraw.colour(t, c, white, alphaIn + (alphaOut - alphaIn) * (j + 1) / wide);
+				t.addVertex(px + Math.cos(a1) * r1, py, pz + Math.sin(a1) * r1);
+				t.addVertex(px + Math.cos(a0) * r1, py, pz + Math.sin(a0) * r1);
+			}
+			t.draw();
+		}
+	}
+
 	/** A claw as long as the arena: a line on the ground, and then the world is open along it. */
 	static final class Gash extends EarthScenes.Scene {
+		private final Floor floor = new Floor();
 		private final double[] d, side;
 		private final double warn;
 		private final int seed;
@@ -709,14 +765,7 @@ final class EnderScenes {
 		}
 
 		private void strip(Tessellator t, double[] cam, double from, double to, double half, double high, float[] c, double white, double alpha){
-			t.startDrawingQuads();
-			GuardianDraw.colour(t, c, white, alpha);
-			double py = y + high - cam[1];
-			for (int[] k : new int[][]{{0, -1}, {0, 1}, {1, 1}, {1, -1}}){
-				double f = k[0] == 0 ? from : to;
-				t.addVertex(x + d[0] * f + side[0] * half * k[1] - cam[0], py, z + d[2] * f + side[2] * half * k[1] - cam[2]);
-			}
-			t.draw();
+			floor.strip(t, cam, x, y, z, d, side, from, to, half, high, age(), c, white, alpha, alpha);
 		}
 
 		@Override
@@ -748,13 +797,7 @@ final class EnderScenes {
 			double k = age() / warn, shown = -half + 2 * half * GuardianShapes.easeOut(age() / 0.3D);
 			strip(t, cam, -half, shown, w, 0.04D, tint, 0, 0.14D + 0.16D * k);
 			strip(t, cam, -half, shown, w * k, 0.045D, GuardianDraw.DANGER, 0.1D, 0.45D);
-			for (int s = -1; s <= 1; s += 2){
-				t.startDrawingQuads();
-				GuardianDraw.colour(t, tint, 0.6D, 0.95D);
-				double ox = x + side[0] * w * s - cam[0], oy = y + 0.06D - cam[1], oz = z + side[2] * w * s - cam[2];
-				GuardianDraw.line(t, new double[]{ox - d[0] * half, oy, oz - d[2] * half}, new double[]{ox + d[0] * shown, oy, oz + d[2] * shown}, 0.07D, 0.07D);
-				t.draw();
-			}
+			for (int s = -1; s <= 1; s += 2) floor.strip(t, cam, x + side[0] * w * s, y, z + side[2] * w * s, d, side, -half, shown, 0.07D, 0.06D, age(), tint, 0.6D, 0.95D, 0.95D);
 		}
 	}
 
@@ -762,6 +805,7 @@ final class EnderScenes {
 	static final class Pillar extends EarthScenes.Scene {
 		private static final double HALF = 1.3D;
 		private static final int PIECES = 6;
+		private final Floor floor = new Floor();
 		private final double falls, stands;
 		private final int seed;
 		private boolean landed, broken;
@@ -828,15 +872,15 @@ final class EnderScenes {
 		@Override
 		void marks(Tessellator t, double[] cam){
 			// its shadow gathers before it is seen
-			if (age() < falls) GuardianDraw.ring(t, x - cam[0], y + 0.04D - cam[1], z - cam[2], 0, EnderRules.PILLAR_RADIUS * GuardianShapes.easeOut(age() / 0.3D), INK, 0, 0.75D, 0.45D);
+			if (age() < falls) floor.ring(t, cam, x, y, z, 0, EnderRules.PILLAR_RADIUS * GuardianShapes.easeOut(age() / 0.3D), 0.04D, age(), INK, 0, 0.75D, 0.45D);
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double r = EnderRules.PILLAR_RADIUS, k = GuardianShapes.clamp(age() / falls), px = x - cam[0], py = y + 0.06D - cam[1], pz = z - cam[2];
 			if (age() < falls){
-				GuardianDraw.ring(t, px, py, pz, r - 0.14D, r, tint, 0.5D, 0.95D, 0.95D);
-				GuardianDraw.ring(t, px, py, pz, 0, r * k, GuardianDraw.DANGER, 0.1D, 0.15D, 0.6D);
+				floor.ring(t, cam, x, y, z, r - 0.14D, r, 0.06D, age(), tint, 0.5D, 0.95D, 0.95D);
+				floor.ring(t, cam, x, y, z, 0, r * k, 0.05D, age(), GuardianDraw.DANGER, 0.1D, 0.15D, 0.6D);
 				t.startDrawingQuads();
 				GuardianDraw.beam(t, new double[]{px, py, pz}, new double[]{px, py + 40, pz}, 0.05D + 0.25D * k, 0.6D * k, tint, 0.3D, 0.35D * k);
 				t.draw();
@@ -991,6 +1035,7 @@ final class EnderScenes {
 	/** Where he will pass, and the wound he leaves in the air when he has. */
 	static final class Lane extends EarthScenes.Scene {
 		final int boss;
+		private final Floor floor = new Floor();
 		private final double[] from, to, d, side;
 		private final double warn, pass, length;
 		private boolean gone;
@@ -1039,15 +1084,7 @@ final class EnderScenes {
 		}
 
 		private void strip(Tessellator t, double[] cam, double from, double to, double half, double high, float[] c, double white, double a0, double a1){
-			t.startDrawingQuads();
-			double x0 = this.from[0] + d[0] * from - cam[0], z0 = this.from[2] + d[2] * from - cam[2], x1 = this.from[0] + d[0] * to - cam[0], z1 = this.from[2] + d[2] * to - cam[2], py = y + high - cam[1];
-			GuardianDraw.colour(t, c, white, a0);
-			t.addVertex(x0 - side[0] * half, py, z0 - side[2] * half);
-			t.addVertex(x0 + side[0] * half, py, z0 + side[2] * half);
-			GuardianDraw.colour(t, c, white, a1);
-			t.addVertex(x1 + side[0] * half, py, z1 + side[2] * half);
-			t.addVertex(x1 - side[0] * half, py, z1 - side[2] * half);
-			t.draw();
+			floor.strip(t, cam, this.from[0], y, this.from[2], d, side, from, to, half, high, age(), c, white, a0, a1);
 		}
 
 		@Override
@@ -1081,14 +1118,10 @@ final class EnderScenes {
 			strip(t, cam, 0, shown, w, 0.04D, tint, 0, 0.10D + 0.2D * k, 0.10D + 0.2D * k);
 			strip(t, cam, 0, shown * k, w, 0.045D, GuardianDraw.DANGER, 0.1D, 0.10D, 0.35D);
 			// its edges, and arrows that run the way he will come
+			for (int s = -1; s <= 1; s += 2) floor.strip(t, cam, from[0] + side[0] * w * s, y, from[2] + side[2] * w * s, d, side, 0, shown, 0.05D, 0.06D, age(), tint, 0.6D, 0.95D, 0.95D);
 			t.startDrawingQuads();
-			for (int s = -1; s <= 1; s += 2){
-				double[] a = {from[0] + side[0] * w * s - cam[0], y + 0.06D - cam[1], from[2] + side[2] * w * s - cam[2]};
-				GuardianDraw.colour(t, tint, 0.6D, 0.95D);
-				GuardianDraw.line(t, a, new double[]{a[0] + d[0] * shown, a[1], a[2] + d[2] * shown}, 0.05D, 0.05D);
-			}
 			for (double f = (age() * 9) % 3.0D; f < shown - 1; f += 3){
-				double[] tip = {from[0] + d[0] * (f + 1.1D) - cam[0], y + 0.06D - cam[1], from[2] + d[2] * (f + 1.1D) - cam[2]};
+				double[] tip = {from[0] + d[0] * (f + 1.1D) - cam[0], floor.at(from[0] + d[0] * (f + 0.6D), y, from[2] + d[2] * (f + 0.6D), age()) + 0.06D - cam[1], from[2] + d[2] * (f + 1.1D) - cam[2]};
 				GuardianDraw.colour(t, tint, 0.5D, 0.8D);
 				for (int s = -1; s <= 1; s += 2) GuardianDraw.line(t, tip, new double[]{tip[0] - d[0] * 1.0D + side[0] * s * 1.0D, tip[1], tip[2] - d[2] * 1.0D + side[2] * s * 1.0D}, 0.10D, 0.02D);
 			}
@@ -1113,6 +1146,7 @@ final class EnderScenes {
 
 	/** A pool under someone's feet, and the arms that come out of it and close. */
 	static final class Hands extends EarthScenes.Scene {
+		private final Floor floor = new Floor();
 		private final double r, close;
 		private final int seed;
 		private boolean shut;
@@ -1189,7 +1223,10 @@ final class EnderScenes {
 			double k = GuardianShapes.clamp(age() / close), w = wide(), px = x - cam[0], py = y + 0.05D - cam[1], pz = z - cam[2];
 			if (w < 0.05D) return;
 			GuardianDraw.wall(t, px, py, pz, w, w, 0.4D + 0.7D * k, tint, 0.1D, 0.45D, frame());
-			if (age() < close) GuardianDraw.ring(t, px, py, pz, w * (1 - k), w * (1 - k) + 0.12D, GuardianDraw.DANGER, 0.3D, 0.9D, 0.9D);
+			if (age() < close) {
+				floor.ring(t, cam, x, y, z, w * (1 - k), w * (1 - k) + 0.12D, 0.05D, age(), GuardianDraw.DANGER, 0.3D, 0.9D, 0.9D);
+				floor.ring(t, cam, x, y, z, w - 0.12D, w, 0.05D, age(), tint, 0.5D, 0.9D, 0.9D);
+			}
 			t.startDrawingQuads();
 			arms(t, cam, 0.10D, tint, 0, 0.25D);
 			t.draw();
