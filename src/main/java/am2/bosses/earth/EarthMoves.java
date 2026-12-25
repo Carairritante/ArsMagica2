@@ -39,6 +39,8 @@ public final class EarthMoves {
 		/** How far each line runs: less when a wall stopped it. */
 		double[] ends;
 		boolean answered;
+		/** The fist never landed. */
+		boolean held;
 		final Set<Integer> hit = new HashSet<Integer>();
 	}
 
@@ -161,7 +163,20 @@ public final class EarthMoves {
 		boss.crack(EarthRules.ANSWER);
 	}
 
-	/** Dig, aimed along a look: breaks the boulder over its head or one in the air. */
+	/** Whether its fist is up to break the ground, and frost would hold it there. */
+	public boolean freezable(){
+		int tick = boss.getTicksInCurrentAction();
+		return boss.getCurrentAction() == BossActions.SMASH && tick < EarthRules.SMASH_HIT || boss.getCurrentAction() == BossActions.FISSURE && tick < EarthRules.FISSURE_HIT;
+	}
+
+	/** Frost caught its fist in the air. */
+	public void freeze(){
+		double[] look = look();
+		for (Fissure f : fissures) if (f.age < 0) f.held = true;
+		answered(boss.posX + look[0], boss.posY + 5.0D, boss.posZ + look[1], SpellElement.FROST);
+	}
+
+	/** Dig, aimed along a look: breaks the boulder over its head, in its hands or in the air. */
 	public boolean dig(double[] eye, double[] dir){
 		if (boss.getHealth() <= 0) return false;
 		if (boss.getCurrentAction() == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() > 12 && boss.getTicksInCurrentAction() < EarthRules.JUDGE_THROW){
@@ -171,12 +186,20 @@ public final class EarthMoves {
 				return true;
 			}
 		}
+		if (boss.getCurrentAction() == BossActions.THROWING_ROCK && boss.getTicksInCurrentAction() >= EarthRules.ROCK_LIFT && boss.getTicksInCurrentAction() < EarthRules.ROCK_THROW){
+			double[] at = {boss.posX, boss.posY + 4.8D, boss.posZ};
+			if (EarthRules.passes(eye, dir, at, 2.4D, EarthRules.DIG_REACH) >= 0){
+				impact(at[0], at[1], at[2], 0.2D);
+				answered(at[0], at[1], at[2], SpellElement.EARTH);
+				return true;
+			}
+		}
 		for (Iterator<Boulder> it = boulders.iterator(); it.hasNext(); ){
 			Boulder b = it.next();
 			double[] at = EarthRules.arc(b.gone / b.length, b.from, b.to, 0);
 			if (b.returned != null || EarthRules.passes(eye, dir, at, 2.0D, EarthRules.DIG_REACH) < 0) continue;
 			it.remove();
-			impact(at[0], at[1], at[2], 0.22D);
+			impact(at[0], at[1], at[2], 0.2D);
 			answered(at[0], at[1], at[2], SpellElement.EARTH);
 			return true;
 		}
@@ -267,7 +290,7 @@ public final class EarthMoves {
 		sound(boss.getAttackSound(), 1.0F, 1.0F);
 		double[] look = look();
 		for (EntityLivingBase e : near(boss.posX + look[0] * 2.4D, boss.posY + 1.0D, boss.posZ + look[1] * 2.4D, 2.9D, 3.0D))
-			if (attack(e, tick == EarthRules.PUNCH_ONE ? 4 : 5)) push(e, boss.posX, boss.posZ, tick == EarthRules.PUNCH_ONE ? 0.35D : 0.95D, 0.25D);
+			if (attack(e, tick == EarthRules.PUNCH_ONE ? 5 : 6)) push(e, boss.posX, boss.posZ, tick == EarthRules.PUNCH_ONE ? 0.35D : 0.95D, 0.25D);
 	}
 
 	private void smash(int tick){
@@ -282,7 +305,7 @@ public final class EarthMoves {
 
 	private void rock(int tick){
 		if (tick < EarthRules.ROCK_THROW) face(target, 20);
-		if (tick == 7) sound("guardian.earth.crack", 1.6F, 1.1F);
+		if (tick == EarthRules.ROCK_LIFT) sound("guardian.earth.crack", 1.6F, 1.1F);
 		if (tick != EarthRules.ROCK_THROW || target == null) return;
 		sound("guardian.earth.whoosh", 2.0F, 0.7F);
 		sound(boss.getAttackSound(), 1.0F, 1.0F);
@@ -415,6 +438,11 @@ public final class EarthMoves {
 		for (Iterator<Fissure> it = fissures.iterator(); it.hasNext(); ){
 			Fissure f = it.next();
 			f.age++;
+			if (f.held){
+				it.remove();
+				for (double[] line : f.lines) EarthShow.at(boss.worldObj, boss.getEntityId(), EarthShow.STOPPED, f.x, f.y, f.z, line[0], line[1], 0.0D);
+				continue;
+			}
 			if (f.age > EarthRules.fissure(EarthRules.FISSURE_LENGTH) + 2){
 				it.remove();
 				continue;

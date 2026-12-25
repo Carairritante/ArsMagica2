@@ -16,7 +16,7 @@ public final class EarthRules {
 
 	public static final int PUNCH_ONE = 9, PUNCH_TWO = 20, PUNCH_END = 32;
 	public static final int SMASH_HIT = 16, SMASH_END = 40;
-	public static final int ROCK_THROW = 20, ROCK_END = 36;
+	public static final int ROCK_LIFT = 7, ROCK_THROW = 20, ROCK_END = 36;
 	/** Blocks a tick. */
 	public static final double ROCK_SPEED = 1.5D;
 	/** Meteor fist: it aims until LEAP_JUMP, hangs in the air, falls from LEAP_FALL to LEAP_LAND. */
