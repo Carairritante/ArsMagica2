@@ -2304,19 +2304,7 @@
     </boss>
     <boss id="BossWinterGuardian">
       <name>Winter Guardian</name>
-      <desc>
-				The Winter Guardian is truly the embodiment of it's
-				namesake. Surrounded by frigid winds that sap the
-				strength of all who near it, the Winter Guardian pummels
-				its frozen foes and shatters them with powerful strikes.
-				!p To summon the Winter Guardian, seek out an area in
-				the grips of winter. Place a gold inlay circle on the
-				ground and build an effigy to the Winter Guardian in the
-				centre, Ice on top of two Blue Topaz blocks. Then create
-				3 snow golems close by to fuel the summoning. !d
-				Warning: !l This is a very difficult boss that can take
-				down even the most well geared players.
-			</desc>
+      <desc>The embodiment of winter itself: a golem of snow and ice, with a helmet and arms that come off its body. The frigid wind around it saps the strength of all who come near. !l Recommended level: 45 !p Shell of ice: cold does not hurt it and snow heals it. Fire hurts twice as much and melts the shell. Without it, for a few seconds, everything hurts more and lightning hurts twice as much. A spell of frost at that moment is a thermal shock: the shell cracks and it is staggered. !p Fists of Ice: it launches its fists on chains. Whoever is grabbed loses mana and is dragged to it. Blink, Dispel or a spell of fire set you free, Reflect sends the fist back and a magic Wall holds it. While a fist is away it fights with less. !p Claws of Zero: jump over the low cuts and step aside of the upright ones. !p Avalanche: leave the lane on the ground. If it runs into a magic Wall it is staggered. !p Both fists on the ground open roads of ice: stay between them. !p At half of its life the blizzard and the aurora come down. Rain of Icicles: get out from under the marks. Absolute Zero: four pillars of ice fall, and whoever is not behind one of them, in the green light, freezes. Being on fire also protects, and enough fire breaks it. !p To summon the Winter Guardian, seek out an area in the grips of winter. Place a gold inlay circle on the ground and build an effigy to the Winter Guardian in the centre, Ice on top of two Blue Topaz blocks. Then create 3 snow golems close by to fuel the summoning. !d Warning: !l This is a very difficult boss that can take down even the most well geared players.</desc>
       <relatedEntries></relatedEntries>
     </boss>
     <boss id="BossArcaneGuardian">

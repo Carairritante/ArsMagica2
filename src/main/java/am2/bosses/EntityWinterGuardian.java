@@ -294,7 +294,7 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 			if (currentAction == BossActions.RISING && stage() != STAGE_RISING) currentAction = BossActions.IDLE;
 			if (getHealth() <= 0) dying++;
 			prevBodyYaw = bodyYaw;
-			float want = MathHelper.wrapAngleTo180_float((currentAction == BossActions.IDLE ? renderYawOffset : rotationYaw) - bodyYaw);
+			float want = MathHelper.wrapAngleTo180_float((currentAction == BossActions.IDLE && ticksExisted > 5 ? renderYawOffset : rotationYaw) - bodyYaw);
 			bodyYaw += ticksExisted < 3 ? want : MathHelper.clamp_float(want * 0.5F, -24.0F, 24.0F);
 			return;
 		}

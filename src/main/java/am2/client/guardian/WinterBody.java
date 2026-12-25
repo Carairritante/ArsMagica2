@@ -19,8 +19,8 @@ import org.lwjgl.opengl.GL11;
  * themselves, and it turns to ice when it dies.
  */
 public final class WinterBody {
-	/** It is never black, not even in a cave. */
-	private static final int LEAST = 9 << 4;
+	/** Snow is never brown nor black, not by torches nor in a cave: it is lit white, this much at least. */
+	private static final double LEAST = 0.66D;
 	private static final ResourceLocation BODY = new ResourceLocation("arsmagica2", "textures/guardian/winter_body.png"), RUNES = new ResourceLocation("arsmagica2", "textures/guardian/winter_runes.png");
 	private static final double UNIT = 1.0D / 16.0D, BLEND = 4.0D, FIRST = 26.0D, LAST = 74.0D, SNAP = 8.0D;
 	private static final int PLATES = 6;
@@ -125,7 +125,8 @@ public final class WinterBody {
 			GL11.glShadeModel(GL11.GL_FLAT);
 			GL11.glCullFace(GL11.GL_BACK);
 			GL11.glEnable(GL11.GL_CULL_FACE);
-			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(LEAST, bx), by);
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+			double day = Math.max(bx, by * (boss.worldObj == null ? 1.0F : boss.worldObj.getSunBrightness(partial))) / 240.0D, lamp = GuardianShapes.lerp(LEAST, 1, Math.max(white, GuardianShapes.clamp(day))), blue = lamp + (1 - lamp) * 0.45D;
 			double flash = boss.hurtTime > 0 && !dying ? (boss.hurtTime - partial) / 10.0D : 0;
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			bind(BODY);
@@ -134,7 +135,7 @@ public final class WinterBody {
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++){
 				int m = model.boxes.get(i).material;
-				if (m <= GuardianModel.GOLD || m == GuardianModel.PLATE) GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, r, g, b, 1);
+				if (m <= GuardianModel.GOLD || m == GuardianModel.PLATE) GuardianModel.sides(t, at[i], model.boxes.get(i), 0, true, r * lamp, g * (lamp + blue) / 2, b * blue, 1);
 			}
 			t.draw();
 			// ink: the same boxes a little larger, only their far sides

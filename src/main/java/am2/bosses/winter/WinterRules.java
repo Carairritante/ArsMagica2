@@ -32,9 +32,9 @@ public final class WinterRules {
 	/** The four roads of ice of its smash. */
 	public static final double SPIKES_LENGTH = 11.0D, SPIKES_SPEED = 0.75D, SPIKES_WIDTH = 0.95D;
 	/** Blocks a tick. */
-	public static final double FIST_SPEED = 1.7D, FIST_BACK = 0.95D, FIST_REACH = 26.0D;
+	public static final double FIST_SPEED = 1.7D, FIST_BACK = 0.65D, FIST_REACH = 26.0D;
 	/** Ticks it drags someone before it lets go. */
-	public static final int FIST_DRAG = 40;
+	public static final int FIST_DRAG = 44;
 	/** The part of someone's magic that the fist takes, as it always did. */
 	public static final float FIST_DRAIN = 0.10F;
 	public static final double CUT_SPEED = 1.05D, CUT_LENGTH = 24.0D, CUT_HALF = 3.6D;

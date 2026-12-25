@@ -70,10 +70,10 @@ final class WinterPose {
 				"cy -34 cx 30 aR -56 0 16 fR -4 aL 30 0 24 fL -60", "y -4 cx 40 a -60 0 -4 f -4 hx -20"};
 		for (int i = 0; i < 4; i++){
 			int at = WinterRules.CUT_FIRST + i * WinterRules.CUT_EVERY;
-			key(k, at - (i == 0 ? 4 : 5), 'o', back[i]);
+			key(k, at - (i == 0 ? 4 : 3), 'o', back[i]);
 			key(k, at - 2, 's', back[i]);
 			key(k, at + 1, 'i', cut[i]);
-			key(k, at + 4, 's', cut[i]);
+			key(k, at + 3, 's', cut[i]);
 		}
 		key(k, WinterRules.length(BossActions.RUNE_CUT, true), 's', "");
 		k = move(BossActions.CHARGE);

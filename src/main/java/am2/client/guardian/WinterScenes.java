@@ -498,13 +498,13 @@ final class WinterScenes {
 		private void pull(){
 			net.minecraft.client.entity.EntityClientPlayerMP me = Minecraft.getMinecraft().thePlayer;
 			if (held < 0 || me == null || me.getEntityId() != held || me.capabilities.disableDamage || age() - back > WinterRules.FIST_DRAG / 20.0D) return;
-			double[] w = way((age() - back) * 20 + 1.5D);
-			double mx = w[0] - me.posX, my = w[1] - (me.posY - 0.9D), mz = w[2] - me.posZ, far = Math.sqrt(mx * mx + my * my + mz * mz), most = Math.min(1, 1.5D / Math.max(0.01D, far));
+			double[] w = way((age() - back) * 20 + 2.0D);
+			double mx = w[0] - me.posX, my = w[1] - (me.posY - 0.9D), mz = w[2] - me.posZ, far = Math.sqrt(mx * mx + my * my + mz * mz), most = Math.min(1, 2.2D / Math.max(0.01D, far));
 			// a spell took them far from its hand: it does not follow
 			if (far > 8) return;
-			me.motionX = mx * most * 0.8D;
+			me.motionX = mx * most;
 			me.motionY = my * most * 0.6D + 0.08D;
-			me.motionZ = mz * most * 0.8D;
+			me.motionZ = mz * most;
 			me.fallDistance = 0;
 		}
 
@@ -833,6 +833,8 @@ final class WinterScenes {
 				double[] m = GuardianShapes.at(x + Math.cos(a) * r - cam[0], y + (i == 0 ? high() + tall - sink : -0.1D) - cam[1], z + Math.sin(a) * r - cam[2]);
 				m = i == 0 ? GuardianShapes.turned(GuardianShapes.turned(m, 0, 180 + 9 * (h(seed, 0, 3) - 0.5D)), 1, seed & 63) : GuardianShapes.turned(GuardianShapes.turned(m, 1, -Math.toDegrees(a)), 2, -30);
 				GuardianRock.spike(t, m, s * (i == 0 ? 0.17D : 0.13D), s * k, 0, ice(i), true);
+				// its upper end is a crystal too, not a flat cut
+				if (i == 0) GuardianRock.spike(t, GuardianShapes.turned(m, 0, 180), s * 0.17D, s * 0.30D, 0, ice(i), true);
 			}
 		}
 
@@ -1066,8 +1068,8 @@ final class WinterScenes {
 				life = -1;
 				return;
 			}
-			for (int i = GuardianBits.many(age() < 0.6D ? 8 : 2); i > 0; i--)
-				GuardianBits.dust(b.posX + GuardianBits.jitter(1.5D), b.posY + 1 + 3 * random(), b.posZ + GuardianBits.jitter(1.5D), GuardianBits.jitter(1), 2.2D, GuardianBits.jitter(1), 1.0D, 0.6D, GuardianDraw.WHITE);
+			for (int i = GuardianBits.many(age() < 0.6D ? 7 : 1); i > 0; i--)
+				GuardianBits.dust(b.posX + GuardianBits.jitter(1.5D), b.posY + 1 + 3 * random(), b.posZ + GuardianBits.jitter(1.5D), GuardianBits.jitter(1), 2.2D, GuardianBits.jitter(1), 0.8D, 0.45D, GuardianDraw.WHITE);
 			for (int i = GuardianBits.many(3); i > 0; i--)
 				GuardianBits.streak(b.posX + GuardianBits.jitter(1.7D), b.posY + 1.5D + 2.4D * random(), b.posZ + GuardianBits.jitter(1.7D), 0, -1.5D, 0, 0.7D, 0.04D, FROST);
 		}
@@ -1127,7 +1129,10 @@ final class WinterScenes {
 			for (int i = 0; i < n; i++){
 				double fall = (h(3, i, 0) + age * (0.16D + 0.12D * h(3, i, 1))) % 1.0D, r = REACH * Math.sqrt(h(3, i, 2)), a = h(3, i, 3) * Math.PI * 2 + age * (0.35D + 1.4D / (1.0D + r * 0.22D)), s = 0.028D + 0.045D * h(3, i, 4);
 				double[] p = {x + Math.cos(a) * r - cam[0], y + HIGH * (1 - fall) - cam[1], z + Math.sin(a) * r - cam[2]};
-				GuardianDraw.colour(t, tint, 0.85D, 0.9D * on * Math.min(1, fall * 8));
+				double close = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
+				// none in the very eye of whoever looks
+				if (close < 6) continue;
+				GuardianDraw.colour(t, tint, 0.85D, 0.9D * on * Math.min(1, fall * 8) * Math.min(1, (close - 6) / 10));
 				if (i % 4 == 0) GuardianDraw.line(t, p, new double[]{p[0] + Math.sin(a) * 0.9D, p[1] + 0.35D, p[2] - Math.cos(a) * 0.9D}, s * 0.8D, 0);
 				else {
 					t.addVertex(p[0] - view[0][0] * s, p[1] - view[0][1] * s, p[2] - view[0][2] * s);

@@ -174,7 +174,7 @@ public final class WinterMoves {
 		return found;
 	}
 
-	/** How far along a line a wall of magic stands, or -1. */
+	/** How far along a line a wall of magic stands, or -1. A wall rises where its caster is, so whoever asks looks a little ahead: it must stop them before they touch the caster. */
 	private double wall(double x, double y, double z, double dx, double dz, double from, double to){
 		double nearest = -1;
 		for (double[] w : walls()){
@@ -356,7 +356,7 @@ public final class WinterMoves {
 		f.at = q;
 		f.left -= step;
 		double flat = Math.hypot(f.dir[0], f.dir[2]);
-		double wall = flat < 0.01D ? -1 : wall(p[0], p[1], p[2], f.dir[0] / flat, f.dir[2] / flat, 0, step * flat);
+		double wall = flat < 0.01D ? -1 : wall(p[0], p[1], p[2], f.dir[0] / flat, f.dir[2] / flat, 0, step * flat + 1.6D);
 		if (wall >= 0){
 			impact(q[0], q[1] - 0.5D, q[2], 0.3D);
 			turnBack(f, null);
@@ -484,7 +484,7 @@ public final class WinterMoves {
 			Cut c = it.next();
 			double before = c.gone;
 			c.gone = Math.min(c.end, c.gone + WinterRules.CUT_SPEED);
-			double wall = wall(c.x, c.y, c.z, c.dx, c.dz, before, c.gone);
+			double wall = wall(c.x, c.y, c.z, c.dx, c.dz, before, c.gone + 1.2D);
 			if (wall >= 0){
 				show(WinterShow.CUT_STOP, c.x, c.y, c.z, c.dx, c.dz, wall);
 				it.remove();
@@ -521,7 +521,7 @@ public final class WinterMoves {
 		if (way == null || tick < WinterRules.CHARGE_GO || far <= 0) return;
 		if (tick == WinterRules.CHARGE_GO) sound("avalanche", 4.0F, 1.0F);
 		double step = Math.min(far, WinterRules.CHARGE_SPEED), x = boss.posX, z = boss.posZ;
-		double wall = wall(x, boss.posY, z, way[0], way[1], 0, step + 1.2D);
+		double wall = wall(x, boss.posY, z, way[0], way[1], 0, step + 2.8D);
 		if (wall >= 0){
 			far = 0;
 			impact(x + way[0] * wall, boss.posY, z + way[1] * wall, 0.7D);
