@@ -13,6 +13,8 @@ import java.util.Arrays;
  */
 final class BoltFrame {
 	private static final int LINE = 7, LIGHT = 9, FAN = 14;
+	/** Points in one frame after which the rest is drawn coarser. */
+	private static final int CROWD = 2600;
 	private static final double[] COS = new double[FAN + 1], SIN = new double[FAN + 1];
 
 	static {
@@ -24,7 +26,7 @@ final class BoltFrame {
 
 	/** For each point of each line: where it is from the camera, and the way sideways as long as half its width. */
 	private float[] points = new float[6 * 4096];
-	/** For each line: first point, how many, alpha at each end, how much core, how much edge, and which colours. */
+	/** For each line: first point, how many, alpha at each end, how much core, how much edge, and 1 when only its body and core are drawn. */
 	private float[] lines = new float[LINE * 256];
 	/** Round lights: x, y, z, radius, r, g, b, alpha, and 1 when it lies on the ground. */
 	private float[] lights = new float[LIGHT * 128];
@@ -67,12 +69,20 @@ final class BoltFrame {
 	 * bright part. core and edge scale the white middle and the dark outline.
 	 */
 	void line(double[] p, int count, double ox, double oy, double oz, double head, double half, double halfEnd, double alpha, double alphaEnd, double core, double edge, float[] tint){
-		if (count < 2 || head <= 0 || alpha <= 0.004D && alphaEnd <= 0.004D) return;
+		if (count < 2 || head <= 0 || alpha <= 0.02D && alphaEnd <= 0.02D) return;
 		double reach = Math.min(1.0D, head) * (count - 1);
-		int whole = (int)Math.floor(reach + 1.0E-6D), n = whole + 1;
+		int whole = (int)Math.floor(reach + 1.0E-6D);
 		double part = reach - whole;
-		if (part > 0.02D && whole < count - 1) n++;
-		if (n < 2) return;
+		if (part <= 0.02D || whole >= count - 1) part = 0;
+		if (whole < 1 && part == 0) return;
+		// what is too small to be seen from here is not drawn: neither short pieces nor the soft layers of thin lines
+		int m = count / 2 * 3, z0 = (count - 1) * 3;
+		double away = Math.max(0.5D, Math.sqrt(square(p[m] + ox - camX - eyeX) + square(p[m + 1] + oy - camY - eyeY) + square(p[m + 2] + oz - camZ - eyeZ)));
+		double length = Math.sqrt(square(p[z0] - p[0]) + square(p[z0 + 1] - p[1]) + square(p[z0 + 2] - p[2]));
+		boolean crowded = pointCount > (low ? CROWD / 3 : CROWD);
+		boolean fine = Math.max(half, halfEnd) / away < 0.0032D, thin = crowded || fine;
+		int step = pieces(count - 1, length / away, !crowded ? 0.011D : fine ? 0.032D : 0.016D);
+		int n = whole / step + 1 + (whole % step != 0 || part > 0 ? 1 : 0);
 		if ((pointCount + n) * 6 > points.length) points = Arrays.copyOf(points, Math.max(points.length * 2, (pointCount + n) * 6));
 		if ((lineCount + 1) * LINE > lines.length){
 			lines = Arrays.copyOf(lines, lines.length * 2);
@@ -81,10 +91,11 @@ final class BoltFrame {
 		int first = pointCount;
 		for (int i = 0; i < n; i++){
 			double x, y, z;
-			if (i <= whole){
-				x = p[i * 3];
-				y = p[i * 3 + 1];
-				z = p[i * 3 + 2];
+			if (i < n - 1 || part == 0){
+				int a = Math.min(whole, i * step) * 3;
+				x = p[a];
+				y = p[a + 1];
+				z = p[a + 2];
 			}else {
 				int a = whole * 3;
 				x = p[a] + (p[a + 3] - p[a]) * part;
@@ -98,12 +109,12 @@ final class BoltFrame {
 		}
 		for (int i = 0; i < n; i++){
 			int at = (first + i) * 6, a = (first + Math.max(0, i - 1)) * 6, b = (first + Math.min(n - 1, i + 1)) * 6;
-			double vx = points[at] - eyeX, vy = points[at + 1] - eyeY, vz = points[at + 2] - eyeZ, away = Math.sqrt(vx * vx + vy * vy + vz * vz);
+			double vx = points[at] - eyeX, vy = points[at + 1] - eyeY, vz = points[at + 2] - eyeZ, far = Math.sqrt(vx * vx + vy * vy + vz * vz);
 			double dx = points[b] - points[a], dy = points[b + 1] - points[a + 1], dz = points[b + 2] - points[a + 2];
 			double sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx, s = Math.sqrt(sx * sx + sy * sy + sz * sz);
-			double f = i / (double)(count - 1), wide = half + (halfEnd - half) * f;
+			double f = Math.min(reach, i * step) / (count - 1), wide = half + (halfEnd - half) * f;
 			// never thinner than about a pixel, or it would break up far away
-			wide = Math.max(wide, away * 0.0011D);
+			wide = Math.max(wide, far * 0.0011D);
 			if (s < 1.0E-7D) s = 1.0E-7D;
 			points[at + 3] = (float)(sx / s * wide);
 			points[at + 4] = (float)(sy / s * wide);
@@ -113,11 +124,23 @@ final class BoltFrame {
 		lines[l] = first;
 		lines[l + 1] = n;
 		lines[l + 2] = (float)alpha;
-		lines[l + 3] = (float)(alpha + (alphaEnd - alpha) * (n - 1) / (count - 1));
+		lines[l + 3] = (float)(alpha + (alphaEnd - alpha) * reach / (count - 1));
 		lines[l + 4] = (float)core;
 		lines[l + 5] = (float)edge;
+		lines[l + 6] = thin ? 1 : 0;
 		tints[lineCount++] = tint;
 		pointCount += n;
+	}
+
+	private static double square(double v){
+		return v * v;
+	}
+
+	/** How many pieces of a line to take as one, a power of two, so that each looks at least so long (in radians). */
+	static int pieces(int count, double looks, double least){
+		int step = 1;
+		while (step * 4 <= count && looks * step / count < least) step *= 2;
+		return step;
 	}
 
 	/** A round light that faces the camera. shade 1 is the body colour of the tint, 2 the halo, 0 the core. */
@@ -167,12 +190,12 @@ final class BoltFrame {
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 			t.startDrawingQuads();
-			for (int i = 0; i < lineCount; i++) ribbon(t, i, 9, 3.4F, 0.62F * lines[i * LINE + 5]);
+			for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 9, 3.4F, 0.62F * lines[i * LINE + 5]);
 			t.draw();
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 			t.startDrawingQuads();
 			for (int i = 0; i < lightCount; i++) round(t, i);
-			if (!low) for (int i = 0; i < lineCount; i++) ribbon(t, i, 6, 8.0F, 0.26F);
+			if (!low) for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 6, 8.0F, 0.26F);
 			for (int i = 0; i < lineCount; i++) ribbon(t, i, 3, 2.1F, 0.95F);
 			t.draw();
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -241,6 +264,8 @@ final class BoltFrame {
 
 	/** Corners sent last frame, for measuring. */
 	int corners(){
-		return pointCount * 8 * (low ? 3 : 4) + lightCount * FAN * 8;
+		int out = lightCount * FAN * 8;
+		for (int i = 0; i < lineCount; i++) out += ((int)lines[i * LINE + 1] - 1) * 8 * (lines[i * LINE + 6] != 0 ? 2 : low ? 3 : 4);
+		return out;
 	}
 }

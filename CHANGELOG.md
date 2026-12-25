@@ -17,6 +17,18 @@
 - Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+## CR-47 — 25/12/2026 (Raio: visual novo para cada forma da magia)
+
+- **O raio é desenhado por código**, sem nenhuma imagem: tronco quebrado com galhos, uma guia fraca que desce, a descarga forte e dois repiques. No chão ficam veios que esfriam do branco para o laranja.
+- **Cada forma tem o seu raio**: o Projétil é o próprio raio voando; o Feixe é um arco contínuo que sai da mão; a Área chama vários raios do céu; a Zona carrega o chão e descarrega; a Onda é uma cortina de raios que avança; a Parede é uma rede elétrica; a Corrente pula de alvo em alvo; o Toque vai da mão ao alvo; a Runa sobe do chão; em si mesmo cai um raio do céu. Debaixo de teto, o raio sai do teto.
+- O modificador Cor muda a cor do raio. Quanto mais raios juntos, mais grosso e mais alto o trovão.
+- Dano, custo, alcance e limites da magia não mudaram.
+- Peso: o que é pequeno demais para se ver de longe não é desenhado, e há um teto por quadro. A opção de gráficos baixos corta galhos e raios; sem gráficos, fica só o trovão. `Slash_Impact_Frames=false` tira o clarão do céu.
+- **Servidor e clientes precisam do mesmo JAR**: o pacote do impacto agora leva a forma e os pontos atingidos.
+- `BoltClient` tem chamadas prontas para outros efeitos usarem o mesmo raio.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: as dez formas, o feixe também em primeira pessoa, o modificador Cor e um raio debaixo de teto.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo, gráficos baixos e o pack completo.
+- **Corrigido**: segurar um Feixe com Raio, Explosão ou Escavar não acertava ninguém, porque cada instante contava como uma conjuração e o limite de 3 em 10 segundos fechava antes do primeiro acerto. Agora segurar conta como uma só e o Feixe acerta a cada meio segundo; soltar e apertar de novo conta outra. Nome CR-47 mantido.
 
 ## CR-47 — 25/12/2026 (JAR menor, sem mudar o visual)
 
