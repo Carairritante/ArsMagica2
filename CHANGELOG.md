@@ -17,6 +17,24 @@
 - Compêndio: página nova em português e inglês. As outras línguas continuam com o texto antigo.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe; Refletir e parede contra as lanças; Gelo e Fogo na Descarga; Dissipar, Passo Etéreo, magias e parede contra o Para-raios; Dissipar nas runas; pulo e Refletir no Pulso; abrigo e quebra do Juízo; Raio curando; troca de fase; gravar e reler; ritual inteiro, interrompido e com bateria carregada; luta inteira com a inteligência dele ligada (97 segundos); prêmio e a página do Compêndio. Testes novos para as regras, as poses e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, partículas mínimas, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+## CR-47 — 25/12/2026 (Guardião da Vida: filhos, fios e visual de anime)
+
+- **Corpo**: a mesma semente dourada na mão de mármore, com os quatro selos verdes girando em volta. Agora ela se abre em pétalas, tem um olho dentro e asas de luz: duas na primeira fase, seis na segunda. Usa a textura antiga; asas, halo, olho e selos são desenhados pelo código.
+- **Filhos da Vida**: como antes, ele quase nunca luta sozinho. Chama 3 criaturas (4 menores na segunda fase) e as prende com fios de luz. Enquanto houver fio, cada golpe nele corre até um filho. **Corrigido**: antes o golpe chegava aos aliados com dano zero, então protegê-lo não custava nada a eles.
+- Dissipar corta os fios por 8 segundos. Sem nenhum filho vivo, ele fica atordoado por 4,5 segundos e recebe 25% a mais.
+- **Almas**: a vida de um filho caído volta para ele e o cura em 6. Quem tocar nela no caminho fica com a cura (4).
+- **Sementes da Vertigem** (4 ou 7; 6 de dano): dão náusea e embaralham os movimentos, como o antigo projétil dele. Refletir devolve a semente e ela tira 8, mesmo com os fios.
+- **Batimento** (4 ou 6 ondas; 8 de dano): pule cada onda. **Abraço das Asas** (7 de dano): arremessa quem está a menos de 6 blocos.
+- **Renascer**: ele se cura em 3 por vez, até 33, com o coração exposto e sem fios. Golpes o interrompem e o atordoam; fogo, gelo, terra, arcano e trevas valem o dobro.
+- **Segunda fase**, com metade da vida: Fio do Destino (3 de dano por vez, que ele recebe como cura; quebra a mais de 15 blocos, com uma parede no meio, com três golpes ou com Dissipar) e Penas do Serafim (seis levas de penas do céu, 10 de dano, cada uma marcada antes no chão).
+- Magia sagrada o cura em 3.
+- **Invocação**: a regra é a mesma, e nada foi acrescentado ao ato em si. A cena começa quando o Guardião aparece: um feixe de lua, os quatro selos e a semente que desce e se abre, dentro da mesma barreira dos outros Guardiões. Ele agora surge no centro do bloco do meio. Aparição de 6,2 segundos e morte de 8,5 segundos.
+- Vida (200), armadura, limite de 7 por golpe, cura passiva e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- 18 sons novos, feitos por `tools/guardians/life_sounds.py`; o corpo vem de `tools/guardians/life_guardian.py`. Nenhuma textura nova.
+- Compêndio: a página mantém o texto da invocação e explica cada golpe e a resposta, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, fios com magia e espada, Dissipar, Refletir, alma apanhada e perdida, cura completa e interrompida, as quatro formas de quebrar o fio vermelho, as condições de noite e lua cheia da invocação, círculo de giz e velas intactos, gravar e reler a fase, luta com a inteligência dele ligada nas duas fases, prêmios, página do Compêndio e avisos com partículas mínimas. Testes novos para as regras, as poses e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
 ## CR-47 — 25/12/2026 (Raio: visual novo para cada forma da magia)
 
 - **O raio é desenhado por código**, sem nenhuma imagem: tronco quebrado com galhos, uma guia fraca que desce, a descarga forte e dois repiques. No chão ficam veios que esfriam do branco para o laranja.
