@@ -370,6 +370,7 @@ public class ClientTickHandler{
 			}
 			am2.client.vfx.CastingAtmosphereVFX.onClientTick(Minecraft.getMinecraft());
 			am2.client.vfx.AnimeBeamVFX.onClientTick(Minecraft.getMinecraft());
+			am2.client.bolt.BoltClient.onClientTick(Minecraft.getMinecraft());
 		}
 
 		if (Minecraft.getMinecraft().thePlayer != null){
