@@ -2,12 +2,10 @@ package am2.bosses.water;
 
 import am2.bosses.BossActions;
 import am2.bosses.EntityWaterGuardian;
-import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
 import am2.bosses.magic.BossArena;
 import am2.buffs.BuffList;
 import am2.damage.DamageSources;
-import am2.entities.EntitySpellEffect;
 import am2.network.AMNetHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -43,12 +41,6 @@ public final class WaterMoves{
 		final Set<Integer> struck = new HashSet<Integer>();
 	}
 
-	private static final class Wave{
-		double x, y, z, dx, dz, gap, front;
-		int wait;
-		final Set<Integer> struck = new HashSet<Integer>();
-	}
-
 	private static final class Geyser{
 		double x, y, z, radius;
 		float damage;
@@ -58,14 +50,12 @@ public final class WaterMoves{
 	private final EntityWaterGuardian boss;
 	private final List<Flying> flying = new ArrayList<Flying>();
 	private final List<Blade> blades = new ArrayList<Blade>();
-	private final List<Wave> waves = new ArrayList<Wave>();
 	private final List<Geyser> geysers = new ArrayList<Geyser>();
 	private final List<EntityWaterGuardian> clones = new ArrayList<EntityWaterGuardian>();
 	private final Set<Integer> reflecting = new HashSet<Integer>();
 	private EntityLivingBase target;
-	private int diveWait = 60, spinWait, cloneWait = 160, waveWait = 80, floodWait, dragonWait = 120, volley, clonesLeft, side = 1, seed, floodTick, floodLeft, dragonLeft;
-	private double[] flood, dragon, way;
-	private EntityLivingBase dragonBy;
+	private int diveWait = 60, spinWait, cloneWait = 160, floodWait, volley, clonesLeft, side = 1, seed, floodTick, floodLeft;
+	private double[] flood;
 
 	public WaterMoves(EntityWaterGuardian boss){
 		this.boss = boss;
@@ -77,12 +67,9 @@ public final class WaterMoves{
 		s.dive = diveWait <= 0;
 		s.spin = spinWait <= 0;
 		s.clone = cloneWait <= 0;
-		s.wave = waveWait <= 0;
 		s.flood = floodWait <= 0;
-		s.dragon = dragonWait <= 0;
 		s.split = !clones.isEmpty();
 		s.flooded = floodLeft > 0;
-		s.flying = dragonLeft > 0;
 		return s;
 	}
 
@@ -97,9 +84,7 @@ public final class WaterMoves{
 		case VEIL: diveWait = WaterRules.DIVE_WAIT; break;
 		case SPINNING: spinWait = WaterRules.SPIN_WAIT; break;
 		case CLONE: cloneWait = WaterRules.CLONE_WAIT; break;
-		case FISSURE: waveWait = WaterRules.WAVE_WAIT; break;
 		case DOMAIN: floodWait = WaterRules.FLOOD_WAIT; break;
-		case BEAM: dragonWait = WaterRules.DRAGON_WAIT; break;
 		default: break;
 		}
 		if (boss.isClone()) return;
@@ -113,16 +98,12 @@ public final class WaterMoves{
 		if (diveWait > 0) diveWait--;
 		if (spinWait > 0) spinWait--;
 		if (cloneWait > 0 && clones.isEmpty()) cloneWait--;
-		if (waveWait > 0) waveWait--;
 		if (floodWait > 0 && floodLeft <= 0) floodWait--;
-		if (dragonWait > 0 && dragonLeft <= 0) dragonWait--;
 		flying();
 		blades();
-		waves();
 		geysers();
 		clones();
 		flood();
-		dragon();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
@@ -134,9 +115,7 @@ public final class WaterMoves{
 		case SPINNING: spin(tick); break;
 		case CLONE: split(tick); break;
 		case CASTING: fury(tick); break;
-		case FISSURE: wave(tick); break;
 		case DOMAIN: open(tick); break;
-		case BEAM: call(tick); break;
 		default: break;
 		}
 		int length = boss.isFrozen() ? WaterRules.FROZEN_END : WaterRules.length(boss.getCurrentAction(), boss.isEnraged());
@@ -148,10 +127,8 @@ public final class WaterMoves{
 		found();
 		flying.clear();
 		blades.clear();
-		waves.clear();
 		geysers.clear();
 		if (floodLeft > 0) drain(WaterShow.FLOOD_END);
-		if (dragonLeft > 0) endDragon(false);
 	}
 
 	// ---------------------------------------------------------------- appearing and changing
@@ -201,8 +178,21 @@ public final class WaterMoves{
 		}
 	}
 
+	/** Frost while the drops still wait: they are ice, and fall. The needles that had left fly on. */
+	public boolean freezeNeedles(){
+		int count = WaterRules.needles(boss.isEnraged()), tick = boss.getTicksInCurrentAction();
+		if (boss.getCurrentAction() != BossActions.VOLLEY || tick >= WaterRules.fires(count - 1)) return false;
+		for (int i = 0; i < count; i++) if (tick < WaterRules.fires(i)){
+			double[] p = WaterRules.drop(i, count, boss.posX, boss.posY, boss.posZ, boss.rotationYaw);
+			show(WaterShow.ICE, p[0], p[1] - 1.8D, p[2], 1);
+		}
+		boss.setCurrentAction(BossActions.IDLE);
+		for (EntityWaterGuardian c : clones) c.setCurrentAction(BossActions.IDLE);
+		return true;
+	}
+
 	private void needle(double[] from, double[] at, float damage, EntityLivingBase returnedBy){
-		Flying f = fly(from, WaterRules.unit(at[0] - from[0], at[1] - from[1], at[2] - from[2]), 42.0D, WaterRules.NEEDLE_SPEED, damage);
+		Flying f = fly(from, WaterRules.unit(at[0] - from[0], at[1] - from[1], at[2] - from[2]), WaterRules.NEEDLE_REACH, WaterRules.NEEDLE_SPEED, damage);
 		f.volley = volley;
 		f.by = returnedBy;
 		show(WaterShow.NEEDLE, from[0], from[1], from[2], f.to[0], f.to[1], f.to[2], f.length / f.speed);
@@ -483,79 +473,13 @@ public final class WaterMoves{
 		if (first % (arms * 4) == 0) sound("needle", 1.6F, 0.7F + 0.5F * boss.getRNG().nextFloat());
 	}
 
-	// ---------------------------------------------------------------- the great wave
-
-	private void wave(int tick){
-		face(target, tick < WaterRules.WAVE_FIRST ? 20 : 4);
-		int since = tick - WaterRules.WAVE_FIRST;
-		if (since < 0 || since % WaterRules.WAVE_AGAIN != 0 || since / WaterRules.WAVE_AGAIN >= WaterRules.waves(boss.isEnraged())) return;
-		double[] d = look();
-		if (target != null){
-			double length = Math.max(0.1D, Math.hypot(target.posX - boss.posX, target.posZ - boss.posZ));
-			d = new double[]{(target.posX - boss.posX) / length, (target.posZ - boss.posZ) / length};
-		}
-		Wave w = new Wave();
-		w.x = boss.posX;
-		w.y = ground(boss.posX, boss.posY, boss.posZ);
-		w.z = boss.posZ;
-		w.dx = d[0];
-		w.dz = d[1];
-		// never right in front of whoever it is meant for, but near enough to be reached
-		w.gap = (boss.getRNG().nextBoolean() ? 1 : -1) * (3.2D + 2.6D * boss.getRNG().nextDouble());
-		w.wait = WaterRules.WAVE_WARN;
-		waves.add(w);
-		show(WaterShow.WAVE, w.x, w.y, w.z, w.dx, w.dz, w.gap, w.wait);
-		sound("wave", 5.0F, 1.0F);
-	}
-
-	private void waves(){
-		if (waves.isEmpty()) return;
-		List<double[]> walls = null;
-		for (Iterator<Wave> it = waves.iterator(); it.hasNext(); ){
-			Wave w = it.next();
-			if (--w.wait > 0) continue;
-			w.front += WaterRules.WAVE_SPEED;
-			for (EntityLivingBase e : near(w.x + w.dx * w.front, w.y, w.z + w.dz * w.front, WaterRules.WAVE_HALF + 2.0D, 6.0D)){
-				double along = (e.posX - w.x) * w.dx + (e.posZ - w.z) * w.dz, across = (e.posX - w.x) * -w.dz + (e.posZ - w.z) * w.dx;
-				if (w.struck.contains(e.getEntityId()) || !WaterRules.wets(w.front, along, across, e.boundingBox.minY - w.y, w.gap)) continue;
-				if (walls == null) walls = walls();
-				if (sheltered(w, e, along, walls)) continue;
-				w.struck.add(e.getEntityId());
-				if (attack(e, 9)) fling(e, w.dx * 1.1D, 0.45D, w.dz * 1.1D);
-			}
-			if (w.front >= WaterRules.WAVE_REACH) it.remove();
-		}
-	}
-
-	/** Behind a block, or behind a wall of magic, it breaks. */
-	private boolean sheltered(Wave w, EntityLivingBase e, double along, List<double[]> walls){
-		double y = e.boundingBox.minY + 0.6D, back = Math.min(4.0D, Math.max(0.5D, along));
-		if (boss.worldObj.rayTraceBlocks(Vec3.createVectorHelper(e.posX, y, e.posZ), Vec3.createVectorHelper(e.posX - w.dx * back, y, e.posZ - w.dz * back)) != null) return true;
-		for (double[] wall : walls){
-			double at = EarthRules.meets(e.posX, e.posZ, -w.dx, -w.dz, wall);
-			if (at >= 0 && at < along && Math.abs(wall[4] - w.y) < 4.0D) return true;
-		}
-		return false;
-	}
-
-	/** The walls of magic around: their ends, and their height last. */
-	private List<double[]> walls(){
-		List<double[]> found = new ArrayList<double[]>();
-		for (Object o : boss.worldObj.getEntitiesWithinAABB(EntitySpellEffect.class, boss.boundingBox.expand(40, 12, 40))){
-			double[] ends = ((EntitySpellEffect)o).wallEnds();
-			if (ends != null) found.add(new double[]{ends[0], ends[1], ends[2], ends[3], ((EntitySpellEffect)o).posY});
-		}
-		return found;
-	}
-
 	// ---------------------------------------------------------------- the flood
 
 	private void open(int tick){
 		face(target, 10);
 		if (tick == 1) sound("gather", 4.0F, 0.8F);
 		if (tick != WaterRules.FLOOD_OPEN) return;
-		BossArena a = boss.getArena();
-		flood = a.isOpen() ? new double[]{a.x(), a.y(), a.z()} : new double[]{boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ};
+		flood = new double[]{boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ};
 		floodLeft = WaterRules.FLOOD_LAST;
 		floodTick = 0;
 		show(WaterShow.FLOOD, flood[0], flood[1], flood[2], WaterRules.FLOOD_RADIUS, WaterRules.FLOOD_LAST);
@@ -580,8 +504,8 @@ public final class WaterMoves{
 				geyser(x, ground(x, e.posY, z), z, WaterRules.GEYSER_RADIUS, 8, WaterRules.GEYSER_WARN);
 			}
 		}
-		if (floodTick % 16 == 0 && floodTick > 40 && floodLeft > WaterRules.GEYSER_WARN){
-			double a = boss.getRNG().nextDouble() * Math.PI * 2, r = (WaterRules.FLOOD_RADIUS - 3.0D) * Math.sqrt(boss.getRNG().nextDouble()), x = flood[0] + Math.cos(a) * r, z = flood[2] + Math.sin(a) * r;
+		if (floodTick % 30 == 0 && floodTick > 40 && floodLeft > WaterRules.GEYSER_WARN){
+			double a = boss.getRNG().nextDouble() * Math.PI * 2, r = (WaterRules.FLOOD_RADIUS - 1.5D) * Math.sqrt(boss.getRNG().nextDouble()), x = flood[0] + Math.cos(a) * r, z = flood[2] + Math.sin(a) * r;
 			geyser(x, ground(x, flood[1], z), z, WaterRules.GEYSER_RADIUS, 8, WaterRules.GEYSER_WARN);
 		}
 	}
@@ -601,84 +525,6 @@ public final class WaterMoves{
 		if (floodLeft <= 0) return false;
 		drain(WaterShow.FLOOD_ICE);
 		return true;
-	}
-
-	// ---------------------------------------------------------------- the dragon
-
-	private void call(int tick){
-		face(target, 10);
-		if (tick == 1){
-			show(WaterShow.DRAGON, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 4.0F, 0.7F);
-		}
-		if (tick != WaterRules.DRAGON_FLY) return;
-		double[] l = look();
-		dragon = new double[]{boss.posX + l[0] * 1.5D, boss.posY + 5.0D, boss.posZ + l[1] * 1.5D};
-		way = WaterRules.unit(l[0], 0.35D, l[1]);
-		dragonLeft = WaterRules.DRAGON_LAST;
-		dragonBy = null;
-		sound("dragon", 6.0F, 1.0F);
-	}
-
-	private void dragon(){
-		if (dragonLeft <= 0) return;
-		dragonLeft--;
-		double tx, ty, tz;
-		if (dragonBy != null){
-			tx = boss.posX;
-			ty = boss.posY + 1.8D;
-			tz = boss.posZ;
-		}else if (target != null){
-			tx = target.posX;
-			ty = target.boundingBox.minY + target.height * 0.5D;
-			tz = target.posZ;
-		}else{
-			tx = dragon[0] + way[0] * 8;
-			ty = dragon[1] - 2;
-			tz = dragon[2] + way[2] * 8;
-		}
-		way = WaterRules.turn(way, WaterRules.unit(tx - dragon[0], ty - dragon[1], tz - dragon[2]), dragonBy != null ? 9.0D : WaterRules.DRAGON_TURN);
-		double[] to = {dragon[0] + way[0] * WaterRules.DRAGON_SPEED, dragon[1] + way[1] * WaterRules.DRAGON_SPEED, dragon[2] + way[2] * WaterRules.DRAGON_SPEED};
-		MovingObjectPosition block = boss.worldObj.rayTraceBlocks(vec(dragon), vec(to));
-		// it runs along the ground like a river, but a wall breaks it
-		if (block != null && block.sideHit == 1){
-			way = WaterRules.unit(way[0], 0.02D, way[2]);
-			to = new double[]{dragon[0] + way[0] * WaterRules.DRAGON_SPEED, dragon[1] + 0.05D, dragon[2] + way[2] * WaterRules.DRAGON_SPEED};
-			block = boss.worldObj.rayTraceBlocks(vec(dragon), vec(to));
-			if (block != null && block.sideHit == 1) block = null;
-		}
-		// against a wall it bursts on this side of it
-		if (block == null) dragon = to;
-		show(WaterShow.DRAGON_AT, dragon[0], dragon[1], dragon[2], way[0], way[1], way[2]);
-		if (dragonBy != null && boss.getDistanceSq(dragon[0], dragon[1] - 1.8D, dragon[2]) < 5.0D){
-			EntityLivingBase by = dragonBy;
-			endDragon(true);
-			boss.struckByItsOwn(by, 10, 3);
-			return;
-		}
-		if (dragonBy == null) for (EntityLivingBase e : near(dragon[0], dragon[1], dragon[2], WaterRules.DRAGON_WIDTH, 3.0D)){
-			if (dragon[1] < e.boundingBox.minY - WaterRules.DRAGON_WIDTH || dragon[1] > e.boundingBox.maxY + WaterRules.DRAGON_WIDTH) continue;
-			if (reflects(e, -1000)){
-				reflecting.clear();
-				dragonBy = e;
-				dragonLeft = 80;
-				way = WaterRules.unit(boss.posX - dragon[0], 0.6D, boss.posZ - dragon[2]);
-				EarthShow.at(boss.worldObj, 0, EarthShow.ANSWER, e.posX, e.posY + 1.0D, e.posZ, am2.bosses.magic.SpellElement.ARCANE.colour);
-				sound("dragon", 6.0F, 1.3F);
-				return;
-			}
-			endDragon(false);
-			return;
-		}
-		if (block != null || dragonLeft <= 0) endDragon(false);
-	}
-
-	private void endDragon(boolean returned){
-		dragonLeft = 0;
-		show(WaterShow.DRAGON_END, dragon[0], dragon[1], dragon[2], returned ? 1 : 0);
-		boss.worldObj.playSoundEffect(dragon[0], dragon[1], dragon[2], "arsmagica2:guardian.water.burst", 5.0F, 0.85F);
-		if (returned || boss.getHealth() <= 0) return;
-		for (EntityLivingBase e : near(dragon[0], dragon[1], dragon[2], WaterRules.DRAGON_BURST, 3.5D)) if (open(dragon, e) && attack(e, 14)) push(e, dragon[0], dragon[2], 0.9D, 0.5D);
 	}
 
 	// ---------------------------------------------------------------- helpers
@@ -721,11 +567,6 @@ public final class WaterMoves{
 			if (Math.hypot(e.posX - x, e.posZ - z) <= radius + e.width / 2.0D) found.add(e);
 		}
 		return found;
-	}
-
-	/** Whether no wall stands between a place and its feet, or its head. */
-	private boolean open(double[] from, EntityLivingBase e){
-		return boss.worldObj.rayTraceBlocks(vec(from), Vec3.createVectorHelper(e.posX, e.boundingBox.minY + 0.3D, e.posZ)) == null || boss.worldObj.rayTraceBlocks(vec(from), Vec3.createVectorHelper(e.posX, e.boundingBox.maxY - 0.1D, e.posZ)) == null;
 	}
 
 	private boolean attack(EntityLivingBase e, float damage){

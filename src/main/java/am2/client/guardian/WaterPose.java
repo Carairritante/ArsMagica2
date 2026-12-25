@@ -24,7 +24,6 @@ final class WaterPose {
 	}
 
 	static final float[] REST = pose(0.12, 3, 0, 0.92, 1.28, 0.34, -0.92, 1.28, 0.34, 0.15, 0.1, 0);
-	private static final float[] CALM = pose(0.18, -4, -8, 1.05, 2.30, 0.10, -1.05, 2.30, 0.10, 0.4, 0.5, 0);
 	private static final float[] AIM = pose(0.22, 6, 4, 0.75, 1.35, -0.30, -0.45, 2.10, 1.15, 0.35, 0.5, 0);
 	private static final float[] BACK = pose(0.22, -8, 0, 0.80, 1.60, 0.70, -1.05, 2.55, -0.55, 0.3, 0.4, 0);
 	private static final float[] HIGH = pose(0.25, -10, -10, 0.80, 1.40, 0.50, -0.75, 3.25, -0.40, 0.3, 0.4, 0);
@@ -35,8 +34,6 @@ final class WaterPose {
 	private static final float[] CLASP = pose(0.10, 14, 14, 0.14, 1.70, 0.62, -0.14, 1.70, 0.62, 0.0, 0.0, 0);
 	private static final float[] WRATH = pose(0.55, -12, -24, 1.15, 3.05, 0.25, -1.15, 3.05, 0.25, 1.0, 1.3, 0);
 	private static final float[] SCOOP = pose(0.00, 26, 10, 0.75, 0.55, 0.85, -0.75, 0.55, 0.85, 0.2, 0.2, 0);
-	private static final float[] LIFT = pose(0.40, -14, -14, 0.80, 3.10, 0.10, -0.80, 3.10, 0.10, 0.6, 0.7, 0);
-	private static final float[] PUSH = pose(0.15, 20, 4, 0.55, 1.85, 1.30, -0.55, 1.85, 1.30, 0.8, 0.9, 0);
 	private static final float[] SAG = pose(-0.10, 24, 34, 0.80, 0.62, 0.50, -0.80, 0.62, 0.50, 0.5, 0.0, 0.34);
 	private static final float[] PUDDLE = pose(0, 0, 0, 0.60, 1.10, 0.20, -0.60, 1.10, 0.20, 1.2, 0.4, 1);
 
@@ -88,28 +85,8 @@ final class WaterPose {
 		}
 		case CASTING:
 			return mix(mix(REST, WRATH, GuardianShapes.overshoot(tick / 10.0D)), REST, GuardianShapes.smooth((tick - WaterRules.CHAOS_TO) / 12.0D));
-		case FISSURE: {
-			double since = (tick - WaterRules.WAVE_FIRST) % WaterRules.WAVE_AGAIN;
-			if (tick < WaterRules.WAVE_FIRST) return mix(REST, SCOOP, GuardianShapes.smooth(tick / WaterRules.WAVE_FIRST));
-			boolean again = tick >= WaterRules.WAVE_FIRST + WaterRules.WAVE_AGAIN;
-			if (tick > WaterRules.WAVE_FIRST + WaterRules.WAVE_AGAIN * 2 - 2) since = 99;
-			// the second is scooped from where the arms ended the first
-			return mix(mix(again ? mix(PUSH, SCOOP, GuardianShapes.smooth(since / 5.0D)) : SCOOP, LIFT, GuardianShapes.smooth(since / 15.0D)), PUSH, GuardianShapes.easeOut((since - 18) / 4.0D));
-		}
 		case DOMAIN:
 			return mix(mix(mix(REST, SCOOP, GuardianShapes.smooth(tick / 7.0D)), WRATH, GuardianShapes.smooth((tick - 8) / 17.0D)), REST, GuardianShapes.smooth((tick - 36) / 10.0D));
-		case BEAM: {
-			float[] p = mix(mix(REST, CALM, GuardianShapes.smooth(tick / 8.0D)), PUSH, GuardianShapes.easeOut((tick - WaterRules.DRAGON_FLY + 2) / 5.0D));
-			// it winds the water over its head
-			double wind = GuardianShapes.clamp(tick / 8.0D) * (1 - GuardianShapes.clamp((tick - WaterRules.DRAGON_FLY + 4) / 3.0D)), a = tick * 0.42D;
-			p[L] += (float)(0.5D * Math.cos(a) * wind);
-			p[L + 1] += (float)(0.7D * wind);
-			p[L + 2] += (float)(0.5D * Math.sin(a) * wind);
-			p[R] -= (float)(0.5D * Math.cos(a) * wind);
-			p[R + 1] += (float)(0.7D * wind);
-			p[R + 2] -= (float)(0.5D * Math.sin(a) * wind);
-			return mix(p, REST, GuardianShapes.smooth((tick - 48) / 12.0D));
-		}
 		default:
 			return REST.clone();
 		}

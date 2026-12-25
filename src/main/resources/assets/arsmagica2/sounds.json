@@ -757,12 +757,6 @@
 			"guardian/water/cut"
 		]
 	},
-	"guardian.water.dragon": {
-		"category": "hostile",
-		"sounds": [
-			"guardian/water/dragon"
-		]
-	},
 	"guardian.water.drank": {
 		"category": "hostile",
 		"sounds": [
@@ -857,12 +851,6 @@
 		"category": "hostile",
 		"sounds": [
 			"guardian/water/through"
-		]
-	},
-	"guardian.water.wave": {
-		"category": "hostile",
-		"sounds": [
-			"guardian/water/wave"
 		]
 	},
 	"guardian.arcane.seal": {

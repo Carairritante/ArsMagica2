@@ -88,24 +88,9 @@ final class WaterEffects {
 		case WaterShow.CHAOS:
 			EarthEffects.add(new WaterScenes.Chaos(id, x, y, z, (int)v[4], (int)v[5], tones));
 			break;
-		case WaterShow.WAVE:
-			EarthEffects.add(new WaterScenes.Wave(x, y, z, v[4], v[5], v[6], v[7] / 20.0D, tones));
-			break;
 		case WaterShow.FLOOD:
 			EarthEffects.add(new WaterScenes.Flood(id, x, y, z, v[4], v[5] / 20.0D, tones));
 			GuardianScreen.hit(x, y + 1, z, 0.9D * near, tint);
-			break;
-		case WaterShow.DRAGON:
-			EarthEffects.add(new WaterScenes.Dragon(id, x, y, z, tones));
-			break;
-		case WaterShow.DRAGON_AT:
-			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WaterScenes.Dragon && ((WaterScenes.Dragon)s).boss == id && !((WaterScenes.Dragon)s).over) ((WaterScenes.Dragon)s).at(v);
-			break;
-		case WaterShow.DRAGON_END:
-			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WaterScenes.Dragon && ((WaterScenes.Dragon)s).boss == id) ((WaterScenes.Dragon)s).end();
-			EarthEffects.add(new WaterScenes.Splash(x, y - 0.8D, z, 1.3D, tones));
-			EarthEffects.add(new EarthScenes.Blow(x, y - 0.8D, z, 0.75D, tint));
-			GuardianScreen.hit(x, y, z, 0.9D * near, tint);
 			break;
 		case WaterShow.SPLASH: {
 			float[] c = GuardianDraw.rgb((int)v[4]);

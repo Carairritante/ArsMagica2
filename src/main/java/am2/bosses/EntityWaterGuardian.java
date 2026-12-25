@@ -183,9 +183,17 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 		if (isFrozen()) frost(0);
 	}
 
-	/** Frost never hurt it. The first one chills it, and the next makes it ice; while it spins or floods the place one is enough. */
+	/** Frost never hurt it. The first one chills it, and the next makes it ice; while it spins or floods the place one is enough. Its waiting needles fall as ice. */
 	private void chill(){
 		if (isFrozen() || untouchable()) return;
+		if (getMoves().freezeNeedles()){
+			sound("shatter", 2.5F, 1.4F);
+			setFlow(getFlow() - 2 * WaterRules.DROP);
+			if (getFlow() <= 0){
+				collapse();
+				return;
+			}
+		}
 		if (freezeWait > 0){
 			WaterShow.send(this, WaterShow.ICE, posX, posY, posZ, 1);
 			sound("chill", 2.0F, 1.5F);
@@ -245,7 +253,7 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 		return hurt;
 	}
 
-	/** One of its own needles, or its dragon, came back. */
+	/** One of its own needles came back. */
 	public void struckByItsOwn(EntityLivingBase by, float damage, int drops){
 		if (by == null || untouchable() || getHealth() <= 0) return;
 		hurtResistantTime = 0;

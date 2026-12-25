@@ -9,7 +9,7 @@ import am2.bosses.BossActions;
 import am2.bosses.water.WaterRules;
 
 public class WaterBodyTest {
-	private static final BossActions[] MOVES = {BossActions.RISING, BossActions.ENRAGING, BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.VEIL, BossActions.SPINNING, BossActions.CLONE, BossActions.CASTING, BossActions.FISSURE, BossActions.DOMAIN, BossActions.BEAM, BossActions.STAGGERED};
+	private static final BossActions[] MOVES = {BossActions.RISING, BossActions.ENRAGING, BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.VEIL, BossActions.SPINNING, BossActions.CLONE, BossActions.CASTING, BossActions.DOMAIN, BossActions.STAGGERED};
 
 	@Test
 	public void everyPoseIsReadAndNoneJumps(){

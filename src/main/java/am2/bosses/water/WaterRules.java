@@ -5,7 +5,8 @@ import am2.bosses.magic.SpellElement;
 
 /**
  * The timing, the reach and the choices of the Water Guardian, with nothing of the game in them so they can be tested.
- * Times are in ticks since the move began. The server hurts by them and the client draws by them.
+ * It is one of the first Guardians a mage meets: few moves, small places, long warnings, and an answer to each among the
+ * spells that blue points buy. Times are in ticks since the move began. The server hurts by them and the client draws by them.
  */
 public final class WaterRules{
 	/** Appearing: untouchable. It has its shape at RISE_FORM and its name is said. */
@@ -17,30 +18,25 @@ public final class WaterRules{
 	public static final int PAUSE = 20, PAUSE_OPEN = 14;
 
 	/** Needles: the drops around it stretch and fly one by one. Blocks a tick. */
-	public static final int NEEDLE_OPEN = 3, NEEDLE_FIRST = 16, NEEDLE_EVERY = 3;
-	public static final double NEEDLE_SPEED = 1.35D;
+	public static final int NEEDLE_OPEN = 3, NEEDLE_FIRST = 28, NEEDLE_EVERY = 4;
+	public static final double NEEDLE_SPEED = 1.1D, NEEDLE_REACH = 26.0D;
 	/** Blades: a low and wide one to jump over, a tall and thin one to step out of, by turns. */
-	public static final int CUT_FIRST = 13, CUT_EVERY = 11;
-	public static final double CUT_SPEED = 0.95D, CUT_REACH = 26.0D, CUT_WIDE = 3.6D, CUT_THIN = 0.6D, CUT_LOW = 0.95D, CUT_TALL = 4.2D;
+	public static final int CUT_FIRST = 26, CUT_EVERY = 18;
+	public static final double CUT_SPEED = 0.75D, CUT_REACH = 16.0D, CUT_WIDE = 2.6D, CUT_THIN = 0.6D, CUT_LOW = 0.95D, CUT_TALL = 4.2D;
 	/** Dive: it melts, runs under its target, stops at DIVE_STOP and comes out at DIVE_OUT. */
-	public static final int DIVE_GO = 9, DIVE_STOP = 36, DIVE_OUT = 52, DIVE_END = 66;
-	public static final double DIVE_RADIUS = 3.1D, DIVE_SPEED = 0.62D;
+	public static final int DIVE_GO = 9, DIVE_STOP = 36, DIVE_OUT = 62, DIVE_END = 76;
+	public static final double DIVE_RADIUS = 2.2D, DIVE_SPEED = 0.62D;
 	/** The whirlpool: it draws in and cuts from SPIN_FROM to SPIN_TO, and then throws everything away. */
-	public static final int SPIN_FROM = 14, SPIN_TO = 92, SPIN_END = 104;
-	public static final double SPIN_PULL = 11.0D, SPIN_RADIUS = 3.3D, SPIN_BURST = 5.5D;
+	public static final int SPIN_FROM = 28, SPIN_TO = 86, SPIN_END = 98;
+	public static final double SPIN_PULL = 7.0D, SPIN_RADIUS = 2.6D, SPIN_BURST = 3.8D;
 	public static final int CLONE_SPLIT = 16, CLONE_END = 28, CLONE_LAST = 320;
 	/** Water thrown everywhere, when it is made angry by a blow on one of its copies. */
-	public static final int CHAOS_FROM = 14, CHAOS_TO = 100, CHAOS_END = 114, CHAOS_EVERY = 2;
-	public static final double CHAOS_SPEED = 0.62D, CHAOS_REACH = 24.0D, CHAOS_HIGH = 1.0D;
-	/** The great wave: it rises at WAVE_WARN and runs. It has one gap. */
-	public static final int WAVE_FIRST = 4, WAVE_WARN = 22, WAVE_AGAIN = 24, WAVE_END = 34;
-	public static final double WAVE_SPEED = 0.8D, WAVE_REACH = 36.0D, WAVE_HALF = 11.0D, WAVE_GAP = 1.9D, WAVE_HIGH = 2.7D;
-	public static final int FLOOD_OPEN = 26, FLOOD_END = 46, FLOOD_LAST = 280, FLOOD_EVERY = 26, GEYSER_WARN = 22;
-	public static final double FLOOD_RADIUS = 18.0D, FLOOD_HIGH = 1.45D, GEYSER_RADIUS = 2.2D;
-	/** The dragon of water: it takes shape, is let go, follows its target with wide turns, and falls apart. */
-	public static final int DRAGON_FLY = 30, DRAGON_LAST = 100, DRAGON_END = 60;
-	public static final double DRAGON_SPEED = 0.66D, DRAGON_TURN = 3.4D, DRAGON_WIDTH = 1.15D, DRAGON_BURST = 3.4D;
-	public static final int DIVE_WAIT = 90, SPIN_WAIT = 150, CLONE_WAIT = 640, WAVE_WAIT = 120, FLOOD_WAIT = 900, DRAGON_WAIT = 380;
+	public static final int CHAOS_FROM = 26, CHAOS_TO = 86, CHAOS_END = 100, CHAOS_EVERY = 2;
+	public static final double CHAOS_SPEED = 0.62D, CHAOS_REACH = 13.0D, CHAOS_HIGH = 1.0D;
+	/** Its high tide: a pool around where it stood, that anyone can walk out of. */
+	public static final int FLOOD_OPEN = 34, FLOOD_END = 54, FLOOD_LAST = 200, FLOOD_EVERY = 44, GEYSER_WARN = 34;
+	public static final double FLOOD_RADIUS = 9.0D, FLOOD_HIGH = 0.9D, GEYSER_RADIUS = 1.7D;
+	public static final int DIVE_WAIT = 90, SPIN_WAIT = 150, CLONE_WAIT = 640, FLOOD_WAIT = 700;
 
 	/** Its flow: five drops of four parts each. While it has any, most of a blow goes through it. */
 	public static final int DROP = 4, FLOW_FULL = 5 * DROP;
@@ -65,49 +61,43 @@ public final class WaterRules{
 		case SPINNING: return SPIN_END;
 		case CLONE: return CLONE_END;
 		case CASTING: return CHAOS_END;
-		case FISSURE: return WAVE_FIRST + WAVE_AGAIN * (waves(enraged) - 1) + WAVE_END;
 		case DOMAIN: return FLOOD_END;
-		case BEAM: return DRAGON_END;
 		default: return -1;
 		}
 	}
 
 	public static int needles(boolean enraged){
-		return enraged ? 10 : 6;
+		return enraged ? 7 : 5;
 	}
 
+	/** Only the second phase has blades. */
 	public static int cuts(boolean enraged){
-		return enraged ? 5 : 3;
-	}
-
-	public static int waves(boolean enraged){
-		return enraged ? 2 : 1;
+		return 3;
 	}
 
 	public static int arms(boolean enraged){
-		return enraged ? 4 : 3;
+		return enraged ? 3 : 2;
 	}
 
 	/** Pause between two moves. */
 	public static int pause(boolean enraged){
-		return enraged ? 14 : 24;
+		return enraged ? 26 : 36;
 	}
 
 	/** Which of the long moves are ready, and what is going on. */
 	public static final class State{
-		public boolean enraged, dive, spin, clone, wave, flood, dragon;
-		/** Its copies, or its flood, or its dragon, are there now. */
-		public boolean split, flooded, flying;
+		public boolean enraged, dive, spin, clone, flood;
+		/** Its copies, or its flood, are there now. */
+		public boolean split, flooded;
 	}
 
 	/** What it does next. roll is 0..1. Never the same move twice in a row. Null: it cannot reach, it comes closer. */
 	public static BossActions choose(double distance, State s, BossActions last, double roll){
 		if (distance > 30.0D) return null;
-		if (s.enraged && s.flood && !s.split && !s.flooded && !s.flying) return BossActions.DOMAIN;
+		if (s.enraged && s.flood && !s.split && !s.flooded) return BossActions.DOMAIN;
 		boolean near = distance < 5.0D, alone = !s.split;
-		BossActions[] moves = {BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.SPINNING, BossActions.VEIL, BossActions.FISSURE, BossActions.CLONE, BossActions.BEAM, BossActions.CASTING};
-		double[] weights = {near ? 1 : 4, near ? 1 : 4, alone && s.spin && distance < 10.0D ? near ? 6 : 2 : 0, alone && s.dive ? near ? 2 : 3 : 0, alone && s.wave && !near ? 3 : 0,
-				alone && s.clone && !s.flooded && !s.flying ? 4 : 0, alone && s.enraged && s.dragon && !s.flying && !near ? 5 : 0, alone && s.enraged ? 1 : 0};
+		BossActions[] moves = {BossActions.VOLLEY, BossActions.RUNE_CUT, BossActions.SPINNING, BossActions.VEIL, BossActions.CLONE};
+		double[] weights = {near ? 1 : 4, !s.enraged ? 0 : near ? 1 : 4, alone && s.spin && distance < 7.0D ? near ? 6 : 2 : 0, alone && s.dive ? near ? 2 : 3 : 0, alone && s.clone && !s.flooded ? 4 : 0};
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
 			if (moves[i] == last) weights[i] = 0;
@@ -182,20 +172,6 @@ public final class WaterRules{
 	/** How high the flood stands above the ground of its middle, this many ticks after it began, with this many to go. */
 	public static double flood(double since, double left){
 		return FLOOD_HIGH * smooth(since / 50.0D) * smooth(left / 24.0D);
-	}
-
-	/** Whether a wave that stands this far along reaches someone, at along and across of its line and this high over its foot. */
-	public static boolean wets(double front, double along, double across, double high, double gap){
-		return along <= front + 0.6D && along >= front - WAVE_SPEED - 0.8D && Math.abs(across) <= WAVE_HALF && Math.abs(across - gap) > WAVE_GAP - 0.3D && high < WAVE_HIGH && high > -2.5D;
-	}
-
-	/** Turns one direction toward another by at most this many degrees. Unit vectors. */
-	public static double[] turn(double[] from, double[] to, double degrees){
-		double dot = Math.max(-1.0D, Math.min(1.0D, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])), angle = Math.acos(dot), most = Math.toRadians(degrees);
-		if (angle <= most || angle < 1.0E-6D) return to.clone();
-		if (angle > Math.PI - 1.0E-3D) return turn(from, unit(from[2] + 0.01D, 0, -from[0]), degrees);
-		double k = most / angle, s = Math.sin(angle), a = Math.sin((1 - k) * angle) / s, b = Math.sin(k * angle) / s;
-		return unit(from[0] * a + to[0] * b, from[1] * a + to[1] * b, from[2] * a + to[2] * b);
 	}
 
 	public static double[] unit(double x, double y, double z){

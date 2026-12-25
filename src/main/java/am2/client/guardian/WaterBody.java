@@ -131,7 +131,7 @@ public final class WaterBody {
 			GuardianDraw.additive();
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			star(t, core, 0.9D * beat, light, 0.2D, 0.35D, time);
-			if (action == BossActions.VOLLEY || action == BossActions.BEAM && tick < WaterRules.DRAGON_FLY || action == BossActions.DOMAIN)
+			if (action == BossActions.VOLLEY || action == BossActions.DOMAIN)
 				for (int i = 0; i < 2; i++) star(t, GuardianShapes.apply(body, pose[WaterPose.L + 3 * i], pose[WaterPose.L + 3 * i + 1], pose[WaterPose.L + 3 * i + 2]), 0.7D + 0.2D * Math.sin(time * 20 + i), light, 0.5D, 0.8D, time * 3);
 		} finally {
 			GL11.glPopAttrib();
