@@ -61,7 +61,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 		this.dataWatcher.addObject(STAGE, STAGE_RISING);
 		this.dataWatcher.addObject(HEATS, FireRules.HEAT * 10 | FireRules.HEAT * 10 << 8);
 		this.dataWatcher.addObject(MELTED, (byte)0);
-		this.arena = new BossArena(this, ARENA);
+		this.arena = new BossArena(this, ARENA, FireRules.ARENA);
 	}
 
 	@Override

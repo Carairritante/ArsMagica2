@@ -36,7 +36,7 @@ public class FireRulesTest {
 		assertTrue(near.contains(BossActions.STRIKE) && near.contains(BossActions.LONG_CASTING) && !near.contains(BossActions.CHARGE));
 		assertEquals(EnumSet.of(BossActions.VOLLEY, BossActions.SPINNING, BossActions.CHARGE, BossActions.ROCK_RAIN), far);
 		for (BossActions last : near) assertFalse(all(3, ready(false), last).contains(last));
-		assertNull(FireRules.choose(33, ready(false), BossActions.IDLE, 0.5D));
+		assertNull(FireRules.choose(47, ready(false), BossActions.IDLE, 0.5D));
 	}
 
 	@Test
@@ -94,10 +94,10 @@ public class FireRulesTest {
 			double dx = (p[0] - 100) / FireRules.PILLAR_AT, dz = (p[1] + 50) / FireRules.PILLAR_AT;
 			assertTrue(FireRules.shaded(p[0] + dx * 3, 1.5D, p[1] + dz * 3, 100, -50, turn));
 			assertFalse(FireRules.shaded(p[0] - dx * 3, 1.5D, p[1] - dz * 3, 100, -50, turn));
-			assertFalse("beside it", FireRules.shaded(p[0] + dx * 3 - dz * 4, 1.5D, p[1] + dz * 3 + dx * 4, 100, -50, turn));
-			assertFalse("too far behind", FireRules.shaded(p[0] + dx * 14, 1.5D, p[1] + dz * 14, 100, -50, turn));
+			assertFalse("beside it", FireRules.shaded(p[0] + dx * 3 - dz * 5, 1.5D, p[1] + dz * 3 + dx * 5, 100, -50, turn));
+			assertFalse("too far behind", FireRules.shaded(p[0] + dx * 18, 1.5D, p[1] + dz * 18, 100, -50, turn));
 		}
-		assertTrue(FireRules.sunDamage(0) > FireRules.sunDamage(30) && FireRules.sunDamage(30) >= 9);
+		assertTrue(FireRules.sunDamage(0) > FireRules.sunDamage(30) && FireRules.sunDamage(30) >= 12);
 	}
 
 	@Test
@@ -106,7 +106,7 @@ public class FireRulesTest {
 		assertTrue(FireRules.breathed(0, 0, 8, mouth, dir, 0.3D));
 		assertTrue(FireRules.breathed(2, 0, 8, mouth, dir, 0.3D));
 		assertFalse(FireRules.breathed(5, 0, 8, mouth, dir, 0.3D));
-		assertFalse(FireRules.breathed(0, 0, 14, mouth, dir, 0.3D));
+		assertFalse(FireRules.breathed(0, 0, 21, mouth, dir, 0.3D));
 		assertFalse(FireRules.breathed(0, 0, -4, mouth, dir, 0.3D));
 	}
 
@@ -151,5 +151,13 @@ public class FireRulesTest {
 			int kind = f.getInt(null);
 			assertTrue(f.getName(), kind >= Byte.MIN_VALUE && kind <= FireShow.LAST && seen.add(kind));
 		}
+	}
+
+	@Test
+	public void whatHeDoesFitsInHisArena(){
+		assertTrue(FireRules.FLY_RADIUS < FireRules.ARENA - 2);
+		assertTrue(FireRules.ERUPT_REACH > FireRules.ARENA && FireRules.SUN_REACH > FireRules.ARENA && FireRules.NOVA_REACH > FireRules.ARENA);
+		assertTrue("there is shade inside of it", FireRules.SHADE < FireRules.ARENA);
+		assertTrue("the Ender Guardian hits harder", FireRules.novaDamage(0) < 40 && FireRules.LIFE < 490);
 	}
 }

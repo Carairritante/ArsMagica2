@@ -188,7 +188,7 @@ public final class FireMoves {
 	/** As always when he is called: the lava around becomes rock, so that there is a floor to fight on. */
 	private void coolLava(){
 		BossArena a = boss.getArena();
-		int x = MathHelper.floor_double(a.x()), y = MathHelper.floor_double(a.y()), z = MathHelper.floor_double(a.z()), r = (int)BossArena.RADIUS + 2;
+		int x = MathHelper.floor_double(a.x()), y = MathHelper.floor_double(a.y()), z = MathHelper.floor_double(a.z()), r = (int)a.radius() + 2;
 		for (int i = -r; i <= r; i++) for (int k = -r; k <= r; k++) for (int h = -1; h <= 0; h++){
 			if (i * i + k * k > r * r) continue;
 			Block block = boss.worldObj.getBlock(x + i, y + h, z + k);
@@ -787,7 +787,7 @@ public final class FireMoves {
 	private double[] within(double x, double z){
 		BossArena a = boss.getArena();
 		if (!a.isOpen()) return new double[]{x, z};
-		double dx = x - a.x(), dz = z - a.z(), far = Math.hypot(dx, dz), most = BossArena.RADIUS - 2.0D;
+		double dx = x - a.x(), dz = z - a.z(), far = Math.hypot(dx, dz), most = a.radius() - 2.0D;
 		return far <= most ? new double[]{x, z} : new double[]{a.x() + dx / far * most, a.z() + dz / far * most};
 	}
 
