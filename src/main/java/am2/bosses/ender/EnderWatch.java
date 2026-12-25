@@ -12,7 +12,7 @@ import net.minecraft.item.ItemStack;
 
 /** Dispel cast near an Ender Guardian tears open the wings he hides in, also when it found nothing to take away. */
 public final class EnderWatch {
-	private static final double REACH = 16.0D;
+	private static final double REACH = 26.0D;
 
 	@SubscribeEvent
 	public void after(SpellCastingEvent.Post event){

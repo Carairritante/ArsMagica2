@@ -59,7 +59,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 
 	public EntityEnderGuardian(World par1World){
 		super(par1World);
-		setSize(1.5f, 3.6f);
+		setSize(1.5F * (float)EnderRules.SIZE, 3.6F * (float)EnderRules.SIZE);
 		this.ignoreFrustumCheck = true;
 		this.currentAction = BossActions.RISING;
 	}
@@ -70,7 +70,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		this.dataWatcher.addObject(ATTACK_TARGET, -1);
 		this.dataWatcher.addObject(STAGE, STAGE_RISING);
 		this.dataWatcher.addObject(MEMORY, 0);
-		this.arena = new BossArena(this, ARENA);
+		this.arena = new BossArena(this, ARENA, EnderRules.ARENA);
 	}
 
 	@Override
@@ -121,6 +121,11 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 	/** Nothing hurts him while he appears or changes. */
 	private boolean untouchable(){
 		return currentAction == BossActions.RISING || currentAction == BossActions.ENRAGING;
+	}
+
+	/** How much larger than his model he is now. */
+	public double size(){
+		return isUnbound() ? EnderRules.SIZE_LAST : EnderRules.SIZE;
 	}
 
 	/** What can be hit of him: his own box is as thin as a player's. */
@@ -294,8 +299,8 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 		super.onUpdate();
 		if (spawn == null) spawn = new AMVector3(this);
 		if (isUnbound()){
-			parts[0].width = 2.0F;
-			parts[0].height = 4.8F;
+			parts[0].width = 1.5F * (float)EnderRules.SIZE_LAST;
+			parts[0].height = 3.6F * (float)EnderRules.SIZE_LAST;
 		}
 		wingFlapTime++;
 		ticksSinceLastAttack++;
@@ -357,7 +362,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 
 	@Override
 	public float getEyeHeight(){
-		return 2.5f;
+		return 4.0f;
 	}
 
 	@Override

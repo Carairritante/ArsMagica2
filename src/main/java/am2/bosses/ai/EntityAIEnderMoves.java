@@ -39,8 +39,8 @@ public class EntityAIEnderMoves extends EntityAIBase{
 			return;
 		}
 		double distance = boss.getDistanceToEntity(target);
-		boolean sees = distance < 5.0D || boss.getEntitySenses().canSee(target);
-		if (!sees || distance > 18.0D){
+		boolean sees = distance < 8.0D || boss.getEntitySenses().canSee(target);
+		if (!sees || distance > 28.0D){
 			boss.drift(0, 0);
 			if (--path <= 0){
 				path = 8;
@@ -53,12 +53,12 @@ public class EntityAIEnderMoves extends EntityAIBase{
 				turn = 30 + boss.getRNG().nextInt(40);
 				side = -side;
 			}
-			double dx = (target.posX - boss.posX) / Math.max(0.1D, distance), dz = (target.posZ - boss.posZ) / Math.max(0.1D, distance), in = distance < 5.0D ? -0.8D : distance > 9.0D ? 1.0D : 0.0D, speed = boss.isEnraged() ? 0.21D : 0.15D;
+			double dx = (target.posX - boss.posX) / Math.max(0.1D, distance), dz = (target.posZ - boss.posZ) / Math.max(0.1D, distance), in = distance < 7.0D ? -0.8D : distance > 13.0D ? 1.0D : 0.0D, speed = boss.isEnraged() ? 0.27D : 0.20D;
 			boss.drift((dx * in - dz * side * 0.8D) * speed, (dz * in + dx * side * 0.8D) * speed);
 		}
 		if (--pause > 0) return;
 		// no wall keeps him out: from behind one he only has Shadowstep
-		BossActions next = sees ? EnderRules.choose(distance, boss.getMoves().state(), last, boss.getRNG().nextDouble()) : distance < 40.0D ? BossActions.SPINNING : null;
+		BossActions next = sees ? EnderRules.choose(distance, boss.getMoves().state(), last, boss.getRNG().nextDouble()) : distance < 60.0D ? BossActions.SPINNING : null;
 		if (next == null){
 			pause = 10;
 			return;

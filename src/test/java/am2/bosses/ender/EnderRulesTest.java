@@ -34,7 +34,7 @@ public class EnderRulesTest {
 		Set<BossActions> moves = all(8, ready(false), BossActions.IDLE);
 		assertEquals(EnumSet.of(BossActions.SPINNING, BossActions.STRIKE, BossActions.LAUNCHING, BossActions.SMASH, BossActions.LONG_CASTING, BossActions.SHIELD_BASH, BossActions.CHARGE, BossActions.CASTING), moves);
 		for (BossActions last : moves) assertFalse(all(8, ready(false), last).contains(last));
-		assertNull(EnderRules.choose(33, ready(false), BossActions.IDLE, 0.5));
+		assertNull(EnderRules.choose(53, ready(false), BossActions.IDLE, 0.5));
 	}
 
 	@Test
@@ -59,6 +59,9 @@ public class EnderRulesTest {
 		assertTrue(EnderRules.sheltered(12, 1, 0, 0, 9, 0));
 		assertFalse("before it", EnderRules.sheltered(6, 0, 0, 0, 9, 0));
 		assertFalse("beside it", EnderRules.sheltered(12, 6, 0, 0, 9, 0));
+		double corner = EnderRules.SHELTER_FAR + EnderRules.PILLAR_HALF * 1.42D + 0.5D;
+		assertTrue("room behind it, in the arena", corner + 3 < EnderRules.ARENA);
+		assertTrue("a pillar is as wide as what it hides", EnderRules.SHELTER_WIDTH >= EnderRules.PILLAR_HALF);
 		assertFalse("on the other side", EnderRules.sheltered(-12, 0, 0, 0, 9, 0));
 	}
 
@@ -67,6 +70,18 @@ public class EnderRulesTest {
 		assertTrue(EnderRules.GASH_APART > 2 * EnderRules.GASH_WIDTH + 1);
 		assertTrue(EnderRules.LAST_PILLARS + EnderRules.PILLAR_WARN < EnderRules.LAST_PULL);
 		assertTrue(EnderRules.LAST_BLAST - EnderRules.LAST_PULL > 80);
+	}
+
+	@Test
+	public void whatIsLargerCanStillBeEscapedOnFoot(){
+		double sprint = 0.28D, reacts = 6;
+		assertTrue("hands", EnderRules.HANDS_RADIUS < sprint * (EnderRules.HANDS_WARN - reacts));
+		assertTrue("great hands", EnderRules.HANDS_BIG < sprint * (EnderRules.HANDS_BIG_WARN - reacts));
+		assertTrue("pillars", EnderRules.PILLAR_RADIUS < sprint * (EnderRules.PILLAR_WARN - reacts));
+		assertTrue("claws", EnderRules.GASH_WIDTH < sprint * (EnderRules.GASH_WARN - reacts));
+		assertTrue("rush", EnderRules.RUSH_WIDTH < sprint * (EnderRules.RUSH_WARN - reacts));
+		// a jump is above 0.9 for some five ticks, and takes twelve
+		assertTrue("crescents", 0.3D * 1.8D + EnderRules.WAVE_THICK < 0.95D && EnderRules.WAVE_EVERY >= 12);
 	}
 
 	@Test

@@ -104,11 +104,12 @@ public final class EnderBody {
 		double rage = rage(boss, action, tick, dying, death, enraged), flash = boss.hurtTime > 0 && !dying ? (boss.hurtTime - partial) / 10.0D : 0;
 
 		// ---- where everything is
+		double size = real ? GuardianShapes.lerp(EnderRules.SIZE, EnderRules.SIZE_LAST, grown) : 1;
 		double shiver = action == BossActions.ENRAGING && tick < EnderRules.ENRAGE_BURST ? 0.05D * tick / 30.0D : action == BossActions.SHIELD_BASH && tick > 36 && tick < EnderRules.COCOON_BURST ? 0.05D : action == BossActions.LONG_CASTING && tick > EnderRules.ROAR_AT && tick < 50 ? 0.04D : dying && death > 60 ? 0.04D : 0;
 		double hover = 8 + pose[EnderPose.Y] + 2.0D * Math.sin(age * 0.08D) + lift - DEEP * sunk;
 		if (action == BossActions.CHARGE && tick >= EnderRules.stuck(enraged) || action == BossActions.STAGGERED) hover -= 2.0D * Math.sin(age * 0.08D);
-		double[] body = GuardianShapes.at(x + shake(shiver), y + hover * UNIT + shake(shiver), z + shake(shiver));
-		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT * (1 + 0.35D * grown));
+		double[] body = GuardianShapes.at(x + shake(shiver), y + hover * UNIT * size + shake(shiver), z + shake(shiver));
+		body = GuardianShapes.scaled(GuardianShapes.turned(body, 1, -turn), UNIT * size);
 		body = GuardianShapes.moved(GuardianShapes.turned(GuardianShapes.moved(body, 0, 36, 0), 0, pose[EnderPose.PITCH]), 0, -36, 0);
 		double[] heart = GuardianShapes.apply(body, 0, 45, 0);
 		// drawn into his own chest at the end
@@ -153,7 +154,7 @@ public final class EnderBody {
 			GL11.glEnable(GL11.GL_CULL_FACE);
 			// he is never black, not even in a cave
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(LEAST, bx), by);
-			if (real && !dying && enraged && sunk <= 0) aura(t, x, y + (hover - 8) * UNIT, z, light, action == BossActions.ENRAGING ? GuardianShapes.clamp((tick - EnderRules.ENRAGE_BURST) / 6.0D) : 1.0D, Math.max(LEAST, bx), by);
+			if (real && !dying && enraged && sunk <= 0) aura(t, x, y + (hover - 8) * UNIT * size, z, size, light, action == BossActions.ENRAGING ? GuardianShapes.clamp((tick - EnderRules.ENRAGE_BURST) / 6.0D) : 1.0D, Math.max(LEAST, bx), by);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			bind(PLATE);
 			t.startDrawingQuads();
@@ -169,7 +170,7 @@ public final class EnderBody {
 			GL11.glCullFace(GL11.GL_FRONT);
 			t.startDrawingQuads();
 			for (int i = 0; i < count; i++) if (model.boxes.get(i).material != GuardianModel.CRYSTAL) GuardianModel.sides(t, at[i], model.boxes.get(i), 0.28D, false, 0.05D + 0.10D * light[0], 0.01D + 0.10D * light[1], 0.07D + 0.10D * light[2], 1);
-			for (double[][] w : wings) if (w != null) for (double[] r : w) rod(t, r, 0.28D * UNIT, 0.05D + 0.10D * light[0], 0.01D + 0.10D * light[1], 0.07D + 0.10D * light[2]);
+			for (double[][] w : wings) if (w != null) for (double[] r : w) rod(t, r, 0.28D * UNIT * size, 0.05D + 0.10D * light[0], 0.01D + 0.10D * light[1], 0.07D + 0.10D * light[2]);
 			t.draw();
 			GL11.glCullFace(GL11.GL_BACK);
 			// from here on it shines by itself
@@ -212,9 +213,9 @@ public final class EnderBody {
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			t.startDrawingQuads();
 			GuardianDraw.colour(t, light, 0.25D, 0.75D);
-			for (double[] e : edge) GuardianDraw.line(t, e, new double[]{e[3], e[4], e[5]}, 0.035D, 0.035D);
+			for (double[] e : edge) GuardianDraw.line(t, e, new double[]{e[3], e[4], e[5]}, 0.055D, 0.055D);
 			GuardianDraw.colour(t, light, 0, 0.22D);
-			for (double[] e : edge) GuardianDraw.line(t, e, new double[]{e[3], e[4], e[5]}, 0.11D, 0.11D);
+			for (double[] e : edge) GuardianDraw.line(t, e, new double[]{e[3], e[4], e[5]}, 0.14D, 0.14D);
 			t.draw();
 			if (dying) rays(t, heart, light, death);
 			if (grown > 0.05D && gone <= 0) crown(t, bones[model.bone("chest")], light, age, GuardianShapes.clamp(grown), pulse);
@@ -482,7 +483,7 @@ public final class EnderBody {
 		for (int i = 0; i < 12; i++){
 			double a = Math.PI * 2 * i / 12 + age * 0.018D, c = Math.cos(a), s = Math.sin(a), far = (i % 3 == 0 ? 44 : 34) * size;
 			GuardianDraw.colour(t, light, 0.35D, 0.9D);
-			GuardianDraw.line(t, GuardianShapes.apply(m, c * 27 * size, 70 + s * 27 * size, -13), GuardianShapes.apply(m, c * far, 70 + s * far, -13), 0.10D * size, 0.005D);
+			GuardianDraw.line(t, GuardianShapes.apply(m, c * 27 * size, 70 + s * 27 * size, -13), GuardianShapes.apply(m, c * far, 70 + s * far, -13), 0.22D * size, 0.01D);
 		}
 		t.draw();
 	}
@@ -492,7 +493,7 @@ public final class EnderBody {
 		t.startDrawingQuads();
 		int n = (int)Math.min(18, Math.max(0, (death - 20) / 4.0D));
 		for (int i = 0; i < n; i++){
-			double a = GuardianShapes.hash(11, i, 1) * Math.PI * 2 + death * 0.012D * (i % 2 == 0 ? 1 : -1), b = (GuardianShapes.hash(11, i, 2) - 0.35D) * 2.2D, far = (3 + 5 * GuardianShapes.hash(11, i, 3)) * GuardianShapes.easeOut((death - 24 - i * 4) / 10.0D) * (1 - 0.9D * GuardianShapes.easeIn((death - 92) / 20.0D));
+			double a = GuardianShapes.hash(11, i, 1) * Math.PI * 2 + death * 0.012D * (i % 2 == 0 ? 1 : -1), b = (GuardianShapes.hash(11, i, 2) - 0.35D) * 2.2D, far = EnderRules.SIZE * (3 + 5 * GuardianShapes.hash(11, i, 3)) * GuardianShapes.easeOut((death - 24 - i * 4) / 10.0D) * (1 - 0.9D * GuardianShapes.easeIn((death - 92) / 20.0D));
 			double[] to = {heart[0] + Math.cos(a) * Math.cos(b) * far, heart[1] + Math.sin(b) * far, heart[2] + Math.sin(a) * Math.cos(b) * far};
 			GuardianDraw.beam(t, heart, to, 0.05D, 0.5D, light, 0.35D, 0.55D);
 		}
@@ -500,11 +501,11 @@ public final class EnderBody {
 	}
 
 	/** Dark flames behind him, twelve drawings a second. */
-	private static void aura(Tessellator t, double x, double y, double z, float[] light, double strength, float bx, float by){
+	private static void aura(Tessellator t, double x, double y, double z, double size, float[] light, double strength, float bx, float by){
 		if (strength <= 0 || AMCore.config.NoGFX()) return;
 		double[] right = GuardianDraw.view()[0], up = {0, 1, 0};
 		long frame = (long)Math.floor(GuardianDraw.now() * 12.0D);
-		double away = Math.sqrt(x * x + z * z), ox = away < 0.1D ? 0 : x / away * 1.4D, oz = away < 0.1D ? 0 : z / away * 1.4D;
+		double away = Math.sqrt(x * x + z * z), ox = away < 0.1D ? 0 : x / away * 1.4D * size, oz = away < 0.1D ? 0 : z / away * 1.4D * size;
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -517,9 +518,9 @@ public final class EnderBody {
 			t.startDrawingQuads();
 			for (int i = 0; i < n; i++){
 				double k = i / (n - 1.0D) * 2 - 1, r1 = GuardianShapes.hash(frame, i, layer), r2 = GuardianShapes.hash(frame / 2, i, layer + 5);
-				double foot = 0.5D + 3.2D * Math.sqrt(Math.max(0, 1 - k * k)) * GuardianShapes.hash(9, i, 1), tall = (1.3D + 1.8D * r1) * (1.15D - 0.45D * Math.abs(k)) * (layer == 0 ? 1.0D : 0.68D) * strength;
+				double foot = 0.5D + 3.2D * size * Math.sqrt(Math.max(0, 1 - k * k)) * GuardianShapes.hash(9, i, 1), tall = size * (1.3D + 1.8D * r1) * (1.15D - 0.45D * Math.abs(k)) * (layer == 0 ? 1.0D : 0.68D) * strength;
 				GuardianDraw.colour(t, layer == 0 ? light : ink, 0, (layer == 0 ? 0.45D : 0.85D) * strength);
-				GuardianDraw.flame(t, new double[]{x + ox + right[0] * k * 1.6D, y + foot, z + oz + right[2] * k * 1.6D}, right, up, layer == 0 ? 0.42D : 0.28D, tall, (r2 - 0.5D) * 1.1D + k * 0.6D);
+				GuardianDraw.flame(t, new double[]{x + ox + right[0] * k * 1.6D * size, y + foot, z + oz + right[2] * k * 1.6D * size}, right, up, (layer == 0 ? 0.42D : 0.28D) * size, tall, (r2 - 0.5D) * 1.1D + k * 0.6D);
 			}
 			t.draw();
 		}
