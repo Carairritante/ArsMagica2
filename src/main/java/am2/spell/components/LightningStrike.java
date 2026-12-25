@@ -33,7 +33,7 @@ public class LightningStrike implements ISpellComponent{
 		if (target instanceof EntityLivingBase){
 			target.setFire(5);
 		}
-		return LightningStrikeRateLimiter.spawnBlockBolt(world, (int)Math.floor(target.posX), (int)Math.floor(target.posY), (int)Math.floor(target.posZ), caster, stack);
+		return LightningStrikeRateLimiter.spawnBolt(world, (int)Math.floor(target.posX), (int)Math.floor(target.posY), (int)Math.floor(target.posZ), caster, stack, target);
 	}
 
 	@Override
