@@ -17,6 +17,8 @@ public final class EarthShow {
 	public static final int IMPACT = 3;
 	/** x, y, z, how far it runs */
 	public static final int WAVE = 4;
+	/** from x, y, z, to x, y, z, height */
+	public static final int LEAP = 5;
 	/** x, y, z, direction x, z, ticks until the fist lands */
 	public static final int FISSURE = 6;
 	/** from x, y, z, to x, y, z, ticks */

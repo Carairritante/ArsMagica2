@@ -35,7 +35,7 @@ public class EarthBodyTest {
 
 	@Test
 	public void everyPoseIsReadAndNoneJumps(){
-		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.SMASH, BossActions.THROWING_ROCK, BossActions.FISSURE, BossActions.ROCK_RAIN, BossActions.JUDGEMENT, BossActions.STAGGERED};
+		BossActions[] moves = {BossActions.RISING, BossActions.ENRAGING, BossActions.STRIKE, BossActions.SMASH, BossActions.THROWING_ROCK, BossActions.LEAPING, BossActions.FISSURE, BossActions.ROCK_RAIN, BossActions.JUDGEMENT, BossActions.STAGGERED};
 		for (BossActions move : moves){
 			float[] before = EarthPose.of(move, 0);
 			boolean moved = false;

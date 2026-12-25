@@ -14,35 +14,37 @@ public final class EarthRules {
 	public static final int ENRAGE_END = 56, ENRAGE_BURST = 35;
 	public static final int DIE_END = 112, DIE_BURST = 98;
 
-	public static final int PUNCH_ONE = 14, PUNCH_TWO = 27, PUNCH_END = 42;
-	public static final int SMASH_AIM = 6, SMASH_HIT = 28, SMASH_END = 56;
-	public static final int ROCK_LIFT = 10, ROCK_THROW = 32, ROCK_END = 50;
+	public static final int PUNCH_ONE = 9, PUNCH_TWO = 20, PUNCH_END = 32;
+	public static final int SMASH_HIT = 16, SMASH_END = 40;
+	public static final int ROCK_LIFT = 7, ROCK_THROW = 20, ROCK_END = 36;
 	/** Blocks a tick. */
-	public static final double ROCK_SPEED = 1.0D;
-	public static final int FISSURE_AIM = 11, FISSURE_HIT = 32, FISSURE_END = 62;
-	public static final int RAIN_FIRST = 30, RAIN_EVERY = 13, RAIN_COUNT = 4, RAIN_FLIGHT = 36, RAIN_END = 90;
+	public static final double ROCK_SPEED = 1.5D;
+	/** Meteor fist: it aims until LEAP_JUMP, hangs in the air, falls from LEAP_FALL to LEAP_LAND. */
+	public static final int LEAP_JUMP = 12, LEAP_TOP = 26, LEAP_FALL = 36, LEAP_LAND = 41, LEAP_END = 60;
+	public static final int FISSURE_AIM = 11, FISSURE_HIT = 16, FISSURE_END = 46;
+	public static final int RAIN_FIRST = 30, RAIN_EVERY = 6, RAIN_COUNT = 9, RAIN_FLIGHT = 24, RAIN_END = 106;
 	/** The mountain's judgement: gathers a boulder, aims it at JUDGE_AIM, throws it, and it lands. */
-	public static final int JUDGE_AIM = 84, JUDGE_THROW = 104, JUDGE_LAND = 120, JUDGE_END = 150;
-	public static final int STAGGER_END = 80;
+	public static final int JUDGE_AIM = 84, JUDGE_THROW = 92, JUDGE_LAND = 106, JUDGE_END = 132;
+	public static final int STAGGER_END = 60;
 
-	public static final double FISSURE_LENGTH = 14.0D, FISSURE_SPEED = 0.9D, FISSURE_WIDTH = 1.2D;
+	public static final double FISSURE_LENGTH = 20.0D, FISSURE_SPEED = 1.25D, FISSURE_WIDTH = 1.3D, FISSURE_FAN = 24.0D;
 	/** Ticks from the crack passing to the stone coming up. */
 	public static final int FISSURE_WARNING = 7;
 	public static final double WAVE_START = 1.5D, WAVE_SPEED = 0.55D;
-	public static final double SMASH_RADIUS = 3.2D, RAIN_RADIUS = 1.8D, JUDGE_NEAR = 3.0D, JUDGE_FAR = 5.5D;
+	public static final double LEAP_RADIUS = 3.6D, RAIN_RADIUS = 2.4D, JUDGE_NEAR = 5.0D, JUDGE_FAR = 9.0D;
 	/** Blows it takes while it gathers the boulder that break the boulder. Blows and not damage: its armour stops nearly all of a sword. */
-	public static final int JUDGE_BREAK = 3;
-	public static final int JUDGE_COOLDOWN = 900;
+	public static final int JUDGE_BREAK = 4;
+	public static final int JUDGE_COOLDOWN = 700;
 
 	/** Its stone armour: how many plates, how many ticks the core stays open once they are gone. */
-	public static final int PLATES = 6, OPEN = 160;
+	public static final int PLATES = 6, OPEN = 120;
 	/** What gets through while the armour holds and while the core is open. */
 	public static final float ARMOURED = 0.5F, OPENED = 1.0F;
 	/** Ticks between two blows that count: usually, while the core is open, while it is stunned or gathers its boulder. */
 	public static final int PAUSE = 30, PAUSE_OPEN = 24, PAUSE_STUNNED = 10;
 	/** How many plates the right magic against a move breaks, and how far from the boulder's middle Dig may be aimed. */
 	public static final float ANSWER = 2.0F;
-	public static final double JUDGE_UP = 9.0D, JUDGE_SIZE = 3.4D, DIG_REACH = 28.0D;
+	public static final double JUDGE_UP = 11.4D, JUDGE_SIZE = 4.6D, DIG_REACH = 28.0D;
 
 	private EarthRules(){}
 
@@ -85,6 +87,7 @@ public final class EarthRules {
 		case STRIKE: return PUNCH_END;
 		case SMASH: return SMASH_END;
 		case THROWING_ROCK: return ROCK_END;
+		case LEAPING: return LEAP_END;
 		case FISSURE: return FISSURE_END;
 		case ROCK_RAIN: return RAIN_END;
 		case JUDGEMENT: return JUDGE_END;
@@ -95,25 +98,25 @@ public final class EarthRules {
 
 	/** Pause between two moves. */
 	public static int pause(boolean enraged){
-		return enraged ? 28 : 40;
+		return enraged ? 12 : 26;
 	}
 
 	/**
-	 * What it does next. roll is 0..1. Close it hits, far it throws a rock; the second phase adds the fissure, a short rain
-	 * of monoliths and, when it is ready, the judgement. Few moves: for many it is the first Guardian they meet. Never the same move twice in a row, but for punches.
+	 * What it does next. roll is 0..1. Close it hits, far it throws, jumps and splits the ground; the second phase adds
+	 * the rain of monoliths and, when it is ready, the judgement. Never the same move twice in a row, but for punches.
 	 * Null: nothing reaches, walk on.
 	 */
-	public static BossActions choose(double distance, boolean enraged, boolean judgement, BossActions last, double roll){
+	public static BossActions choose(double distance, boolean enraged, boolean judgement, boolean canLeap, BossActions last, double roll){
 		if (distance > 30.0D) return null;
 		if (enraged && judgement && distance > 3.0D) return BossActions.JUDGEMENT;
 		BossActions[] moves;
 		double[] weights;
 		if (distance < 4.5D){
-			moves = new BossActions[]{BossActions.STRIKE, BossActions.SMASH, BossActions.ROCK_RAIN};
-			weights = new double[]{5, 3, enraged ? 1 : 0};
+			moves = new BossActions[]{BossActions.STRIKE, BossActions.SMASH, BossActions.LEAPING, BossActions.ROCK_RAIN};
+			weights = new double[]{5, 3, canLeap ? 1 : 0, enraged ? 1 : 0};
 		}else{
-			moves = new BossActions[]{BossActions.THROWING_ROCK, BossActions.FISSURE, BossActions.ROCK_RAIN};
-			weights = new double[]{2, enraged && distance < FISSURE_LENGTH ? 3 : 0, enraged ? 2 : 0};
+			moves = new BossActions[]{BossActions.THROWING_ROCK, BossActions.FISSURE, BossActions.LEAPING, BossActions.ROCK_RAIN};
+			weights = new double[]{2, distance < FISSURE_LENGTH ? 3 : 0, canLeap ? 3 : 0, enraged ? 3 : 0};
 		}
 		double sum = 0;
 		for (int i = 0; i < moves.length; i++){
@@ -127,6 +130,22 @@ public final class EarthRules {
 			at -= weights[i];
 		}
 		return null;
+	}
+
+	/** Where it is in a jump: x, y, z. Up fast and slowing, still for a moment, down faster and faster. */
+	public static double[] leap(double tick, double[] from, double[] to, double height){
+		double top = Math.max(from[1], to[1]) + height;
+		if (tick <= LEAP_JUMP) return from.clone();
+		if (tick >= LEAP_LAND) return to.clone();
+		double flown = clamp((tick - LEAP_JUMP) / (LEAP_FALL - LEAP_JUMP)), across = flown * flown * (3.0D - 2.0D * flown);
+		double x = from[0] + (to[0] - from[0]) * across, z = from[2] + (to[2] - from[2]) * across;
+		if (tick < LEAP_TOP){
+			double left = 1.0D - (tick - LEAP_JUMP) / (LEAP_TOP - LEAP_JUMP);
+			return new double[]{x, from[1] + (top - from[1]) * (1.0D - left * left * left), z};
+		}
+		if (tick < LEAP_FALL) return new double[]{x, top, z};
+		double fall = (tick - LEAP_FALL) / (double)(LEAP_LAND - LEAP_FALL);
+		return new double[]{x, top + (to[1] - top) * fall * fall, z};
 	}
 
 	/** A stone thrown in an arc, t from 0 to 1. */

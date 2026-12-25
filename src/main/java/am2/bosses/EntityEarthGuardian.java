@@ -240,7 +240,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void applyEntityAttributes(){
 		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(140D);
+		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(170D);
 	}
 
 	@Override
@@ -262,7 +262,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
-		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F){
+		if (stage() == STAGE_WHOLE && getHealth() <= getMaxHealth() / 2.0F && currentAction != BossActions.LEAPING){
 			dataWatcher.updateObject(STAGE, STAGE_ENRAGED);
 			harden();
 			memory.clear();
@@ -339,7 +339,7 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 	@Override
 	protected void dropFewItems(boolean par1, int par2){
 		if (par1)
-			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1, ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
+			this.entityDropItem(new ItemStack(ItemsCommonProxy.rune, 1 + rand.nextInt(3), ItemsCommonProxy.rune.META_INF_ORB_BLUE), 0.0f);
 
 		int i = rand.nextInt(4);
 

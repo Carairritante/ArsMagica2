@@ -37,9 +37,8 @@ public class EntityAIEarthMoves extends EntityAIBase{
 		}
 		if (--pause > 0) return;
 		boolean sees = distance < 5.0D || boss.getEntitySenses().canSee(target);
-		BossActions next = sees ? EarthRules.choose(distance, boss.isEnraged(), boss.getMoves().judgementReady(), last, boss.getRNG().nextDouble()) : null;
+		BossActions next = sees ? EarthRules.choose(distance, boss.isEnraged(), boss.getMoves().judgementReady(), boss.getMoves().canLeap(), last, boss.getRNG().nextDouble()) : null;
 		if (next == null){
-			last = BossActions.IDLE;
 			pause = 10;
 			return;
 		}
