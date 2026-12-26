@@ -8,11 +8,14 @@ import am2.cinematics.scene.Scene.Channel;
 import am2.worldgen.orathion.OrathionSky;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -46,6 +49,9 @@ final class OrathionStage {
     private int under = 1;
     private final double[] jag = new double[EDGE];
     private final SkyRift rift = new SkyRift();
+    private final BlockPlanet blocks = new BlockPlanet();
+    /** A cena que terminou espera pela próxima com o mesmo mundo de blocos. */
+    private boolean keepBlocks;
     private final double[][] stars = new double[90][];
 
     OrathionStage() {
@@ -67,7 +73,9 @@ final class OrathionStage {
     void prepare(Scene scene) {
         for (Scene.Actor actor : scene.actors) {
             if (owns(actor.type)) OrathionBody.load();
+            if (turnsToBlocks(actor)) blocks.prepare();
         }
+        keepBlocks = scene.sustain >= 0;
     }
 
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
@@ -83,6 +91,7 @@ final class OrathionStage {
 
     void calm() {
         OrathionSky.setMood(0);
+        if (!keepBlocks) blocks.release();
     }
 
     // ---------------------------------------------------------------- atrás do mundo
@@ -116,8 +125,9 @@ final class OrathionStage {
             hands(scene, FAR_HAND, time, anim, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.PLANET || !place(actor, time, ox, oy, oz, yaw)) continue;
-                planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain);
+                planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain, yaw);
             }
+            rubble(mc, scene, time, anim, effort, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
                 colossus(scene, anim, yaw);
@@ -151,13 +161,19 @@ final class OrathionStage {
 
     /** O planeta cede ou avança conforme o escudo aguenta. */
     private static double weigh(Effort.View effort, double anim) {
-        return 10 * effort.push - 9 * effort.danger + 0.5 * (1 + effort.danger) * Math.sin(anim * 1.9);
+        return 6 * effort.push - 3.5 * effort.danger + 0.3 * (1 + effort.danger) * Math.sin(anim * 1.9);
     }
 
-    private void planet(Scene.Actor actor, double anim, Effort.View effort, boolean pressed) {
+    private static boolean turnsToBlocks(Scene.Actor actor) {
+        if (actor.type != Scene.ActorType.PLANET || actor.meta != 0) return false;
+        for (Scene.ActorKey k : actor.keys) if (k.get(Channel.BLOCKS) > 0) return true;
+        return false;
+    }
+
+    private void planet(Scene.Actor actor, double anim, Effort.View effort, boolean pressed, float yaw) {
         GL11.glPushMatrix();
         // Só o que vem contra o escudo: é o único que racha.
-        double crack = key.get(Channel.CRACK);
+        double crack = key.get(Channel.CRACK), solid = key.get(Channel.BLOCKS);
         double sink = pressed && crack > 0 ? weigh(effort, anim) : 0;
         GL11.glTranslated(offset[0], offset[1] + sink, offset[2]);
         if (crack > 0) glow(key.scale * 1.35, 0xFF9A4A, (int) (90 * Math.min(1, crack) * key.alpha));
@@ -166,9 +182,151 @@ final class OrathionStage {
             glow(key.scale * (1.5 + 1.6 * key.pulse), actor.color, (int) (190 * key.pulse * key.alpha));
             glow(key.scale * (1.1 + 0.5 * key.pulse), 0xFFFFFF, (int) (230 * key.pulse * key.alpha));
         }
-        GL11.glRotated(key.tilt - 65, 0, 0, 1);
-        OrathionBody.drawPlanet(actor.meta, key.scale, (float) crack, anim, (float) key.alpha);
+        if (turnsToBlocks(actor)) {
+            // Os dois mundos são o mesmo: parados no mesmo instante, um cobre o outro terra por terra.
+            boolean built = solid > 0 && blocks.ready();
+            double tilt = Math.toRadians(BlockWorld.TILT);
+            GL11.glRotated(-(yaw + key.yaw), 0, 1, 0);
+            GL11.glPushMatrix();
+            GL11.glRotated(-BlockWorld.TILT, 0, 0, 1);
+            OrathionBody.drawPlanet(0, key.scale, (float) crack, BlockWorld.TIME, (float) key.alpha,
+                    built ? BlockPlanet.gone(solid) : -1, (float) Math.sin(tilt), (float) -Math.cos(tilt), 0);
+            GL11.glPopMatrix();
+            if (built) blocks.draw(key.scale, solid, Math.min(1, crack + 0.35 * effort.danger), anim, key.alpha, key.open);
+        } else {
+            GL11.glRotated(key.tilt - 65, 0, 0, 1);
+            OrathionBody.drawPlanet(actor.meta, key.scale, (float) crack, anim, (float) key.alpha);
+        }
         GL11.glPopMatrix();
+    }
+
+    /** O mundo de blocos da cena, amostrado em {@link #other}, ou nulo. */
+    private Scene.Actor blockWorld(Scene scene, double time) {
+        for (Scene.Actor a : scene.actors) {
+            if (turnsToBlocks(a) && a.sample(time, other) && other.get(Channel.BLOCKS) > 0.5) return a;
+        }
+        return null;
+    }
+
+    private static final net.minecraft.block.Block[] CRUST = { Blocks.grass, Blocks.dirt, Blocks.stone, Blocks.grass,
+            Blocks.cobblestone, Blocks.log, Blocks.leaves, Blocks.dirt, Blocks.stone };
+    private static final int[] CRUST_TINT = { 0x91C95A, 0xFFFFFF, 0xFFFFFF, 0x6DB84A, 0xFFFFFF, 0xFFFFFF, 0x58B233, 0xFFFFFF, 0xFFFFFF };
+    private static final int RUBBLE = 64;
+
+    /** Pedaços do planeta que se soltam, caem em brasa e se quebram no escudo (ou na arena, antes dele). */
+    private void rubble(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, double ox, double oy,
+            double oz, float yaw) {
+        if (scene.sustain >= 0 && !blocks.ready() || blockWorld(scene, time) == null) return;
+        double crack = other.get(Channel.CRACK), radius = other.scale * 1.01;
+        int count = (int) (RUBBLE * Math.min(1, (crack - 0.12 + 0.4 * effort.danger) * 2.4));
+        if (count <= 0) return;
+        double[] centre = new double[3], floor = { 0, 0, 0 };
+        Scene.rotate(other.pos, yaw, centre);
+        double dome = 0;
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.WARD || a.meta == 1 || !a.sample(time, key)) continue;
+            Scene.rotate(key.pos, yaw, floor);
+            if (key.open > 0.7 && key.alpha > 0.4) dome = key.scale + 0.6;
+            // O planeta já foi embora: nada mais cai aqui.
+            if (scene.sustain >= 0 && time > scene.sustain && key.alpha < 0.95) return;
+        }
+        centre[1] += scene.sustain >= 0 && time >= scene.sustain ? weigh(effort, anim) : 0;
+        List<double[]> trails = new ArrayList<double[]>();
+        BlockPlanet.cubes(mc);
+        for (int i = 0; i < count; i++) {
+            double clock = anim / (34 + i % 7 * 5) + i * 0.618034, beat = Math.floor(clock), u = clock - beat;
+            Random random = new Random((long) beat * 7919L + i * 104729L);
+            double angle = 0.05 + 0.40 * Math.sqrt(random.nextDouble()), round = random.nextDouble() * TWO_PI;
+            double[] start = { centre[0] + radius * Math.sin(angle) * Math.cos(round), centre[1] - radius * Math.cos(angle),
+                    centre[2] + radius * Math.sin(angle) * Math.sin(round) };
+            double[] end = new double[3];
+            if (dome > 0) {
+                double[] way = new double[3];
+                double far = 0;
+                for (int n = 0; n < 3; n++) far += (way[n] = start[n] - floor[n]) * way[n];
+                far = Math.sqrt(far);
+                for (int n = 0; n < 3; n++) end[n] = floor[n] + way[n] / far * dome;
+            } else {
+                double spread = 10 + 34 * random.nextDouble();
+                end[0] = floor[0] + spread * Math.cos(round);
+                end[2] = floor[2] + spread * Math.sin(round);
+            }
+            int kind = random.nextInt(CRUST.length);
+            double size = 1.3 + 5 * random.nextDouble() * random.nextDouble(), spin = random.nextDouble() * 0.5 - 0.25;
+            double fall = u / 0.8, heat = Math.max(0, Math.min(1, crack * 2 - 0.4)) * Math.min(1, fall * 1.4);
+            double[] at = new double[3];
+            if (fall < 1) {
+                double s = fall * fall;
+                for (int n = 0; n < 3; n++) at[n] = start[n] + (end[n] - start[n]) * s;
+                double[] here = seen(at, ox, oy, oz);
+                BlockPlanet.cube(here, size, anim * spin + i, anim * spin * 0.7, CRUST[kind], 0, CRUST_TINT[kind], heat * 0.7);
+                double[] back = new double[3];
+                double tail = Math.max(0, s - 0.10 - 0.12 * fall);
+                for (int n = 0; n < 3; n++) back[n] = start[n] + (end[n] - start[n]) * tail;
+                back = seen(back, ox, oy, oz);
+                trails.add(new double[] { here[0], here[1], here[2], back[0], back[1], back[2], size, heat, 0 });
+            } else {
+                double b = (fall - 1) / 0.25;
+                for (int bit = 0; bit < 8; bit++) {
+                    double turn = TWO_PI * bit / 8 + round, out = size * (0.6 + 4.2 * b) * (0.6 + 0.6 * random.nextDouble());
+                    at[0] = end[0] + Math.cos(turn) * out;
+                    at[1] = end[1] + size * (0.4 + 5 * b - 7 * b * b) * (0.5 + random.nextDouble());
+                    at[2] = end[2] + Math.sin(turn) * out;
+                    BlockPlanet.cube(seen(at, ox, oy, oz), size * 0.36 * (1 - b), turn + anim * 0.4, anim * 0.3, CRUST[kind], 0,
+                            CRUST_TINT[kind], heat * (1 - b));
+                }
+                double[] here = seen(end, ox, oy, oz);
+                trails.add(new double[] { here[0], here[1], here[2], 0, 0, 0, size, heat, 1 - b });
+            }
+        }
+        Tessellator.instance.draw();
+        additive();
+        for (double[] t : trails) {
+            double[] here = { t[0], t[1], t[2] };
+            if (t[8] > 0) {
+                star(here, t[6] * (2.6 - 0.9 * t[8]), dome > 0 ? 0x6FD0FF : 0xFF8A3A, (int) (235 * t[8]));
+                star(here, t[6] * 1.5, 0xFFFFFF, (int) (235 * t[8] * t[8]));
+            } else if (t[7] > 0.02) {
+                double[][] line = new double[7][3];
+                for (int k = 0; k < 7; k++) for (int n = 0; n < 3; n++) line[k][n] = t[n] + (t[n + 3] - t[n]) * k / 6;
+                ribbon(line, t[6] * 0.75, 0xFF6A1E, 170 * t[7], anim, 0, false);
+                ribbon(line, t[6] * 0.3, 0xFFD890, 210 * t[7], anim, 0, false);
+                star(here, t[6] * 1.7, 0xFF7A2A, (int) (120 * t[7]));
+            }
+        }
+        GL11.glDepthMask(true);
+    }
+
+    private static double[] seen(double[] at, double ox, double oy, double oz) {
+        return new double[] { at[0] + ox, at[1] + oy, at[2] + oz };
+    }
+
+    /** O mundo é tão grande que puxa a arena: pedras do chão sobem em volta de quem está embaixo dele. */
+    private void lifted(Minecraft mc, Scene scene, double time, double anim, double ox, double oy, double oz, float yaw) {
+        if (scene.sustain < 0 || blockWorld(scene, time) == null) return;
+        double force = Math.min(1, (other.get(Channel.BLOCKS) - 0.5) * 2), high = 24;
+        double[] middle = { 0, 0, 0 };
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.WARD || a.meta == 1) continue;
+            Scene.rotate(a.keys.get(0).pos, yaw, middle);
+            high = a.keys.get(0).scale;
+            if (a.sample(time, key) && time > scene.sustain) force *= Math.max(0, key.alpha * 2 - 1);
+        }
+        if (force <= 0.01) return;
+        BlockPlanet.cubes(mc);
+        for (int i = 0; i < 34; i++) {
+            double clock = anim / (80 + i % 6 * 16) + i * 0.618034, beat = Math.floor(clock), u = clock - beat;
+            Random random = new Random((long) beat * 6131L + i * 15485863L);
+            double round = random.nextDouble() * TWO_PI, far = 5 + (high - 7) * Math.sqrt(random.nextDouble());
+            // Até quase encostar no escudo.
+            double top = Math.sqrt(Math.max(1, high * high - far * far)) * 0.9, up = -0.4 + top * u * u;
+            double size = (0.2 + 0.5 * random.nextDouble()) * force * Math.min(1, Math.min(u * 8, (1 - u) * 6));
+            double[] at = { middle[0] + far * Math.cos(round) + ox, middle[1] + up + oy, middle[2] + far * Math.sin(round) + oz };
+            BlockPlanet.cube(at, size, anim * 0.03 + i, anim * 0.021, i % 3 == 0 ? Blocks.end_stone : Blocks.obsidian, 0, 0xFFFFFF, 0);
+        }
+        Tessellator.instance.draw();
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
     }
 
     private void colossus(Scene scene, double anim, float yaw) {
@@ -332,6 +490,7 @@ final class OrathionStage {
             if (actor.type == Scene.ActorType.TEAR && place(actor, time, ox, oy, oz, yaw)) tear(actor, anim, yaw);
         }
         hands(scene, 0, time, anim, ox, oy, oz, yaw);
+        lifted(mc, scene, time, anim, ox, oy, oz, yaw);
         for (Scene.Actor actor : scene.actors) {
             if (!actor.type.placed() || actor.type.beyond() || !owns(actor.type)
                     || !place(actor, time, ox, oy, oz, yaw)) continue;

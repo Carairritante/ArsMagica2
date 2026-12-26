@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 26/12/2026 (o planeta do Orathion vira blocos)
+
+- **O planeta é muito maior que o Orathion**: 640 blocos de largura contra 180 de altura dele, e para a poucos blocos do alto do Mana Shield.
+- **Feito de blocos quando chega perto**: o planeta liso se desfaz e os blocos voam para o lugar, com os mesmos continentes. Tem mar, praia, floresta, deserto, neve, montanhas, nuvens e aldeias com janelas acesas, nas texturas do jogo (ou do pacote de texturas de cada um).
+- O escudo de quem segura o planeta agora fica em volta do jogador, com 26 blocos de raio. Pedaços em brasa se soltam do planeta e se quebram nele, e pedras da arena sobem.
+- Câmera nova, com um voo por cima das aldeias, e a cena ficou 56 ticks mais longa. A derrota mostra o mesmo planeta caindo.
+- Tempo, mana e regras do escudo não mudaram. O planeta é só visual, montado em outra thread em cada cliente, e não coloca nenhum bloco no mundo. Sem shaders, continua o planeta liso.
+- No motor de cenas: canal `blocks` do ator `planet`, e atores a até 1.500 blocos com escala até 400.
+
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
 
 - **Chamado**: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa de nível 99, World Fusion, dez Guardiões e Mana Shield; o chat diz o que falta. O círculo fica montado.

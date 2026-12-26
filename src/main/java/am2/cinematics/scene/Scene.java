@@ -23,6 +23,8 @@ public final class Scene {
     public static final int MAX_ENTRIES = 256;
     public static final int MAX_TEXT = 128;
     public static final double MAX_CAMERA_DISTANCE = 400.0;
+    /** Um ator pode ser um planeta: maior e mais longe do que a câmera vai. */
+    public static final double MAX_ACTOR_DISTANCE = 1500.0, MAX_ACTOR_SCALE = 400.0;
     public static final double MAX_LOOK_DISTANCE = 400.0;
     public static final int MAX_ACTORS = 48;
     public static final int MAX_POINTS = 64;
@@ -63,6 +65,8 @@ public final class Scene {
         GAZEX, GAZEY,
         /** planet e ward: rachaduras. */
         CRACK,
+        /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
+        BLOCKS,
         /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
         /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
@@ -510,7 +514,7 @@ public final class Scene {
             // Campos omitidos repetem o ponto anterior.
             ActorKey base = previous == null ? new ActorKey() : previous;
             if (k.has("pos")) {
-                vector(k, "pos", key.pos, MAX_CAMERA_DISTANCE);
+                vector(k, "pos", key.pos, MAX_ACTOR_DISTANCE);
                 key.attach = attach(string(k, "attach", ""));
             } else if (k.has("attach")) {
                 key.attach = attach(string(k, "attach", ""));
@@ -521,7 +525,7 @@ public final class Scene {
                 throw new IllegalArgumentException("o primeiro ponto do ator precisa de pos ou attach");
             }
             key.even = ease(string(k, "ease", "inOut")) == Ease.LINEAR;
-            key.scale = number(k, "scale", base.scale, 0, 160);
+            key.scale = number(k, "scale", base.scale, 0, MAX_ACTOR_SCALE);
             key.alpha = number(k, "alpha", base.alpha, 0, 1);
             key.open = number(k, "open", base.open, 0, 1);
             key.yaw = number(k, "yaw", base.yaw, -3600, 3600);
