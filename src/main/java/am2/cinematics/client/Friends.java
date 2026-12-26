@@ -65,6 +65,18 @@ final class Friends {
         }
     }
 
+    /** O ensaio não recebe a lista de atores pela rede. A segunda faixa precisa de um dublê local. */
+    void reviewVeteran(World world, double x, double y, double z, float yaw) {
+        this.world = world;
+        Friend f = new Friend();
+        f.id = -2;
+        while (world.getEntityByID(f.id) != null) f.id--;
+        f.role = FriendRole.VETERAN;
+        f.mark = FriendRole.MARKS[0];
+        f.body = enter(f, world, x, y, z, yaw);
+        all.add(f);
+    }
+
     private static Entity enter(Friend friend, World world, double x, double y, double z, float yaw) {
         double[] offset = new double[3];
         Scene.rotate(new double[] { friend.mark[0], 0, friend.mark[1] }, yaw, offset);
@@ -77,7 +89,9 @@ final class Friends {
 
     /** Um dublê sai do mundo; um amigo de verdade fica. */
     private void dismiss(Friend friend) {
-        if (friend.body instanceof StageDouble) ((WorldClient) world).removeEntityFromWorld(friend.id);
+        if (friend.body instanceof StageDouble && world.getEntityByID(friend.id) == friend.body) {
+            ((WorldClient) world).removeEntityFromWorld(friend.id);
+        }
         friend.body = null;
     }
 
@@ -133,7 +147,11 @@ final class Friends {
     }
 
     /** Esperando a vez: um braço na frente do rosto, contra a luz e o vento. */
+    private static final Pose.Key NEUTRAL = new Pose.Key();
+
     private static void waiting(Pose.Key out, double anim) {
+        // O mesmo destino pode ter acabado de receber a pose de outro ator.
+        out.copy(NEUTRAL);
         out.weight = 1;
         out.head = -34;
         out.waist = 8 + 2 * Math.sin(anim * 0.09);

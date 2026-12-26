@@ -46,6 +46,11 @@ final class ActorRenderer {
         orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
     }
 
+    /** Na prévia o tempo pode voltar. Nunca retirar blocos da arena do cliente. */
+    void prepareReview(Scene scene) {
+        orathion.prepare(scene);
+    }
+
     void prepare(Scene scene, World world, double x, double y, double z, float yaw) {
         orathion.prepare(scene);
         arena.start(scene, world, x, y, z, yaw);

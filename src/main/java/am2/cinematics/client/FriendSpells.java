@@ -2,6 +2,7 @@ package am2.cinematics.client;
 
 import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Scene;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,12 @@ final class FriendSpells {
     /** Tick da cena do amigo em que cada magia sai, combinado com as poses. */
     private static final int WATER_AT = 16, EARTH_AT = 26, ROOTS_AT = 24, WIND_AT = 30, BOLT_AT = 34, GOLD_AT = 30, MANA_AT = 18;
     private static final int SIDES = 8;
+    // Ampliar o volume longe das mãos sem multiplicar os segmentos nem atravessar a cúpula.
+    private static final double CANOPY = 34, STONE_WIDTH = 1.55, ROOT_WIDTH = 1.5;
+
+    private static double volume(double height) {
+        return 1 + .72 * ramp(height, .08, .78);
+    }
 
     private final WorldScreen screen;
     private double wide, ox, oy, oz, anim, fade;
@@ -96,7 +103,7 @@ final class FriendSpells {
     // ---------------------------------------------------------------- entre os blocos
 
     /** @param pose a pose do amigo agora */
-    void draw(Minecraft mc, Friends.Friend friend, Pose.Key pose, float partial) {
+    void draw(Minecraft mc, Friends.Friend friend, Pose.Key pose, float partial, double[] stand) {
         double age = friend.at(partial);
         if (age < 0 || fade <= 0.02) return;
         double[] right = palm(friend, pose, true), left = palm(friend, pose, false);
@@ -104,7 +111,10 @@ final class FriendSpells {
         switch (friend.role) {
         case WATER: water(mc, x, z, age - WATER_AT, right, left); break;
         case ICE: ice(mc, x, z, age - WATER_AT, right, left); break;
-        case EARTH: pillars(mc, x, z, age - EARTH_AT); break;
+        case EARTH:
+            pillars(mc, x, z, age - EARTH_AT);
+            if (friend.giving && stand != null) earthPulse(x, z, age, stand);
+            break;
         case NATURE: roots(mc, x, z, age - ROOTS_AT, right); break;
         case AIR: wind(x, z, age - WIND_AT + 14, right, left); break;
         case LIGHTNING: storm(x, z, age, right, left); break;
@@ -120,7 +130,7 @@ final class FriendSpells {
     /** Curva da coluna de água ou gelo: sai do chão em volta dele, junta-se acima da cabeça e alarga ao chegar na tela. */
     private double[] stream(double x, double z, double s, double high, double turn, double spin) {
         double side = x < 0 ? -1 : 1, lean = s * s;
-        double ring = s < 0.22 ? 2.6 - 6 * s : 1.28 + 3.4 * Math.pow(s, 3);
+        double ring = s < 0.22 ? 2.6 - 6 * s : 1.28 + 6.4 * Math.pow(s, 3);
         double a = turn + s * spin;
         return new double[] { x + side * 3 * lean + Math.cos(a) * ring, -0.3 + high * s, z + 7 * lean + Math.sin(a) * ring };
     }
@@ -141,7 +151,7 @@ final class FriendSpells {
                 double s = grown * i / n;
                 double[] p = stream(x, z, s, high, arm * TWO_PI / 3 - anim * 0.16, 5.5);
                 line[i] = at(p[0], p[1], p[2]);
-                thick[i] = (0.42 + 0.5 * s + 0.09 * Math.sin(i * 1.3 - anim * 0.8)) * Math.min(1, (n - i) / 3.0 + (spread > 0 ? 1 : 0.15));
+                thick[i] = volume(s) * (0.42 + 0.5 * s + 0.09 * Math.sin(i * 1.3 - anim * 0.8)) * Math.min(1, (n - i) / 3.0 + (spread > 0 ? 1 : 0.15));
             }
             tube(line, thick, icon, 0xFFFFFF, 0.42 * fade, anim * 0.11, 1.4);
             // Por cima, a mesma água correndo mais depressa e somando luz: fica clara e viva.
@@ -162,12 +172,12 @@ final class FriendSpells {
         if (spread > 0) {
             Tessellator tess = Tessellator.instance;
             tess.startDrawingQuads();
-            sheet(tess, icon, x + side * 3, z + 7, 22 * spread, 0.62 * fade);
+            sheet(tess, icon, x + side * 3, z + 7, CANOPY * spread, 0.62 * fade);
             tess.draw();
         }
-        steam(x + side * 3, z + 7, 24 * spread, spread, 0xDFEFFF);
+        steam(x + side * 3, z + 7, (CANOPY + 2) * spread, spread, 0xDFEFFF);
         OrathionStage.additive();
-        for (int f = 0; f < foam.size(); f++) OrathionStage.ribbon(foam.get(f), 0.13, 0xD8F8FF, 190 * fade, anim, f, true);
+        for (int f = 0; f < foam.size(); f++) OrathionStage.ribbon(foam.get(f), 0.19, 0xD8F8FF, 190 * fade, anim, f, true);
         double pulse = 0.8 + 0.2 * Math.sin(anim * 0.7);
         OrathionStage.star(right, 0.8 * pulse, 0x4FB4FF, light(210 * fade));
         OrathionStage.star(left, 0.8 * pulse, 0x4FB4FF, light(210 * fade));
@@ -223,27 +233,27 @@ final class FriendSpells {
             if (born <= 0) continue;
             double[] p = stream(x, z, s, high, (side > 0 ? 2.69 : Math.PI - 2.69) + side * arm * TWO_PI / 3, side * 3.4);
             Random random = new Random(arm * 100 + i);
-            double size = (0.34 + 1.5 * s + 0.3 * random.nextDouble()) * born * fade;
+            double size = volume(s) * (0.34 + 1.5 * s + 0.3 * random.nextDouble()) * born * fade;
             BlockPlanet.cube(at(p[0], p[1], p[2]), size, random.nextDouble() * 6, random.nextDouble() - 0.5, Blocks.packed_ice, 0, random.nextInt(4) == 0 ? 0xF4FCFF : 0x86CCFF, 0);
         }
         // Espinhos de gelo que se espalham pela tela, para baixo e para fora.
         for (int i = 0; i < 64; i++) {
             Random random = new Random(i * 31L + 5);
-            double a = random.nextDouble() * TWO_PI, far = 22 * Math.sqrt(random.nextDouble()), born = ramp(spread * 24 - far, 0, 4);
+            double a = random.nextDouble() * TWO_PI, far = CANOPY * Math.sqrt(random.nextDouble()), born = ramp(spread * (CANOPY + 4) - far, 0, 4);
             if (born <= 0) continue;
             double px = x + side * 3 + Math.cos(a) * far, pz = z + 7 + Math.sin(a) * far, y = top(px, pz);
             int long1 = 1 + random.nextInt(3);
             for (int k = 0; k <= long1; k++) {
-                double size = (1.5 - 0.42 * k) * born * fade;
-                BlockPlanet.cube(at(px + 0.4 * k * Math.cos(a), y - 0.5 - 0.95 * k * born, pz + 0.4 * k * Math.sin(a)), size, a + k, 0.2 * k, Blocks.packed_ice, 0, k == 0 ? 0x86CCFF : 0xE4F8FF, 0);
+                double size = (2.25 - 0.62 * k) * born * fade;
+                BlockPlanet.cube(at(px + 0.4 * k * Math.cos(a), y - 0.5 - 1.42 * k * born, pz + 0.4 * k * Math.sin(a)), size, a + k, 0.2 * k, Blocks.packed_ice, 0, k == 0 ? 0x86CCFF : 0xE4F8FF, 0);
             }
         }
         Tessellator.instance.draw();
-        steam(x + side * 3, z + 7, 24 * spread, spread, 0xF4FCFF);
+        steam(x + side * 3, z + 7, (CANOPY + 2) * spread, spread, 0xF4FCFF);
         OrathionStage.additive();
         OrathionStage.star(right, 0.9, 0x9FE8FF, light(220 * fade));
         OrathionStage.star(left, 0.9, 0x9FE8FF, light(220 * fade));
-        OrathionStage.star(at(x + side * 3, high, z + 7), 9 * spread, 0x8FE0FF, light(90 * fade));
+        OrathionStage.star(at(x + side * 3, high, z + 7), 13 * spread, 0x8FE0FF, light(90 * fade));
         for (int arm = 0; arm < 3; arm++) for (int i = 0; i < 9; i++) {
             double s = grown * i / 8.0;
             double[] p = stream(x, z, s, high, (side > 0 ? 2.69 : Math.PI - 2.69) + side * arm * TWO_PI / 3, side * 3.4);
@@ -284,7 +294,7 @@ final class FriendSpells {
         for (int i = 0; i < PILLARS.length; i++) {
             double since = t - i * 4, dust = Math.sin(Math.PI * Math.max(0, Math.min(1, since / 34)));
             for (int k = 0; k < 9 && dust > 0.02; k++) {
-                double a = k * 0.7 + i, r = PILLARS[i][2] * 1.4 + since * 0.11;
+                double a = k * 0.7 + i, r = STONE_WIDTH * PILLARS[i][2] * 1.4 + since * 0.11;
                 double[] at = { side * PILLARS[i][0] + Math.cos(a) * r, 0.5 + 0.02 * since, PILLARS[i][1] + Math.sin(a) * r };
                 OrathionStage.star(at(at[0], at[1], at[2]), 1.8 + 0.06 * since, 0x8A7762, light(110 * dust * fade));
             }
@@ -303,6 +313,7 @@ final class FriendSpells {
 
     private void pillar(Tessellator tess, double x, double z, double half, double up, int seed) {
         int rows = (int) Math.ceil(up), columns = (int) Math.round(half * 2);
+        half *= STONE_WIDTH;
         for (int row = 0; row < rows; row++) {
             // O topo fica sempre inteiro: quem se mexe é a pilha toda, saindo do chão.
             double high = up - row, low = high - 1;
@@ -366,11 +377,11 @@ final class FriendSpells {
             for (int k = 0; k <= shown; k++) {
                 double s = Math.min(grown, k / (double) n), rise = Math.min(1, s / 0.62), along = Math.max(0, (s - 0.55) / 0.45);
                 double bend = Math.sin(rise * Math.PI) * (3 + 2 * random0(i)), sway = Math.sin(rise * 5 + i) * 1.1;
-                double px = fx + side * Math.cos(a) * (bend + 15 * along) + sway, pz = fz + Math.sin(a) * (bend + 15 * along) + 6 * rise;
+                double px = fx + side * Math.cos(a) * (bend + 22 * along) + sway, pz = fz + Math.sin(a) * (bend + 22 * along) + 6 * rise;
                 double ceiling = top(px, pz) - 0.9;
                 double y = Math.min(ceiling, -1 + (ceiling + 1) * Math.pow(rise, 0.85)) + (along > 0 ? 0.3 * Math.sin(along * 14 + i) : 0);
                 line[k] = at(px, y, pz);
-                thick[k] = (1.25 - 0.85 * s) * Math.min(1, (grown - s) * 9 + 0.12) * (0.4 + 0.6 * fade);
+                thick[k] = ROOT_WIDTH * (1.25 - 0.85 * s) * Math.min(1, (grown - s) * 9 + 0.12) * (0.4 + 0.6 * fade);
                 if (s > 0.3 && k % 3 == 0 && grown - s > 0.04) buds.add(new double[] { line[k][0], line[k][1], line[k][2], thick[k], i * 100 + k });
             }
             tube(line, thick, bark, 0xE8D8C0, 1, 0, 1.6);
@@ -381,7 +392,7 @@ final class FriendSpells {
             for (int k = 0; k < 3; k++) {
                 double reach = b[3] + 0.5;
                 double[] at = { b[0] + (random.nextDouble() * 2 - 1) * reach, b[1] - reach * random.nextDouble(), b[2] + (random.nextDouble() * 2 - 1) * reach };
-                BlockPlanet.cube(at, (0.55 + 0.7 * random.nextDouble()) * fade, random.nextDouble() * 6, random.nextDouble(), Blocks.leaves, 0,
+                BlockPlanet.cube(at, (0.8 + 1.0 * random.nextDouble()) * fade, random.nextDouble() * 6, random.nextDouble(), Blocks.leaves, 0,
                         random.nextInt(5) == 0 ? 0xA6E05A : 0x4FA83A, 0);
             }
         }
@@ -397,8 +408,8 @@ final class FriendSpells {
 
     /** Perto demais de alguém: a raiz cobriria a pessoa ou a câmera dela. */
     private static boolean crowded(double x, double z) {
-        if (x * x + square(z + 28) < 64) return true;
-        for (double[] mark : FriendRole.MARKS) if (square(x - mark[0]) + square(z - mark[1]) < 49) return true;
+        if (x * x + square(z + 28) < 81) return true;
+        for (double[] mark : FriendRole.MARKS) if (square(x - mark[0]) + square(z - mark[1]) < 64) return true;
         return false;
     }
 
@@ -415,10 +426,10 @@ final class FriendSpells {
             double[][] line = new double[n + 1][];
             double start = k / 13.0 * 0.5, phase = k * 2.39996 - anim * (0.34 + 0.02 * (k % 4));
             for (int i = 0; i <= n; i++) {
-                double s = grown * (start + (1 - start) * i / n), r = 1.3 + 6.5 * s * s + 0.5 * Math.sin(k * 1.7), a = phase + s * 9;
+                double s = grown * (start + (1 - start) * i / n), r = 1.3 + 11 * s * s + 0.5 * Math.sin(k * 1.7), a = phase + s * 9;
                 line[i] = at(x + side * 2 * s + Math.cos(a) * r, high * s, z + 4 * s + Math.sin(a) * r);
             }
-            OrathionStage.ribbon(line, 0.34 + 0.2 * (k % 3), k % 3 == 0 ? 0xE8FFF6 : k % 3 == 1 ? 0x7FF0C8 : 0x6FD8E8, (k % 3 == 0 ? 96 : 62) * fade, anim, k, true);
+            OrathionStage.ribbon(line, 0.50 + 0.30 * (k % 3), k % 3 == 0 ? 0xE8FFF6 : k % 3 == 1 ? 0x7FF0C8 : 0x6FD8E8, (k % 3 == 0 ? 96 : 62) * fade, anim, k, true);
         }
         OrathionStage.star(right, 0.7, 0xD8FFF4, light(200 * fade));
         OrathionStage.star(left, 0.7, 0xD8FFF4, light(200 * fade));
@@ -428,10 +439,10 @@ final class FriendSpells {
             double clock = anim * 0.03 + k * 0.618034, u = clock - Math.floor(clock), a0 = k * 2.39996;
             double[][] line = new double[23][];
             for (int i = 0; i <= 22; i++) {
-                double far = 4 + 26 * u, a = a0 + anim * 0.05 + i * 0.05, px = x + side * 2 + Math.cos(a) * far, pz = z + 4 + Math.sin(a) * far;
+                double far = 4 + 40 * u, a = a0 + anim * 0.05 + i * 0.05, px = x + side * 2 + Math.cos(a) * far, pz = z + 4 + Math.sin(a) * far;
                 line[i] = at(px, top(px, pz) - 0.6, pz);
             }
-            OrathionStage.ribbon(line, 0.5, 0x9FFFE0, 90 * fade * run * Math.sin(Math.PI * u), anim, k, false);
+            OrathionStage.ribbon(line, 0.8, 0x9FFFE0, 90 * fade * run * Math.sin(Math.PI * u), anim, k, false);
         }
     }
 
@@ -460,11 +471,11 @@ final class FriendSpells {
             if (k > 0 && first <= 0 && random.nextDouble() > 0.55) continue;
             double px = tx + (random.nextDouble() - 0.5) * 12, pz = tz + (random.nextDouble() - 0.5) * 12;
             double[] hit = at(px, top(px, pz), pz);
-            bolt(right, hit, 0.13 + 0.22 * first, 1.3, 235 * fade, beatNow * 13 + k);
-            OrathionStage.star(hit, 2 + 2.6 * first, 0xFFE890, light(140 * fade));
+            bolt(right, hit, 0.22 + 0.32 * first, 1.7, 235 * fade, beatNow * 13 + k);
+            OrathionStage.star(hit, 3.2 + 4 * first, 0xFFE890, light(140 * fade));
             for (int leg = 0; leg < 3; leg++) {
-                double a = random.nextDouble() * TWO_PI, far = 6 + 12 * random.nextDouble(), ex = px + Math.cos(a) * far, ez = pz + Math.sin(a) * far;
-                bolt(hit, at(ex, top(ex, ez) - 0.3, ez), 0.09, 1.1, 170 * fade, beatNow * 19 + k * 7 + leg);
+                double a = random.nextDouble() * TWO_PI, far = 9 + 20 * random.nextDouble(), ex = px + Math.cos(a) * far, ez = pz + Math.sin(a) * far;
+                bolt(hit, at(ex, top(ex, ez) - 0.3, ez), 0.16, 1.6, 170 * fade, beatNow * 19 + k * 7 + leg);
             }
         }
     }
@@ -483,50 +494,50 @@ final class FriendSpells {
         OrathionStage.ribbon(line, width, 0xFFFFFF, alpha, 0, 0, false);
     }
 
-    /** A lâmina do Fim do Mundo na mão do veterano: preta, com as bordas brancas e violeta. */
-    void blade(Friends.Friend friend, Pose.Key pose, double charge) {
-        if (charge <= 0.01) return;
-        double[] hand = new double[3], line[] = new double[9][];
-        Pose.hand(pose, true, hand);
-        double[] arm = { hand[0] - 0.34, hand[1] - 1.35, hand[2] };
-        arm = unit(new double[] { arm[0], arm[1] + 0.25, arm[2] });
-        for (int i = 0; i <= 8; i++) {
-            double far = 2.1 * charge * i / 8, bend = 0.10 * Math.sin(Math.PI * i / 8);
-            line[i] = at(friend.mark[0] + hand[0] + arm[0] * far, hand[1] + arm[1] * far + bend, friend.mark[1] + hand[2] + arm[2] * far);
-        }
-        OrathionStage.additive();
-        OrathionStage.blade(line, 0.13 * charge, 255, anim);
-        OrathionStage.star(line[0], 0.7 + 0.12 * Math.sin(anim), 0xB06CFF, light(220 * charge));
-    }
-
     private void gold(double x, double z, double t, double[] right) {
         OrathionStage.additive();
         double ready = ramp(t, -14, 0) * fade, open = ramp(t, 0, 12) * fade;
         OrathionStage.star(right, 0.5 + 0.9 * ready + 0.1 * Math.sin(anim * 0.8), 0xFFB52E, light(220 * ready));
         OrathionStage.star(right, 0.4 * ready, 0xFFFFFF, light(250 * ready));
         if (open <= 0) return;
-        double[] hit = at(x, top(x, z) - 2.6, z);
+        double[] hit = at(x, top(x, z) - PlanetWard.GOLD_GAP, z);
         double[][] line = new double[17][3];
         for (int i = 0; i <= 16; i++) for (int k = 0; k < 3; k++) line[i][k] = right[k] + (hit[k] - right[k]) * i / 16 * open;
-        OrathionStage.ribbon(line, 0.9, 0xFFA01E, 120 * open, anim, 1, false);
-        OrathionStage.ribbon(line, 0.28, 0xFFE9A8, 240 * open, anim, 2, true);
-        OrathionStage.star(hit, 4.5, 0xFFB84A, light(170 * open));
+        OrathionStage.ribbon(line, 1.65, 0xFFA01E, 120 * open, anim, 1, false);
+        OrathionStage.ribbon(line, 0.52, 0xFFE9A8, 240 * open, anim, 2, true);
+        OrathionStage.star(hit, 8, 0xFFB84A, light(170 * open));
         // Anéis que correm pela segunda tela a partir da mão.
         for (int ring = 0; ring < 3; ring++) {
-            double u = (anim * 0.018 + ring / 3.0) % 1, far = 3 + 40 * u;
+            double u = (anim * 0.018 + ring / 3.0) % 1, far = 4 + 62 * u;
             double[][] circle = new double[49][];
             for (int i = 0; i <= 48; i++) {
                 double a = TWO_PI * i / 48, px = x + Math.cos(a) * far, pz = z + Math.sin(a) * far;
-                circle[i] = at(px, top(px, pz) - 2.6, pz);
+                circle[i] = at(px, top(px, pz) - PlanetWard.GOLD_GAP, pz);
             }
-            OrathionStage.ribbon(circle, 0.7, 0xFFCF6A, 190 * open * (1 - u), anim, ring, false);
+            OrathionStage.ribbon(circle, 1.25, 0xFFCF6A, 190 * open * (1 - u), anim, ring, false);
         }
+    }
+
+    /** A onda percorre o piso e alcança a base do mago enquanto ele se reergue. */
+    private void earthPulse(double x, double z, double age, double[] stand) {
+        if (age <= Effort.REACTION - 4 || age >= FriendRole.ACT_TICKS) return;
+        double reach = ramp(age, Effort.REACTION - 4, Effort.RELIEF + 3);
+        double tail = ramp(age, Effort.RELIEF, FriendRole.ACT_TICKS);
+        double[][] path = new double[13][];
+        for (int i = 0; i < path.length; i++) {
+            double u = tail + (reach - tail) * i / (path.length - 1);
+            path[i] = at(x + (stand[0] - x) * u, .09 + .05 * Math.sin(13 * u), z + (stand[2] - z) * u);
+        }
+        OrathionStage.additive();
+        double glow = fade * (1 - tail);
+        OrathionStage.ribbon(path, .44, 0xFF782B, 142 * glow, anim, 0, false);
+        OrathionStage.ribbon(path, .10, 0xFFCD72, 215 * glow, anim, 1, true);
     }
 
     private void mana(double t, double[] right) {
         if (t <= -8) return;
         OrathionStage.additive();
-        OrathionStage.star(right, 0.9 * ramp(t, -8, 4), 0xC77DFF, light(220 * fade));
+        OrathionStage.star(right, .48 * ramp(t, -8, 4), 0xC77DFF, light(138 * fade));
     }
 
     // ---------------------------------------------------------------- formas

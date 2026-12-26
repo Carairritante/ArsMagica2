@@ -19,7 +19,7 @@ import java.util.Random;
  * they slide back while speed lines run in from the edges. All of it is drawn over the finished picture and under the
  * HUD. Only once per cut, never flickering; the option Slash_Impact_Frames turns it off.
  */
-final class SlashScreen {
+public final class SlashScreen {
 	/** Seconds of the negative frame and of the dark one after it. */
 	private static final double NEGATIVE = 0.07D, DARK = 0.13D, LINES = 0.55D, BARS = 0.30D;
 
@@ -103,6 +103,19 @@ final class SlashScreen {
 		}
 		boolean showBars = barsUntil > now;
 		if ((!landing || line == null) && !showBars) return;
+		render(mc, resolution, landing ? line : null, age, golden, strength, tint, start, showBars ? (barsUntil - now) / BARS : 0);
+	}
+
+	/** A scripted World Slash uses scene time and never starts or clears a gameplay hit. */
+	public static void cinematic(Minecraft mc, ScaledResolution resolution, double age, double[] stroke){
+		if (age < 0 || age > SlashShapes.SPLIT_END || !AMCore.config.slashImpactFrames()) return;
+		render(mc, resolution, stroke, age, true, 0.82D, VIOLET, 0, 0);
+	}
+
+	private static final float[] VIOLET = {0.62F, 0.34F, 1.0F};
+
+	private static void render(Minecraft mc, ScaledResolution resolution, double[] stroke, double age,
+			boolean golden, double strength, float[] tint, double seed, double barsLeft){
 		mc.entityRenderer.setupOverlayRendering();
 		double w = resolution.getScaledWidth_double(), h = resolution.getScaledHeight_double();
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -114,8 +127,8 @@ final class SlashScreen {
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			GL11.glEnable(GL11.GL_BLEND);
 			SlashDraw.normal();
-			if (landing && line != null) landed(mc, age, w, h);
-			if (showBars) bars(w, h, (barsUntil - now) / BARS);
+			if (stroke != null) landed(mc, age, w, h, stroke, golden, strength, tint, seed);
+			if (barsLeft > 0) bars(w, h, barsLeft);
 		} finally {
 			GL11.glPopAttrib();
 			GL11.glColor4f(1, 1, 1, 1);
@@ -127,7 +140,8 @@ final class SlashScreen {
 		line = null;
 	}
 
-	private static void landed(Minecraft mc, double age, double w, double h){
+	private static void landed(Minecraft mc, double age, double w, double h, double[] line,
+			boolean golden, double strength, float[] tint, double seed){
 		double ax = line[0] * w, ay = line[1] * h, bx = line[2] * w, by = line[3] * h, length = Math.hypot(bx - ax, by - ay);
 		double dx = (bx - ax) / length, dy = (by - ay) / length, nx = -dy, ny = dx, mx = (ax + bx) / 2, my = (ay + by) / 2;
 		double apart = SlashShapes.split(age) * strength;
@@ -143,7 +157,7 @@ final class SlashScreen {
 		}else if (dark){
 			fill(t, w, h, 0.02F + 0.10F * tint[0], 0.10F * tint[1], 0.10F * tint[2], 0.72F);
 		}
-		speedLines(t, w, h, mx, my, age, negative);
+		speedLines(t, w, h, mx, my, age, negative, golden, strength, tint, seed);
 		// the cut itself, right across the screen, thinner every moment
 		double reach = Math.max(w, h) * 1.2D, thin = 1.0D - SlashShapes.clamp(age / (golden ? 0.5D : 0.28D));
 		if (thin > 0){
@@ -181,10 +195,11 @@ final class SlashScreen {
 	}
 
 	/** Wedges from the edges toward the cut. They jump twelve times a second, like drawings, not every frame. */
-	private static void speedLines(Tessellator t, double w, double h, double x, double y, double age, boolean negative){
+	private static void speedLines(Tessellator t, double w, double h, double x, double y, double age, boolean negative,
+			boolean golden, double strength, float[] tint, double seed){
 		double left = 1.0D - age / LINES;
 		if (left <= 0) return;
-		RANDOM.setSeed((long)(age * 12.0D) * 7919L + (long)(start * 10.0D));
+		RANDOM.setSeed((long)(age * 12.0D) * 7919L + (long)(seed * 10.0D));
 		int count = (int)((golden ? 64 : 22) * strength);
 		double far = Math.hypot(w, h);
 		t.startDrawing(GL11.GL_TRIANGLES);

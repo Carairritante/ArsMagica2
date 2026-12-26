@@ -1,0 +1,161 @@
+# Modo Diretor do AM2
+
+Use uma cópia de teste, de preferência em terreno plano e livre. No **Criativo em mundo solo fechado**, fique no chão e abra o chat. O comando é registrado no cliente. A câmera começa pausada e o jogador continua no lugar. A simulação do mundo pode continuar.
+
+| Comando | O que abre |
+|---|---|
+| `/amdiretor lista` | Cenas disponíveis em config/amcinematics/scenes |
+| `/amdiretor chegada 104` | Pouso na arena |
+| `/amdiretor planeta 332` | Compressão máxima na cena do planeta |
+| `/amdiretor ajuda_natureza 34` | Gesto de Natureza isolado |
+| `/amdiretor <nome> [tick]` | JSON pelo nome sem extensão. Tenta também o prefixo orathion_ |
+| `/amdiretor sair` | Encerrar a prévia local |
+
+## Controles
+
+| Tecla | Função |
+|---|---|
+| Espaço | Reproduzir ou pausar. No fim, reiniciar |
+| ← e → | Pausar e voltar ou avançar um tick |
+| Shift esquerdo + ← ou → | Saltar para a pose anterior ou seguinte |
+| ↓ e ↑ | 0,25×, 0,5×, 1× ou 2× |
+| Home e End | Início e fim |
+| [ e ] | Marcar o primeiro e o último tick do trecho |
+| O | Alternar repetição inclusiva. Buscar fora da seleção desliga a repetição |
+| C | Soltar a câmera ou voltar ao enquadramento do roteiro |
+| WASD, PgUp/PgDn, IJKL | Na câmera livre, deslocar, subir ou descer e girar. Shift esquerdo acelera |
+| G e Y | Mostrar articulações e rastros dos 12 ticks anteriores |
+| P | Ligar ou desligar novas emissões PARTICLES do roteiro |
+| V | Alternar atores da cena e efeitos de tela |
+| N | Alternar tremor da câmera roteirizada |
+| R | Reler o JSON local como versão B e pausar |
+| B | Alternar entre A, a cena inicial em memória, e B, a última leitura válida |
+| H | Alternar ajuda |
+| Backspace | Sair. A tecla configurada para pular também funciona |
+
+Se outra função do modpack ocupar uma tecla, teste com o atalho conflitante liberado. O Modo Diretor não altera os atalhos salvos.
+
+## Primeiro ensaio
+
+1. Entre com `/amdiretor planeta 327`. Marque o início com **[**. Avance 11 vezes com **→** e marque o fim com **]**.
+2. Ative **O**, pressione **↓** duas vezes e use **Espaço**. Observe a passagem de 329 a 332. Desligue os efeitos com **V** e o tremor com **N**.
+3. Pause. Ative **G** e **Y**. Use **C** e recue com **S** até enquadrar as solas e as mãos. Compare a base no contato e na recuperação.
+4. Guarde uma cópia do JSON antes de editar. Altere o arquivo local orathion_planeta.json, salve e pressione **R**. Use **B** no mesmo tick. Uma falha de leitura preserva a cena em memória. O comando não grava arquivos nem recupera versões anteriores no disco.
+5. Saia e abra `/amdiretor chegada 104`. Inspecione o contato dos pés de perfil. As solas calculadas pela pose original podem atravessar a referência de chão. Confirme na renderização antes de ajustar.
+
+## Como ler o desenho
+
+Na linha do tempo, azul marca poses, roxo marca cortes e laranja marca inícios de fade ou tremor. O cursor é branco e o trecho fica verde quando a repetição está ativa.
+
+Ciano indica o lado direito do personagem e rosa o esquerdo. A linha dourada projeta o centro de massa estimado sobre o plano de apoio original. Os rastros laranja indicam as palmas e os amarelos, as solas. O desenho segue a faixa **pose** do jogador principal. É uma aproximação de autoria. A corrida vanilla, skins alternativas, o balanço de itens, equipamento, a segunda faixa e braços do chefe não são reconstruídos pelo esqueleto.
+
+O relógio controla o roteiro, sem rebobinar o mundo. Sons e partículas já emitidos podem terminar. O comando não aciona o ritual, os portais, os minijogos, a sustentação em rede ou a entrada coordenada dos amigos. O céu e o terreno do mundo atual continuam como fundo. O ensaio omite o remanejamento da arena, mudança de horário e chuva, raios de entidade e loops de áudio do chefe. Use `/orathion treino` para a sequência integrada.
+
+## Roteiro de validação no jogo
+
+- Testar abertura, pausa, repetição, salto ao fim e saída com o inventário. Conferir mouse, controles, perspectiva, céu e renderização do jogador.
+- Recarregar um JSON inválido e depois outro mais curto. Conferir preservação da versão válida e limite da duração.
+- Alternar câmera e efeitos em um plano aberto e durante o clarão. Comparar as duas versões sem mudar a câmera livre.
+- Abrir para LAN durante o ensaio e verificar encerramento. Confirmar recusa no Survival e em servidor remoto.
+- Voltar ao treino e conferir que o comando normal continua com seus eventos e controles.
+
+A [direção de cutscenes](../.agents/skills/anime-cutscene-director/SKILL.md) inclui as regras de atuação, o roteiro em ticks e a revisão de poses.
+
+## Ensaio de corpo inteiro da etapa 3
+
+Em um mundo solo no Criativo, use `/amdiretor impulso 14`. A cena de 36 ticks é independente da luta e fica em `config/amcinematics/scenes/impulso.json`. A primeira abertura começa pausada no contato. Ative **G** e **Y**, pressione **Home** e **O** e use **Espaço**. A tecla **↓** duas vezes permite estudar o movimento a 0,25×.
+
+| Ticks | Personagem | Ação | Pose | Curva | Câmera e efeitos |
+|---|---|---|---|---|---|
+| 0–9 | Mago | Preparar | Quadril afunda e gira, peito torce, mão direita recua | easeInOutQuint | Corpo inteiro e luz crescente na palma |
+| 10–11 | Mago | Acumular tensão | Base escalonada, tronco inclinado e cotovelo dobrado | inOut | Pequena mudança do ponto de interesse |
+| 12–14 | Mago | Disparar | Pelve inicia, peito e braço aceleram em sequência | easeInExpo | FOV de 43° para 47°, poeira no apoio, som e tremor |
+| 15–17 | Mago | Sustentar o impacto | Mãos, tronco e pés na pose de contato | inOut | Manter o ponto de contato legível |
+| 18–20 | Mago | Passar do alvo | Inclinar o peito e estender mais o braço | easeOutBack | Começar a abrir o plano |
+| 21–36 | Mago | Recuperar | Estabilizar a base, recolher o braço e voltar à guarda | spring e easeOutCubic | Apagar a luz e retornar à câmera de abertura |
+
+### O que observar
+
+- **G** mostra o alvo da sola quando o apoio está completo. Verde indica distância até 0,01 bloco. Vermelho indica erro maior. Verifique a linha entre o alvo e a posição alcançada. É uma medida do modelo matemático.
+- **Y** mostra a trajetória do punho. A palma avança da lateral até o centro do golpe. O brilho acompanha o anexo right_hand durante a torção.
+- Compare os ticks 14 e 17 com **V** e **N** desligados. A pausa visual mantém o contato por três ticks sem suspender o mundo.
+- Para comparar A/B, altere apenas um valor na cópia de teste. Por exemplo, troque delay de 0.24 para 0 na chave 9, recarregue com **R** e alterne com **B** no tick 5. Guarde o original antes de editar.
+
+As cenas antigas usam seus valores anteriores. Ao escrever novas poses, consulte os [canais e alvos das pernas](../.agents/skills/anime-cutscene-director/references/rig-calibration.md) e as [curvas de movimento](../.agents/skills/anime-cutscene-director/references/easing-and-timing.md). O centro da sola segue um alvo local, sem consultar colisão do terreno. Para degraus, informe a altura. O joelho da IK dobra no máximo 145° e a perna conserva o comprimento. Se o alvo ficar vermelho, ajuste a distância do pé, a altura ou a trajetória da pelve.
+
+## Etapa 4 · A queda do planeta
+
+O roteiro de 442 ticks mantém a disputa no tick 338. O tempo que o jogador leva para segurar o escudo se soma à duração da cena. As reações usam os valores recebidos do servidor. Nenhuma pose altera o custo de mana ou o resultado.
+
+| Ticks | Personagem | Ação | Pose | Curva | Câmera e efeitos |
+|---|---|---|---|---|---|
+| 263–270 | Mago | Firmar a base | Pé esquerdo à frente, pelve baixa, tronco em oposição | easeInOutQuint | Plano baixo em três quartos |
+| 271–292 | Mago | Abrir o escudo | Pernas estendem primeiro, braços sobem com atraso | easeInExpo e spring | Dois fluxos se juntam acima das mãos |
+| 293–328 | Mago | Receber o peso | Levar a pelve à frente e ceder nos cotovelos | inOut | Plano geral e volta ao corpo no 319 |
+| 329–335 | Mago | Absorver a queda | Comprimir até 332, segurar por três ticks | easeOutCubic | Som, poeira nos dois apoios, clarão curto e redução de FOV |
+| 336–338 e pausa | Mago e aliados | Resistir | Respiração, carga assimétrica, recuperação ao receber ajuda | easeOutCubic e camada contínua | Nos últimos 16 ticks da ação de um aliado ativo, mostrar a reação do mago |
+| 339–364 | Mago | Reunir força | Sair da sustentação em nove ticks e comprimir outra vez | inOut e easeInOutQuint | Aproximar o quadro na preparação |
+| 365–372 | Mago | Repelir | Estender pernas, tronco e braços em sequência e segurar de 369 a 372 | easeInExpo | Abrir FOV, poeira e tremor breve |
+| 373–442 | Mago | Recuperar | Baixar braços com inércia e retomar a base | spring e easeOutCubic | Plano geral da subida |
+
+### Validação na cópia de teste
+
+1. Confira se o JSON local contém a chave de apoio dos pés no tick 268. A instalação preserva roteiros editados. Se a cópia descartável usar uma cena antiga, guarde o arquivo fora da pasta de cenas e reinicie para instalar o roteiro do JAR.
+2. Em Criativo solo sem LAN, examine o trecho 319–372 com `/amdiretor planeta 319`. Compare 332 e 335 com **G**, **Y**, **V** e **N**. O diretor percorre o roteiro sem a disputa.
+3. Com permissão de operador, use `/orathion treino planeta`. Ao aparecer a instrução, segure **Usar item**, solte por cerca de um segundo e volte a segurar até concluir. Confira se o corpo cede e se recupera sem escorregar.
+4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira o fluxo entre as palmas e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.
+
+## Etapa 5 · Corte do veterano
+
+O veterano é o aliado que já concluiu o ritual. A participação dele, os custos de mana e a duração dos atos continuam sob controle do servidor. Os oito papéis têm efeitos maiores, com o mesmo número de correntes, pilares, raízes e raios. As colunas de água e gelo se alargam longe das mãos. A copa alcança 34 blocos de raio, os pilares ganham 55% de largura e as raízes 50%. A corrente de mana se abre entre as palmas. O vórtice, os arcos elétricos e os anéis dourados ocupam uma área maior da cúpula.
+
+Na ajuda de mana, a câmera separa as duas silhuetas a partir do tick 37. O plano de reação começa no 68 e o mago começa a recuperar a postura no 70. Na Terra, uma onda no chão liga as bases dos personagens entre os ticks 64 e 84.
+
+| Ticks do corte | Personagem | Ação | Pose | Curva | Câmera e efeitos |
+|---|---|---|---|---|---|
+| 0–121 | Mago e veterano | Segurar o impacto | Herdar a base de ambos e ceder no 97 | easeInExpo e easeOutCubic | Mostrar a segunda defesa |
+| 122–165 | Veterano | Preparar | Abrir a mão vazia, baixar a pelve e recolher o braço | easeInOutQuint | Sair do rosto para o corpo inteiro |
+| 166–168 | Veterano | Cortar | Transferir a carga para a frente e cruzar a mão em diagonal | easeInExpo e easeOutCubic | FOV de 44° a 51°, som, poeira e tremor |
+| 168–171 | Veterano | Sustentar | Manter a pose por três ticks enquanto a onda se afasta | inOut | Negativo por 70 ms e sombra por 60 ms a 20 TPS e 1× |
+| 172–185 | Veterano | Completar o gesto | Ombro e punho ultrapassam a pose e voltam | easeOutCubic e spring | Seguir a onda até tocar o planeta |
+| 186–226 | Ambos | Resistir à ruptura | Abaixar o braço e reajustar os ombros | inOut | Fechar a fenda no 197 e segurar a abertura de 199 a 202 |
+| 227–300 | Mago | Repelir os fragmentos | Estender a base, depois o peito e as mãos | easeInExpo e spring | Voltar ao mago e revelar as metades |
+
+O primeiro ponto do ator `slash` com `meta` igual a 1 define o disparo. A onda usa a palma direita da segunda faixa naquele tick. A linha na tela segue o último trecho do gesto projetado pela câmera do roteiro. A opção `Slash_Impact_Frames` desliga a alteração de cor, as linhas de velocidade e o deslocamento da imagem. O tremor roteirizado é independente.
+
+- Use `/amdiretor corte 144` no Criativo solo sem LAN. A segunda faixa recebe um dublê local. Com **V** e **N** desligados, examine a mão em 165, 167, 168, 171 e 174. Reative os efeitos para conferir a saída da onda. Backspace encerra e remove o dublê.
+- Para ver o final direto com um dublê, use `/orathion treino corte` com permissão de operador. Para incluir a disputa, use `/orathion treino ajuda:veterano,mana,terra,raio` e segure **Usar item** quando a barra aparecer.
+- Confira também `/orathion treino ajuda:agua,gelo,natureza,ar` para comparar as outras magias. Esse grupo segue o desfecho sem veterano.
+- Compare a opção de impacto ligada e desligada. Verifique se o efeito termina ao sair, se as magias não encobrem o gesto e se o FPS se mantém com quatro aliados. Use uma cópia descartável do modpack e confira os roteiros locais preservados na instalação.
+
+## Orathion · Barreira sob o planeta em queda
+
+O feixe abre um disco horizontal sob o planeta que cai. A borda permanece a 62 blocos acima da arena e o centro acompanha a superfície inferior do planeta com margem para o relevo. A malha, as magias dos aliados e os fragmentos usam o mesmo perfil. O reforço do veterano fica 2,6 blocos abaixo. Nenhuma dessas camadas envolve o mago ou o mundo ao fundo.
+
+| Ticks | Ação e pose | Curva | Enquadramento e efeitos |
+|---|---|---|---|
+| 275–309 | Mago estende os braços e mantém a base | easeOutCubic e inOut | Abertura radial plana, plano geral a partir do 293 |
+| 310–318 | Primeiro contato, braços em sustentação | inOut e easeOutCubic | Pausa de três ticks, pulso de FOV, som e anel de pressão |
+| 319–337 | Carga chega ao quadril, cotovelos cedem | easeOutCubic | Plano de corpo inteiro, pausa de 332 a 335 |
+| 338 | Disputa interativa com pés plantados | inOut e oscilação | No solo, plano lateral entre 54 e 91 ticks de disputa |
+| 369–408 | Extensão e recuperação | inOut | Abertura no 373, retorno ao plano e dissipação |
+
+Use `/amdiretor planeta 293` para comparar 309, 310, 318, 332, 373 e 390. O relógio do diretor pula a disputa interativa. Para ver a pressão progressiva use `/orathion treino planeta` e segure Usar item. Confira a volta à pose do jogador e a barra durante o plano lateral. Repita com `/orathion treino ajuda:veterano,terra` para verificar o reforço e os pilares. Em instalações com JSON editado, confira se o arquivo local contém o contato no tick 310 antes do teste.
+
+## Etapa 6 · Disputa solo e exaustão
+
+O roteiro mantém os 442 ticks e a sustentação no 338. Durante a disputa, o servidor continua decidindo vitória, derrota e consumo. Os pulsos extras são visuais e sonoros. A animação de entrada e a recuperação também se aplicam quando há aliados sem veterano. O desfecho do corte usa a cena própria.
+
+| Ticks | Ação e pose | Curva | Câmera e efeitos |
+|---|---|---|---|
+| 259–275 | Transferir peso à esquerda, levantar o pé de trás no 265 e firmar no 268 | inOut e easeOutCubic | Três quartos. Feixe a partir do 275 |
+| 329–335 | Ceder sob o planeta com ambos os pés firmes | easeOutCubic | Poeira nas duas solas, pausa de três ticks |
+| Disputa a partir do 338 | Tranco nos quatro braços de Orathion, queda da barreira, recuo do peito e dos cotovelos | inOut | Primeiro pico no tick 30 da disputa. Repetir a cada 44 ticks. O perfil de 54 a 91 dá lugar ao rosto do mago de 92 a 131 |
+| 364–372 | Subir o quadril até 366, abrir o peito até 368, disparar as palmas no 369 | inOut e easeOutCubic | Reduzir brilho e volume durante o preparo. Pausa de três ticks |
+| 373–404 | Repelir o planeta enquanto os ombros descem | spring e easeOutCubic | Plano aberto até a saída do planeta |
+| 405–442 | Apoiar o joelho direito e a mão no 416, respirar e levantar o olhar | easeOutCubic e inOut | Som de pedra, poeira e tremor. O branco começa no 432 |
+
+1. Na cópia de teste, conferir se a cena instalada inclui a pose do tick 366 e a câmera do 405. Preservar roteiros locais personalizados.
+2. Usar `/orathion treino planeta` e segurar Usar item. Soltar por um segundo e retomar. Conferir a queda da mão esquerda, a perda de luz daquele fluxo e as fissuras junto aos pés. A janela de graça inicial não deve simular perda de força.
+3. Usar `/amdiretor planeta 364` para conferir a ordem da extensão e `/amdiretor planeta 405` para o apoio final. A disputa depende do treino interativo.
+4. Conferir volume na cópia do modpack e comparar com o treino de aliados. A redução do ganho de reprodução não substitui a medição dos picos da mistura.

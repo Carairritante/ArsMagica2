@@ -72,7 +72,7 @@ final class BodyPerformer {
         player.rotationPitch = player.prevRotationPitch = newPitch;
         float forward = player.renderYawOffset;
         float turn = net.minecraft.util.MathHelper.wrapAngleTo180_float(headYaw - forward);
-        float newYaw = (float) (forward + turn * (1 - weight) + shake * 0.6 * Math.sin(time * 5.3 + 1));
+        float newYaw = (float) (forward + turn * (1 - weight) + pose.headYaw * weight + shake * 0.6 * Math.sin(time * 5.3 + 1));
         player.rotationYawHead = player.prevRotationYawHead = newYaw;
         // Os braços originais saem; os articulados são desenhados em during().
         model.bipedRightArm.isHidden = true;

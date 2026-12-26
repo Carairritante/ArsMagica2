@@ -123,7 +123,8 @@ final class LimbBender {
         // No anel da dobra, meio ângulo e Z alongado: os dois segmentos se encontram.
         double angle = joint ? elbow / 2 : elbow;
         double dy = joint ? 0 : p.y - hinge;
-        double dz = joint ? p.z / Math.cos(elbow / 2) : p.z;
+        // Limite da junção em dobras extremas, inclusive no overshoot de uma mola.
+        double dz = joint ? p.z / Math.max(.32, Math.cos(elbow / 2)) : p.z;
         double cos = Math.cos(angle), sin = Math.sin(angle);
         return new double[] { p.x, hinge + dy * cos - dz * sin, dy * sin + dz * cos };
     }

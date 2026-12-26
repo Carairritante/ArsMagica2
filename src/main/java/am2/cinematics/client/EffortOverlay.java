@@ -30,11 +30,22 @@ final class EffortOverlay {
             String text = mine ? I18n.format("amcinematics.orathion.segure", key)
                     : I18n.format("amcinematics.orathion.ajude", key, holder);
             // Pisca até a pessoa apertar.
-            int alpha = pressing ? 0x90 : 0xB0 + (int) (0x4F * Math.abs(Math.sin(age * 0.16)));
+            int alpha = pressing ? 0xFF : 0xD0 + (int) (0x2F * Math.abs(Math.sin(age * 0.16)));
             int top = (int) (height * 0.79);
-            mc.fontRenderer.drawStringWithShadow(text, (width - mc.fontRenderer.getStringWidth(text)) / 2, top,
-                    alpha << 24 | (pressing ? 0xBFE4FF : 0xFFFFFF));
-            int left = (width - BAR) / 2, y = top + 13;
+            int textWidth = Math.max(1, mc.fontRenderer.getStringWidth(text));
+            float scale = Math.min(height >= 320 ? 1.35F : 1F, (width - 18F) / textWidth);
+            int half = Math.max(BAR / 2, (int) Math.ceil(textWidth * scale / 2)) + 6;
+            int left = (width - BAR) / 2, y = top + (int) Math.ceil(9 * scale) + 3;
+            Gui.drawRect(width / 2 - half, top - 3, width / 2 + half, y + 7, 0xC4080D1A);
+            GL11.glPushMatrix();
+            try {
+                GL11.glTranslatef(width * .5F, top, 0);
+                GL11.glScalef(scale, scale, 1);
+                mc.fontRenderer.drawStringWithShadow(text, -textWidth / 2, 0,
+                        alpha << 24 | (pressing ? 0xD5F7FF : 0xFFFFFF));
+            } finally {
+                GL11.glPopMatrix();
+            }
             Gui.drawRect(left - 1, y - 1, left + BAR + 1, y + 5, 0xB0060212);
             Gui.drawRect(left, y, left + (int) (BAR * effort.push), y + 4, 0xFF6CCBFF);
             int fall = (int) (BAR * effort.danger);

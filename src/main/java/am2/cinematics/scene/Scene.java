@@ -35,7 +35,44 @@ public final class Scene {
     public static final int HEARTBEAT_TICKS = 18;
 
     public enum Voice { NARRATOR, ORATHION, UNKNOWN }
-    public enum Ease { LINEAR, IN, OUT, IN_OUT }
+    public enum Ease {
+        LINEAR, IN, OUT, IN_OUT, IN_EXPO, OUT_EXPO, OUT_CUBIC, IN_OUT_QUINT, OUT_BACK, SPRING, BEZIER;
+
+        /** A interpolação é função do tempo da cena, inclusive ao voltar ou saltar no editor. */
+        double at(double u, double[] controls) {
+            if (u <= 0) return 0;
+            if (u >= 1) return 1;
+            double v = 1 - u;
+            switch (this) {
+                case LINEAR: return u;
+                case IN: return u * u;
+                case OUT: return u * (2 - u);
+                case IN_OUT: return u * u * (3 - 2 * u);
+                case IN_EXPO: return (Math.pow(2, 10 * u) - 1) / 1023;
+                case OUT_EXPO: return 1 - (Math.pow(2, 10 * v) - 1) / 1023;
+                case OUT_CUBIC: return 1 - v * v * v;
+                case IN_OUT_QUINT: return u < .5 ? 16 * Math.pow(u, 5) : 1 - 16 * Math.pow(v, 5);
+                case OUT_BACK: return 1 + v * v * (1.70158 - 2.70158 * v);
+                case SPRING: return 1 - v * v * Math.exp(-3 * u)
+                        * (Math.cos(12 * u) + 5.0 / 12 * Math.sin(12 * u));
+                case BEZIER:
+                    // Inverter x(t) antes de avaliar y(t). x é monotônico pelos limites do parser.
+                    double lo = 0, hi = 1;
+                    for (int i = 0; i < 24; i++) {
+                        double t = (lo + hi) * .5;
+                        if (cubic(t, controls[0], controls[2]) < u) lo = t;
+                        else hi = t;
+                    }
+                    return cubic((lo + hi) * .5, controls[1], controls[3]);
+                default: throw new AssertionError(this);
+            }
+        }
+
+        private static double cubic(double t, double a, double b) {
+            double v = 1 - t;
+            return 3 * v * t * (v * a + t * b) + t * t * t;
+        }
+    }
     public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING }
     public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
         /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
@@ -98,6 +135,7 @@ public final class Scene {
         public double fov = 70, roll = 0;
         public boolean cut;
         public Ease ease = Ease.LINEAR;
+        double[] controls;
     }
 
     public static final class Event {
@@ -146,8 +184,8 @@ public final class Scene {
         public Attach attach = Attach.NONE;
         /** worldveins: posição do pulso que volta (0 = nas pontas, 1 = no centro; -1 = sem pulso). */
         public double pulse = -1;
-        /** Chega a este ponto em velocidade constante ("ease": "linear"), em vez de parar nele. */
-        boolean even;
+        Ease ease = Ease.IN_OUT;
+        double[] controls;
         final double[] extra = new double[Channel.values().length];
 
         public double get(Channel channel) {
@@ -192,18 +230,20 @@ public final class Scene {
             int i = 0;
             while (i + 2 < keys.size() && keys.get(i + 1).t <= time) i++;
             ActorKey a = keys.get(i), b = keys.get(Math.min(i + 1, keys.size() - 1));
-            double u = b.t == a.t ? 0 : apply(b.even ? Ease.LINEAR : Ease.IN_OUT, Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t))));
+            double u = b.t == a.t ? 0 : b.ease.at((time - a.t) / (b.t - a.t), b.controls);
             // Pontos presos à mão são resolvidos agora, então o ator acompanha o gesto.
             double[] from = resolve(a, time), to = resolve(b, time);
             for (int axis = 0; axis < 3; axis++) out.pos[axis] = mix(from[axis], to[axis], u);
-            out.scale = mix(a.scale, b.scale, u);
-            out.alpha = mix(a.alpha, b.alpha, u);
-            out.open = mix(a.open, b.open, u);
+            // Permitir ultrapassagem em posição e ângulos, nunca em opacidade e estados.
+            double bounded = Math.max(0, Math.min(1, u));
+            out.scale = mix(a.scale, b.scale, bounded);
+            out.alpha = mix(a.alpha, b.alpha, bounded);
+            out.open = mix(a.open, b.open, bounded);
             out.yaw = mix(a.yaw, b.yaw, u);
             out.tilt = mix(a.tilt, b.tilt, u);
             // Ligar ou desligar o pulso é instantâneo; só o percurso é interpolado.
-            out.pulse = a.pulse < 0 || b.pulse < 0 ? a.pulse : mix(a.pulse, b.pulse, u);
-            for (int c = 0; c < out.extra.length; c++) out.extra[c] = mix(a.extra[c], b.extra[c], u);
+            out.pulse = a.pulse < 0 || b.pulse < 0 ? a.pulse : mix(a.pulse, b.pulse, bounded);
+            for (int c = 0; c < out.extra.length; c++) out.extra[c] = mix(a.extra[c], b.extra[c], bounded);
             return true;
         }
 
@@ -373,6 +413,7 @@ public final class Scene {
             k.roll = number(o, "roll", 0, -180, 180);
             k.cut = bool(o, "cut", false);
             k.ease = ease(string(o, "ease", "linear"));
+            k.controls = controls(o, k.ease);
             keys.add(k);
         }
 
@@ -470,13 +511,30 @@ public final class Scene {
         key.kick = number(o, "kick", key.kick, 0, 1);
         key.light = number(o, "light", key.light, 0, 1);
         key.hidden = bool(o, "hidden", key.hidden);
-        key.even = ease(string(o, "ease", "inOut")) == Ease.LINEAR;
+        key.ease = bodyEase(o);
+        key.even = key.ease == Ease.LINEAR;
+        key.controls = controls(o, key.ease);
+        key.delay = number(o, "delay", 0, 0, .75);
+        key.inertia = number(o, "inertia", 0, 0, 1);
+        key.rootDrop = number(o, "rootDrop", key.rootDrop, 0, 10);
+        key.hipYaw = number(o, "hipYaw", key.hipYaw, -90, 90);
+        key.chestYaw = number(o, "chestYaw", key.chestYaw, -90, 90);
+        key.chestRoll = number(o, "chestRoll", key.chestRoll, -60, 60);
+        key.headYaw = number(o, "headYaw", key.headYaw, -85, 85);
+        foot(o, "rightFoot", key.rightFoot);
+        foot(o, "leftFoot", key.leftFoot);
         arm(o, "right", key.right);
         arm(o, "left", key.left);
         key.waist = number(o, "waist", key.waist, -90, 120);
         leg(o, "rightLeg", key.rightLeg);
         leg(o, "leftLeg", key.leftLeg);
         return key;
+    }
+
+    private static void foot(JsonObject o, String name, Pose.Foot foot) {
+        if (!o.has(name)) return;
+        foot.plant = o.get(name).isJsonNull() ? 0 : 1;
+        if (foot.plant > 0) vector(o, name, foot.target, 128);
     }
 
     private static void arm(JsonObject o, String name, double[] out) {
@@ -556,7 +614,8 @@ public final class Scene {
             } else if (type.placed()) {
                 throw new IllegalArgumentException("o primeiro ponto do ator precisa de pos ou attach");
             }
-            key.even = ease(string(k, "ease", "inOut")) == Ease.LINEAR;
+            key.ease = bodyEase(k);
+            key.controls = controls(k, key.ease);
             key.scale = number(k, "scale", base.scale, 0, MAX_ACTOR_SCALE);
             key.alpha = number(k, "alpha", base.alpha, 0, 1);
             key.open = number(k, "open", base.open, 0, 1);
@@ -698,12 +757,12 @@ public final class Scene {
             return;
         }
         double h = b.t - a.t;
-        double u = apply(b.ease, (time - a.t) / h);
+        double u = b.ease.at((time - a.t) / h, b.controls);
         for (int axis = 0; axis < 3; axis++) {
             out.pos[axis] = hermite(i, axis, false, u, h);
             out.look[axis] = hermite(i, axis, true, u, h);
         }
-        out.fov = a.fov + (b.fov - a.fov) * u;
+        out.fov = Math.max(10, Math.min(150, a.fov + (b.fov - a.fov) * u));
         out.roll = a.roll + (b.roll - a.roll) * u;
     }
 
@@ -743,13 +802,22 @@ public final class Scene {
         return x[0] == y[0] && x[1] == y[1] && x[2] == y[2];
     }
 
-    private static double apply(Ease ease, double u) {
-        switch (ease) {
-            case IN: return u * u;
-            case OUT: return u * (2 - u);
-            case IN_OUT: return u * u * (3 - 2 * u);
-            default: return u;
+    // O leitor original tratava in e out como inOut nas poses e nos atores.
+    private static Ease bodyEase(JsonObject o) {
+        Ease e = ease(string(o, "ease", "inOut"));
+        return e == Ease.IN || e == Ease.OUT ? Ease.IN_OUT : e;
+    }
+
+    private static double[] controls(JsonObject o, Ease ease) {
+        if (ease != Ease.BEZIER) return null;
+        JsonArray a = array(o, "bezier");
+        if (a.size() != 4) throw new IllegalArgumentException("bezier precisa de [x1,y1,x2,y2]");
+        double[] values = new double[4];
+        for (int i = 0; i < 4; i++) {
+            values[i] = a.get(i).getAsDouble();
+            if (!(values[i] >= 0 && values[i] <= 1)) throw new IllegalArgumentException("bezier fora de 0 a 1");
         }
+        return values;
     }
 
     private static Ease ease(String name) {
@@ -757,6 +825,13 @@ public final class Scene {
         if ("in".equals(name)) return Ease.IN;
         if ("out".equals(name)) return Ease.OUT;
         if ("inOut".equals(name)) return Ease.IN_OUT;
+        if ("easeInExpo".equals(name)) return Ease.IN_EXPO;
+        if ("easeOutExpo".equals(name)) return Ease.OUT_EXPO;
+        if ("easeOutCubic".equals(name)) return Ease.OUT_CUBIC;
+        if ("easeInOutQuint".equals(name)) return Ease.IN_OUT_QUINT;
+        if ("easeOutBack".equals(name)) return Ease.OUT_BACK;
+        if ("spring".equals(name)) return Ease.SPRING;
+        if ("bezier".equals(name)) return Ease.BEZIER;
         throw new IllegalArgumentException("ease desconhecido: " + name);
     }
 

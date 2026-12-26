@@ -1,0 +1,51 @@
+{
+  "duration": 36,
+  "collide": false,
+  "letterbox": 0.07,
+  "hideGear": true,
+  "camera": [
+    {"t": 0, "pos": [2.6, 0.76, 2.4], "look": [0, 0.87, 0], "fov": 44},
+    {"t": 9, "pos": [2.7, 0.68, 2.2], "look": [0, 0.84, 0.06], "fov": 43, "ease": "easeInOutQuint"},
+    {"t": 11, "pos": [2.7, 0.68, 2.2], "look": [0.05, 0.86, 0.1], "fov": 43, "ease": "inOut"},
+    {"t": 14, "pos": [2.7, 0.65, 2.1], "look": [0.1, 0.88, 0.25], "fov": 47, "ease": "easeInExpo"},
+    {"t": 17, "pos": [2.7, 0.65, 2.1], "look": [0.1, 0.88, 0.25], "fov": 47, "ease": "inOut"},
+    {"t": 36, "pos": [2.6, 0.76, 2.4], "look": [0, 0.87, 0], "fov": 44, "ease": "easeOutCubic"}
+  ],
+  "pose": [
+    {"t": 0, "w": 1, "rightFoot": [0.23, 0, -0.12], "leftFoot": [-0.20, 0, 0.18],
+      "rootDrop": 1.6, "hipYaw": 5, "waist": 8, "chestYaw": 6, "chestRoll": 2, "headYaw": -11,
+      "head": -2, "right": [-21, -8, 13, -48], "left": [-48, 12, -14, -39]},
+    {"t": 9, "ease": "easeInOutQuint", "delay": 0.24, "move": [0.05, 0, -0.06],
+      "rootDrop": 4, "hipYaw": 16, "waist": 17, "chestYaw": 15, "chestRoll": 8, "headYaw": -31,
+      "head": -4, "right": [36, -12, 26, -80], "left": [-62, 14, -20, -42]},
+    {"t": 11, "ease": "inOut"},
+    {"t": 14, "ease": "easeInExpo", "delay": 0.2, "move": [-0.035, 0, 0.12],
+      "rootDrop": 3, "hipYaw": -14, "waist": 26, "chestYaw": -12, "chestRoll": -7, "headYaw": 26,
+      "head": -8, "right": [-108, 10, 12, -8], "left": [22, 18, -22, -56]},
+    {"t": 17, "ease": "inOut"},
+    {"t": 20, "ease": "easeOutBack", "inertia": 0.65, "move": [-0.04, 0, 0.14],
+      "rootDrop": 3.4, "hipYaw": -16, "waist": 31, "chestYaw": -16, "chestRoll": -9, "headYaw": 32,
+      "head": -10, "right": [-118, 11, 10, -3], "left": [32, 18, -30, -32]},
+    {"t": 28, "ease": "spring", "delay": 0.34, "inertia": 0.5, "move": [0.01, 0, 0.01],
+      "rootDrop": 2.1, "hipYaw": 4, "waist": 10, "chestYaw": 4, "chestRoll": 3, "headYaw": -8,
+      "head": -3, "right": [-34, -8, 14, -56], "left": [-44, 12, -15, -42]},
+    {"t": 36, "ease": "easeOutCubic", "delay": 0.25, "move": [0, 0, 0],
+      "rootDrop": 1.6, "hipYaw": 5, "waist": 8, "chestYaw": 6, "chestRoll": 2, "headYaw": -11,
+      "head": -2, "right": [-21, -8, 13, -48], "left": [-48, 12, -14, -39]}
+  ],
+  "actors": [
+    {"type": "glow", "color": "73EFFF", "keys": [
+      {"t": 0, "attach": "right_hand", "alpha": 0, "scale": 0.08},
+      {"t": 11, "alpha": 0.68, "scale": 0.28, "ease": "bezier", "bezier": [0.4, 0, 0.2, 1]},
+      {"t": 14, "alpha": 1, "scale": 0.47, "ease": "easeInExpo"},
+      {"t": 17, "ease": "inOut"},
+      {"t": 24, "alpha": 0, "scale": 0.12, "ease": "easeOutExpo"}
+    ]}
+  ],
+  "events": [
+    {"t": 14, "type": "sound", "name": "arsmagica2:guardian.earth.impact", "pitch": 1.25},
+    {"t": 14, "type": "shake", "duration": 5, "strength": 0.65},
+    {"t": 14, "type": "particles", "name": "smoke", "duration": 3, "count": 4,
+      "pos": [-0.20, 0.04, 0.18], "spread": [0.09, 0.01, 0.08], "velocity": [0, 0.025, -0.03]}
+  ]
+}
