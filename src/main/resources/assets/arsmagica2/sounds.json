@@ -1761,5 +1761,266 @@
 		"sounds": [
 			"guardian/life/dying"
 		]
+	},
+	"orathion.book": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/book"
+		]
+	},
+	"orathion.rift_open": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/rift_open"
+		]
+	},
+	"orathion.hand_reach": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/hand_reach"
+		]
+	},
+	"orathion.hand_grab": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/hand_grab"
+		]
+	},
+	"orathion.struggle": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/struggle"
+		]
+	},
+	"orathion.drag": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/drag"
+		]
+	},
+	"orathion.call": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/call"
+		]
+	},
+	"orathion.rift_close": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/rift_close"
+		]
+	},
+	"orathion.presence": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/presence"
+		]
+	},
+	"orathion.phrase": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/phrase1",
+			"orathion/phrase2"
+		]
+	},
+	"orathion.phrase_last": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/phrase_last"
+		]
+	},
+	"orathion.invite": {
+		"category": "player",
+		"sounds": [
+			"orathion/invite"
+		]
+	},
+	"orathion.accept": {
+		"category": "player",
+		"sounds": [
+			"orathion/accept"
+		]
+	},
+	"orathion.refuse": {
+		"category": "player",
+		"sounds": [
+			"orathion/refuse"
+		]
+	},
+	"orathion.gather": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/gather"
+		]
+	},
+	"orathion.pull": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/pull"
+		]
+	},
+	"orathion.planet_near": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/planet_near"
+		]
+	},
+	"orathion.shield_open": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/shield_open"
+		]
+	},
+	"orathion.planet_hit": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/planet_hit"
+		]
+	},
+	"orathion.shield_crack": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/shield_crack1",
+			"orathion/shield_crack2",
+			"orathion/shield_crack3"
+		]
+	},
+	"orathion.gift": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/gift1",
+			"orathion/gift2"
+		]
+	},
+	"orathion.page": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/page"
+		]
+	},
+	"orathion.push": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/push"
+		]
+	},
+	"orathion.pierce": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/pierce"
+		]
+	},
+	"orathion.unravel": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/unravel"
+		]
+	},
+	"orathion.world_lit": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/world_lit"
+		]
+	},
+	"orathion.book_back": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/book_back"
+		]
+	},
+	"orathion.idle": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/idle1",
+			"orathion/idle2",
+			"orathion/idle3"
+		]
+	},
+	"orathion.hurt": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/hurt1",
+			"orathion/hurt2",
+			"orathion/hurt3"
+		]
+	},
+	"orathion.helm": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/helm"
+		]
+	},
+	"orathion.arm": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/arm1",
+			"orathion/arm2",
+			"orathion/arm3"
+		]
+	},
+	"orathion.cast": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/cast1",
+			"orathion/cast2"
+		]
+	},
+	"orathion.point": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/point"
+		]
+	},
+	"orathion.fist": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fist"
+		]
+	},
+	"orathion.planet": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/planet1",
+			"orathion/planet2"
+		]
+	},
+	"orathion.fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fall"
+		]
+	},
+	"orathion.arena": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/arena"
+		]
+	},
+	"orathion.far": {
+		"category": "ambient",
+		"sounds": [
+			"orathion/far1",
+			"orathion/far2",
+			"orathion/far3",
+			"orathion/far4"
+		]
+	},
+	"orathion.void": {
+		"category": "ambient",
+		"sounds": [
+			"orathion/void"
+		]
+	},
+	"orathion.rift": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/rift"
+		]
+	},
+	"orathion.hold": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/hold"
+		]
 	}
 }
