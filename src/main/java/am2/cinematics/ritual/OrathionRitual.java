@@ -42,8 +42,8 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
  * Fusion, sem este ritual ({@link OrathionVoice}).
  *
  * Só quem começa precisa cumprir os requisitos, e é ele quem segura o planeta
- * ({@link OrathionRun}). A luta ainda não existe: as cenas passam uma depois da outra
- * e tudo o que o ritual pegou é devolvido.
+ * ({@link OrathionRun}). Depois da luta, ganhando ou perdendo, tudo o que o ritual pegou
+ * ainda é devolvido: o prêmio dele não existe.
  */
 public final class OrathionRitual {
     static final int CALL_TICKS = 20 * 30, MAX_GUESTS = 4;
@@ -232,6 +232,17 @@ public final class OrathionRitual {
     }
 
     /**
+     * Faz o Orathion da luta em que o jogador está usar um ataque agora (comando de operador).
+     *
+     * @throws IllegalArgumentException se não houver luta
+     */
+    public void attack(EntityPlayerMP player, int which) {
+        OrathionRun run = find(player.getUniqueID());
+        if (run == null || run.fight() == null) throw new IllegalArgumentException("comece com /orathion treino luta");
+        run.fight().force(which);
+    }
+
+    /**
      * "ajuda" ou "ajuda:agua,terra": a cena do planeta com dublês nos papéis dos amigos.
      *
      * @return nulo se não é isso que foi pedido
@@ -270,7 +281,7 @@ public final class OrathionRitual {
         return find(player) != null;
     }
 
-    /** Todos já saíram da arena. Sem luta, ninguém perde nada. */
+    /** Todos já saíram da arena. Ninguém perde nada: ainda não há prêmio. */
     void finished(OrathionRun run) {
         runs.remove(run);
         EntityPlayerMP host = CinematicServer.find(run.host);

@@ -1,0 +1,219 @@
+package am2.client.guardian;
+
+import am2.bosses.magic.SpellElement;
+import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.fight.EntityOrathionLimb;
+import am2.bosses.orathion.fight.OrathionRules;
+import am2.bosses.orathion.fight.OrathionShow;
+import am2.worldgen.orathion.OrathionRealm;
+import am2.worldgen.orathion.OrathionSky;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import org.lwjgl.opengl.GL11;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** What the fight against Orathion does on the screen: the pictures its server asks for (OrathionShow), his bar and the colour of the sky. */
+public final class OrathionEffects {
+	static final float[] GOLD = {1F, .80F, .30F}, VIOLET = {.62F, .28F, 1F}, NIGHT = {.30F, .10F, .62F};
+	private static final int LAW_BREAKS = OrathionRules.LAW_BLOWS;
+
+	private static World world;
+	private static EntityOrathion boss;
+	private static final Set<Integer> LIMBS = new HashSet<Integer>();
+	private static double shownHealth = 1D, spentSince = -1D;
+	private static int phase;
+
+	/** Orathion in this world, or null. */
+	/** More than a wave of Guardians on the disc: the last call. */
+	static boolean crowded() { return boss() != null && boss.getGuardians() > 3; }
+
+	static EntityOrathion boss() { return boss != null && !boss.isDead && boss.worldObj == Minecraft.getMinecraft().theWorld ? boss : null; }
+
+	private static String say(String key, Object... args) { return StatCollector.translateToLocalFormatted("am2.orathion." + key, args); }
+
+	static void show(Minecraft mc, int kind, int id, int seed, double[] v) {
+		World world = mc.theWorld;
+		double x = v[0], y = v[1], z = v[2];
+		switch (kind) {
+			case OrathionShow.AIM:
+				EarthEffects.add(new EarthScenes.Aim(x, y, z, v[3], v[4] / 20D));
+				break;
+			case OrathionShow.IMPACT: {
+				double power = v[3];
+				EarthEffects.add(new EarthScenes.Blow(x, y, z, power, GOLD));
+				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 6D + 8D * power, 10 + (int)(4 * power), GOLD, 4D));
+				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3D + 4D * power));
+				if (v[4] > 0) EarthEffects.add(new EarthScenes.Wave(x, y, z, v[4], GOLD));
+				GuardianBits.burst(world, x, y, z, Math.min(2D, power), GOLD);
+				GuardianScreen.hit(x, y, z, Math.min(1.1D, power * .75D) * EarthEffects.felt(mc, x, y, z, 70), GOLD);
+				break;
+			}
+			case OrathionShow.PLANET:
+				EarthEffects.add(new EarthScenes.Aim(x, y, z, v[3], v[4] / 20D));
+				EarthEffects.add(new OrathionScenes.Planet(seed, x, y, z, v[4], (int)v[5]));
+				break;
+			case OrathionShow.LINE:
+				EarthEffects.add(new OrathionScenes.Line(x, y, z, v[3], v[4], v[5], v[6], v[7] / 20D));
+				break;
+			case OrathionShow.GAZE: {
+				OrathionScenes.Gaze gaze = null;
+				for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof OrathionScenes.Gaze) gaze = (OrathionScenes.Gaze)s;
+				if (gaze == null) EarthEffects.add(gaze = new OrathionScenes.Gaze(x, y, z));
+				gaze.look(x, y, z, v[3] > 0);
+				break;
+			}
+			case OrathionShow.SHELTER:
+				EarthEffects.add(new OrathionScenes.Shelter(x, y, z, v[3], v[4] / 20D));
+				break;
+			case OrathionShow.HUNT:
+				EarthEffects.add(new OrathionScenes.Hunt(id, x, y, z, v[3], v[4] / 20D));
+				break;
+			case OrathionShow.THREAD:
+				EarthEffects.add(new OrathionScenes.Thread(id, x, y, z));
+				EarthEffects.add(new EarthScenes.Blow(x, y, z, .9D, GOLD));
+				break;
+			case OrathionShow.BREAK:
+				EarthEffects.add(new ArcaneScenes.Shards(x, y, z, .5D * v[3], (int)(26 * v[3]), 4D + 2.2D * v[3], .16D + .09D * v[3], 1.3D, GOLD));
+				EarthEffects.add(new EarthScenes.Blow(x, y - 1D, z, .22D * v[3], GOLD));
+				for (int i = GuardianBits.many((int)(18 * v[3])); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(v[3]), y + GuardianBits.jitter(v[3]), z + GuardianBits.jitter(v[3]), GuardianBits.jitter(3), 2.5D, GuardianBits.jitter(3), 1.6D, .10D, GOLD);
+				break;
+			case OrathionShow.STOP:
+				EarthEffects.add(new OrathionScenes.Stop(x, y, z, v[3] / 20D));
+				break;
+			case OrathionShow.STOP_END:
+				for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof OrathionScenes.Stop) ((OrathionScenes.Stop)s).end(v[3] > 0);
+				if (v[3] <= 0) GuardianScreen.hit(x, y, z, 1.2D, VIOLET);
+				break;
+			case OrathionShow.LAW: {
+				int law = (int)v[3];
+				GuardianScreen.name(say("law." + law), say("law." + law + ".text", element((int)v[4])), v[4] > 0 ? GuardianDraw.rgb(SpellElement.byId((int)v[4]).colour) : GOLD);
+				break;
+			}
+			case OrathionShow.HURT:
+				for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.streak(x + GuardianBits.jitter(3), y + GuardianBits.jitter(3), z + GuardianBits.jitter(3), GuardianBits.jitter(12), 3 + GuardianBits.jitter(9), GuardianBits.jitter(12), .5D, .09D, i % 3 == 0 ? VIOLET : GOLD);
+				break;
+			case OrathionShow.NAME:
+				GuardianScreen.name(say("name." + (int)v[3]), say("name." + (int)v[3] + ".text"), GOLD);
+				break;
+			default:
+		}
+	}
+
+	private static String element(int id) { return id > 0 ? say("element." + id) : ""; }
+
+	@SubscribeEvent
+	public void tick(TickEvent.ClientTickEvent event) {
+		if (event.phase != TickEvent.Phase.END) return;
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc.theWorld != world) {
+			world = mc.theWorld;
+			boss = null;
+			phase = 0;
+			LIMBS.clear();
+		}
+		if (world == null || !OrathionRealm.isRealm(world)) return;
+		if (boss != null && boss.isDead) boss = null;
+		for (Object o : world.loadedEntityList) {
+			if (boss == null && o instanceof EntityOrathion) boss = (EntityOrathion)o;
+			if (!(o instanceof EntityOrathionLimb) || !LIMBS.add(((Entity)o).getEntityId())) continue;
+			EntityOrathionLimb limb = (EntityOrathionLimb)o;
+			if (limb.getKind() == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
+			else if (limb.getKind().hand() && limb.getKind() != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
+		}
+		int now = boss == null ? 0 : boss.getFightPhase();
+		if (now != phase) {
+			phase = now;
+			if (now == 1) shownHealth = 0D;
+		}
+		// every tick, because a scene that ends leaves the sky calm
+		if (now > 0) OrathionSky.setMood(now == 1 ? .2F : now == 2 ? .5F : 1F);
+		if (boss == null) return;
+		double share = boss.getHealth() / Math.max(1F, boss.getMaxHealth());
+		shownHealth += Math.max(-.004D, Math.min(.02D, share - shownHealth));
+		if (!boss.isSpent()) spentSince = -1D;
+		else if (spentSince < 0) spentSince = GuardianDraw.now();
+	}
+
+	// ---------------------------------------------------------------- his bar
+
+	/** In place of the game's own, which would jump from one Guardian to another. */
+	@SubscribeEvent
+	public void bar(RenderGameOverlayEvent.Pre event) {
+		if (event.type != RenderGameOverlayEvent.ElementType.BOSSHEALTH || boss() == null || boss.getFightPhase() == 0) return;
+		event.setCanceled(true);
+		draw(Minecraft.getMinecraft(), event.resolution.getScaledWidth());
+	}
+
+	private static void draw(Minecraft mc, int width) {
+		double half = Math.min(150D, width * .32D), x0 = width / 2D - half, x1 = width / 2D + half, share = boss.getHealth() / Math.max(1F, boss.getMaxHealth()), now = GuardianDraw.now();
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glShadeModel(GL11.GL_SMOOTH);
+			GuardianDraw.normal();
+			fill(x0 - 2, 15, x1 + 2, 24, .05, .02, .10, .85, .05, .02, .10, .85);
+			fill(x0, 17, x0 + (x1 - x0) * shownHealth, 22, 1, 1, 1, .55, 1, 1, 1, .55);
+			boolean spent = boss.isSpent();
+			double beat = spent ? .5D + .5D * Math.sin((now - spentSince) * 12D) : 0;
+			fill(x0, 17, x0 + (x1 - x0) * share, 22, .45 + .5 * beat, .16 + .7 * beat, .85, 1, 1, .74 + .2 * beat, .26 + .6 * beat, 1);
+			// where each part of the fight ends
+			for (int i = 1; i <= 2; i++) {
+				double x = x0 + (x1 - x0) * OrathionRules.end(i);
+				fill(x - .5, 15, x + .5, 24, 1, .85, .4, 1, 1, .85, .4, 1);
+			}
+			for (int side = 0; side < 2; side++) {
+				double y = side == 0 ? 14 : 24;
+				fill(x0 - 10, y, width / 2D, y + 1, 1, .78, .3, 0, 1, .78, .3, 1);
+				fill(width / 2D, y, x1 + 10, y + 1, 1, .78, .3, 1, 1, .78, .3, 0);
+			}
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+		GL11.glEnable(GL11.GL_BLEND);
+		FontRenderer font = mc.fontRenderer;
+		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + boss.getFightPhase()), width, 3, 0xFFD76A);
+		int y = 28;
+		if (boss.isSpent()) {
+			centre(font, say("spent"), width, y, 0xFFFFFF);
+			y += 11;
+		}
+		if (boss.getLaw() > 0) {
+			int law = boss.getLaw();
+			centre(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement())), width, y, 0xC79BFF);
+			y += 11;
+			centre(font, say("law.break", LAW_BREAKS), width, y, 0xFFAA00);
+			y += 11;
+		}
+		if (boss.getGuardians() > 0) centre(font, say("guardians", boss.getGuardians()), width, y, 0xB8B0C8);
+		mc.getTextureManager().bindTexture(net.minecraft.client.gui.Gui.icons);
+	}
+
+	private static void centre(FontRenderer font, String text, int width, int y, int colour) {
+		font.drawStringWithShadow(text, (width - font.getStringWidth(text)) / 2, y, colour);
+	}
+
+	private static void fill(double x0, double y0, double x1, double y1, double r0, double g0, double b0, double a0, double r1, double g1, double b1, double a1) {
+		if (x1 <= x0) return;
+		Tessellator t = Tessellator.instance;
+		t.startDrawingQuads();
+		t.setColorRGBA_F((float)r1, (float)g1, (float)b1, (float)a1);
+		t.addVertex(x1, y1, 0);
+		t.addVertex(x1, y0, 0);
+		t.setColorRGBA_F((float)r0, (float)g0, (float)b0, (float)a0);
+		t.addVertex(x0, y0, 0);
+		t.addVertex(x0, y1, 0);
+		t.draw();
+	}
+}

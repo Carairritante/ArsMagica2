@@ -14,7 +14,8 @@ import net.minecraft.util.ChatComponentText;
  * /orathion aceitar|recusar (qualquer jogador, é o que os botões do chat chamam) e
  * /orathion treino [cena] [jogador] (operador), que mostra as cenas sem requisitos; "ajuda" põe dublês
  * no lugar dos amigos na cena do planeta. Também
- * de operador: ir, sair e refazer, para visitar o lugar dele sem ritual.
+ * de operador: ir, sair e refazer, para visitar o lugar dele sem ritual; e ataque, para ver um
+ * ataque da luta na hora (0 a 3 comuns, 10 a 14 magias Douradas, 20 Ponto Final, 30 a 32 Leis).
  */
 public class OrathionCommand extends CommandBase {
     @Override
@@ -24,7 +25,7 @@ public class OrathionCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada|planeta|corte|morte|derrota|ajuda[:papel,papel]] [jogador] | ir | sair | refazer";
+        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada|planeta|corte|morte|derrota|luta|ajuda[:papel,papel]] [jogador] | ataque <número> | ir | sair | refazer";
     }
 
     @Override
@@ -39,6 +40,15 @@ public class OrathionCommand extends CommandBase {
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
+        if (args.length == 2 && "ataque".equals(args[0]) && AMCinematics.orathion() != null) {
+            requireOperator(sender);
+            try {
+                AMCinematics.orathion().attack(getCommandSenderAsPlayer(sender), parseInt(sender, args[1]));
+            } catch (IllegalArgumentException e) {
+                throw new CommandException(e.getMessage());
+            }
+            return;
+        }
         if (args.length == 1 && ("ir".equals(args[0]) || "sair".equals(args[0]) || "refazer".equals(args[0]))) {
             visit(sender, args[0]);
             return;
@@ -83,9 +93,9 @@ public class OrathionCommand extends CommandBase {
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
         if (args.length == 1) return getListOfStringsMatchingLastWord(args, "aceitar", "recusar", "treino", "ir", "sair",
-                "refazer");
+                "refazer", "ataque");
         if (args.length == 2 && "treino".equals(args[0])) {
-            return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "corte", "morte", "derrota",
+            return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "corte", "morte", "derrota", "luta",
                     "ajuda", "ajuda:agua,terra", "ajuda:gelo,natureza", "ajuda:ar,raio");
         }
         return null;

@@ -1,0 +1,26 @@
+{
+  "duration": 130,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "stand": [0, 0, -28],
+  "camera": [
+    {"t": 0, "pos": [-14, 84, 48], "look": [0, 94, 100], "fov": 52},
+    {"t": 36, "pos": [-8, 90, 52], "look": [0, 98, 100], "fov": 46, "ease": "inOut"},
+    {"t": 37, "pos": [13, 95, 52], "look": [0, 98.5, 100], "fov": 46, "cut": true},
+    {"t": 80, "pos": [5, 98, 58], "look": [0, 98.5, 100], "fov": 40, "ease": "inOut"},
+    {"t": 81, "pos": [0, 16, -80], "look": [0, 66, 80], "fov": 78, "cut": true},
+    {"t": 130, "pos": [0, 7, -46], "look": [0, 52, 70], "fov": 74, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "w": 1, "head": -34, "tremor": 0.8, "right": [-50, -20, 0, -40], "left": [-20, 0, -14, -30]},
+    {"t": 128, "w": 0}
+  ],
+  "events": [
+    {"t": 0, "type": "fade", "from": 1, "to": 0, "duration": 10, "color": "FFFFFF"},
+    {"t": 38, "type": "shake", "duration": 20, "strength": 2.4},
+    {"t": 58, "type": "sound", "name": "arsmagica2:orathion.phrase", "pitch": 0.8},
+    {"t": 62, "type": "title", "text": "Ainda tenho fome.", "voice": "orathion", "duration": 58, "y": 0.7},
+    {"t": 82, "type": "shake", "duration": 46, "strength": 1.0}
+  ]
+}

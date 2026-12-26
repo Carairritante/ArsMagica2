@@ -123,6 +123,10 @@ public final class EarthEffects {
 			FireEffects.show(mc, kind, id, seed, v);
 			return;
 		}
+		if (kind <= am2.bosses.orathion.fight.OrathionShow.LAST){
+			OrathionEffects.show(mc, kind, id, seed, v);
+			return;
+		}
 		if (kind == WinterShow.KIND){
 			WinterEffects.show(mc, id, seed, v);
 			return;

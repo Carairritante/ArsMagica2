@@ -157,6 +157,9 @@ public class ClientProxy extends CommonProxy{
 	@Override
 	public void init(){
 		super.init();
+		am2.client.guardian.OrathionEffects orathionEffects = new am2.client.guardian.OrathionEffects();
+		MinecraftForge.EVENT_BUS.register(orathionEffects);
+		FMLCommonHandler.instance().bus().register(orathionEffects);
 		am2.client.guardian.EarthEffects guardianEffects = new am2.client.guardian.EarthEffects();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(guardianEffects);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(guardianEffects);
