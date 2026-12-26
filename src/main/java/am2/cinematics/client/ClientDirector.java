@@ -399,7 +399,7 @@ public final class ClientDirector {
             p.cloudsHidden = true;
         }
         if (mc.currentScreen instanceof GuiContainer) p.player.closeScreen();
-        actors.prepare(p.scene);
+        actors.prepare(p.scene, p.world, p.x, p.y, p.z, p.yaw);
         for (Scene.Actor actor : p.scene.actors) {
             if (p.stageSky != null || !actor.type.beyond()) continue;
             p.savedSky = p.world.provider.getSkyRenderer();
@@ -583,6 +583,16 @@ public final class ClientDirector {
 
     private double jitter(double range) {
         return (random.nextDouble() * 2 - 1) * range;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onRenderGround(RenderWorldLastEvent event) {
+        if (active == null) return;
+        try {
+            actors.drawArena(mc, time(event.partialTicks), event.partialTicks);
+        } catch (RuntimeException e) {
+            fail(e);
+        }
     }
 
     @SubscribeEvent
