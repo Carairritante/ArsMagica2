@@ -46,11 +46,11 @@ sound(O + 'struggle', [
     *[S('magic/cast', 3 - 3 * i, -1 - 2 * i, .65 * i, cut=[.1, .8], fade_out=.25, pan=(-.4, .4, 0)[i]) for i in range(3)], *[S('fire/whoosh', 2 - 3 * i, -3 - 2 * i, .65 * i, cut=[.05, .7], fade_out=.3, pan=(.3, -.3, 0)[i]) for i in range(3)],
     S('leather/grab', -7, -1, .1, events=dict(count=4, gap=.45, loose=.4)), S('power_down/synth', -9, -13, 1.2), S('downlifter/tape', -5, -8, 1.1), S('note/crotales', -12, -13, 0, cut=[0, .6], fade_out=.5, events=dict(count=3, gap=.65, softer=3))],
       lufs=-10, seconds=2.6, wide=True, space='hall')
-# pulled over the ground towards the tear, faster and faster, into it at 4.0 s
+# pulled over the ground towards the tear, faster and faster, into it at 2.4 s (the scene shuts the tear .8 s later)
 sound(O + 'drag', [
-    S('slide/sweep', -10, -9, 0, events=dict(count=9, gap=.46, faster=.93, softer=-1.2)), S('break/rock', -4, -14, .2, events=dict(count=7, gap=.58, faster=.9, loose=.4, softer=-1.7), pan=.3), S('step/pebbles', -6, -11, 0, cut=[0, 1.2], events=dict(count=3, gap=1.2, softer=-4), pan=-.3), S('heart/beat', -3, -7, .2, cut=[0, .34], events=dict(count=7, gap=.62, faster=.9, softer=-1)),
-    S('wind/gale', -3, -4, 0, cut=[2, 6], level=[[0, -18], [3.9, 4]], fade_in=.4, fade_out=.05), S('riser/shepard', -4, -8, 0, ends=4.0, cut=[.6, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 3.6], level=[[0, -14], [3.9, 0]], fade_out=.05), *drawn(4.0, -1), S('explosion/near', -7, 5, 4.0), S('impact/suck', -5, 1, 3.5)],
-      lufs=-8.5, seconds=5.0, fade=.6, wide=True, space='hall')
+    S('slide/sweep', -10, -9, 0, events=dict(count=6, gap=.44, faster=.9, softer=-1.8)), S('break/rock', -4, -14, .2, events=dict(count=5, gap=.5, faster=.86, loose=.4, softer=-2.4), pan=.3), S('step/pebbles', -6, -11, 0, cut=[0, 1.2], events=dict(count=2, gap=1, softer=-4), pan=-.3), S('heart/beat', -3, -7, .2, cut=[0, .34], events=dict(count=5, gap=.54, faster=.86, softer=-1.4)),
+    S('wind/gale', -3, -4, 0, cut=[2, 4.4], level=[[0, -18], [2.3, 4]], fade_in=.3, fade_out=.05), S('riser/shepard', -4, -8, ends=2.4, cut=[1.9, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 2.4], level=[[0, -14], [2.3, 0]], fade_out=.05), *drawn(2.4, -1), S('explosion/near', -7, 5, 2.4), S('impact/suck', -5, 1, 1.9)],
+      lufs=-8.5, seconds=3.6, fade=.7, wide=True, space='hall')
 # the mana message: it gathers in the hand, leaves at .5 s, and is heard going to four sides
 sound(O + 'call', [
     S('heal/glow', 0, -2, cut=[0, .9], ends=.5), S('magic/cast', 4, 0, .3, cut=[.2, 1.1]), S('whoosh/airy', 0, -2, .5), *[S('note/hand_bell', p, -4 - i, .5 + .16 * i, cut=[0, 2], fade_out=1.7, pan=q) for i, (p, q) in enumerate(((0, -.2), (4, .5), (7, -.6), (12, .7)))],
@@ -99,11 +99,11 @@ sound(O + 'pull', [
     S('laser/beam', -12, -4, 0, dur=2.6, fade_in=.1, fade_out=1), S('chain/rattle', -11, -5, .1, events=dict(count=2, gap=.45), pan=-.3), S('tree/fall', -12, 0, .7, cut=[.6, 3], fade_out=1.5), S('break/rock', -10, 0, 1.0, events=dict(count=6, gap=.5, loose=.5, softer=1), pan=.3), S('explosion/huge', -7, 0, 1.0),
     S('ship_horn/blast', -12, -7, 1.0, cut=[.2, 2.2], fade_in=.3, fade_out=1.6, bend=[[0, -3], [3, -9]]), S('rumble/quake', -6, -1, .8, dur=3.6, fade_in=.3, fade_out=1.4), S('gate/metal', -16, -4, 1.2, cut=[.56, 1.8], fade_out=1), sub(62, 27, 3, -1, 1.0), S('wind/gale', -6, -8, 1.2, cut=[1, 3.6], fade_in=.6, fade_out=1.6)],
       lufs=-7, seconds=5.6, over=.5, fade=1, **SCENE)
-# it fills the sky for 8 s and stops: the next thing heard is the shield
+# it fills the sky for 7.35 s and stops with nothing after it: `planet_hit` lands on that tick (scene: 126 to 273)
 sound(O + 'planet_near', [
-    S('rocket/launch', -9, 0, 0, cut=[.3, 5.1], level=[[0, -20], [4, -9], [7.9, 2]], fade_in=1, fade_out=.04), S('wind/gale', -5, -3, 0, cut=[1, 7], level=[[0, -16], [7.9, 1]], fade_in=1, fade_out=.04), S('fire/large', -7, -4, 1.5, cut=[1, 5.3], level=[[0, -16], [6.4, 2]], fade_out=.04), S('rumble/quake', -9, -2, 0, dur=7.9, level=[[0, -14], [7.8, 2]], fade_out=.04),
-    S('roll/drum', -2, -4, cut=[0, 5.8], ends=8.0), S('break/rock', -9, -8, 2.5, events=dict(count=9, gap=.8, faster=.88, softer=-1), pan=.4), S('explosion/far', -7, -8, 3, events=dict(count=5, gap=1.1, faster=.85, softer=-1.4), cut=[0, 1], pan=-.5), S('riser/shepard', -9, -9, cut=[0, 3.7], ends=8.0), *drawn(8.0, -2), S('brass/low', -12, -7, 2.4, fade_in=2)],
-      lufs=-9, seconds=8.0, over=.5, fade=.04, **SCENE)
+    S('rocket/launch', -9, 0, 0, cut=[.3, 4.65], level=[[0, -20], [4, -9], [7.25, 2]], fade_in=1, fade_out=.04), S('wind/gale', -5, -3, 0, cut=[1, 6.5], level=[[0, -16], [7.25, 1]], fade_in=1, fade_out=.04), S('fire/large', -7, -4, 1.5, cut=[1, 4.9], level=[[0, -16], [5.75, 2]], fade_out=.04), S('rumble/quake', -9, -2, 0, dur=7.3, level=[[0, -14], [7.2, 2]], fade_out=.04),
+    S('roll/drum', -2, -4, cut=[0, 5.8], ends=7.35), S('break/rock', -9, -8, 2.5, events=dict(count=8, gap=.8, faster=.88, softer=-1), pan=.4), S('explosion/far', -7, -8, 3, events=dict(count=5, gap=1.1, faster=.85, softer=-1.4), cut=[0, 1], pan=-.5), S('riser/shepard', -9, -9, cut=[0, 3.7], ends=7.35), *drawn(7.35, -2), S('brass/low', -12, -7, 2.0, fade_in=2)],
+      lufs=-9, seconds=7.35, over=.5, fade=.04, **SCENE)
 # two hands up, and from .6 s one plate of light after another until it covers the arena
 sound(O + 'shield_open', [
     S('rise/breath', 2, -2, cut=[.4, 1.5], ends=.6), S('note/singing_bowl', -5, -1, .6, cut=[0, 3], fade_out=1.6), S('note/wine_glass', 0, -5, .6, cut=[0, 2.8], fade_out=1.6), S('explosion/near', -4, -2, .6), S('sword/draw', -6, -3, .6, cut=[.05, 1.2], fade_out=.5), S('glass/tap', -3, -1, .65, events=dict(count=14, gap=.17, faster=.92, loose=.2), pan=-.5), S('glass/knock', -5, -4, .7, cut=[0, .4], events=dict(count=12, gap=.18, faster=.92, loose=.2), pan=.5),
