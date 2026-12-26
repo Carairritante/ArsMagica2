@@ -1798,6 +1798,12 @@
 			"orathion/drag"
 		]
 	},
+	"orathion.drag_sky": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/drag_sky"
+		]
+	},
 	"orathion.call": {
 		"category": "hostile",
 		"sounds": [

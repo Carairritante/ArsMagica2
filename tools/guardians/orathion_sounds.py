@@ -51,6 +51,12 @@ sound(O + 'drag', [
     S('slide/sweep', -10, -9, 0, events=dict(count=6, gap=.44, faster=.9, softer=-1.8)), S('break/rock', -4, -14, .2, events=dict(count=5, gap=.5, faster=.86, loose=.4, softer=-2.4), pan=.3), S('step/pebbles', -6, -11, 0, cut=[0, 1.2], events=dict(count=2, gap=1, softer=-4), pan=-.3), S('heart/beat', -3, -7, .2, cut=[0, .34], events=dict(count=5, gap=.54, faster=.86, softer=-1.4)),
     S('wind/gale', -3, -4, 0, cut=[2, 4.4], level=[[0, -18], [2.3, 4]], fade_in=.3, fade_out=.05), S('riser/shepard', -4, -8, ends=2.4, cut=[1.9, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 2.4], level=[[0, -14], [2.3, 0]], fade_out=.05), *drawn(2.4, -1), S('explosion/near', -7, 5, 2.4), S('impact/suck', -5, 1, 1.9)],
       lufs=-8.5, seconds=3.6, fade=.7, wide=True, space='hall')
+# the same through the air, in the fist: slow at first, the wind grows until they are through the split at 2.3 s
+sound(O + 'drag_sky', [
+    S('wind/gale', -2, -1, 0, cut=[2, 4.4], level=[[0, -20], [1.2, -10], [2.25, 5]], fade_in=.2, fade_out=.05), S('pass/jet', -9, -5, cut=[.4, 1.6], ends=2.3, fade_in=1, fade_out=.05, pan=[-.5, .2]), S('rocket/launch', -5, -6, 0, cut=[.5, 2.2], level=[[0, -18], [2.2, 1]], fade_out=.05), S('riser/shepard', -4, -8, cut=[1.9, 3.7], ends=2.3),
+    S('cloth/flag', -4, -7, .1, seed=1, events=dict(count=4, gap=.6, faster=.8, softer=-2), pan=.35), S('gate/metal', -11, -9, .05, cut=[.56, 1.4], fade_in=.2, fade_out=.4), S('heart/beat', -3, -6, .1, cut=[0, .34], events=dict(count=5, gap=.52, faster=.86, softer=-1.2)),
+    *drawn(2.3, 0), S('impact/suck', -5, 1, 1.8), S('explosion/near', -7, 4, 2.3), S('explosion/huge', -8, -3, 2.3, cut=[0, 1], fade_out=.8)],
+      lufs=-8.5, seconds=3.5, fade=.7, **SCENE)
 # the mana message: it gathers in the hand, leaves at .5 s, and is heard going to four sides
 sound(O + 'call', [
     S('heal/glow', 0, -2, cut=[0, .9], ends=.5), S('magic/cast', 4, 0, .3, cut=[.2, 1.1]), S('whoosh/airy', 0, -2, .5), *[S('note/hand_bell', p, -4 - i, .5 + .16 * i, cut=[0, 2], fade_out=1.7, pan=q) for i, (p, q) in enumerate(((0, -.2), (4, .5), (7, -.6), (12, .7)))],
