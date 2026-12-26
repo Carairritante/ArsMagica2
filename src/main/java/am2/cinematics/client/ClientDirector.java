@@ -91,6 +91,7 @@ public final class ClientDirector {
         double x, y, z;
         float yaw;
         Scene scene;
+        DirectorReview review;
         World world;
         EntityClientPlayerMP player;
         CameraEntity camera;
@@ -230,6 +231,17 @@ public final class ClientDirector {
         active.player.movementInput = active.idleInput;
         mc.gameSettings.thirdPersonView = 0;
         keepDrawn(active);
+        if (active.review != null) {
+            if (!DirectorCommand.allowed(mc)) end(false);
+            else if (!mc.isGamePaused() && mc.currentScreen == null) {
+                try {
+                    tickReview(active);
+                } catch (RuntimeException e) {
+                    fail(e);
+                }
+            }
+            return;
+        }
         if (!mc.isGamePaused()) {
             playDueEvents();
             active.effort.friends.tick(friendSounds);
@@ -393,16 +405,68 @@ public final class ClientDirector {
         }
     }
 
+    void stopReview() {
+        if (active != null && active.review != null) end(false);
+    }
+
+    void review(String name, int tick) {
+        if (active != null || pending != null || mc.renderViewEntity != mc.thePlayer) {
+            throw new net.minecraft.command.CommandException("Outra câmera já está em uso.");
+        }
+        if (!mc.thePlayer.onGround || mc.thePlayer.ridingEntity != null) {
+            throw new net.minecraft.command.CommandException("Fique em pé no chão para ensaiar.");
+        }
+        DirectorReview review;
+        try {
+            review = new DirectorReview(name, mc.thePlayer.getCommandSenderName(), tick);
+        } catch (java.io.IOException | RuntimeException e) {
+            throw new net.minecraft.command.CommandException("Cena recusada. " + e.getMessage());
+        }
+        openReview(review, mc.thePlayer.rotationYaw);
+    }
+
+    private void openReview(DirectorReview review, float yaw) {
+        EntityClientPlayerMP player = mc.thePlayer;
+        double[] offset = new double[3];
+        if (review.scene().stand != null) Scene.rotate(review.scene().stand, yaw, offset);
+        PlayMessage local = new PlayMessage(-1, player.dimension, player.posX - offset[0],
+                player.boundingBox.minY - offset[1], player.posZ - offset[2], yaw, 0, new byte[0], player.getEntityId());
+        start(local, review.clock.tick(), review);
+    }
+
+    private void tickReview(Playback p) {
+        DirectorReview review = p.review;
+        review.move();
+        ReviewClock clock = review.clock;
+        if (!clock.playing()) return;
+        int previous = clock.tick();
+        // Só emitir ao cruzar um tick durante reprodução, nunca ao buscar ou comparar.
+        int steps = clock.advance();
+        for (int i = 0; i < steps; i++) {
+            previous++;
+            if (clock.looping() && previous > clock.last()) previous = clock.first();
+            p.elapsed = previous;
+            p.lastSoundTick = previous - 1;
+            playDueEvents();
+            if (review.particles) spawnParticles();
+        }
+    }
+
     private void start(PlayMessage message, int elapsed) {
+        start(message, elapsed, null);
+    }
+
+    private void start(PlayMessage message, int elapsed, DirectorReview review) {
         end(false);
         Playback p = new Playback();
         try {
-            p.scene = Scene.parse(new String(message.json, Scene.UTF8));
-            if (elapsed < 0 || elapsed >= p.scene.duration) return;
+            p.review = review;
+            p.scene = review == null ? Scene.parse(new String(message.json, Scene.UTF8)) : review.scene();
+            if (review == null && (elapsed < 0 || elapsed >= p.scene.duration)) return;
             p.camera = new CameraEntity(mc.theWorld);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática recusada: " + e);
-            Net.channel.sendToServer(new LeaveMessage(message.session));
+            if (review == null) Net.channel.sendToServer(new LeaveMessage(message.session));
             return;
         }
         p.session = message.session;
@@ -428,6 +492,7 @@ public final class ClientDirector {
         p.player = mc.thePlayer;
         p.sky.remember(p.world, elapsed);
         actors.prepare(p.world, p.y);
+        if (review != null) actors.prepareReview(p.scene);
         // Do alto elas tapam a vista; e o que está no céu partido passaria por trás delas.
         if (p.scene.looksFromAbove() || p.scene.splitsSky()) {
             p.savedClouds = p.world.provider.getCloudRenderer();
@@ -435,7 +500,7 @@ public final class ClientDirector {
             p.cloudsHidden = true;
         }
         if (mc.currentScreen instanceof GuiContainer) p.player.closeScreen();
-        actors.prepare(p.scene, p.world, p.x, p.y, p.z, p.yaw);
+        if (review == null) actors.prepare(p.scene, p.world, p.x, p.y, p.z, p.yaw);
         for (Scene.Actor actor : p.scene.actors) {
             if (p.stageSky != null || !actor.type.beyond()) continue;
             p.savedSky = p.world.provider.getSkyRenderer();
@@ -443,7 +508,7 @@ public final class ClientDirector {
             p.world.provider.setSkyRenderer(p.stageSky);
         }
         double fromAnchorX = p.player.posX - p.x, fromAnchorZ = p.player.posZ - p.z;
-        if ((p.scene.align || p.scene.stand != null) && p.player.getEntityId() == p.subject
+        if (review == null && (p.scene.align || p.scene.stand != null) && p.player.getEntityId() == p.subject
                 && fromAnchorX * fromAnchorX + fromAnchorZ * fromAnchorZ < 1) {
             // O servidor virou o jogador-âncora; sem isto o corpo demora a acompanhar a cabeça.
             p.player.renderYawOffset = p.player.prevRenderYawOffset = p.yaw;
@@ -458,8 +523,10 @@ public final class ClientDirector {
 
         active = p;
         KeyBinding.unPressAllKeys();
-        p.player.clearItemInUse();
-        mc.playerController.resetBlockRemoving();
+        if (review == null) {
+            p.player.clearItemInUse();
+            mc.playerController.resetBlockRemoving();
+        }
         p.player.movementInput = p.idleInput;
         mc.mouseHelper = p.frozenMouse;
         mc.gameSettings.thirdPersonView = 0;
@@ -521,7 +588,7 @@ public final class ClientDirector {
         }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
-        if (tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
+        if (p.review == null && tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
         }
     }
@@ -547,7 +614,7 @@ public final class ClientDirector {
                     world.provider.setSkyRenderer(this);
                 }
             }
-            if (active != playback) return;
+            if (active != playback || playback.review != null && !playback.review.effects) return;
             try {
                 actors.drawBeyond(minecraft, playback.scene, time(partialTicks), animation(partialTicks),
                         playback.effort.view(partialTicks), playback.camera, playback.x, playback.y, playback.z,
@@ -564,7 +631,7 @@ public final class ClientDirector {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
                 play(e);
-            } else if (e.type == Scene.Type.LIGHTNING) {
+            } else if (active.review == null && e.type == Scene.Type.LIGHTNING) {
                 strike(e);
             }
         }
@@ -641,9 +708,12 @@ public final class ClientDirector {
         if (active == null) return;
         try {
             int flare = active.game == null ? -1 : active.game.lit();
-            actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
+            DirectorReview review = active.review;
+            if (review == null || review.effects) actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
                     active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
                     active.x, active.y, active.z, active.yaw);
+            if (review != null) review.rig.draw(review, time(event.partialTicks), active.player.posX,
+                    active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
@@ -769,7 +839,7 @@ public final class ClientDirector {
                 mc.gameSettings.thirdPersonView = 0;
                 active.partial = event.renderTickTime;
                 pose(active, time(event.renderTickTime));
-                active.sky.apply(active.world, active.scene, time(event.renderTickTime), active.elapsed);
+                if (active.review == null) active.sky.apply(active.world, active.scene, time(event.renderTickTime), active.elapsed);
                 borrowLook(active.camera);
             } else {
                 returnLook();
@@ -777,6 +847,11 @@ public final class ClientDirector {
                 performer.restore();
                 modelMod.restore();
                 if (mc.currentScreen == null) {
+                    if (active.review != null) {
+                        if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), null);
+                        active.review.hud(mc);
+                        return;
+                    }
                     CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.canSkip()
                             ? GameSettings.getKeyDisplayString(skipKey.getKeyCode()) : null);
                     if (active.sustaining()) {
@@ -795,6 +870,7 @@ public final class ClientDirector {
 
     /** Posição na linha do tempo; parada durante uma pausa. */
     private double time(float partial) {
+        if (active.review != null) return active.review.clock.sample(partial);
         if (active.holding()) return active.heldAt();
         return Math.min(active.scene.duration, active.elapsed + (double) partial);
     }
@@ -805,6 +881,12 @@ public final class ClientDirector {
     }
 
     private void pose(Playback p, double time) {
+        if (p.review != null && p.review.free) {
+            p.review.apply(p.camera);
+            setRoll(0);
+            p.userFovScale = 1;
+            return;
+        }
         p.scene.sample(time, sample);
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
         if (friend != null) lookAt(p, friend, (float) (p.partial));
@@ -818,6 +900,7 @@ public final class ClientDirector {
         double roll = sample.roll;
 
         for (Scene.Event e : p.scene.events) {
+            if (p.review != null && !p.review.shake) break;
             if (e.type != Scene.Type.SHAKE || time < e.t || time >= e.t + e.duration) continue;
             // Tremor determinístico (igual para todos), enfraquecendo até o fim.
             double power = e.strength * (1 - (time - e.t) / e.duration);
@@ -951,7 +1034,19 @@ public final class ClientDirector {
         boolean pressed = Keyboard.getEventKeyState();
         int code = Keyboard.getEventKey();
         KeyBinding.unPressAllKeys();
-        if (pressed) handle(code);
+        if (pressed && mc.currentScreen == null && active.review != null && code != skipKey.getKeyCode()) {
+            if (code == Keyboard.KEY_BACK) {
+                end(false);
+                return;
+            }
+            try {
+                DirectorReview review = active.review;
+                if (review.key(code, active.camera, active.player.getCommandSenderName())) openReview(review, active.yaw);
+                else active.elapsed = review.clock.tick();
+            } catch (RuntimeException e) {
+                fail(e);
+            }
+        } else if (pressed) handle(code);
     }
 
     /** Tecla ou botão do mouse apertado durante a cena. */

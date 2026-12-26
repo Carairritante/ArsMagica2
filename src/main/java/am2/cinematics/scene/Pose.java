@@ -13,7 +13,7 @@ public final class Pose {
     /** Índices de uma perna, além de {@link #X}: abrir para o lado e dobrar o joelho. */
     public static final int SPREAD = 1, KNEE = 2;
     /** Ângulo do braço direito parado segurando um item (ModelBiped). */
-    private static final double HOLDING_X = -18;
+    static final double HOLDING_X = -18;
     /** Distância do cotovelo até a palma, em pixels do modelo. */
     private static final double FOREARM = 5.5;
 
@@ -147,14 +147,14 @@ public final class Pose {
     }
 
     /** Um ponto do tronco, em pixels do modelo, com o corpo dobrado. */
-    private static void fromTorso(Key key, double x, double y, double z, double[] out) {
+    static void fromTorso(Key key, double x, double y, double z, double[] out) {
         double[] p = { x, y - HIP, z };
         if (bends(key)) rotateX(p, key.waist * key.weight);
         toLocal(p[0], p[1] + HIP + drop(key), p[2], out);
     }
 
     /** Leva junto o que está preso a um corpo que gira, flutua ou foi levado. */
-    private static void carry(Key key, double[] out) {
+    static void carry(Key key, double[] out) {
         if (key == null) return;
         // Nos eixos do desenho, em que x cresce para a esquerda da cena.
         double[] p = { -out[0], out[1] - MIDDLE, out[2] };
@@ -182,14 +182,14 @@ public final class Pose {
         p[2] = z;
     }
 
-    private static void rotateY(double[] p, double degrees) {
+    static void rotateY(double[] p, double degrees) {
         double c = Math.cos(Math.toRadians(degrees)), s = Math.sin(Math.toRadians(degrees));
         double x = p[0] * c + p[2] * s, z = -p[0] * s + p[2] * c;
         p[0] = x;
         p[2] = z;
     }
 
-    private static void rotateZ(double[] p, double degrees) {
+    static void rotateZ(double[] p, double degrees) {
         double c = Math.cos(Math.toRadians(degrees)), s = Math.sin(Math.toRadians(degrees));
         double x = p[0] * c - p[1] * s, y = p[0] * s + p[1] * c;
         p[0] = x;

@@ -10,6 +10,7 @@ import am2.cinematics.network.StopMessage;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.client.ClientCommandHandler;
 
 public class ClientProxy extends CommonProxy {
     private final ClientDirector director = new ClientDirector();
@@ -18,6 +19,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
+        ClientCommandHandler.instance.registerCommand(new DirectorCommand(director));
         ClientRegistry.registerKeyBinding(director.skipKey);
         FMLCommonHandler.instance().bus().register(director);
         MinecraftForge.EVENT_BUS.register(director);
