@@ -2,6 +2,7 @@ package am2.cinematics.client;
 
 import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Scene;
 import java.util.ArrayList;
 import java.util.List;
@@ -499,7 +500,7 @@ final class FriendSpells {
         OrathionStage.star(right, 0.5 + 0.9 * ready + 0.1 * Math.sin(anim * 0.8), 0xFFB52E, light(220 * ready));
         OrathionStage.star(right, 0.4 * ready, 0xFFFFFF, light(250 * ready));
         if (open <= 0) return;
-        double[] hit = at(x, top(x, z) - 2.6, z);
+        double[] hit = at(x, top(x, z) - PlanetWard.GOLD_GAP, z);
         double[][] line = new double[17][3];
         for (int i = 0; i <= 16; i++) for (int k = 0; k < 3; k++) line[i][k] = right[k] + (hit[k] - right[k]) * i / 16 * open;
         OrathionStage.ribbon(line, 1.65, 0xFFA01E, 120 * open, anim, 1, false);
@@ -511,7 +512,7 @@ final class FriendSpells {
             double[][] circle = new double[49][];
             for (int i = 0; i <= 48; i++) {
                 double a = TWO_PI * i / 48, px = x + Math.cos(a) * far, pz = z + Math.sin(a) * far;
-                circle[i] = at(px, top(px, pz) - 2.6, pz);
+                circle[i] = at(px, top(px, pz) - PlanetWard.GOLD_GAP, pz);
             }
             OrathionStage.ribbon(circle, 1.25, 0xFFCF6A, 190 * open * (1 - u), anim, ring, false);
         }

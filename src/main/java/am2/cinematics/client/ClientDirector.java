@@ -14,6 +14,7 @@ import am2.cinematics.network.StopMessage;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.PlanetPressure;
+import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.spell.flight.WingClient;
@@ -884,6 +885,9 @@ public final class ClientDirector {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
                 PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
             } else lookAt(p, friend, (float) p.partial);
+        } else if (p.sustaining() && p.effort.friends.all.isEmpty() && p.holdAge >= 54 && p.holdAge < 92
+                && OrathionStage.worldWard(p.scene) != null) {
+            PlanetWard.profile(sample, p.holdAge + p.partial);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);

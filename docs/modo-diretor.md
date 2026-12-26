@@ -127,3 +127,17 @@ O primeiro ponto do ator `slash` com `meta` igual a 1 define o disparo. A onda u
 - Para ver o final direto com um dublê, use `/orathion treino corte` com permissão de operador. Para incluir a disputa, use `/orathion treino ajuda:veterano,mana,terra,raio` e segure **Usar item** quando a barra aparecer.
 - Confira também `/orathion treino ajuda:agua,gelo,natureza,ar` para comparar as outras magias. Esse grupo segue o desfecho sem veterano.
 - Compare a opção de impacto ligada e desligada. Verifique se o efeito termina ao sair, se as magias não encobrem o gesto e se o FPS se mantém com quatro aliados. Use uma cópia descartável do modpack e confira os roteiros locais preservados na instalação.
+
+## Orathion · Barreira sob o planeta em queda
+
+O feixe abre um disco horizontal sob o planeta que cai. A borda permanece a 62 blocos acima da arena e o centro acompanha a superfície inferior do planeta com margem para o relevo. A malha, as magias dos aliados e os fragmentos usam o mesmo perfil. O reforço do veterano fica 2,6 blocos abaixo. Nenhuma dessas camadas envolve o mago ou o mundo ao fundo.
+
+| Ticks | Ação e pose | Curva | Enquadramento e efeitos |
+|---|---|---|---|
+| 275–309 | Mago estende os braços e mantém a base | easeOutCubic e inOut | Abertura radial plana, plano geral a partir do 293 |
+| 310–318 | Primeiro contato, braços em sustentação | inOut e easeOutCubic | Pausa de três ticks, pulso de FOV, som e anel de pressão |
+| 319–337 | Carga chega ao quadril, cotovelos cedem | easeOutCubic | Plano de corpo inteiro, pausa de 332 a 335 |
+| 338 | Disputa interativa com pés plantados | inOut e oscilação | No solo, plano lateral entre 54 e 91 ticks de disputa |
+| 369–408 | Extensão e recuperação | inOut | Abertura no 373, retorno ao plano e dissipação |
+
+Use `/amdiretor planeta 293` para comparar 309, 310, 318, 332, 373 e 390. O relógio do diretor pula a disputa interativa. Para ver a pressão progressiva use `/orathion treino planeta` e segure Usar item. Confira a volta à pose do jogador e a barra durante o plano lateral. Repita com `/orathion treino ajuda:veterano,terra` para verificar o reforço e os pilares. Em instalações com JSON editado, confira se o arquivo local contém o contato no tick 310 antes do teste.

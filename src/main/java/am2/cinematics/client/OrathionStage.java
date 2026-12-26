@@ -38,13 +38,8 @@ final class OrathionStage {
     private static final double CORE_Y = 104, CORE_Z = 16;
     /** {@code meta} da mão que ainda está longe demais para os limites do jogo. */
     private static final int FAR_HAND = 1;
-    /** {@code meta} do Mana Shield que fecha em volta do mundo inteiro. */
-    private static final int WORLD_WARD = 2;
-    /** Tamanho da cúpula antiga, para placas de vídeo que não aceitam a tela. */
-    private static final double SMALL_WARD = 24;
-    /** {@code meta} da segunda tela, a do amigo veterano, e quantos blocos ela fica por dentro da primeira. */
-    private static final int GOLD_WARD = 3;
-    private static final double INSIDE = 2.6;
+    /** Barreira sob o planeta e reforço paralelo do veterano. */
+    private static final int WORLD_WARD = 2, GOLD_WARD = 3;
     /** Daqui para fora o jogo não mostra mais a arena inteira. */
     private static final double OUTSIDE = 100;
     /** Fim da manga do modelo do braço, em blocos na escala 1, com o pulso na origem. */
@@ -171,12 +166,11 @@ final class OrathionStage {
                     if (place(veil, time, ox, oy, oz, yaw)) beam(scene, time, anim, effort, ox, oy, oz, yaw);
                     friends(mc, scene, veil, time, anim, effort, ox, oy, oz, yaw);
                 }
-                if (screen.ready() && place(veil, time, ox, oy, oz, yaw)) {
+                if (place(veil, time, ox, oy, oz, yaw)) {
                     screen.draw(offset, key.scale, key.open, key.alpha * (0.45 + 0.55 * effort.grip), key.get(Channel.MOOD),
-                            Math.min(1, key.get(Channel.CRACK) + effort.danger), anim);
-                    goldScreen(scene, veil, time, anim, effort, ox, oy, oz, yaw);
+                            Math.min(1, key.get(Channel.CRACK) + effort.danger), anim, false);
+                    goldScreen(scene, time, anim, effort);
                 }
-                homeScreen(scene, veil, time, anim, effort, ox, oy, oz, yaw);
                 for (Scene.Actor actor : scene.actors) {
                     if (actor.type == Scene.ActorType.SLASH && place(actor, time, ox, oy, oz, yaw)) slash(scene, actor, anim, yaw, ox, oy, oz);
                 }
@@ -229,26 +223,13 @@ final class OrathionStage {
         GL11.glPopMatrix();
     }
 
-    /** O escudo passa da arena para o mundo inteiro atrás dela, logo depois de se fechar aqui. */
-    private void homeScreen(Scene scene, Scene.Actor veil, double time, double anim, Effort.View effort, double ox, double oy,
-            double oz, float yaw) {
-        if (!veil.sample(time, key)) return;
-        double open = FriendSpells.ramp(key.open, 0.4, 1), alpha = key.alpha * 0.62, hurt = 0.4 * Math.min(1, key.get(Channel.CRACK) + effort.danger);
-        if (open <= 0.01 || !screen.ready()) return;
-        for (Scene.Actor actor : scene.actors) {
-            if (actor.type != Scene.ActorType.HOME || !place(actor, time, ox, oy, oz, yaw)) continue;
-            screen.wrap(offset, key.scale * 1.15, open, alpha * key.alpha, hurt, anim);
-        }
-    }
-
-    private static Scene.Actor worldWard(Scene scene) {
+    static Scene.Actor worldWard(Scene scene) {
         for (Scene.Actor a : scene.actors) if (a.type == Scene.ActorType.WARD && a.meta == WORLD_WARD) return a;
         return null;
     }
 
     /** A segunda tela: abre com a pose do veterano, ou conforme o ator dela, nas cenas que o têm. */
-    private void goldScreen(Scene scene, Scene.Actor veil, double time, double anim, Effort.View effort, double ox, double oy,
-            double oz, float yaw) {
+    private void goldScreen(Scene scene, double time, double anim, Effort.View effort) {
         double open = FriendSpells.golden(effort), alpha = key.alpha, wide = key.scale, hurt = 0;
         for (Scene.Actor a : scene.actors) {
             if (a.type != Scene.ActorType.WARD || a.meta != GOLD_WARD) continue;
@@ -257,7 +238,7 @@ final class OrathionStage {
             alpha = other.alpha;
             hurt = other.get(Channel.CRACK);
         }
-        if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide * 0.94, open, alpha * 0.55, 0.35, hurt, anim, INSIDE, 1);
+        if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide, open, alpha * 0.55, 0.35, hurt, anim, true);
     }
 
     /** As magias dos amigos, enquanto a tela existe. */
@@ -281,16 +262,10 @@ final class OrathionStage {
         return ox * ox + oy * oy + oz * oz > OUTSIDE * OUTSIDE;
     }
 
-    /** Diz à tela onde está o planeta neste quadro. */
+    /** O céu e o passe próximo podem ser desenhados separadamente. Amostrar sem acumular carga. */
     private void press(Scene scene, double time, double anim, Effort.View effort, float yaw) {
-        double[] centre = { 0, 0, 0 };
-        if (blockWorld(scene, time) == null) {
-            screen.press(0, 0, 0, 0);
-            return;
-        }
-        Scene.rotate(other.pos, yaw, centre);
-        screen.press(centre[0], centre[1] + (scene.sustain >= 0 && time >= scene.sustain ? weigh(effort, anim) : 0), centre[2],
-                other.scale);
+        Scene.Actor falling = blockWorld(scene, time);
+        screen.surface.sample(falling, other, scene.sustain, time, anim, effort.push, effort.danger, yaw);
     }
 
     /** Com o planeta em cima, sobra uma fresta no horizonte: a luz entra azul de um lado e em brasa do outro. */
@@ -341,12 +316,19 @@ final class OrathionStage {
             stand[2] += palms[2];
         } else Pose.hand(body, true, hands);
         Scene.rotate(key.pos, yaw, centre);
-        double base = stand[1] + hands[1], top = centre[1] + screen.height(wide, stand[0] - centre[0], stand[2] - centre[2]);
+        double base = stand[1] + hands[1];
         boolean close = planted && !outside(ox, oy, oz);
         if (close) base += .46;
+        // A coluna nasce vertical. Quando o planeta baixa, ela toca a folha sobre o mago
+        // e a energia segue pela superfície, sem cruzar a câmera atrás dos ombros.
+        double dx = centre[0] + screen.surface.x() - stand[0], dz = centre[2] + screen.surface.z() - stand[2];
+        double top = centre[1] + screen.height(wide, stand[0] - centre[0], stand[2] - centre[2]);
         double[][] line = new double[25][];
         for (int i = 0; i <= 24; i++) {
-            line[i] = new double[] { stand[0] + ox, base + (top - base) * i / 24 + oy, stand[2] + oz };
+            double u = i / 24., turn = FriendSpells.ramp(u, .38, 1);
+            double px = stand[0] + dx * turn, pz = stand[2] + dz * turn;
+            double ceiling = centre[1] + screen.height(wide, px - centre[0], pz - centre[2]);
+            line[i] = new double[] { px + ox, base + (ceiling - base) * (1 - (1 - u) * (1 - u)) + oy, pz + oz };
         }
         additive();
         double thick = (0.25 + 0.6 * force + 2.6 * burst * burst) * (outside(ox, oy, oz) ? 2.2 : 1) * (1 + 0.08 * Math.sin(anim * 1.7));
@@ -369,7 +351,7 @@ final class OrathionStage {
         ribbon(line, thick * 3, 0x2FA8FF, (110 - 40 * burst) * light, anim, 1, false);
         ribbon(line, thick, 0x9FE6FF, 230 * light, anim, 2, true);
         ribbon(line, thick * 0.4, 0xFFFFFF, 255 * light, anim, 3, false);
-        star(line[24], 5 + 22 * burst, 0x4FB8FF, (int) ((190 - 60 * burst) * light));
+        star(line[24], (close ? 2 : 5) + (close ? 4 : 22) * burst, 0x4FB8FF, (int) ((190 - 60 * burst) * light));
         // Laços que saem com a coluna, abrem para os lados e para a frente (nunca na câmera) e se fecham na tela.
         int loops = 4 + (int) (12 * burst);
         for (int k = 0; k < loops; k++) {
@@ -388,11 +370,6 @@ final class OrathionStage {
         GL11.glDepthMask(true);
     }
 
-    /** O planeta cede ou avança conforme o escudo aguenta. */
-    private static double weigh(Effort.View effort, double anim) {
-        return 6 * effort.push - 3.5 * effort.danger + 0.3 * (1 + effort.danger) * Math.sin(anim * 1.9);
-    }
-
     private static boolean turnsToBlocks(Scene.Actor actor) {
         if (actor.type != Scene.ActorType.PLANET || actor.meta != 0) return false;
         for (Scene.ActorKey k : actor.keys) if (k.get(Channel.BLOCKS) > 0) return true;
@@ -403,7 +380,7 @@ final class OrathionStage {
         GL11.glPushMatrix();
         // Só o que vem contra o escudo: é o único que racha.
         double crack = key.get(Channel.CRACK) * (1 - 0.72 * FriendSpells.cooled(effort)), split = key.get(Channel.SPLIT), solid = key.get(Channel.BLOCKS);
-        double sink = pressed && crack > 0 ? weigh(effort, anim) : 0;
+        double sink = pressed && crack > 0 ? screen.surface.shift() : 0;
         GL11.glTranslated(offset[0], offset[1] + sink, offset[2]);
         if (crack > 0) glow(key.scale * 1.35, 0xFF9A4A, (int) (90 * Math.min(1, crack) * key.alpha));
         // A mana roubada voltando: o mundo se acende.
@@ -548,7 +525,7 @@ final class OrathionStage {
             // O planeta já foi embora: nada mais cai aqui.
             if (scene.sustain >= 0 && time > scene.sustain && key.alpha < 0.95) return;
         }
-        centre[1] += scene.sustain >= 0 && time >= scene.sustain ? weigh(effort, anim) : 0;
+        centre[1] += scene.sustain >= 0 && time >= scene.sustain ? screen.surface.shift() : 0;
         List<double[]> trails = new ArrayList<double[]>();
         Friends.Friend gunner = wide > 0 ? FriendSpells.clearing(effort) : null;
         double[] muzzle = null;
@@ -579,7 +556,7 @@ final class OrathionStage {
             }
             int kind = random.nextInt(CRUST.length);
             if (wide > 0) {
-                slide(random, i, u, crack, wide, centre, floor, anim, CRUST[kind], CRUST_TINT[kind], trails, ox, oy, oz,
+                slide(random, i, u, crack, wide, floor, anim, CRUST[kind], CRUST_TINT[kind], trails, ox, oy, oz,
                         muzzle == null ? null : shots);
                 continue;
             }
@@ -654,14 +631,14 @@ final class OrathionStage {
     }
 
     /** Um pedaço em brasa que cai na tela, escorre por cima dela e se apaga perto da beirada. */
-    private void slide(Random random, int i, double u, double crack, double wide, double[] centre, double[] floor, double anim,
+    private void slide(Random random, int i, double u, double crack, double wide, double[] floor, double anim,
             net.minecraft.block.Block block, int tint, List<double[]> trails, double ox, double oy, double oz, List<double[]> shots) {
         double round = random.nextDouble() * TWO_PI, near = 14 + 90 * random.nextDouble(), size = 1.2 + 4 * random.nextDouble() * random.nextDouble();
         double spin = random.nextDouble() * 0.4 - 0.2, heat = Math.min(1, 0.45 + crack) * (1 - 0.5 * u);
         double[][] spots = new double[2][];
         for (int n = 0; n < 2; n++) {
             double v = Math.max(0, u - 0.09 * n), far = near + 75 * v * v;
-            double x = centre[0] + Math.cos(round) * far, z = centre[2] + Math.sin(round) * far;
+            double x = floor[0] + screen.surface.x() + Math.cos(round) * far, z = floor[2] + screen.surface.z() + Math.sin(round) * far;
             double y = floor[1] + screen.height(wide, x - floor[0], z - floor[2]) + size * 0.6;
             double drop = Math.max(0, 1 - v / 0.22);
             spots[n] = seen(new double[] { x, y + 11 * (1 - (1 - drop) * (1 - drop)), z }, ox, oy, oz);
@@ -765,7 +742,7 @@ final class OrathionStage {
             if (a.type != Scene.ActorType.PLANET || a.meta != actor.meta || !a.sample(time, other)) continue;
             Scene.rotate(other.pos, yaw, world);
             centre = new double[] { world[0] + ox, world[1] + oy, world[2] + oz };
-            if (actor.meta == 0 && scene.sustain >= 0 && time >= scene.sustain) centre[1] += weigh(effort, anim);
+            if (actor.meta == 0 && scene.sustain >= 0 && time >= scene.sustain) centre[1] += screen.surface.shift();
             radius = other.scale;
             break;
         }
@@ -879,6 +856,7 @@ final class OrathionStage {
     void near(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity subject, float partial,
             double x, double y, double z, float yaw) {
         double ox = x - RenderManager.renderPosX, oy = y - RenderManager.renderPosY, oz = z - RenderManager.renderPosZ;
+        if (worldWard(scene) != null) press(scene, time, anim, effort, yaw);
         for (Scene.Actor actor : scene.actors) {
             if (actor.type == Scene.ActorType.TEAR && place(actor, time, ox, oy, oz, yaw)) tear(actor, anim, yaw);
         }
@@ -893,10 +871,8 @@ final class OrathionStage {
                     if (!outside(ox, oy, oz)) {
                         beam(scene, time, anim, effort, ox, oy, oz, yaw);
                         friends(mc, scene, actor, time, anim, effort, ox, oy, oz, yaw);
-                        place(actor, time, ox, oy, oz, yaw);
                     }
-                    if (screen.ready()) continue;
-                    key.scale = SMALL_WARD;
+                    continue;
                 }
                 ward(actor, anim, effort);
             }
