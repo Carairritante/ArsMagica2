@@ -19,12 +19,12 @@ import net.minecraft.util.EnumChatFormatting;
 
 /**
  * A voz que quem termina a World Fusion escuta. Ouvir mais leva direto ao Orathion, sem
- * o ritual dele; ir embora, demorar ou ainda não estar pronto deixa a voz anotada no
- * Compêndio, que ensina o ritual para chamá-lo depois.
+ * o ritual dele; ir embora, demorar ou ainda não estar pronto deixa só o nome dele anotado
+ * no Compêndio, e é pelo ritual que se volta a chamá-lo.
  */
 final class OrathionVoice {
-    /** Registro do Compêndio que ensina o ritual. */
-    static final String ENTRY = "orathion_voice";
+    /** A página do Compêndio: só o nome dele, o nível recomendado e a mão. */
+    static final String ENTRY = "BossOrathion";
     /** Entre a fusão e a voz; entre a resposta e a anotação; e depois de entrar no jogo. */
     private static final int SPEAK_TICKS = 50, NOTE_TICKS = 40, LOGIN_TICKS = 100;
     /** Até onde o jogador pode se afastar do altar sem calar a voz. */
