@@ -13,13 +13,14 @@ def audit(scene):
             if prev and t <= prev['t']:
                 raise ValueError(f'{name} t={t} fora de ordem')
             if prev and not item.get('cut', False):
-                changes = {k for k in item if k not in ('t', 'ease', 'cut') and cur[k] != prev.get(k)}
+                changes = {k for k in item if k not in ('t', 'ease', 'cut', 'bezier', 'delay', 'inertia') and cur[k] != prev.get(k)}
                 default = 'linear' if name == 'camera' else 'inOut'
                 if changes and item.get('ease', default) == 'linear':
                     yield f'{name} t={t} chegada linear'
                 if name != 'camera':
-                    if changes & {'right', 'left', 'head'} and not changes & {
-                            'rightLeg', 'leftLeg', 'waist', 'move', 'turn', 'lean', 'roll', 'lift'}:
+                    if changes & {'right', 'left', 'head', 'headYaw'} and not changes & {
+                            'rightLeg', 'leftLeg', 'waist', 'move', 'turn', 'lean', 'roll', 'lift',
+                            'rightFoot', 'leftFoot', 'rootDrop', 'hipYaw', 'chestYaw', 'chestRoll'}:
                         yield f'{name} t={t} conferir compensação da base'
                     if t - prev['t'] > 8 and not changes and not cur.get('tremor') and not cur.get('hidden'):
                         yield f"{name} t={prev['t']}–{t} conferir sustentação"

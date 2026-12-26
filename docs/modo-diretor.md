@@ -60,3 +60,25 @@ O relógio controla o roteiro, sem rebobinar o mundo. Sons e partículas já emi
 - Voltar ao treino e conferir que o comando normal continua com seus eventos e controles.
 
 A [direção de cutscenes](../.agents/skills/anime-cutscene-director/SKILL.md) inclui as regras de atuação, o roteiro em ticks e a revisão de poses.
+
+## Ensaio de corpo inteiro da etapa 3
+
+Em um mundo solo no Criativo, use `/amdiretor impulso 14`. A cena de 36 ticks é independente da luta e fica em `config/amcinematics/scenes/impulso.json`. A primeira abertura começa pausada no contato. Ative **G** e **Y**, pressione **Home** e **O** e use **Espaço**. A tecla **↓** duas vezes permite estudar o movimento a 0,25×.
+
+| Ticks | Personagem | Ação | Pose | Curva | Câmera e efeitos |
+|---|---|---|---|---|---|
+| 0–9 | Mago | Preparar | Quadril afunda e gira, peito torce, mão direita recua | easeInOutQuint | Corpo inteiro e luz crescente na palma |
+| 10–11 | Mago | Acumular tensão | Base escalonada, tronco inclinado e cotovelo dobrado | inOut | Pequena mudança do ponto de interesse |
+| 12–14 | Mago | Disparar | Pelve inicia, peito e braço aceleram em sequência | easeInExpo | FOV de 43° para 47°, poeira no apoio, som e tremor |
+| 15–17 | Mago | Sustentar o impacto | Mãos, tronco e pés na pose de contato | inOut | Manter o ponto de contato legível |
+| 18–20 | Mago | Passar do alvo | Inclinar o peito e estender mais o braço | easeOutBack | Começar a abrir o plano |
+| 21–36 | Mago | Recuperar | Estabilizar a base, recolher o braço e voltar à guarda | spring e easeOutCubic | Apagar a luz e retornar à câmera de abertura |
+
+### O que observar
+
+- **G** mostra o alvo da sola quando o apoio está completo. Verde indica distância até 0,01 bloco. Vermelho indica erro maior. Verifique a linha entre o alvo e a posição alcançada. É uma medida do modelo matemático.
+- **Y** mostra a trajetória do punho. A palma avança da lateral até o centro do golpe. O brilho acompanha o anexo right_hand durante a torção.
+- Compare os ticks 14 e 17 com **V** e **N** desligados. A pausa visual mantém o contato por três ticks sem suspender o mundo.
+- Para comparar A/B, altere apenas um valor na cópia de teste. Por exemplo, troque delay de 0.24 para 0 na chave 9, recarregue com **R** e alterne com **B** no tick 5. Guarde o original antes de editar.
+
+As cenas antigas usam seus valores anteriores. Ao escrever novas poses, consulte os [canais e alvos das pernas](../.agents/skills/anime-cutscene-director/references/rig-calibration.md) e as [curvas de movimento](../.agents/skills/anime-cutscene-director/references/easing-and-timing.md). O centro da sola segue um alvo local, sem consultar colisão do terreno. Para degraus, informe a altura. O joelho da IK dobra no máximo 145° e a perna conserva o comprimento. Se o alvo ficar vermelho, ajuste a distância do pé, a altura ou a trajetória da pelve.
