@@ -85,10 +85,20 @@ class Mesh:
         self.add(P.reshape(-1, 3), t, mat, **{q: (v.reshape(r * c, -1).squeeze() if isinstance(v, np.ndarray) and v.ndim > 1 else v) for q, v in k.items()})
 
     def sweep(self, path, ra, rb=None, mat=GOLD, up=(0, 0, 1), sides=8, power=1., **k):
-        """An elliptic tube along the path: ra across, rb along 'up'; 'up' may vary by point."""
+        """An elliptic tube along the path: ra across, rb along 'up'; 'up' may vary by point. Open ends are rounded."""
         path = np.asarray(path, float); m = len(path); f = lambda v: np.broadcast_to(np.asarray(v, float), (m,))
-        ra = f(ra); rb = ra if rb is None else f(rb); d = norm(np.gradient(path, axis=0))
-        u = np.broadcast_to(np.asarray(up, float), (m, 3)); u = norm(u - (u * d).sum(1, keepdims=True) * d); s = np.cross(d, u)
+        ra = f(ra); rb = ra if rb is None else f(rb); d = np.gradient(path, axis=0); up = np.broadcast_to(np.asarray(up, float), (m, 3))
+        if np.linalg.norm(path[0] - path[-1]) < 1e-6: d[0] = d[-1] = path[1] - path[-2]
+        d = norm(d)
+        for end, side in ((0, -1), (-1, 1)):
+            r = min(ra[end], rb[end])
+            if r < .02 or np.linalg.norm(path[0] - path[-1]) < 1e-6: continue
+            q = np.array([.35, .7, .92, 1.]) if end else np.array([1., .92, .7, .35]); z = np.sqrt(1 - q * q) + .02
+            put = (lambda v, x: np.concatenate([v, x])) if end else (lambda v, x: np.concatenate([x, v]))
+            path = put(path, path[end] + side * d[end] * (q * r)[:, None]); d = put(d, np.repeat(d[[end]], 4, 0)); up = put(up, np.repeat(up[[end]], 4, 0)); ra = put(ra, ra[end] * z); rb = put(rb, rb[end] * z)
+            for j in list(k):
+                if isinstance(k[j], np.ndarray) and k[j].ndim == 1: k[j] = put(k[j], np.repeat(k[j][end], 4))
+        m = len(path); u = up; u = norm(u - (u * d).sum(1, keepdims=True) * d); s = np.cross(d, u)
         a = np.arange(sides) * 2 * np.pi / sides; pw = lambda x: np.sign(x) * abs(x) ** power
         P = path[:, None] + s[:, None] * (pw(np.cos(a))[None, :, None] * ra[:, None, None]) + u[:, None] * (pw(np.sin(a))[None, :, None] * rb[:, None, None])
         for q in list(k):
@@ -115,14 +125,18 @@ class Mesh:
     def grad(f, v, e):
         return norm(np.stack([f(v + V(e, 0, 0)) - f(v - V(e, 0, 0)), f(v + V(0, e, 0)) - f(v - V(0, e, 0)), f(v + V(0, 0, e)) - f(v - V(0, 0, e))], 1))
 
-    def finish(self, floor=None):
+    def finish(self, under=()):
         self.p, self.n, self.t, self.a = map(np.concatenate, (self.p, self.n, self.t, self.a))
         # occlusion: how much of the open sky each point sees, against the whole mesh at rest
-        ray = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(self.p, self.t, process=False)); m = 48; far = 2.2
+        m = 48; far = 2.2
         i = np.arange(m) + .5; ph = np.arccos(1 - i / m); th = np.pi * (1 + 5 ** .5) * i; h = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1)
         n = self.n; s = norm(np.cross(n, np.where(abs(n[:, 1:2]) < .9, V(0, 1, 0), V(1, 0, 0)))); b = np.cross(n, s)
         D = (h[None, :, 0:1] * s[:, None] + h[None, :, 1:2] * b[:, None] + h[None, :, 2:3] * n[:, None]).reshape(-1, 3); O = np.repeat(self.p + n * .03, m, 0)
-        loc, idx, _ = ray.intersects_location(O, D, multiple_hits=False); hit = np.zeros(len(O)); hit[idx] = np.clip(1 - np.linalg.norm(loc - O[idx], axis=1) / far, 0, 1)
+        hit = np.zeros(len(O)); under = np.repeat(np.isin(self.a[:, 0], under) if under else np.zeros(len(self.p), bool), m)
+        for rays, t in ((~under, self.t), (under, self.t[self.a[self.t[:, 0], 1] != HELM])):   # the helmet falls: it leaves no shadow on the head
+            if not rays.any(): continue
+            which = np.flatnonzero(rays); ray = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(self.p, t, process=False))
+            loc, idx, _ = ray.intersects_location(O[which], D[which], multiple_hits=False); idx = which[idx]; hit[idx] = np.clip(1 - np.linalg.norm(loc - O[idx], axis=1) / far, 0, 1)
         self.ao = 1 - (hit.reshape(-1, m) * h[None, :, 2]).sum(1) / h[:, 2].sum()
         return self
 
@@ -211,7 +225,7 @@ def build_body():
     th = np.linspace(0, np.pi / 2, 8); ph = np.linspace(0, 2 * np.pi, 33)[:-1]
     M.grid(np.stack([np.sin(th)[:, None] * np.cos(ph) * .50, 10.75 + np.sin(th)[:, None] * np.sin(ph) * .50, z0 - .05 + np.cos(th)[:, None] * .2 * np.ones(32)], -1), CORE, closed=True, flip=True, bone=CHEST)
     # belt: a deep V of gold over the mantle
-    bx = np.linspace(-1, 1, 61); ang = bx * np.pi * .999; yb = 8.75 - .95 * np.exp(-(bx * 7.5) ** 2) - .22 * np.exp(-(bx * 3) ** 2); r = robe_profile(yb) + .10
+    bx = np.linspace(-1, 1, 61); ang = bx * np.pi * 1.004; yb = 8.75 - .95 * np.exp(-(bx * 7.5) ** 2) - .22 * np.exp(-(bx * 3) ** 2); r = robe_profile(yb) + .10
     q = np.stack([r * np.sin(ang), yb, r * np.cos(ang) / 1.25], 1); hh = .20 + .15 * np.exp(-(bx * 7) ** 2); M.sweep(q, hh, .09, up=norm(q * V(1, 0, 1.5)), sides=8, power=.6, bone=CHEST)
     for o in (.30, -.30): M.sweep(q + V(0, 1, 0) * (o * hh / .2 * .75)[:, None] + norm(q * V(1, 0, 1.5)) * .03, .045, sides=6, up=(0, 1, 0), bone=CHEST)
     # ---- shoulders: layered blades with gold edges and a seal
@@ -219,7 +233,7 @@ def build_body():
         for j, (p, W, T) in enumerate([
             ([(.95, 12.30, .10), (2.35, 12.62, .15), (3.7, 12.75, .05), (5.5, 13.65, -.25)], 1.12, .20),
             ([(1.15, 11.85, .20), (2.5, 11.92, .30), (3.8, 11.78, .20), (5.35, 12.25, .0)], .98, .17),
-            ([(1.35, 11.35, .30), (2.4, 11.3, .40), (3.3, 11.05, .35), (4.35, 11.15, .2)], .78, .14)]):
+            ([(.80, 11.25, .10), (2.4, 11.3, .40), (3.3, 11.05, .35), (4.35, 11.15, .2)], .78, .14)]):
             q = bez(p, 26); t = np.linspace(0, 1, 26); wd = W * (1 - t ** 2.6) * (.62 + .38 * smooth(0, .25, t)) + .012; tk = T * (1 - t ** 2.2) + .01; up = V(-.12, 1, .55)
             sg = (lambda v: v) if s > 0 else mirror; q = sg(q); up = sg(up)
             M.sweep(q, wd, tk, PLATE, up=up, sides=14, bone=CHEST, power=.8)
@@ -230,7 +244,7 @@ def build_body():
         for r in (.36, .24): M.sweep(c + np.stack([np.cos(a) * r, np.sin(a) * r, 0 * a], 1), .05, sides=6, bone=CHEST)
         M.grid(c + np.stack([np.sin(th)[:, None] * np.cos(ph) * .21, np.sin(th)[:, None] * np.sin(ph) * .21, np.cos(th)[:, None] * .1 * np.ones(32)], -1), GEM, closed=True, flip=True, bone=CHEST)
         # shoulder ball, so the arm never shows a gap
-        M.sweep(np.array([V(s * 1.2, 11.25, .02), V(s * 1.7, 11.35, .05), V(s * 2.3, 11.35, .1), V(s * 2.85, 11.2, .12), V(s * 3.05, 11.1, .12)]), [.6, .88, .9, .6, .02], None, MANTLE, sides=18, bone=CHEST)
+        t = np.linspace(0, 1, 18); M.sweep(spline([V(s * 1.0, 11.2, .02), V(s * 1.7, 11.35, .05), V(s * 2.4, 11.33, .1), V(s * 3.1, 11.1, .12)], 18), .90 * np.sqrt(np.maximum(0, 1 - (2 * t - 1) ** 4)) + .004, None, MANTLE, sides=36, bone=CHEST)
     # standing collar, open at the front
     ca = np.linspace(-1.75, 1.75, 49); cr = np.linspace(0, 1, 9); C = np.zeros((9, 49, 3)); top = lambda a: 1.30 - .30 * abs(a) ** 1.3
     for i, k in enumerate(cr):
@@ -238,7 +252,7 @@ def build_body():
     M.grid(C, MANTLE, flip=True, bone=CHEST); M.sweep(C[-1], .085, sides=7, up=(0, 1, 0), bone=CHEST)
     for c in (0, -1): M.sweep(C[3:, c], np.linspace(.004, .085, 6), sides=7, bone=CHEST)
     build_head(M); build_halo(M)
-    return M.finish()
+    return M.finish(under=(FACE, HAIR))
 
 
 # ================================================================ head (version 6 of the drawings)
@@ -246,7 +260,7 @@ K, HC = 1.32, V(0, 13.85, .15)
 def face_field(h):
     hx = abs(h[:, 0]); g = np.stack([hx, h[:, 1], h[:, 2]], 1); f = ell(h - V(0, .22, -.08), (.74, .92, .86))
     ty = np.clip((.25 - h[:, 1]) / 1.25, 0, 1); j = h - V(0, .02, -.06); j[:, 0] = j[:, 0] / (1 - .50 * ty * ty); eg = ell(j, (.735, 1.02, .86)) * .75
-    pn = (g - V(0, -.45, .745)) @ norm(V(.42, -.10, 1.)); eg = -smin(-eg, -pn, .16); f = smin(f, eg, .06)
+    pn = (np.stack([np.sqrt(hx * hx + .0064), g[:, 1], g[:, 2]], 1) - V(.08, -.45, .745)) @ norm(V(.42, -.10, 1.)); eg = -smin(-eg, -pn, .16); f = smin(f, eg, .06)
     f = smin(f, cap(h, (0, .16, .775), (0, -.15, .865), .030, .046), .17); f = smin(f, cap(g, (.06, .17, .80), (.52, .34, .58), .05, .045), .11)
     f = smin(f, cap(g, (.40, -.18, .52), (.55, -.05, .40), .12, .10), .22)           # cheekbones
     return np.maximum(f, -eye_field(g))
@@ -265,11 +279,15 @@ def helm_field(h):
 def build_head(M):
     S = lambda h: np.asarray(h) * K + HC; inv = lambda p: (p - HC) / K; lo, hi = S(V(-1.1, -1.5, -1.3)), S(V(1.1, 1.5, 1.2))
     M.field(lambda p: head_neck(inv(p)) * K, lo, hi, .032, FACE, target=9000, bone=HEAD)
-    M.field(lambda p: helm_field(inv(p)) * K, S(V(-1.05, -1.1, -.05)), S(V(1.05, 1.5, 1.1)), .022, GOLD, target=9000, bone=HELM, near=.05)
+    M.field(lambda p: helm_field(inv(p)) * K, S(V(-1.05, -1.1, -.05)), S(V(1.05, 1.5, 1.1)), .018, GOLD, target=14000, bone=HELM, near=.05)
+    zs = lambda x, y, k: -.14 + 1.02 * k * np.sqrt(np.maximum(0, 1 - ((x / .87) ** 2 + ((y - .28) / 1.08) ** 2) / k ** 2)); t = np.linspace(0, 1, 26)
+    side = np.stack([.565 + .07 * (-.78 + 1.32 * t), -.78 + 1.32 * t], 1); brow = np.stack([.603 * (1 - t), .29 + .42 * .603 * (1 - t)], 1)
+    for m in (np.array, mirror):
+        for q in (side, brow): q = np.column_stack([q, zs(q[:, 0], q[:, 1], 1.05)]); M.sweep(m(S(q)), .050 * K, .055 * K, up=m(norm((q - V(0, .28, -.14)) / V(.87, 1.08, 1.02) ** 2)), sides=10, bone=HELM)
     # eyes, tears, brow gem
     for s in (1, -1):
-        c0 = V(.27, .03, .70); t = np.linspace(0, 1, 9); e = np.stack([-.19 + .38 * t] * 1, 1); q = c0 + np.stack([e[:, 0] * .94, e[:, 0] * .34, .02 - .10 * abs(2 * t - 1) ** 2], 1)
-        z = np.sqrt(np.maximum(0, 1 - (2 * t - 1) ** 2)); M.sweep(S(q * V(s, 1, 1)), z * .062 * K + .004, z * .07 * K + .004, EYE, up=(0, 1, 0), sides=8, bone=HEAD)
+        c0 = V(.27, .03, .70); t = .5 - .5 * np.cos(np.linspace(0, np.pi, 19)); e = np.stack([-.19 + .38 * t] * 1, 1); q = c0 + np.stack([e[:, 0] * .94, e[:, 0] * .34, .02 - .10 * abs(2 * t - 1) ** 2], 1)
+        z = np.sqrt(np.maximum(0, 1 - (2 * t - 1) ** 2)); M.sweep(S(q * V(s, 1, 1)), z * .062 * K + .004, z * .07 * K + .004, EYE, up=(0, 1, 0), sides=14, bone=HEAD)
         ty = np.linspace(-.02, -.66, 26); tx = .27 + .05 * np.sin(ty * 9); tp = np.stack([tx, ty], 1); z = np.full(26, 1.2)
         for _ in range(60): z -= np.clip(smin(face_field(np.stack([tx, ty, z], 1)), 9., .1), -.3, .3) * .8
         M.sweep(S(np.stack([tx * s, ty, z + .004], 1)), np.linspace(.030, .012, 26) * K, .014 * K, TEAR, sides=6, bone=HEAD)
@@ -282,7 +300,7 @@ def build_head(M):
         for m in (q, mirror(q)): M.sweep(m, r, sides=12, bone=HELM)
     for s in (1, -1): M.sweep(S(np.array([V(.70 * s, -.15, .42), V(.66 * s, -.5, .52), V(.58 * s, -.82, .60), V(.47 * s, -1.18, .64)])), np.array([.10, .085, .055, .008]) * K, sides=8, bone=HELM)
     # hair: a cap over the skull and long loose locks
-    M.field(lambda p: (lambda h: np.maximum(ell(h - V(0, .34, -.26), (.86, 1.02, .97)) + .012 * np.sin(np.arctan2(h[:, 0], h[:, 1] - .2) * 38), -np.maximum(np.maximum(abs(h[:, 0]) - .62, h[:, 1] - .62), -h[:, 2])) * .8 * K)(inv(p)), S(V(-1, -1, -1.4)), S(V(1, 1.5, .9)), .045, HAIR, target=5000, bone=HEAD)
+    M.field(lambda p: (lambda h: np.maximum(ell(h - V(0, .34, -.26), (.86, 1.02, .97)) + .013 * smooth(.12, .7, np.hypot(h[:, 0], h[:, 1] - .2)) * np.sin(np.arctan2(h[:, 0], h[:, 1] - .2) * 26), -np.maximum(np.maximum(abs(h[:, 0]) - .62, h[:, 1] - .62), -h[:, 2])) * .8 * K)(inv(p)), S(V(-1, -1, -1.4)), S(V(1, 1.5, .9)), .032, HAIR, target=13000, bone=HEAD)
     for s in (1, -1):
         for i in range(26):
             k = i / 25.; a = V(.60 + .18 * np.sin(k * 3) - .45 * k ** 3, .62 - .75 * k * (1 - k) - .1 * k, -.10 - .95 * k); out = rnd.uniform(.6, 1.) * (1.25 - .55 * k); drop = rnd.uniform(2.2, 4.6) * (.75 + .4 * k); bk = -.6 - 1.1 * k - rnd.uniform(0, .5)
@@ -295,6 +313,10 @@ def build_head(M):
             q = spline([a, a + V(.20, -.42, 0), a + V(.45 * out, -.62 + .2 * lift, -.12), a + V(.85 * out, -.42 + lift * .5, -.25 - .2 * k), a + V(1.2 * out, -.62 + lift, -.35 - .3 * k), a + V(1.62 * out, -.25 + lift * 1.3, -.45 - .3 * k)], 30)
             t = np.linspace(0, 1, 30); q[:, 1] += .10 * np.sin(t * 9 + i * 1.7) * t; q = S(q * V(s, 1, 1)); w = rnd.uniform(.15, .21) * K * (1 - t ** 1.7 * .985) * (.75 + .25 * smooth(0, .2, t))
             M.sweep(q, w, w * .55, HAIR, up=(0, 0, 1), sides=7, bone=HEAD, bone1=CHEST, w=smooth(.15, .7, t) * .5, cloth=t ** 1.5)
+
+    for i in range(9):   # the locks that close the gap at his nape
+        x = (i - 4) / 4 * .30; q = spline([V(x * .8, .55, -1.02), V(x, .05, -1.14), V(x * 1.25, -.6, -1.12), V(x * 1.7, -1.5, -1.2 - .06 * (i % 2)), V(x * 2.4, -2.5 - .25 * (i % 3), -1.35)], 24); t = np.linspace(0, 1, 24); w = .155 * K * (1 - t ** 2.2 * .98) * (.6 + .4 * smooth(0, .2, t))
+        M.sweep(S(q), w, w * .5, HAIR, up=(0, 0, -1), sides=7, bone=HEAD, bone1=CHEST, w=smooth(.1, .6, t) * .7, cloth=.7 * t ** 1.5)
 
 
 # ================================================================ the ring behind the head
@@ -352,8 +374,8 @@ def build_arm():
         slant = mouth * smooth(L1 + 1.0, ys[-1], ys)[:, None] * (-np.cos(th)); P = np.stack([r * np.sin(th), ys[:, None] + slant, r * np.cos(th)], -1); y = P[..., 1]
         w = smooth(L1 - .55, L1 + .55, y); c = np.zeros_like(y) if cloth is None else np.broadcast_to(np.asarray(cloth)[:, None], y.shape); M.grid(P, mat, closed=True, bone=0, bone1=1, w=w, cloth=c); return P, w, c
     ring = lambda y, r, ra, rb, bone=0, mat=GOLD, sides=8: M.sweep(np.stack([r * np.sin(np.append(a, 0)), np.full(n + 1, y), r * np.cos(np.append(a, 0))], 1), ra, rb, mat, up=(0, 1, 0), sides=sides, bone=bone)
-    ys = np.concatenate([np.linspace(-.5, L1 + 1.0, 26), np.linspace(L1 + 1.15, L1 + L2 - .45, 14)]); t = (ys - L1 - .4) / (L2 - .85)
-    rs = np.where(ys < L1, .80 - .06 * ys, .59) - .10 * np.exp(-((ys - 1.75) / .35) ** 2) + .74 * np.clip(t, 0, 1) ** 1.6; rs[0] = .35
+    ys = np.concatenate([-.72 * np.cos(np.linspace(0, np.pi / 2, 8)), np.linspace(.18, L1 + 1.0, 23), np.linspace(L1 + 1.15, L1 + L2 - .45, 14)]); t = (ys - L1 - .4) / (L2 - .85)
+    rs = np.where(ys < L1, .80 - .06 * ys, .59) - .10 * np.exp(-((ys - 1.75) / .35) ** 2) + .74 * np.clip(t, 0, 1) ** 1.6; rs = np.where(ys < 0, .80 * np.sqrt(np.maximum(0, 1 - (ys / .721) ** 2)) + .01, rs)
     P, w, c = tube(ys, rs, MANTLE, fold=.010 + .040 * np.clip(t, 0, 1), cloth=.75 * np.clip(t, 0, 1) ** 1.4, mouth=.42)
     M.sweep(np.vstack([P[-1], P[-1][:1]]), .085, .10, sides=8, up=(0, 1, 0), bone=1, cloth=.75)
     q = P[-3] * V(1.02, 1, 1.02); M.sweep(np.vstack([q, q[:1]]), .035, sides=5, up=(0, 1, 0), bone=1, cloth=.62)
