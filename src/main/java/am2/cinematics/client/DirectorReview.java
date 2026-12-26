@@ -1,6 +1,7 @@
 package am2.cinematics.client;
 
 import am2.cinematics.scene.Scene;
+import am2.cinematics.scene.Pose;
 import am2.cinematics.server.SceneStore;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
@@ -35,13 +36,25 @@ final class DirectorReview {
 
     Scene scene() { return useEdited ? edited : original; }
 
+    private void step(int direction) {
+        if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
+            clock.seek(clock.tick() + direction);
+            return;
+        }
+        int target = direction < 0 ? 0 : scene().duration;
+        for (Pose.Key pose : scene().pose) {
+            if (direction * (pose.t - clock.tick()) > 0 && direction * (target - pose.t) > 0) target = pose.t;
+        }
+        clock.seek(target);
+    }
+
     /** Retorna true se a preparação dos atores e da câmera deve ser refeita. */
     boolean key(int code, CameraEntity camera, String player) {
         note = "";
         switch (code) {
             case Keyboard.KEY_SPACE: clock.togglePlay(); break;
-            case Keyboard.KEY_LEFT: clock.seek(clock.tick() - 1); break;
-            case Keyboard.KEY_RIGHT: clock.seek(clock.tick() + 1); break;
+            case Keyboard.KEY_LEFT: step(-1); break;
+            case Keyboard.KEY_RIGHT: step(1); break;
             case Keyboard.KEY_UP: clock.speed(true); break;
             case Keyboard.KEY_DOWN: clock.speed(false); break;
             case Keyboard.KEY_HOME: clock.seek(0); break;
@@ -109,7 +122,8 @@ final class DirectorReview {
 
     void hud(Minecraft mc) {
         FontRenderer font = mc.fontRenderer;
-        int width = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaledWidth();
+        ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+        int width = res.getScaledWidth();
         String[] lines = {
             (useEdited ? "B " : "A ") + name + "  " + clock.tick() + "/" + scene().duration
                 + (clock.playing() ? " > " : " || ") + clock.rate() + "x  H ajuda",
@@ -125,6 +139,7 @@ final class DirectorReview {
         try {
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_LIGHTING);
+            timeline(width, res.getScaledHeight() - 13);
             int count = help ? lines.length : 1;
             Gui.drawRect(2, 2, width - 2, 6 + 10 * count, 0xB0101222);
             for (int i = 0; i < count; i++) {
@@ -136,6 +151,33 @@ final class DirectorReview {
         } finally {
             GL11.glPopAttrib();
         }
+    }
+
+    private int screenX(int tick, int width) {
+        return 8 + (width - 16) * tick / scene().duration;
+    }
+
+    private void timeline(int width, int y) {
+        Gui.drawRect(3, y - 5, width - 3, y + 9, 0xC0101222);
+        Gui.drawRect(8, y, width - 8, y + 2, 0xFF55556A);
+        Gui.drawRect(screenX(clock.first(), width), y, screenX(clock.last(), width), y + 2,
+                clock.looping() ? 0xFF62E0A7 : 0xFF8793AD);
+        for (Pose.Key key : scene().pose) {
+            int x = screenX(key.t, width);
+            Gui.drawRect(x, y - 3, x + 1, y, 0xFF62D8FF);
+        }
+        for (Scene.Key key : scene().keys) {
+            if (!key.cut) continue;
+            int x = screenX(key.t, width);
+            Gui.drawRect(x, y + 2, x + 1, y + 6, 0xFFDF80FF);
+        }
+        for (Scene.Event event : scene().events) {
+            if (event.type != Scene.Type.FADE && event.type != Scene.Type.SHAKE) continue;
+            int x = screenX(event.t, width);
+            Gui.drawRect(x, y + 2, x + 2, y + 5, 0xFFFFBD55);
+        }
+        int x = screenX(clock.tick(), width);
+        Gui.drawRect(x - 1, y - 5, x + 1, y + 8, 0xFFFFFFFF);
     }
 
     private static String on(boolean value) { return value ? "+" : "-"; }

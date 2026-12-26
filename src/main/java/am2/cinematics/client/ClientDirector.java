@@ -709,9 +709,11 @@ public final class ClientDirector {
         try {
             int flare = active.game == null ? -1 : active.game.lit();
             DirectorReview review = active.review;
-            if (review == null || review.effects) actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
-                    active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
-                    active.x, active.y, active.z, active.yaw);
+            if (review == null || review.effects) {
+                actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
+                        active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
+                        active.x, active.y, active.z, active.yaw);
+            }
             if (review != null) review.rig.draw(review, time(event.partialTicks), active.player.posX,
                     active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
@@ -799,7 +801,8 @@ public final class ClientDirector {
     public void onPlayerDrawn(RenderPlayerEvent.Specials.Post event) {
         if (!isActing(event.entityPlayer)) return;
         try {
-            performer.during(mc, isSubject(event.entityPlayer) ? active.scene : null, time(event.partialRenderTick), animation(event.partialRenderTick),
+            boolean show = isSubject(event.entityPlayer) && (active.review == null || active.review.effects);
+            performer.during(mc, show ? active.scene : null, time(event.partialRenderTick), animation(event.partialRenderTick),
                     event.entityPlayer, event.renderer);
         } catch (RuntimeException e) {
             fail(e);
@@ -808,7 +811,7 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerAfter(RenderPlayerEvent.Post event) {
-        if (isSubject(event.entityPlayer)) {
+        if (isSubject(event.entityPlayer) && (active.review == null || active.review.effects)) {
             performer.wings(active.scene, time(event.partialRenderTick), animation(event.partialRenderTick),
                     event.entityPlayer, event.partialRenderTick);
         }
