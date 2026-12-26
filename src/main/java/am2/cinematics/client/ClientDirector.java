@@ -13,6 +13,7 @@ import am2.cinematics.network.PlayMessage;
 import am2.cinematics.network.StopMessage;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
+import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.spell.flight.WingClient;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -108,6 +109,7 @@ public final class ClientDirector {
         /** Trincas já ouvidas no escudo e há quantos ticks os amigos dão mana. */
         int cracks, giftAge;
         boolean freed, pressing;
+        float partial;
         /** Quem está em cena é desenhado mesmo com o corpo longe de onde o jogador está de verdade. */
         Entity unculled;
         IRenderHandler savedSky, stageSky;
@@ -155,6 +157,9 @@ public final class ClientDirector {
     private int pendingAge;
     /** Mensagens de minigame que chegaram antes de a cena começar. */
     private final List<GameMessage> waiting = new ArrayList<GameMessage>();
+    /** O mesmo para quem está em cena com o escudo. */
+    private EffortMessage early;
+    private final Pose.Key bodyPose = new Pose.Key();
 
     private boolean lookBorrowed;
     private float realYaw, realPitch;
@@ -185,6 +190,7 @@ public final class ClientDirector {
                 pending = (PlayMessage) message;
                 pendingAge = 0;
                 waiting.clear();
+                early = null;
             } else if (message instanceof StopMessage) {
                 int session = ((StopMessage) message).session;
                 if (pending != null && pending.session == session) pending = null;
@@ -195,10 +201,8 @@ public final class ClientDirector {
                 else apply(game);
             } else if (message instanceof EffortMessage) {
                 EffortMessage effort = (EffortMessage) message;
-                if (active != null && active.session == effort.session) {
-                    active.effort.receive(effort);
-                    if (effort.released) active.freed = true;
-                }
+                if (pending != null && pending.session == effort.session) early = effort;
+                else apply(effort);
             }
         }
         if (pending != null) startPending();
@@ -213,6 +217,7 @@ public final class ClientDirector {
         keepDrawn(active);
         if (!mc.isGamePaused()) {
             playDueEvents();
+            active.effort.friends.tick(friendSounds);
             spawnParticles();
             actors.tick(active.scene, time(0), active.sustaining());
             if (active.holding()) {
@@ -261,13 +266,27 @@ public final class ClientDirector {
         int cracks = (int) (effort.danger * 4);
         if (cracks > active.cracks) OrathionSounds.scene("shield_crack", 1, (float) (1 - 0.06 * cracks));
         active.cracks = cracks;
-        if (effort.helpers.length == 0) active.giftAge = 0;
+        if (!effort.fed()) active.giftAge = 0;
         else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", 0.8F, 1);
     }
 
     private static boolean isDown(int code) {
         return code < 0 ? code + 100 >= 0 && Mouse.isButtonDown(code + 100) : code > 0 && Keyboard.isKeyDown(code);
     }
+
+    private void apply(EffortMessage effort) {
+        if (active == null || active.session != effort.session) return;
+        active.effort.receive(effort);
+        active.effort.friends.receive(effort, active.world, active.x, active.y, active.z, active.yaw);
+        if (effort.released) active.freed = true;
+    }
+
+    private final Friends.Sounds friendSounds = new Friends.Sounds() {
+        @Override
+        public void play(Scene.Event event) {
+            ClientDirector.this.play(event);
+        }
+    };
 
     private void apply(GameMessage message) {
         if (active == null || active.session != message.session || !active.interactive) return;
@@ -351,6 +370,8 @@ public final class ClientDirector {
             start(message, message.elapsed + pendingAge);
             for (GameMessage game : waiting) apply(game);
             waiting.clear();
+            if (early != null) apply(early);
+            early = null;
         } else if (++pendingAge > PENDING_TIMEOUT) {
             Net.channel.sendToServer(new LeaveMessage(pending.session));
             pending = null;
@@ -468,6 +489,7 @@ public final class ClientDirector {
         if (p == null) return;
         active = null;
         releaseDrawn(p);
+        p.effort.friends.clear();
         returnLook();
         performer.restore();
         modelMod.restore();
@@ -526,18 +548,22 @@ public final class ClientDirector {
         for (Scene.Event e : active.scene.events) {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
-                if (e.sound.startsWith(FLIGHT)) {
-                    OrathionSounds.scene(e.sound, 1, (float) e.pitch);
-                } else if (e.sound.startsWith(ORATHION)) {
-                    OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
-                } else {
-                    sound(e.sound, (float) e.pitch);
-                }
+                play(e);
             } else if (e.type == Scene.Type.LIGHTNING) {
                 strike(e);
             }
         }
         active.lastSoundTick = active.elapsed;
+    }
+
+    private void play(Scene.Event e) {
+        if (e.sound.startsWith(FLIGHT)) {
+            OrathionSounds.scene(e.sound, 1, (float) e.pitch);
+        } else if (e.sound.startsWith(ORATHION)) {
+            OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
+        } else {
+            sound(e.sound, (float) e.pitch);
+        }
     }
 
     /** Raio só visual: criado no cliente, não incendeia nem machuca. */
@@ -601,6 +627,40 @@ public final class ClientDirector {
 
     // ---------------------------------------------------------------- corpo
 
+    /** Um dos amigos que ajudam a parar o planeta, ou nulo. */
+    private Friends.Friend friend(EntityPlayer player) {
+        return active == null || isSubject(player) ? null : active.effort.friends.of(player);
+    }
+
+    private boolean isActing(EntityPlayer player) {
+        return isSubject(player) || friend(player) != null;
+    }
+
+    private Pose.Key poseOf(EntityPlayer player, float partial) {
+        Friends.Friend friend = friend(player);
+        if (friend != null) {
+            active.effort.friends.pose(friend, active.scene, time(partial), partial, animation(partial), bodyPose);
+            return bodyPose;
+        }
+        if (!Pose.sample(active.scene.pose, time(partial), bodyPose)) return null;
+        if (active.sustaining()) strain(active.effort.view(partial), animation(partial), (active.holdAge + partial) / 20);
+        return bodyPose;
+    }
+
+    /** Parado embaixo do planeta, o corpo ainda cede e reage: afunda com o peso e sobe quando ele recua. */
+    private void strain(Effort.View effort, double anim, double since) {
+        double ramp = Math.max(0, Math.min(1, since)), breath = Math.sin(anim * 0.13) + 0.5 * Math.sin(anim * 0.31 + 1);
+        double weight = 1 + ramp * (0.10 * breath + 0.55 * effort.danger - 0.45 * effort.push);
+        bodyPose.waist *= weight;
+        for (double[] leg : new double[][] { bodyPose.rightLeg, bodyPose.leftLeg }) {
+            leg[Pose.X] *= weight;
+            leg[Pose.KNEE] *= weight;
+        }
+        bodyPose.right[Pose.ELBOW] *= weight;
+        bodyPose.left[Pose.ELBOW] *= weight;
+        bodyPose.tremor *= 1 + 1.5 * effort.danger;
+    }
+
     private boolean isSubject(EntityPlayer player) {
         return active != null && player.getEntityId() == active.subject;
     }
@@ -609,11 +669,12 @@ public final class ClientDirector {
     public void onPlayerBefore(RenderPlayerEvent.Pre event) {
         // Se o Post anterior não veio, não deixa o próximo jogador sem o modelo dele.
         modelMod.restore();
-        if (!isSubject(event.entityPlayer)) return;
+        if (!isActing(event.entityPlayer)) return;
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
-            if (!performer.before(active.scene, time(event.partialRenderTick), event.partialRenderTick,
+            if (!performer.before(poseOf(event.entityPlayer, event.partialRenderTick),
+                    active.holding() ? animation(event.partialRenderTick) : time(event.partialRenderTick), event.partialRenderTick,
                     event.entityPlayer, event.renderer, active.yaw)) {
                 event.setCanceled(true);
                 modelMod.restore();
@@ -625,7 +686,7 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerGear(RenderPlayerEvent.Specials.Pre event) {
-        if (!isSubject(event.entityPlayer) || !active.scene.hideGear) return;
+        if (!isActing(event.entityPlayer) || !active.scene.hideGear) return;
         event.renderItem = false;
         event.renderHelmet = false;
     }
@@ -633,14 +694,14 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerArmor(RenderPlayerEvent.SetArmorModel event) {
         // 0 faz o renderizador pular a peça; nada muda no inventário.
-        if (isSubject(event.entityPlayer) && active.scene.hideGear) event.result = 0;
+        if (isActing(event.entityPlayer) && active.scene.hideGear) event.result = 0;
     }
 
     @SubscribeEvent
     public void onPlayerDrawn(RenderPlayerEvent.Specials.Post event) {
-        if (!isSubject(event.entityPlayer)) return;
+        if (!isActing(event.entityPlayer)) return;
         try {
-            performer.during(mc, active.scene, time(event.partialRenderTick), animation(event.partialRenderTick),
+            performer.during(mc, isSubject(event.entityPlayer) ? active.scene : null, time(event.partialRenderTick), animation(event.partialRenderTick),
                     event.entityPlayer, event.renderer);
         } catch (RuntimeException e) {
             fail(e);
@@ -678,6 +739,7 @@ public final class ClientDirector {
                     return;
                 }
                 mc.gameSettings.thirdPersonView = 0;
+                active.partial = event.renderTickTime;
                 pose(active, time(event.renderTickTime));
                 active.sky.apply(active.world, active.scene, time(event.renderTickTime), active.elapsed);
                 borrowLook(active.camera);
@@ -716,6 +778,8 @@ public final class ClientDirector {
 
     private void pose(Playback p, double time) {
         p.scene.sample(time, sample);
+        Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
+        if (friend != null) lookAt(p, friend, (float) (p.partial));
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
         if (p.scene.collide) pos = lerp(pos, look, pullAt(p, time));
@@ -752,6 +816,17 @@ public final class ClientDirector {
 
         float userFov = Math.max(1, mc.gameSettings.fovSetting);
         p.userFovScale = (float) (sample.fov / userFov);
+    }
+
+    /** A vez de um amigo: a câmera da cena dele, com a âncora na marca, espelhada para quem está à esquerda. */
+    private void lookAt(Playback p, Friends.Friend friend, float partial) {
+        p.effort.friends.act(friend.role).sample(friend.at(partial), sample);
+        int side = friend.mark[0] < 0 ? -1 : 1;
+        for (double[] point : new double[][] { sample.pos, sample.look }) {
+            point[0] = point[0] * side + friend.mark[0];
+            point[2] += friend.mark[1];
+        }
+        sample.roll *= side;
     }
 
     private static Vec3 toWorld(Playback p, double[] local) {

@@ -244,6 +244,12 @@ public final class CinematicServer {
         }
     }
 
+    /** A sessão que este controlador dirige, ou -1; já vale quando o primeiro espectador entra. */
+    public int sessionOf(SessionController controller) {
+        for (Session s : sessions) if (s.controller == controller) return s.id;
+        return -1;
+    }
+
     /** Encerra uma sessão agora. Não chamar de dentro de {@link SessionController#tick}. */
     public void close(int session) {
         for (Iterator<Session> it = sessions.iterator(); it.hasNext();) {

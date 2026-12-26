@@ -30,6 +30,8 @@ final class BlockPlanet {
     /** Quando a frente passa deste ângulo, todos os blocos já assentaram. */
     private static final double WHOLE = 3.6;
     /** A luz do planeta liso, que gira junto com a inclinação dele. */
+    private static final float[] HOME_LIGHT = { 0.46F, -0.80F, -0.38F };
+    private boolean home;
     private static final float[] LIGHT = light(Math.toRadians(BlockWorld.TILT));
 
     private final FloatBuffer sixteen = BufferUtils.createFloatBuffer(16);
@@ -104,7 +106,7 @@ final class BlockPlanet {
 
     // ---------------------------------------------------------------- texturas
 
-    private static float[] icon(Block block, int side, int meta) {
+    static float[] icon(Block block, int side, int meta) {
         return icon(block.getIcon(side, meta));
     }
 
@@ -157,6 +159,21 @@ final class BlockPlanet {
      * @param touch força da luz do escudo, encostado embaixo
      */
     void draw(double radius, double blocks, double crack, double anim, double alpha, double touch) {
+        draw(radius, blocks, crack, anim, alpha, touch, null);
+    }
+
+    /** O mundo do jogador: inteiro, com o sol do lado que se vê daqui. */
+    void drawHome(double radius, double blocks, double anim, double alpha) {
+        home = true;
+        try {
+            draw(radius, blocks, 0, anim, alpha, 0, null);
+        } finally {
+            home = false;
+        }
+    }
+
+    /** @param cut plano {x, y, z, d}, em blocos: só aparece o que fica acima dele; nulo para o planeta inteiro */
+    void draw(double radius, double blocks, double crack, double anim, double alpha, double touch, double[] cut) {
         Minecraft mc = Minecraft.getMinecraft();
         read(GL11.GL_MODELVIEW_MATRIX, view);
         read(GL11.GL_PROJECTION_MATRIX, projection);
@@ -186,10 +203,14 @@ final class BlockPlanet {
             matrix("uView", view);
             matrix("uProj", projection);
             GL20.glUniform3f(at("uEye"), eye[0], eye[1], eye[2]);
-            GL20.glUniform3f(at("uLight"), LIGHT[0], LIGHT[1], LIGHT[2]);
+            float[] sun = home ? HOME_LIGHT : LIGHT;
+            GL20.glUniform3f(at("uLight"), sun[0], sun[1], sun[2]);
+            GL20.glUniform1f(at("uHome"), home ? 1 : 0);
             float[] lava = icon(Blocks.lava, 1, 0);
             GL20.glUniform4f(at("uLava"), lava[0], lava[1], lava[2] - lava[0], lava[3] - lava[1]);
             GL20.glUniform4f(at("uTouch"), 0, -BlockWorld.RADIUS - 6, 0, (float) touch);
+            if (cut == null) GL20.glUniform4f(at("uCut"), 0, 0, 0, -1);
+            else GL20.glUniform4f(at("uCut"), (float) cut[0], (float) cut[1], (float) cut[2], (float) cut[3]);
             GL20.glUniform1f(at("uCracks"), (float) crack);
             GL20.glUniform1f(at("uAlpha"), (float) alpha);
             GL20.glUniform1f(at("uTime"), (float) (anim % 24000));

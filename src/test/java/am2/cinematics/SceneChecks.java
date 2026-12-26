@@ -19,6 +19,13 @@ public final class SceneChecks {
         require(scene.ritualGates().isEmpty(), name + ": não tem minigames");
         boolean planet = "orathion_planeta.json".equals(name);
         require(scene.sustain >= 0 == planet, name + ": pausa do escudo inesperada");
+        if (name.startsWith("orathion_ajuda_")) require(scene.duration == am2.cinematics.ritual.FriendRole.ACT_TICKS, name + ": fora do tempo da vez");
+        boolean home = false;
+        for (Scene.Actor actor : scene.actors) home |= actor.type == Scene.ActorType.HOME;
+        if (name.equals("orathion_corte.json")) require(!scene.second.isEmpty(), "o veterano tem pose no corte");
+        if (planet || name.equals("orathion_corte.json") || name.equals("orathion_derrota.json") || name.equals("orathion_morte.json")) {
+            require(home, name + ": o mundo do jogador aparece atrás dele");
+        }
         if (!planet) return;
         Scene.ActorKey world = new Scene.ActorKey(), shield = new Scene.ActorKey();
         for (Scene.Actor actor : scene.actors) {

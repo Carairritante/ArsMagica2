@@ -69,6 +69,24 @@ final class WorldScreen {
      * @param heat o clarão onde o planeta encosta
      */
     void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim) {
+        draw(at, wide, open, alpha, heat, hurt, anim, 0, 0);
+    }
+
+    /**
+     * @param lower quantos blocos fica por dentro da primeira tela
+     * @param golden 1 para a tela de um veterano
+     */
+    void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim, double lower, double golden) {
+        draw(at, wide, open, alpha, heat, hurt, anim, lower, golden, false);
+    }
+
+    /** A mesma tela fechada em volta do mundo do jogador: uma esfera inteira, que nada empurra. */
+    void wrap(double[] at, double radius, double open, double alpha, double hurt, double anim) {
+        draw(at, radius, open, alpha, 0, hurt, anim, 0, 0, true);
+    }
+
+    private void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim, double lower, double golden,
+            boolean ball) {
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT);
         try {
@@ -83,9 +101,9 @@ final class WorldScreen {
             matrix("uView", GL11.GL_MODELVIEW_MATRIX);
             matrix("uProj", GL11.GL_PROJECTION_MATRIX);
             set("uAt", at[0], at[1], at[2], wide);
-            set("uPlanet", planet[0], planet[1], planet[2], planet[3]);
-            set("uShape", ABOVE, BELOW, open, anim % 24000);
-            set("uLook", alpha, heat, hurt, 0);
+            set("uPlanet", planet[0], planet[1], planet[2], ball || planet[3] <= 0 ? 0 : planet[3] + lower);
+            set("uShape", ball ? 1 : ABOVE, ball ? 1 : BELOW, open, anim % 24000);
+            set("uLook", alpha, heat, hurt, golden);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 8, 0L);

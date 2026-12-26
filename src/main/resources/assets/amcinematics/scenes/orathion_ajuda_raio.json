@@ -1,0 +1,26 @@
+{
+  "duration": 84,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "camera": [
+    {"t": 0, "pos": [-2.2, 0.5, 3.8], "look": [0, 1.5, 0], "fov": 60},
+    {"t": 32, "pos": [-1.6, 0.4, 3], "look": [0, 1.9, 0], "fov": 64},
+    {"t": 35, "pos": [-1.7, 0.5, -3.6], "look": [0.9, 4.6, 3], "fov": 84, "cut": true},
+    {"t": 84, "pos": [-3.4, 0.7, -6], "look": [2.2, 9, 6], "fov": 90, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "head": 0, "waist": 4, "right": [-30, 0, 10, -20], "left": [-10, 0, -10, -20], "rightLeg": [-8, 8, 8], "leftLeg": [8, 8, 6], "w": 1, "tremor": 0.3},
+    {"t": 9, "head": -56, "waist": -8, "right": [-178, 0, 5, 0], "left": [-6, 0, -30, -10], "rightLeg": [-10, 14, 8], "leftLeg": [10, 14, 8], "tremor": 2},
+    {"t": 31, "head": -60, "waist": -14, "tremor": 5},
+    {"t": 35, "head": -34, "waist": 18, "right": [-132, 0, 2, 0], "left": [44, 0, -26, -20], "rightLeg": [-48, 4, 54], "leftLeg": [34, 6, 6], "tremor": 2},
+    {"t": 84, "tremor": 2.4}
+  ],
+  "events": [
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.lightning.static"},
+    {"t": 9, "type": "sound", "name": "arsmagica2:guardian.lightning.gather"},
+    {"t": 34, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt"},
+    {"t": 48, "type": "sound", "name": "arsmagica2:guardian.lightning.spear"},
+    {"t": 62, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt", "pitch": 1.12}
+  ]
+}

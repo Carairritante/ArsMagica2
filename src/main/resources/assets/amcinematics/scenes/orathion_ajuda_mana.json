@@ -1,0 +1,24 @@
+{
+  "duration": 84,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "camera": [
+    {"t": 0, "pos": [1.9, 0.9, 3.4], "look": [0, 1.3, 0], "fov": 56},
+    {"t": 36, "pos": [1.5, 0.8, 3], "look": [0, 1.5, 0], "fov": 60},
+    {"t": 37, "pos": [2.7, 0.9, 2.2], "look": [-5, 2.6, -4], "fov": 76, "cut": true},
+    {"t": 84, "pos": [3.6, 1.1, 3.2], "look": [-6, 3.2, -4], "fov": 80, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "head": 10, "waist": 6, "right": [-14, 0, 6, -20], "left": [-10, 0, -8, -16], "rightLeg": [-6, 5, 8], "leftLeg": [6, 5, 6], "w": 1, "tremor": 0.2},
+    {"t": 13, "head": 26, "waist": 16, "right": [-58, -40, 0, -98], "left": [-58, 40, 0, -98], "rightLeg": [-20, 6, 30], "leftLeg": [-14, 6, 24], "tremor": 1},
+    {"t": 26, "head": -22, "waist": 2, "right": [-122, 0, 16, -14], "left": [-40, 34, 0, -96], "rightLeg": [-26, 6, 26], "leftLeg": [18, 6, 6]},
+    {"t": 40, "head": -34, "waist": -4, "right": [-134, 0, 14, -8]},
+    {"t": 84, "tremor": 1.1}
+  ],
+  "events": [
+    {"t": 1, "type": "sound", "name": "arsmagica2:orathion.gather"},
+    {"t": 18, "type": "sound", "name": "arsmagica2:orathion.gift"},
+    {"t": 46, "type": "sound", "name": "arsmagica2:orathion.gift", "pitch": 1.12}
+  ]
+}

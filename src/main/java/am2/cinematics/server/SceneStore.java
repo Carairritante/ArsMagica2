@@ -19,7 +19,9 @@ import am2.cinematics.scene.Scene;
 /** Cenas em config/amcinematics/scenes, relidas a cada execução (edição a quente). */
 public final class SceneStore {
     private static final String[] BUNDLED = { "orbita", "demo", FirstBookTrigger.SCENE, "fusao", "fusao_falha", GuardianVictoryTrigger.SCENE,
-            "orathion_chamado", "orathion_chegada", "orathion_planeta", "orathion_morte", "orathion_derrota" };
+            "orathion_chamado", "orathion_chegada", "orathion_planeta", "orathion_morte", "orathion_derrota",
+            "orathion_corte", "orathion_ajuda_mana", "orathion_ajuda_agua", "orathion_ajuda_gelo", "orathion_ajuda_terra",
+            "orathion_ajuda_natureza", "orathion_ajuda_ar", "orathion_ajuda_raio", "orathion_ajuda_veterano" };
     private static File folder;
 
     private SceneStore() {}

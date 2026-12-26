@@ -3,13 +3,16 @@ uniform sampler2D uAtlas;
 uniform vec3 uEye, uLight;
 uniform vec4 uLava;    // the corner of its picture and its size
 uniform vec4 uTouch;   // where the shield is, and how strong its light
-uniform float uCracks, uAlpha, uTime, uCloud;
+uniform vec4 uCut;     // the World Slash: what is under this plane belongs to the other half
+uniform float uCracks, uAlpha, uTime, uCloud, uHome;   // uHome: the player's own world, bright and alive
 varying vec3 vPos, vNormal;
 varying vec2 vUv, vCorner;
 varying vec4 vColor;
 varying float vCrack, vNew, vLamp, vWater;
 
 void main() {
+	float past = dot(vPos, uCut.xyz) - uCut.w;
+	if (past < 0.) discard;
 	vec3 out3 = normalize(vPos), d = normalize(vPos - uEye);
 	float sun = max(dot(normalize(vNormal * .45 + out3), uLight), 0.);
 	if (uCloud > .5) {
@@ -40,7 +43,9 @@ void main() {
 	if (hot > .5) c = texture2D(uAtlas, uLava.xy + uLava.zw * vCorner).rgb * vec3(1.35, 1.15, 1.) * (1.05 + .15 * sin(uTime * .15 + vPos.x * .3 + vPos.z * .2));
 	// air: thin over the ground below the eye, thick at the rim
 	float rim = pow(1. - abs(dot(out3, d)), 3.);
-	c = mix(c, vec3(.42, .68, 1.) * (.55 + .5 * sun), clamp(rim * .75, 0., .8) * (1. - .7 * hot));
+	c = mix(c, c * vec3(1.12, 1.22, 1.16) + vec3(0., .015, .05), uHome);
+	c = mix(c, vec3(.42, .68, 1.) * (.55 + .5 * sun + .25 * uHome), clamp(rim * .75, 0., .8) * (1. - .7 * hot));
 	c += vec3(.55, .85, 1.) * vNew * 1.3;
+	c += vec3(1.5, 1.2, 2.2) * exp(-past * .35) * step(-.5, uCut.w);
 	gl_FragColor = vec4(c, uAlpha);
 }

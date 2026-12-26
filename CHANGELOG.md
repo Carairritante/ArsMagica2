@@ -7,7 +7,17 @@
 - **O Mana Shield da cena é uma tela em volta do mundo inteiro**, com 430 blocos de largura, e não mais uma cúpula em volta do jogador. Ela afunda onde o planeta encosta. Uma coluna de mana sai das mãos de quem a segura e explode quando o planeta é empurrado. A magia Mana Shield fora da cena não mudou.
 - Pedaços em brasa caem na tela e escorrem por cima dela, e pedras da arena sobem.
 - Câmera nova, com um voo por cima das aldeias, e a cena ficou 56 ticks mais longa. A derrota mostra o mesmo planeta caindo.
-- Tempo, mana e regras do escudo não mudaram. O planeta é só visual, montado em outra thread em cada cliente, e não coloca nenhum bloco no mundo. Sem shaders, continua o planeta liso.
+- **O mundo do jogador aparece atrás dele**, um pouco abaixo da arena, em blocos: é ele que o Orathion quer destruir jogando o outro planeta em cima. O jogador olha para ele antes de levantar o escudo, a tela se fecha em volta dos dois, e ele continua lá na cena da morte.
+- **Os amigos ajudam a parar o planeta com a magia que têm**, um de cada vez na câmera, até quatro. O papel vem da magia na mão, depois da barra, depois da afinidade mais alta:
+  - Água sobe com as mãos, e gelo cresce em espinhos: apagam a lava, e o planeta pesa menos (o escudo gasta 25% menos mana).
+  - Terra ergue pilares de pedra, e natureza ergue raízes: escoram a tela (se soltar o botão, o planeta desce na metade da velocidade).
+  - Ar e raio destroem os pedaços em brasa (a tela se recupera duas vezes mais rápido).
+  - Qualquer outra magia continua dando mana.
+- **Um amigo que já venceu o Orathion** abre uma segunda tela, dourada. O planeta para, o Orathion empurra de novo, e só então ele saca a lâmina e parte o planeta ao meio com o Fim do Mundo; quem chamou o ritual joga as metades no Orathion.
+- **Os corpos dobram a cintura e os joelhos**: cada magia tem a pose dela antes de sair, e quem segura o escudo se curva quando o planeta bate.
+- Enquanto um amigo ainda vai aparecer, o planeta espera quase vencido e segurar não gasta mana.
+- `/orathion treino ajuda[:papel,papel...]` mostra a cena com dublês (mana, agua, gelo, terra, natureza, ar, raio, veterano); `treino corte` mostra só o corte.
+- Sozinho, o tempo, a mana e as regras do escudo não mudaram. O planeta é só visual, montado em outra thread em cada cliente, e não coloca nenhum bloco no mundo. Sem shaders, continua o planeta liso.
 - No motor de cenas: canal `blocks` do ator `planet`, e atores a até 1.500 blocos com escala até 400.
 
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)

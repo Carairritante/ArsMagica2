@@ -39,13 +39,16 @@ final class BodyPerformer {
     /**
      * Antes de o jogador ser desenhado (RenderPlayerEvent.Pre).
      *
+     * @param acting a pose de agora, ou nulo se ele se mexe como sempre
+     * @param time relógio do tremor
      * @return falso se ele não deve aparecer agora
      */
-    boolean before(Scene scene, double time, float partial, EntityPlayer player, RenderPlayer renderer,
+    boolean before(Pose.Key acting, double time, float partial, EntityPlayer player, RenderPlayer renderer,
             float sceneYaw) {
         restore();
         lifted = false;
-        if (!Pose.sample(scene.pose, time, pose)) return true;
+        if (acting == null) return true;
+        pose.copy(acting);
         if (pose.hidden) return false;
         posed = player;
         model = renderer.modelBipedMain;
@@ -64,6 +67,8 @@ final class BodyPerformer {
         double weight = pose.weight;
         double shake = pose.tremor * weight;
         float newPitch = (float) (pitch + (pose.head - pitch) * weight + shake * Math.sin(time * 4.1));
+        // A cabeça vai junto com o tronco: desconta o quanto ele já a virou.
+        if (Pose.bends(pose)) newPitch -= (float) (pose.waist * weight);
         player.rotationPitch = player.prevRotationPitch = newPitch;
         float forward = player.renderYawOffset;
         float turn = net.minecraft.util.MathHelper.wrapAngleTo180_float(headYaw - forward);
@@ -72,6 +77,7 @@ final class BodyPerformer {
         // Os braços originais saem; os articulados são desenhados em during().
         model.bipedRightArm.isHidden = true;
         model.bipedLeftArm.isHidden = true;
+        if (Pose.bends(pose)) Stance.hide(model, true);
         if (pose.kick > 0.001) {
             // As pernas são as do jogo, correndo no lugar.
             player.limbSwing = (float) (time * 1.15);
@@ -123,10 +129,15 @@ final class BodyPerformer {
         GL11.glPopMatrix();
     }
 
-    /** Com a matriz do modelo ativa (RenderPlayerEvent.Specials.Post). */
+    /**
+     * Com a matriz do modelo ativa (RenderPlayerEvent.Specials.Post).
+     *
+     * @param scene a cena com as veias e os olhos, ou nulo se este corpo não os tem
+     */
     void during(Minecraft mc, Scene scene, double time, double anim, EntityPlayer player, RenderPlayer renderer) {
         ModelBiped body = renderer.modelBipedMain;
-        boolean acting = posed == player && Pose.sample(scene.pose, time, pose);
+        boolean acting = posed == player;
+        Stance stance = acting && Pose.bends(pose) ? new Stance(pose) : null;
         float[] right = null, left = null;
         double rightElbow = 0, leftElbow = 0;
         if (acting) {
@@ -140,11 +151,23 @@ final class BodyPerformer {
             model.bipedLeftArm.isHidden = false;
             mc.getTextureManager().bindTexture(skinOf(renderer, player));
             GL11.glColor4f(1, 1, 1, 1);
+            if (stance != null) {
+                Stance.hide(model, false);
+                stance.legs(bender, body.bipedRightLeg, body.bipedLeftLeg);
+                stance.torso();
+                body.bipedHead.render(0.0625F);
+                body.bipedHeadwear.render(0.0625F);
+                body.bipedBody.render(0.0625F);
+            }
             bender.render(body.bipedRightArm, right, rightElbow, 1, 0);
             bender.render(body.bipedLeftArm, left, leftElbow, 1, 0);
+            if (stance != null) stance.end();
         }
-        veins.draw(mc, scene, time, anim, body, acting ? bender : null, right, rightElbow, left, leftElbow);
+        if (scene == null) return;
+        veins.draw(mc, scene, time, anim, body, acting ? bender : null, right, rightElbow, left, leftElbow, stance);
+        if (stance != null) stance.torso();
         drawEyes(scene, time, body);
+        if (stance != null) stance.end();
     }
 
     /** Depois de o jogador ser desenhado; seguro chamar a qualquer momento. */
@@ -161,6 +184,7 @@ final class BodyPerformer {
         posed.prevLimbSwingAmount = prevLimbAmount;
         model.bipedRightArm.isHidden = false;
         model.bipedLeftArm.isHidden = false;
+        Stance.hide(model, false);
         posed = null;
         model = null;
     }

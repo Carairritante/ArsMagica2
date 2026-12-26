@@ -41,7 +41,11 @@ public final class Scene {
         /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
         /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
-        SKYRIFT, WINGS;
+        SKYRIFT, WINGS,
+        /** O Fim do Mundo do amigo veterano: a lâmina que sobe e a linha que dá a volta no planeta. */
+        SLASH,
+        /** O mundo do jogador, atrás dele: o que o Orathion quer destruir. */
+        HOME;
         /** Efeitos presos ao corpo do jogador, sem posição própria. */
         public boolean onBody() {
             return this == VEINS || this == EYES || this == WINGS;
@@ -54,7 +58,7 @@ public final class Scene {
 
         /** Tão grande e longe que é desenhado junto com o céu, atrás de todos os blocos. */
         public boolean beyond() {
-            return this == COLOSSUS || this == PLANET || this == STRANDS || this == SKYRIFT;
+            return this == COLOSSUS || this == PLANET || this == STRANDS || this == SKYRIFT || this == SLASH || this == HOME;
         }
     }
     /** Valores extras dos atores do Orathion; no JSON, o nome em minúsculas. */
@@ -67,6 +71,8 @@ public final class Scene {
         CRACK,
         /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
         BLOCKS,
+        /** planet: quanto as duas metades já se afastaram, em blocos (0 = inteiro). */
+        SPLIT,
         /** ward: a coluna de mana que sai das mãos de quem segura (0 a 1). */
         BEAM,
         /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
@@ -232,6 +238,8 @@ public final class Scene {
     public final List<Actor> actors;
     /** Pose do jogador-âncora (vazia = animação normal do jogo). */
     public final List<Pose.Key> pose;
+    /** Pose do amigo veterano, na primeira marca (vazia = a da magia dele). */
+    public final List<Pose.Key> second;
     /** Esconde armadura e item na mão do jogador-âncora, só no visual. */
     public final boolean hideGear;
     /**
@@ -248,7 +256,8 @@ public final class Scene {
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
-            String altar, List<Gate> gates, int sustain) {
+            String altar, List<Gate> gates, int sustain, List<Pose.Key> second) {
+        this.second = Collections.unmodifiableList(second);
         this.sustain = sustain;
         this.gates = Collections.unmodifiableList(gates);
         this.altar = altar;
@@ -371,12 +380,7 @@ public final class Scene {
                 events.add(parseEvent(element.getAsJsonObject(), duration));
             }
         }
-        List<Pose.Key> pose = new ArrayList<Pose.Key>();
-        if (root.has("pose")) {
-            for (JsonElement element : array(root, "pose")) {
-                pose.add(parsePose(element.getAsJsonObject(), duration, pose.isEmpty() ? null : pose.get(pose.size() - 1)));
-            }
-        }
+        List<Pose.Key> pose = parsePoses(root, "pose", duration);
 
         double[] stand = null;
         if (root.has("stand")) {
@@ -394,7 +398,17 @@ public final class Scene {
         }
         return new Scene(duration, letterbox, collide, bool(root, "align", false), keys, events, actors, pose,
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
-                root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1);
+                root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
+                parsePoses(root, "second", duration));
+    }
+
+    private static List<Pose.Key> parsePoses(JsonObject root, String name, int duration) {
+        List<Pose.Key> pose = new ArrayList<Pose.Key>();
+        if (!root.has(name)) return pose;
+        for (JsonElement element : array(root, name)) {
+            pose.add(parsePose(element.getAsJsonObject(), duration, pose.isEmpty() ? null : pose.get(pose.size() - 1)));
+        }
+        return pose;
     }
 
     private static List<Gate> parseGates(JsonObject root, int duration) {
@@ -450,21 +464,32 @@ public final class Scene {
         if (o.has("move")) vector(o, "move", key.move, 128);
         key.lean = number(o, "lean", key.lean, -360, 360);
         key.roll = number(o, "roll", key.roll, -360, 360);
-        key.turn = number(o, "turn", key.turn, -360, 360);
+        key.turn = number(o, "turn", key.turn, -1080, 1080);
         key.kick = number(o, "kick", key.kick, 0, 1);
         key.light = number(o, "light", key.light, 0, 1);
         key.hidden = bool(o, "hidden", key.hidden);
         key.even = ease(string(o, "ease", "inOut")) == Ease.LINEAR;
         arm(o, "right", key.right);
         arm(o, "left", key.left);
+        key.waist = number(o, "waist", key.waist, -90, 120);
+        leg(o, "rightLeg", key.rightLeg);
+        leg(o, "leftLeg", key.leftLeg);
         return key;
     }
 
     private static void arm(JsonObject o, String name, double[] out) {
+        angles(o, name, out, "[x, y, z, cotovelo]");
+    }
+
+    private static void leg(JsonObject o, String name, double[] out) {
+        angles(o, name, out, "[x, abertura, joelho]");
+    }
+
+    private static void angles(JsonObject o, String name, double[] out, String expected) {
         if (!o.has(name)) return;
         JsonArray a = array(o, name);
-        if (a.size() != 4) throw new IllegalArgumentException(name + " precisa de [x, y, z, cotovelo]");
-        for (int i = 0; i < 4; i++) {
+        if (a.size() != out.length) throw new IllegalArgumentException(name + " precisa de " + expected);
+        for (int i = 0; i < out.length; i++) {
             double v = a.get(i).getAsDouble();
             if (!(v >= -180 && v <= 180)) throw new IllegalArgumentException(name + ": ângulo fora de -180 a 180");
             out[i] = v;
@@ -500,6 +525,8 @@ public final class Scene {
         else if ("pages".equals(name)) type = ActorType.PAGES;
         else if ("skyrift".equals(name)) type = ActorType.SKYRIFT;
         else if ("wings".equals(name)) type = ActorType.WINGS;
+        else if ("slash".equals(name)) type = ActorType.SLASH;
+        else if ("home".equals(name)) type = ActorType.HOME;
         else throw new IllegalArgumentException("tipo de ator desconhecido: " + name);
 
         JsonArray array = array(o, "keys");

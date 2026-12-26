@@ -1,5 +1,5 @@
 #version 120
-uniform vec4 uAt, uShape, uLook;   // look: strength, heat where it is pressed, damage
+uniform vec4 uAt, uShape, uLook;   // look: strength, heat where it is pressed, damage, golden (the second screen, of a friend)
 varying vec3 vPos;
 varying vec2 vWay;
 varying float vArc, vPress;
@@ -28,6 +28,7 @@ void main() {
 	float touch = uLook.y * vPress * exp(-far * far / 5200.), seam = uLook.y * (1. - abs(vPress * 2. - 1.)) * step(.001, vPress);
 	vec3 blue = mix(vec3(.12, .55, 1.), vec3(1., .42, .16), clamp(hurt * .9 - .2 + .3 * luck * hurt, 0., 1.));
 	vec3 pale = mix(vec3(.62, .92, 1.), vec3(1., .85, .6), clamp(hurt - .2, 0., 1.));
+	blue = mix(blue, vec3(1., .58, .10), uLook.w); pale = mix(pale, vec3(1., .90, .62), uLook.w);
 	vec3 c = pale * line * (.62 * pulse + .8 * wave + .9 * touch + .5 * rim);
 	c += blue * halo * (.16 + .22 * wave + .35 * touch);
 	c += blue * (.05 + .10 * wave + .55 * rim * (1. - .6 * vPress) + .16 * touch * pulse);
