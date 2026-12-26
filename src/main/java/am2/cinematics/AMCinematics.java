@@ -40,7 +40,7 @@ public final class AMCinematics {
 
     private static boolean loaded, triggersEnabled, firstBookEnabled, worldFusionEnabled, guardiansEnabled, ritualEnabled,
             orathionEnabled;
-    private static int ritualLevel, orathionLevel;
+    private static int ritualLevel;
     private static FirstBookTrigger firstBook;
     private static WorldFusionTrigger worldFusion;
     private static GuardianVictoryTrigger guardians;
@@ -84,8 +84,6 @@ public final class AMCinematics {
         ritualLevel = config.getInt("nivelMinimo", "ritual", 50, 1, 99, "Nível mágico exigido pelo ritual novo");
         orathionEnabled = config.getBoolean("ativado", "orathion", true,
                 "Permite chamar o Orathion: agachado, clique na esmeralda do World Fusion com o Compêndio Arcano");
-        orathionLevel = config.getInt("nivelMinimo", "orathion", 99, 1, 99,
-                "Nível mágico exigido de quem chama o Orathion (quem aceita ajudar não precisa)");
         if (config.hasChanged()) config.save();
         SceneStore.init(configDirectory);
         // O cliente sempre sabe tocar as cenas; quem decide se elas acontecem é o servidor.
@@ -139,7 +137,7 @@ public final class AMCinematics {
             FMLCommonHandler.instance().bus().register(ritual);
         }
         if (triggersEnabled && orathionEnabled) {
-            orathion = new OrathionRitual(reward, orathionLevel);
+            orathion = new OrathionRitual(reward);
             MinecraftForge.EVENT_BUS.register(orathion);
             FMLCommonHandler.instance().bus().register(orathion);
         }
