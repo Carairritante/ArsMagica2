@@ -24,7 +24,7 @@ void main() {
 	vec4 eye = uView * vec4(p, 1.);
 	gl_Position = uProj * eye;
 	gl_ClipVertex = eye;   // the rift of the cinematic cuts the hand with a clip plane
-	// Minecraft cuts what is far away: from half of its limit on, depth is squeezed so that nothing is lost.
+	// Minecraft cuts what is far away: from a little before its limit on, depth is squeezed so that nothing is lost.
 	float w = gl_Position.w, near = (1. + uProj[2][2] - uProj[3][2] / uFar) * uFar;
 	if (uFar > 0. && w > uFar) gl_Position.z = w - near;
 }

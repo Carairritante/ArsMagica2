@@ -36,12 +36,12 @@ void main() {
 	if (uMist > .5) alpha *= smoothstep(-2.0, 1.9, vPos.y + 2.2 * (fbm(vec3(vPos.x * 2., vPos.z * 2., uTime * .01)) - .5));
 	vec3 crack = vec3(0.);
 	if (uDeath > 0.) {
-		float field = fbm(r * 3.1), vein = abs(fine(r * 4.3 + 5.) - .5), g = smoothstep(.0, .55, uDeath);
-		crack = vec3(1.9, 1.25, .75) * smoothstep(.012 + .05 * g, .0, vein) * g * 1.6;
+		float field = fbm(r * 1.15) * .72 + fine(r * 2.2) * .28, vein = min(abs(fbm(r * 1.05 + 5.) - .5), abs(fbm(r * 2.6 + 9.) - .5) * 2.2), g = smoothstep(.0, .55, uDeath);
+		crack = vec3(2.1, 1.0, .30) * smoothstep(.004 + .026 * g, .0, vein) * g * 1.6;
 		float gone = (uDeath - .35) / .65 * 1.35 - (r.y + (uMist > .5 ? 0. : 6.)) * .012;
 		float k = field - gone * .85 + .02;
 		if (uDeath >= 1. || (uDeath > .35 && k < 0.)) discard;
-		crack += vec3(2.6, 1.8, 1.1) * smoothstep(.07, .0, k) * smoothstep(.3, .45, uDeath);
+		crack += vec3(2.6, 1.4, .5) * smoothstep(.045, .0, k) * smoothstep(.3, .45, uDeath);
 	}
 	if (alpha < .004) discard;
 
