@@ -10,6 +10,8 @@ import am2.cinematics.scene.Scene;
 final class Effort {
     static final int REACTION = FriendRole.ACT_TICKS - 16;
     static final int CHANNEL = 20;
+    // Dois ticks de carga no plano de reação antes de o mago sentir a ajuda.
+    static final int RELIEF = REACTION + 2;
 
     static final class View {
         /** Quanto o planeta já cedeu, quanto falta para cair e a força do escudo agora, de 0 a 1. */
@@ -73,9 +75,9 @@ final class Effort {
     void tick() {
         double support = 0, pulse = 0;
         for (Friends.Friend friend : friends.all) {
-            if (!friend.giving || friend.age < CHANNEL) continue;
+            if (!friend.giving || friend.age < RELIEF) continue;
             support = 1;
-            if (friend.age >= REACTION && friend.age < FriendRole.ACT_TICKS - 5) pulse = 1;
+            if (friend.age < FriendRole.ACT_TICKS - 4) pulse = 1;
         }
         before.support = now.support;
         before.pulse = now.pulse;

@@ -533,6 +533,9 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = 0;
         keepDrawn(p);
         try {
+            if (review != null && !p.scene.second.isEmpty()) {
+                p.effort.friends.reviewVeteran(p.world, p.x, p.y, p.z, p.yaw);
+            }
             pose(p, p.elapsed);
             mc.renderViewEntity = p.camera;
         } catch (RuntimeException e) {

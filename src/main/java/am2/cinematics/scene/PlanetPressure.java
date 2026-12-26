@@ -13,7 +13,7 @@ public final class PlanetPressure {
         // O tempo da cena para, mas a respiração continua. Ao soltar, devolver a pose ao roteiro em nove ticks.
         double age = held + released;
         double mix = Scene.Ease.IN_OUT.at(held / 10, null) * (1 - Scene.Ease.IN_OUT.at(released / 9, null));
-        double load = danger + .24 * (1 - grip) - .45 * push - .32 * support - .38 * pulse;
+        double load = danger + .24 * (1 - grip) - .45 * push - .32 * support - .55 * pulse;
         double breath = Math.sin(age * .16);
         double shake = Math.sin(age * 1.37) * (.35 + .65 * danger);
         k.rootDrop += mix * (1.85 * load + .15 * breath + .055 * shake);
