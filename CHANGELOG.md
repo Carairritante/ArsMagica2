@@ -1,5 +1,15 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 26/12/2026 (o cenário do Orathion)
+
+- **Dimensão nova**, só para a luta final: `OrathionDimensionID` em `AM2.cfg`, padrão -90, igual no servidor e em todos os clientes. Se outro mod já usar o número, o log avisa e o lugar fica fechado, sem derrubar o jogo.
+- **Arena** de obsidiana e pedra do End, com 90 blocos de largura, veias de mana que brilham e um círculo dourado desenhado em código, que some onde o chão quebrar. Em volta há ilhas com torres em ruínas (dá para subir por dentro), uma biblioteca destruída, livros gigantes e pedras para pular entre eles.
+- **Céu** pintado em código: nebulosa, estrelas, planetas mortos, mar de nuvens e ilhas distantes que aparecem com qualquer distância de visão. `OrathionSky.setMood` deixa tudo vermelho para a cena final.
+- **Um lugar por grupo**: a mesma arena se repete a cada 2048 blocos, e quem entra recebe uma vazia e refeita.
+- **Regras**: ninguém quebra nem coloca blocos, nada nasce sozinho, quem chega fica 5 s sem levar dano, cair tira 20% da vida e devolve ao disco. Quem morre renasce de onde veio, com os itens lá. Quem sai do jogo e volta sem ninguém na arena vai para casa.
+- `/orathion ir`, `sair` e `refazer` (operadores) visitam o lugar sem o ritual.
+- Bloco novo: Obsidiana com Veias de Mana, sem receita. O ritual, o Orathion e a luta não fazem parte desta mudança.
+
 ## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
 
 - Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
