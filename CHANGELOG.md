@@ -7,6 +7,7 @@
 - **Céu** pintado em código: nebulosa, estrelas, planetas mortos, mar de nuvens e ilhas distantes que aparecem com qualquer distância de visão. `OrathionSky.setMood` deixa tudo vermelho para a cena final.
 - **Um lugar por grupo**: a mesma arena se repete a cada 2048 blocos, e quem entra recebe uma vazia e refeita.
 - **Regras**: ninguém quebra nem coloca blocos, nada nasce sozinho, quem chega fica 5 s sem levar dano, cair tira 20% da vida e devolve ao disco. Quem morre renasce de onde veio, com os itens lá. Quem sai do jogo e volta sem ninguém na arena vai para casa.
+- **Revisão**: explosões não abrem buracos, item que cai volta ao disco, as ilhas também se refazem quando alguém entra, outros mods não geram nada ali e quem morre em outro lugar não é mais mandado para um endereço antigo.
 - `/orathion ir`, `sair` e `refazer` (operadores) visitam o lugar sem o ritual.
 - Bloco novo: Obsidiana com Veias de Mana, sem receita. O ritual, o Orathion e a luta não fazem parte desta mudança.
 
