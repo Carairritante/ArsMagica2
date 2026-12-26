@@ -392,7 +392,8 @@ public final class ClientDirector {
         p.player = mc.thePlayer;
         p.sky.remember(p.world, elapsed);
         actors.prepare(p.world, p.y);
-        if (p.scene.looksFromAbove()) {
+        // Do alto elas tapam a vista; e o que está no céu partido passaria por trás delas.
+        if (p.scene.looksFromAbove() || p.scene.splitsSky()) {
             p.savedClouds = p.world.provider.getCloudRenderer();
             p.world.provider.setCloudRenderer(NO_CLOUDS);
             p.cloudsHidden = true;

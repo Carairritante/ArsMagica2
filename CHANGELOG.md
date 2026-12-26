@@ -3,7 +3,7 @@
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
 
 - **Chamado**: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa de nível 99, World Fusion, dez Guardiões e Mana Shield; o chat diz o que falta. O círculo fica montado.
-- **Chegada**: o livro se apaga, o espaço rasga e uma mão gigante leva o jogador, que tenta escapar com um escudo e, antes de sumir, manda um chamado de mana. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
+- **Chegada**: o livro se apaga, o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
 - **Planeta**: ele gasta toda a mana para puxar um mundo. Quem chamou segura o botão de usar para sustentar um Mana Shield do tamanho da arena: sozinho são 8 segundos e 75% da mana, e cada amigo que segura o botão ajuda pela metade. Soltar por 4 segundos perde.
 - **Morte** e uma cena curta de derrota, com as frases dele em ouro no céu.
 - **A luta ainda não existe**: as cenas passam uma depois da outra e tudo o que o ritual pegou volta para o jogador.

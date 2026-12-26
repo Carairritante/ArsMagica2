@@ -288,6 +288,13 @@ public final class Scene {
         return u;
     }
 
+    public boolean splitsSky() {
+        for (Actor actor : actors) {
+            if (actor.type == ActorType.SKYRIFT) return true;
+        }
+        return false;
+    }
+
     /** A câmera sobe tanto que nuvens e neblina atrapalhariam a visão. */
     public boolean looksFromAbove() {
         for (Key k : keys) {

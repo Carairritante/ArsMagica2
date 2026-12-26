@@ -36,7 +36,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * O chamado do Orathion: agachado, clique na esmeralda do círculo de World Fusion com
- * o Compêndio Arcano. Ele rasga o espaço, leva o jogador, e a mana dele chama os outros
+ * o Compêndio Arcano. Ele parte o céu, leva o jogador, e a mana dele chama os outros
  * magos do servidor, que podem recusar.
  *
  * Só quem começa precisa cumprir os requisitos, e é ele quem segura o planeta
