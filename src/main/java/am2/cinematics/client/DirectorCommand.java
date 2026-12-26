@@ -18,7 +18,7 @@ final class DirectorCommand extends CommandBase {
     @Override public String getCommandName() { return "amdiretor"; }
     @Override public int getRequiredPermissionLevel() { return 0; }
     @Override public String getCommandUsage(ICommandSender sender) {
-        return "/amdiretor <cena> [tick] | lista | sair";
+        return "/amdiretor <cena> [tick] | disputa [tick] | lista | sair";
     }
 
     static boolean allowed(Minecraft mc) {
@@ -33,12 +33,12 @@ final class DirectorCommand extends CommandBase {
         }
         if (!allowed(Minecraft.getMinecraft())) throw new CommandException("Use o Criativo em um mundo solo fechado.");
         if (args.length == 1 && "lista".equals(args[0])) {
-            sender.addChatMessage(new ChatComponentText(SceneStore.names().toString()));
+            sender.addChatMessage(new ChatComponentText(SceneStore.names() + " • disputa (ensaio solo)"));
             return;
         }
         if (args.length < 1 || args.length > 2) throw new CommandException(getCommandUsage(sender));
         String name = args[0];
-        if (!SceneStore.names().contains(name)) name = "orathion_" + name;
+        if (!"disputa".equals(name) && !SceneStore.names().contains(name)) name = "orathion_" + name;
         int tick = args.length == 2 ? parseInt(sender, args[1]) : 0;
         director.review(name, tick);
     }

@@ -2,7 +2,6 @@ package am2.cinematics.client;
 
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.RigSample;
-import am2.cinematics.scene.Scene;
 import net.minecraft.client.renderer.entity.RenderManager;
 import org.lwjgl.opengl.GL11;
 import static am2.cinematics.scene.RigSample.*;
@@ -20,12 +19,11 @@ final class RigOverlay {
     }
 
     void draw(DirectorReview review, double t, double x, double y, double z, float yaw) {
-        Scene scene = review.scene();
-        if ((!review.joints && !review.trails) || !Pose.sample(scene.pose, t, key) || key.hidden) return;
+        if ((!review.joints && !review.trails) || !review.pose(t, key) || key.hidden) return;
         samples[0].sample(key);
         int length = 1;
         while (review.trails && length <= HISTORY && length <= t
-                && Pose.sample(scene.pose, t - length, past) && !past.hidden) {
+                && review.pose(t - length, past) && !past.hidden) {
             samples[length++].sample(past);
         }
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);

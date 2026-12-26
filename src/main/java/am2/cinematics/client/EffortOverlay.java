@@ -16,6 +16,15 @@ final class EffortOverlay {
     private EffortOverlay() {}
 
     static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder, int age) {
+        draw(mc, effort, mine, pressing, holder, age, false);
+    }
+
+    static void rehearsal(Minecraft mc, Effort.View effort, boolean pressing, int age) {
+        draw(mc, effort, true, pressing, "", age, true);
+    }
+
+    private static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder,
+                             int age, boolean rehearsal) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
         mc.entityRenderer.setupOverlayRendering();
@@ -29,6 +38,7 @@ final class EffortOverlay {
                     : GameSettings.getKeyDisplayString(code);
             String text = mine ? I18n.format("amcinematics.orathion.segure", key)
                     : I18n.format("amcinematics.orathion.ajude", key, holder);
+            if (rehearsal) text = pressing ? "Ensaio • segurando" : "Ensaio • solto";
             // Pisca até a pessoa apertar.
             int alpha = pressing ? 0xFF : 0xD0 + (int) (0x2F * Math.abs(Math.sin(age * 0.16)));
             int top = (int) (height * 0.79);

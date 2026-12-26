@@ -7,6 +7,7 @@ Use uma cópia de teste, de preferência em terreno plano e livre. No **Criativo
 | `/amdiretor lista` | Cenas disponíveis em config/amcinematics/scenes |
 | `/amdiretor chegada 104` | Pouso na arena |
 | `/amdiretor planeta 332` | Compressão máxima na cena do planeta |
+| `/amdiretor disputa 95` | Disputa solo, um tick antes de soltar |
 | `/amdiretor ajuda_natureza 34` | Gesto de Natureza isolado |
 | `/amdiretor <nome> [tick]` | JSON pelo nome sem extensão. Tenta também o prefixo orathion_ |
 | `/amdiretor sair` | Encerrar a prévia local |
@@ -140,7 +141,7 @@ O feixe abre um disco horizontal sob o planeta que cai. A borda permanece a 62 b
 | 338 | Disputa interativa com pés plantados | inOut e oscilação | No solo, plano lateral entre 54 e 91 ticks de disputa |
 | 369–408 | Extensão e recuperação | inOut | Abertura no 373, retorno ao plano e dissipação |
 
-Use `/amdiretor planeta 293` para comparar 309, 310, 318, 332, 373 e 390. O relógio do diretor pula a disputa interativa. Para ver a pressão progressiva use `/orathion treino planeta` e segure Usar item. Confira a volta à pose do jogador e a barra durante o plano lateral. Repita com `/orathion treino ajuda:veterano,terra` para verificar o reforço e os pilares. Em instalações com JSON editado, confira se o arquivo local contém o contato no tick 310 antes do teste.
+Use `/amdiretor planeta 293` para comparar 309, 310, 318, 332, 373 e 390. O comando planeta percorre a linha principal sem parar no 338. Para ver a pressão progressiva use `/orathion treino planeta` e segure Usar item. Confira a volta à pose do jogador e a barra durante o plano lateral. Repita com `/orathion treino ajuda:veterano,terra` para verificar o reforço e os pilares. Em instalações com JSON editado, confira se o arquivo local contém o contato no tick 310 antes do teste.
 
 ## Etapa 6 · Disputa solo e exaustão
 
@@ -157,5 +158,20 @@ O roteiro mantém os 442 ticks e a sustentação no 338. Durante a disputa, o se
 
 1. Na cópia de teste, conferir se a cena instalada inclui a pose do tick 366 e a câmera do 405. Preservar roteiros locais personalizados.
 2. Usar `/orathion treino planeta` e segurar Usar item. Soltar por um segundo e retomar. Conferir a queda da mão esquerda, a perda de luz daquele fluxo e as fissuras junto aos pés. A janela de graça inicial não deve simular perda de força.
-3. Usar `/amdiretor planeta 364` para conferir a ordem da extensão e `/amdiretor planeta 405` para o apoio final. A disputa depende do treino interativo.
+3. Usar `/amdiretor planeta 364` para conferir a ordem da extensão e `/amdiretor planeta 405` para o apoio final. Confira a entrada real no treino interativo e use o ensaio abaixo para repetir a postura.
 4. Conferir volume na cópia do modpack e comparar com o treino de aliados. A redução do ganho de reprodução não substitui a medição dos picos da mistura.
+
+## Etapa 7 · Ensaio da disputa solo
+
+O comando `/amdiretor disputa [tick]` mantém o roteiro do planeta na sustentação (338 no original) e controla os 180 ticks locais da disputa. Ele abre pausado em Criativo solo fechado, com o jogador em pé no chão. A entrada é simulada, sem custo de mana ou mensagens de controle do ritual. O perfil usa a mesma regra de pressão solo e a mesma suavização da pose do jogo. A partida real também depende dos comandos, da rede e do servidor.
+
+| Tick local | Ação do mago | Pose e câmera | Efeitos |
+|---|---|---|---|
+| 0–53 | Sustentar | Pés plantados, pelve e peito cedem com curva inOut | Pulso no 30 |
+| 54–91 | Resistir | Perfil mostra a barreira cedendo no centro | Pulso no 74 |
+| 92–131 | Soltar no 96, retomar no 116 | Vista frontal, mão esquerda cai e a direita compensa. Retomada gradual | Perigo sobe e o pulso do 118 testa a recuperação |
+| 132–180 | Recuperar a força | Retorno ao plano principal com respiração | Último pulso no 162 |
+
+Comece em `/amdiretor disputa 95`. Marque **[**, use **Shift esquerdo + →** três vezes para chegar ao 118, marque **]** e ligue **O**. Use **Espaço** e **↓** para ver o trecho em câmera lenta. A faixa laranja indica o botão solto (96 a 115), os traços dourados indicam os pulsos e os azuis indicam as trocas de câmera ou de entrada. **G** e **Y** recalculam o esqueleto e os rastros ao recuar. **V** alterna os efeitos e a barra de ensaio. **N** permite comparar a câmera sem tremor. **R** e **B** usam o mesmo arquivo orathion_planeta.json do roteiro principal.
+
+O som de cada pulso toca ao cruzar o tick com efeitos ligados. Buscar ou pausar não dispara sons. O ensaio termina na sustentação. Para ver a saída use `/amdiretor planeta 364`. Para testar o botão e a passagem contínua entre as cenas use `/orathion treino planeta`. Veja o [roteiro de gravação](prompt-claude-orathion-etapa-7.md).

@@ -10,6 +10,14 @@ public final class PlanetPressure {
 
     public static final int FIRST = 30, PERIOD = 44;
 
+    public static boolean impact(int tick) {
+        return tick >= FIRST && (tick - FIRST) % PERIOD == 0;
+    }
+
+    public static double wave(double held, double released) {
+        return wave(held) * (1 - Scene.Ease.IN_OUT.at(released / 9, null));
+    }
+
     /** Pulso visual de Orathion. Três ticks de pressão máxima, depois a carga se dissipa. */
     public static double wave(double held) {
         if (held < FIRST - 4) return 0;

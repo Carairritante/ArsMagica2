@@ -1,7 +1,9 @@
 package am2.cinematics.client;
 
 import am2.cinematics.scene.Scene;
+import am2.cinematics.ritual.ShieldRehearsal;
 import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.server.SceneStore;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
@@ -15,6 +17,7 @@ import org.lwjgl.opengl.GL11;
 final class DirectorReview {
     final String name;
     final ReviewClock clock;
+    final ShieldReview shield;
     final RigOverlay rig = new RigOverlay();
     private final Scene original;
     private Scene edited;
@@ -26,19 +29,35 @@ final class DirectorReview {
 
     DirectorReview(String name, String player, int tick) throws IOException {
         this.name = name;
+        shield = "disputa".equals(name) ? new ShieldReview() : null;
         original = read(player);
-        clock = new ReviewClock(original.duration, tick);
+        clock = new ReviewClock(duration(), tick);
     }
 
     private Scene read(String player) throws IOException {
-        return Scene.parse(SceneStore.read(name).replace("{player}", player.replaceAll("[^A-Za-z0-9_ ]", "")));
+        String source = shield == null ? name : "orathion_planeta";
+        Scene result = Scene.parse(SceneStore.read(source).replace("{player}", player.replaceAll("[^A-Za-z0-9_ ]", "")));
+        if (shield != null && (result.sustain < 0 || result.stand == null || result.pose.isEmpty()))
+            throw new IOException("A cena do planeta precisa de sustentação, marca e pose.");
+        return result;
     }
 
     Scene scene() { return useEdited ? edited : original; }
 
+    int duration() { return shield == null ? scene().duration : ShieldReview.END; }
+    int sceneTick() { return shield == null ? clock.tick() : scene().sustain; }
+
+    boolean pose(double t, Pose.Key key) {
+        return shield == null ? Pose.sample(scene().pose, t, key) : shield.pose(scene(), t, key);
+    }
+
     private void step(int direction) {
         if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
             clock.seek(clock.tick() + direction);
+            return;
+        }
+        if (shield != null) {
+            clock.seek(ShieldReview.next(clock.tick(), direction));
             return;
         }
         int target = direction < 0 ? 0 : scene().duration;
@@ -58,7 +77,7 @@ final class DirectorReview {
             case Keyboard.KEY_UP: clock.speed(true); break;
             case Keyboard.KEY_DOWN: clock.speed(false); break;
             case Keyboard.KEY_HOME: clock.seek(0); break;
-            case Keyboard.KEY_END: clock.seek(scene().duration); break;
+            case Keyboard.KEY_END: clock.seek(duration()); break;
             case Keyboard.KEY_LBRACKET: clock.markIn(); break;
             case Keyboard.KEY_RBRACKET: clock.markOut(); break;
             case Keyboard.KEY_O: clock.toggleLoop(); break;
@@ -84,7 +103,7 @@ final class DirectorReview {
                     break;
                 }
                 useEdited = true;
-                clock.resize(edited.duration);
+                clock.resize(duration());
                 return true;
             case Keyboard.KEY_B:
                 if (edited == null) {
@@ -92,7 +111,7 @@ final class DirectorReview {
                     break;
                 }
                 useEdited = !useEdited;
-                clock.resize(scene().duration);
+                clock.resize(duration());
                 return true;
             default: break;
         }
@@ -125,7 +144,8 @@ final class DirectorReview {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth();
         String[] lines = {
-            (useEdited ? "B " : "A ") + name + "  " + clock.tick() + "/" + scene().duration
+            (useEdited ? "B " : "A ") + name + "  " + clock.tick() + "/" + duration()
+                + (shield == null ? "" : ShieldRehearsal.holding(clock.tick()) ? "  segurando" : "  solto")
                 + (clock.playing() ? " > " : " || ") + clock.rate() + "x  H ajuda",
             "Espaço tocar | setas tempo/velocidade | Backspace sair",
             "[ ] trecho " + clock.first() + "–" + clock.last() + "  O repetir " + on(clock.looping())
@@ -154,7 +174,7 @@ final class DirectorReview {
     }
 
     private int screenX(int tick, int width) {
-        return 8 + (width - 16) * tick / scene().duration;
+        return 8 + (width - 16) * tick / duration();
     }
 
     private void timeline(int width, int y) {
@@ -162,6 +182,19 @@ final class DirectorReview {
         Gui.drawRect(8, y, width - 8, y + 2, 0xFF55556A);
         Gui.drawRect(screenX(clock.first(), width), y, screenX(clock.last(), width), y + 2,
                 clock.looping() ? 0xFF62E0A7 : 0xFF8793AD);
+        if (shield == null) sceneMarks(width, y);
+        else {
+            Gui.drawRect(screenX(ShieldRehearsal.LET_GO, width), y, screenX(ShieldRehearsal.RESUME, width), y + 2, 0xFFFF704E);
+            for (int t = 1; t < ShieldReview.END; t++) if (ShieldReview.mark(t)) {
+                int mark = screenX(t, width);
+                Gui.drawRect(mark, y - 4, mark + 2, y, PlanetPressure.impact(t) ? 0xFFFFBD55 : 0xFF62D8FF);
+            }
+        }
+        int cursor = screenX(clock.tick(), width);
+        Gui.drawRect(cursor - 1, y - 5, cursor + 1, y + 8, 0xFFFFFFFF);
+    }
+
+    private void sceneMarks(int width, int y) {
         for (Pose.Key key : scene().pose) {
             int x = screenX(key.t, width);
             Gui.drawRect(x, y - 3, x + 1, y, 0xFF62D8FF);
@@ -176,8 +209,6 @@ final class DirectorReview {
             int x = screenX(event.t, width);
             Gui.drawRect(x, y + 2, x + 2, y + 5, 0xFFFFBD55);
         }
-        int x = screenX(clock.tick(), width);
-        Gui.drawRect(x - 1, y - 5, x + 1, y + 8, 0xFFFFFFFF);
     }
 
     private static String on(boolean value) { return value ? "+" : "-"; }

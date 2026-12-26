@@ -24,7 +24,19 @@ final class Effort {
 
         double wave(Scene scene, double time, double anim) {
             if (scene.sustain < 0 || time < scene.sustain || !friends.isEmpty()) return 0;
-            return PlanetPressure.wave(anim - time) * (1 - FriendSpells.ramp(time - scene.sustain, 0, 9));
+            return PlanetPressure.wave(anim - time, time - scene.sustain);
+        }
+
+        void follow(View previous, double targetPush, double targetDanger, double targetGrip) {
+            push = previous.push + (targetPush - previous.push) * FOLLOW;
+            danger = previous.danger + (targetDanger - previous.danger) * FOLLOW;
+            grip = previous.grip + (targetGrip - previous.grip) * (targetGrip < previous.grip ? .35 : FOLLOW);
+        }
+
+        void interpolate(View a, View b, double u) {
+            push = a.push + (b.push - a.push) * u;
+            danger = a.danger + (b.danger - a.danger) * u;
+            grip = a.grip + (b.grip - a.grip) * u;
         }
 
         /** Corpo e efeitos amostram o mesmo instante, inclusive enquanto a cena está parada. */
@@ -92,18 +104,14 @@ final class Effort {
         before.push = now.push;
         before.danger = now.danger;
         before.grip = now.grip;
-        now.push += (push - now.push) * FOLLOW;
-        now.danger += (danger - now.danger) * FOLLOW;
-        now.grip += (grip - now.grip) * (grip < now.grip ? .35 : FOLLOW);
+        now.follow(before, push, danger, grip);
     }
 
     View view(float partial) {
         // Depois da vitória os valores param de receber ticks. Não repetir a última interpolação.
         float frame = partial;
         if (released) partial = 1;
-        out.push = before.push + (now.push - before.push) * partial;
-        out.danger = before.danger + (now.danger - before.danger) * partial;
-        out.grip = before.grip + (now.grip - before.grip) * partial;
+        out.interpolate(before, now, partial);
         out.support = before.support + (now.support - before.support) * partial;
         out.pulse = before.pulse + (now.pulse - before.pulse) * partial;
         out.friends = friends.all;

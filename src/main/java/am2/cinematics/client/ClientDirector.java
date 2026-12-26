@@ -3,6 +3,7 @@ package am2.cinematics.client;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
+import am2.cinematics.ritual.ShieldRehearsal;
 import am2.cinematics.network.EffortMessage;
 import am2.cinematics.network.GameMessage;
 import am2.cinematics.network.HoldMessage;
@@ -133,6 +134,14 @@ public final class ClientDirector {
         /** Tick da linha do tempo em que a cena está parada. */
         int heldAt() {
             return sustaining() ? scene.sustain : gates.get(resolved).t;
+        }
+
+        boolean rehearsing() {
+            return review != null && review.shield != null;
+        }
+
+        Effort.View effortAt(float frame) {
+            return rehearsing() ? review.shield.view(review.clock.sample(frame)) : effort.view(frame);
         }
 
         boolean holding() {
@@ -295,8 +304,7 @@ public final class ClientDirector {
         int cracks = (int) (effort.danger * 4);
         if (cracks > active.cracks) OrathionSounds.scene("shield_crack", .42F, (float) (1 - 0.06 * cracks));
         // Um som por pulso, apenas no tick da colisão. A pausa não o repete.
-        int beat = active.held - PlanetPressure.FIRST;
-        if (effort.friends.isEmpty() && beat >= 0 && beat % PlanetPressure.PERIOD == 0 && cracks <= active.cracks) {
+        if (effort.friends.isEmpty() && PlanetPressure.impact(active.held) && cracks <= active.cracks) {
             OrathionSounds.scene("planet_hit", .27F, .78F);
         }
         active.cracks = cracks;
@@ -438,7 +446,7 @@ public final class ClientDirector {
         if (review.scene().stand != null) Scene.rotate(review.scene().stand, yaw, offset);
         PlayMessage local = new PlayMessage(-1, player.dimension, player.posX - offset[0],
                 player.boundingBox.minY - offset[1], player.posZ - offset[2], yaw, 0, new byte[0], player.getEntityId());
-        start(local, review.clock.tick(), review);
+        start(local, review.sceneTick(), review);
     }
 
     private void tickReview(Playback p) {
@@ -452,6 +460,10 @@ public final class ClientDirector {
         for (int i = 0; i < steps; i++) {
             previous++;
             if (clock.looping() && previous > clock.last()) previous = clock.first();
+            if (review.shield != null) {
+                if (review.effects && PlanetPressure.impact(previous)) OrathionSounds.scene("planet_hit", .27F, .78F);
+                continue;
+            }
             p.elapsed = previous;
             p.lastSoundTick = previous - 1;
             playDueEvents();
@@ -627,7 +639,7 @@ public final class ClientDirector {
             if (active != playback || playback.review != null && !playback.review.effects) return;
             try {
                 actors.drawBeyond(minecraft, playback.scene, time(partialTicks), animation(partialTicks),
-                        playback.effort.view(partialTicks), playback.camera, playback.x, playback.y, playback.z,
+                        playback.effortAt(partialTicks), playback.camera, playback.x, playback.y, playback.z,
                         playback.yaw);
             } catch (RuntimeException e) {
                 fail(e);
@@ -727,10 +739,10 @@ public final class ClientDirector {
             DirectorReview review = active.review;
             if (review == null || review.effects) {
                 actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
-                        active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
+                        active.effortAt(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
                         active.x, active.y, active.z, active.yaw);
             }
-            if (review != null) review.rig.draw(review, time(event.partialTicks), active.player.posX,
+            if (review != null) review.rig.draw(review, review.clock.sample(event.partialTicks), active.player.posX,
                     active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
@@ -755,7 +767,7 @@ public final class ClientDirector {
             active.effort.friends.pose(friend, active.scene, time(partial), partial, animation(partial), bodyPose);
             return bodyPose;
         }
-        return active.effort.view(partial).body(active.scene, time(partial), animation(partial), bodyPose);
+        return active.effortAt(partial).body(active.scene, time(partial), animation(partial), bodyPose);
     }
 
     private boolean isSubject(EntityPlayer player) {
@@ -774,7 +786,7 @@ public final class ClientDirector {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
             if (!performer.before(poseOf(event.entityPlayer, event.partialRenderTick),
-                    active.holding() ? animation(event.partialRenderTick) : time(event.partialRenderTick), event.partialRenderTick,
+                    active.holding() || active.rehearsing() ? animation(event.partialRenderTick) : time(event.partialRenderTick), event.partialRenderTick,
                     event.entityPlayer, event.renderer, active.yaw)) {
                 event.setCanceled(true);
                 modelMod.restore();
@@ -852,6 +864,10 @@ public final class ClientDirector {
                 if (mc.currentScreen == null) {
                     if (active.review != null) {
                         if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), null);
+                        if (active.rehearsing() && active.review.effects) {
+                            int age = active.review.clock.tick();
+                            EffortOverlay.rehearsal(mc, active.effortAt(event.renderTickTime), ShieldRehearsal.holding(age), age);
+                        }
                         active.review.hud(mc);
                         return;
                     }
@@ -873,6 +889,7 @@ public final class ClientDirector {
 
     /** Posição na linha do tempo; parada durante uma pausa. */
     private double time(float partial) {
+        if (active.rehearsing()) return active.scene.sustain;
         if (active.review != null) return active.review.clock.sample(partial);
         if (active.holding()) return active.heldAt();
         return Math.min(active.scene.duration, active.elapsed + (double) partial);
@@ -880,6 +897,7 @@ public final class ClientDirector {
 
     /** Relógio do que se mexe sozinho (chamas, chuva, batidas): não para nas pausas. */
     private double animation(float partial) {
+        if (active.rehearsing()) return active.scene.sustain + active.review.clock.sample(partial);
         return time(partial) + active.held + (active.holding() ? partial : 0);
     }
 
@@ -891,15 +909,17 @@ public final class ClientDirector {
             return;
         }
         p.scene.sample(time, sample);
+        boolean rehearsal = p.rehearsing();
+        double age = rehearsal ? p.review.clock.sample(p.partial) : p.holdAge + p.partial;
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
         if (friend != null) {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
                 PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
             } else lookAt(p, friend, (float) p.partial);
-        } else if (p.sustaining() && p.effort.friends.all.isEmpty() && p.holdAge >= 54 && p.holdAge < 132
+        } else if ((rehearsal || p.sustaining()) && p.effort.friends.all.isEmpty() && age >= 54 && age < 132
                 && OrathionStage.worldWard(p.scene) != null) {
-            if (p.holdAge < 92) PlanetWard.profile(sample, p.holdAge + p.partial);
-            else PlanetPressure.brace(sample, p.holdAge + p.partial);
+            if (age < 92) PlanetWard.profile(sample, age);
+            else PlanetPressure.brace(sample, age);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
@@ -919,13 +939,14 @@ public final class ClientDirector {
             pitch += power * Math.sin(time * 3.7 + 1.3);
             roll += power * 0.6 * Math.sin(time * 2.3 + 2.1);
         }
-        if (p.holding()) {
+        if (p.holding() || rehearsal && p.review.shake) {
             // Um leve balanço para a pausa não parecer travamento.
-            double clock = time + p.held, ramp = Math.min(1, p.holdAge / 20.0);
-            if (p.sustaining()) {
+            double clock = time + (rehearsal ? age : p.held);
+            double ramp = Math.min(1, (rehearsal ? age : p.holdAge) / 20.0);
+            if (p.sustaining() || rehearsal) {
                 // O peso do planeta: quanto mais perto de cair, mais a tela treme.
-                Effort.View effort = p.effort.view(p.partial);
-                double wave = effort.wave(p.scene, time, clock + p.partial);
+                Effort.View effort = p.effortAt(p.partial);
+                double wave = effort.wave(p.scene, time, rehearsal ? clock : clock + p.partial);
                 sample.fov += 3.2 * wave;
                 double strain = ramp * (.13 + .42 * effort.danger + .58 * wave);
                 yaw += strain * Math.sin(clock * 2.9);
@@ -1056,7 +1077,7 @@ public final class ClientDirector {
             try {
                 DirectorReview review = active.review;
                 if (review.key(code, active.camera, active.player.getCommandSenderName())) openReview(review, active.yaw);
-                else active.elapsed = review.clock.tick();
+                else active.elapsed = review.sceneTick();
             } catch (RuntimeException e) {
                 fail(e);
             }
