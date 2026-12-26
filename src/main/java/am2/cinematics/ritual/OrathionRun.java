@@ -1,5 +1,6 @@
 package am2.cinematics.ritual;
 
+import am2.bosses.orathion.fight.OrathionFight;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.network.CallMessage;
 import am2.cinematics.network.EffortMessage;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.world.WorldServer;
 
 /**
  * Um chamado ao Orathion em andamento: quem foi levado, quem aceitou ajudar e em que
@@ -33,7 +35,9 @@ final class OrathionRun {
     enum Stage {
         CALL("orathion_chamado", "chamado"), ARRIVAL("orathion_chegada", "chegada"),
         PLANET("orathion_planeta", "planeta"), DEATH("orathion_morte", "morte"),
-        DEFEAT("orathion_derrota", "derrota");
+        DEFEAT("orathion_derrota", "derrota"),
+        /** Não é uma cena: é a luta inteira, com as dela. No fim da lista porque a ordem é gravada. */
+        FIGHT(null, "luta");
 
         final String scene, title;
 
@@ -74,6 +78,8 @@ final class OrathionRun {
     private Stage stage, next;
     private int slot = -1, session, wait, callLeft = -1;
     private boolean ended;
+    private OrathionFight fight;
+    private final String[] fightScenes = new String[OrathionFight.SCENES.length];
 
     OrathionRun(OrathionRitual ritual, int call, EntityPlayerMP host, int x, int y, int z, boolean practice) {
         this.ritual = ritual;
@@ -90,19 +96,29 @@ final class OrathionRun {
     /** Confere todas as cenas antes de qualquer coisa ser consumida. */
     boolean ready() {
         for (Stage s : Stage.values()) {
-            try {
-                String json = SceneStore.read(s.scene);
-                Scene.parse(json.replace("{player}", "x"));
-                scenes.put(s, json);
-            } catch (IOException e) {
-                AMCinematics.log.error("Cena " + s.scene + " indisponível: " + e.getMessage());
-                return false;
-            } catch (IllegalArgumentException e) {
-                AMCinematics.log.error("Cena " + s.scene + " inválida: " + e.getMessage());
-                return false;
-            }
+            if (s.scene == null) continue;
+            String json = read(s.scene);
+            if (json == null) return false;
+            scenes.put(s, json);
+        }
+        for (int i = 0; i < fightScenes.length; i++) {
+            fightScenes[i] = read(OrathionFight.SCENES[i]);
+            if (fightScenes[i] == null) return false;
         }
         return true;
+    }
+
+    private static String read(String scene) {
+        try {
+            String json = SceneStore.read(scene);
+            Scene.parse(json.replace("{player}", "x"));
+            return json;
+        } catch (IOException e) {
+            AMCinematics.log.error("Cena " + scene + " indisponível: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            AMCinematics.log.error("Cena " + scene + " inválida: " + e.getMessage());
+        }
+        return null;
     }
 
     boolean has(UUID player) {
@@ -129,6 +145,22 @@ final class OrathionRun {
         if (ended) return;
         if (callLeft > 0 && --callLeft == 0) closeCall();
         if (next != null && --wait <= 0) play();
+        if (fight == null) return;
+        OrathionFight.State state = fight.tick();
+        if (state == OrathionFight.State.RUNNING) return;
+        endFight();
+        done(Stage.FIGHT, state == OrathionFight.State.WON);
+    }
+
+    /** Ele deixa de existir aqui: na cena seguinte quem aparece é o ator dela. */
+    private void endFight() {
+        if (fight != null) fight.close();
+        fight = null;
+    }
+
+    /** A luta em que o jogador está agora, ou nulo. */
+    OrathionFight fight() {
+        return fight;
     }
 
     private void enter() {
@@ -159,6 +191,12 @@ final class OrathionRun {
         }
         stage = next;
         next = null;
+        if (stage == Stage.FIGHT) {
+            fight = new OrathionFight((WorldServer) player.worldObj, slot, host, fightScenes,
+                    practice || OrathionRitual.seen(player, Stage.FIGHT));
+            fight.start();
+            return;
+        }
         double[] at;
         if (stage == Stage.CALL) {
             at = new double[] { x + 0.5, y, z + 0.5 };
@@ -184,8 +222,11 @@ final class OrathionRun {
             if (callLeft < 0) openCall();
             begin(Stage.ARRIVAL);
         } else if (finished == Stage.ARRIVAL) {
-            // A luta entra aqui; por enquanto ele já chega gastando tudo.
-            begin(Stage.PLANET);
+            begin(Stage.FIGHT);
+        } else if (finished == Stage.FIGHT) {
+            // As cenas da luta só se pulam depois de uma luta inteira.
+            OrathionRitual.markSeen(player, Stage.FIGHT);
+            begin(won ? Stage.PLANET : Stage.DEFEAT);
         } else if (finished == Stage.PLANET) {
             begin(won ? Stage.DEATH : Stage.DEFEAT);
         } else {
@@ -251,6 +292,7 @@ final class OrathionRun {
         if (ended) return;
         ended = true;
         closeCall();
+        endFight();
         if (slot >= 0) {
             for (UUID id : guests) {
                 EntityPlayerMP guest = CinematicServer.find(id);
