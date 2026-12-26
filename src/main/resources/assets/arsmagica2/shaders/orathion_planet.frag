@@ -46,7 +46,7 @@ void main() {
 	float dif = max(dot(bn, uLight), 0.), f = pow(1. - max(dot(n, -d), 0.), 3.), cl = 0.;
 	if (uKind < .5) { cl = smoothstep(.50, .66, fbm(q * 3.4 + vec3(9., 1. + uTime * .0006, 4.) + h * 1.6)); c = mix(c, vec3(.9), cl * .75); }
 	c = c * (dif * 1.55 + .055);
-	if (uKind < .5) c += (1. - land) * (1. - cl) * pow(max(dot(n, normalize(uLight - d)), 0.), 60.) * .8;
+	if (uKind < .5) c += (1. - land) * (1. - cl) * pow(max(dot(n, normalize(uLight - d)), 0.), 90.) * .4;
 	if (uKind > .5 && uKind < 1.5) c += vec3(2.6, .75, .12) * smoothstep(.022, .0, abs(fbm(q * 4.4 + 9.) - .5));
 	c += air() * f * (dif * 1.3 + .12);
 	if (uCracks > 0.) {   // the hold on it breaks its skin

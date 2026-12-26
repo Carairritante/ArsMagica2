@@ -41,10 +41,10 @@ public final class OrathionBody {
 	private static final float UNIT = OrathionRig.BLOCKS_PER_UNIT;
 	private static final int STRIDE = 24;
 	private static final float MESH_SCALE = 1500f;
-	private static final int BODY = 0, ARM = 1, PLANET = 2;
+	private static final int BODY = 0, ARM = 1, PLANET = 2, FAR_PLANET = 3;
 
 	private static boolean tried, ready;
-	private static final int[] vertices = new int[3], indices = new int[3], counts = new int[3];
+	private static final int[] vertices = new int[4], indices = new int[4], counts = new int[4];
 	private static int noise, fallback;
 	private static Program body, planet;
 	private static final FloatBuffer sixteen = BufferUtils.createFloatBuffer(16), bones = BufferUtils.createFloatBuffer(16 * OrathionRig.ARM_BONES);
@@ -201,11 +201,13 @@ public final class OrathionBody {
 		for (int i = 0; i < 12; i++) m[i] *= radius;
 		matrix(planet.at("uView"), m);
 		GL20.glUniform3f(planet.at("uEye"), (float)((s.eye[0] - x) / radius), (float)((s.eye[1] - y) / radius), (float)((s.eye[2] - z) / radius));
-		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertices[PLANET]);
-		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indices[PLANET]);
+		double dx = x - s.eye[0], dy = y - s.eye[1], dz = z - s.eye[2];
+		int mesh = dx * dx + dy * dy + dz * dz > 25 * radius * radius ? FAR_PLANET : PLANET;
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertices[mesh]);
+		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indices[mesh]);
 		GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
 		GL11.glVertexPointer(3, GL11.GL_FLOAT, 12, 0L);
-		GL11.glDrawElements(GL11.GL_TRIANGLES, counts[PLANET], GL11.GL_UNSIGNED_INT, 0L);
+		GL11.glDrawElements(GL11.GL_TRIANGLES, counts[mesh], GL11.GL_UNSIGNED_INT, 0L);
 		GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -331,9 +333,9 @@ public final class OrathionBody {
 			for (int i = 0; i < 3; i++) k += view[i] * view[i];
 			scale = Math.sqrt(k);
 			for (int i = 0; i < 3; i++) eye[i] = -(view[i * 4] * view[12] + view[i * 4 + 1] * view[13] + view[i * 4 + 2] * view[14]) / k;
-			// half of the distance at which this projection stops; 0 when it is not a perspective
+			// a little before the distance at which this projection stops; 0 when it is not a perspective
 			float end = proj[14] / (proj[10] + 1f);
-			far = proj[11] < -.5f && end > 0f && end < 1e6f ? end * .5f : 0f;
+			far = proj[11] < -.5f && end > 0f && end < 1e6f ? end * .85f : 0f;
 			program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 			unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 			GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
@@ -423,7 +425,8 @@ public final class OrathionBody {
 			if (in.readInt() != 0x4F524154 || in.readInt() != 2) throw new IOException("not the body of Orathion");
 			loadMesh(in, BODY);
 			loadMesh(in, ARM);
-			sphere();
+			sphere(PLANET, 64);
+			sphere(FAR_PLANET, 24);
 			noise();
 			ready = true;
 		} catch (Throwable e) {
@@ -444,20 +447,36 @@ public final class OrathionBody {
 		} finally { in.close(); }
 	}
 
+	/** A mesh as tools/orathion/build_body.py writes it: columns of differences. */
+	private static final class MeshData {
+		final int count;
+		final short[][] position = new short[3][];
+		final byte[][] normal = new byte[3][], look = new byte[7][];
+		final int[] triangles;
+
+		MeshData(DataInputStream in) throws IOException {
+			count = in.readInt();
+			triangles = new int[in.readInt() * 3];
+			for (int k = 0; k < 3; k++) { position[k] = new short[count]; short v = 0; for (int i = 0; i < count; i++) position[k][i] = v += in.readShort(); }
+			for (int k = 0; k < 10; k++) { byte[] c = new byte[count]; in.readFully(c); for (int i = 1; i < count; i++) c[i] += c[i - 1]; if (k < 3) normal[k] = c; else look[k - 3] = c; }
+			byte[] planes = new byte[triangles.length];
+			for (int k = 24; k >= 0; k -= 8) { in.readFully(planes); for (int i = 0; i < planes.length; i++) triangles[i] |= (planes[i] & 255) << k; }
+			for (int i = 0, next = 0; i < triangles.length; i++) { triangles[i] = next - triangles[i]; next = Math.max(next, triangles[i] + 1); }
+		}
+	}
+
 	private static void loadMesh(DataInputStream in, int m) throws IOException {
-		int nv = in.readInt(), nt = in.readInt();
-		ByteBuffer v = BufferUtils.createByteBuffer(nv * STRIDE).order(ByteOrder.nativeOrder());
-		for (int i = 0; i < nv; i++) {
-			for (int k = 0; k < 3; k++) v.putFloat(in.readShort() / MESH_SCALE);
-			for (int k = 0; k < 3; k++) v.put(in.readByte());
-			v.put((byte)0);
-			byte shade = in.readByte(), kind = in.readByte(), first = in.readByte(), second = in.readByte(), weight = in.readByte(), cloth = in.readByte(), part = in.readByte();
-			v.put(shade).put(weight).put(cloth).put((byte)0).put(kind).put(first).put(second).put(part);
+		MeshData d = new MeshData(in);
+		ByteBuffer v = BufferUtils.createByteBuffer(d.count * STRIDE).order(ByteOrder.nativeOrder());
+		for (int i = 0; i < d.count; i++) {
+			for (int k = 0; k < 3; k++) v.putFloat(d.position[k][i] / MESH_SCALE);
+			for (int k = 0; k < 3; k++) v.put(d.normal[k][i]);
+			v.put((byte)0).put(d.look[0][i]).put(d.look[4][i]).put(d.look[5][i]).put((byte)0);
+			v.put(d.look[1][i]).put(d.look[2][i]).put(d.look[3][i]).put(d.look[6][i]);
 		}
 		v.flip();
-		IntBuffer t = BufferUtils.createIntBuffer(nt * 3);
-		for (int i = 0; i < nt * 3; i++) t.put(in.readInt());
-		t.flip();
+		IntBuffer t = BufferUtils.createIntBuffer(d.triangles.length);
+		t.put(d.triangles).flip();
 		upload(m, v, t);
 	}
 
@@ -473,8 +492,8 @@ public final class OrathionBody {
 		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
 	}
 
-	private static void sphere() {
-		int rows = 64, columns = 128;
+	private static void sphere(int mesh, int rows) {
+		int columns = rows * 2;
 		ByteBuffer v = BufferUtils.createByteBuffer((rows + 1) * (columns + 1) * 12).order(ByteOrder.nativeOrder());
 		IntBuffer t = BufferUtils.createIntBuffer(rows * columns * 6);
 		for (int i = 0; i <= rows; i++) for (int j = 0; j <= columns; j++) {
@@ -483,7 +502,7 @@ public final class OrathionBody {
 			if (i < rows && j < columns) { int p = i * (columns + 1) + j, q = p + columns + 1; t.put(p).put(p + 1).put(q).put(p + 1).put(q + 1).put(q); }
 		}
 		v.flip(); t.flip();
-		upload(PLANET, v, t);
+		upload(mesh, v, t);
 	}
 
 	/** 64 x 64 x 64 of cloudy noise that repeats without a seam: three fields in one texture. */
@@ -562,28 +581,14 @@ public final class OrathionBody {
 	private static final int[] PLAIN = {0, 0x3A1F78, 0xE0A040, 0x4A3590, 0x7FE8FF, 0x7A2FD0, 0x8A55D8, 0x4A2596, 0xFFE09A, 0xBFE4FF, 0x5FD8FF, 0x4A2A96};
 
 	private static void plainMesh(DataInputStream in, float[][][] copies) throws IOException {
-		int nv = in.readInt(), nt = in.readInt();
-		double[][] p = new double[nv][];
-		int[] kind = new int[nv], bone = new int[nv];
-		float[] shade = new float[nv];
-		for (int i = 0; i < nv; i++) {
-			p[i] = new double[]{in.readShort() / MESH_SCALE, in.readShort() / MESH_SCALE, in.readShort() / MESH_SCALE};
-			in.readByte();
-			float up = in.readByte() / 127f;
-			in.readByte();
-			shade[i] = (.35f + .65f * in.readUnsignedByte() / 255f) * (.75f + .25f * up);
-			kind[i] = in.readUnsignedByte();
-			int a = in.readUnsignedByte(), b = in.readUnsignedByte();
-			bone[i] = in.readUnsignedByte() > 127 ? b : a;
-			in.readByte(); in.readByte();
-		}
-		int[] t = new int[nt * 3];
-		for (int i = 0; i < t.length; i++) t[i] = in.readInt();
+		MeshData d = new MeshData(in);
 		GL11.glBegin(GL11.GL_TRIANGLES);
-		for (float[][] b : copies) for (int i : t) {
-			int c = PLAIN[kind[i]];
-			GL11.glColor3f((c >> 16) / 255f * shade[i], (c >> 8 & 255) / 255f * shade[i], (c & 255) / 255f * shade[i]);
-			double[] v = OrathionRig.apply(b[bone[i]], p[i]);
+		for (float[][] b : copies) for (int i : d.triangles) {
+			int c = PLAIN[d.look[1][i]];
+			float shade = (.35f + .65f * (d.look[0][i] & 255) / 255f) * (.75f + .25f * d.normal[1][i] / 127f);
+			GL11.glColor3f((c >> 16) / 255f * shade, (c >> 8 & 255) / 255f * shade, (c & 255) / 255f * shade);
+			int bone = (d.look[4][i] & 255) > 127 ? d.look[3][i] : d.look[2][i];
+			double[] v = OrathionRig.apply(b[bone], new double[]{d.position[0][i] / MESH_SCALE, d.position[1][i] / MESH_SCALE, d.position[2][i] / MESH_SCALE});
 			GL11.glVertex3d(v[0] * UNIT, v[1] * UNIT, v[2] * UNIT);
 		}
 		GL11.glEnd();

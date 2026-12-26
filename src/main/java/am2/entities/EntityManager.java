@@ -122,6 +122,7 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(EntityNatureGuardian.class, NatureGuardianMobID, 97, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(am2.bosses.nature.EntityNatureBlossom.class, "NatureBlossom", 232, AMCore.instance, updateDistance, updateFrequency, false);
 		EntityRegistry.registerModEntity(am2.bosses.orathion.EntityOrathion.class, "Orathion", 241, AMCore.instance, am2.bosses.orathion.EntityOrathion.RANGE, 20, false);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.OrathionEvents());
 		EntityRegistry.registerModEntity(am2.armor.water.EntityWaterCopy.class, "WaterOrbsCopy", 240, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityArcaneGuardian.class, ArcaneGuardianMobID, 95, AMCore.instance, updateDistance, updateFrequency, updateVelocity);

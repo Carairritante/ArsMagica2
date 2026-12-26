@@ -80,6 +80,11 @@ public class AMChunkLoader implements LoadingCallback{
 	@Override
 	public void ticketsLoaded(List<Ticket> tickets, World world){
 		for (Ticket ticket : tickets){
+			// an entity asks for its own ticket again when it comes back
+			if (ticket.getType() == ForgeChunkManager.Type.ENTITY){
+				ForgeChunkManager.releaseTicket(ticket);
+				continue;
+			}
 			NBTTagCompound compound = ticket.getModData();
 			int[] coords = compound.getIntArray("StaticLoadCoords");
 			String clazzName = compound.getString("ChunkLoadClass");

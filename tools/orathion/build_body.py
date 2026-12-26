@@ -8,9 +8,11 @@ filigree, horns, hair and the ring are swept surfaces.
     pip install numpy scikit-image fast-simplification trimesh embreex
     python3 tools/orathion/build_body.py src/main/resources/assets/arsmagica2/models/orathion.bin.gz
 
-File (big endian, gzip): int magic 'ORAT', int meshes, then for each mesh: int vertices, int
-triangles, vertices * (3 short position / SCALE, 3 byte normal, byte occlusion, byte material,
-byte bone0, byte bone1, byte weight of bone1, byte cloth, byte part), triangles * 3 int.
+File (big endian, gzip): int magic 'ORAT', int meshes, then for each mesh int vertices, int
+triangles and one column after another, each value as the difference from the one before: position
+x, y, z (short, / SCALE), normal x, y, z (byte), then bytes occlusion, material, bone0, bone1,
+weight of bone1, cloth, part. Triangles are ints, stored as (highest index so far + 1) - index, and
+split in four planes of bytes.
 """
 import gzip, struct, sys
 import numpy as np
@@ -126,10 +128,14 @@ class Mesh:
 
     def write(self, out):
         k = len(self.p); assert abs(self.p).max() * SCALE < 32767, abs(self.p).max()
-        r = np.zeros(k, dtype=[('p', '>i2', 3), ('n', 'i1', 3), ('b', 'u1', 7)])
-        r['p'] = np.round(self.p * SCALE); r['n'] = np.round(self.n * 127); a = self.a
-        r['b'] = np.stack([self.ao * 255, a[:, 0], a[:, 1], a[:, 2], a[:, 3] * 255, a[:, 4] * 255, a[:, 5]], 1).clip(0, 255).round()
-        out.append(struct.pack('>ii', k, len(self.t)) + r.tobytes() + self.t.astype('>i4').tobytes())
+        order = np.unique(self.t.ravel(), return_index=True)[1]; order = self.t.ravel()[np.sort(order)]; new = np.zeros(k, int); new[order] = np.arange(len(order))
+        a = self.a[order]; t = new[self.t]; k = len(order)   # vertices in the order the triangles use them: better for the card and for the file
+        delta = lambda v, kind: np.diff(v.astype(np.int64), prepend=0).astype(kind).tobytes()
+        p = np.round(self.p[order] * SCALE); n = np.round(self.n[order] * 127)
+        b = np.stack([self.ao[order] * 255, a[:, 0], a[:, 1], a[:, 2], a[:, 3] * 255, a[:, 4] * 255, a[:, 5]], 1).clip(0, 255).round()
+        data = [delta(p[:, i], '>i2') for i in range(3)] + [delta(n[:, i], 'i1') for i in range(3)] + [delta(b[:, i], 'u1') for i in range(7)]
+        f = t.ravel(); high = np.maximum.accumulate(np.concatenate([[-1], f[:-1]])) + 1   # from the first unused vertex: mostly small
+        data.append((high - f).astype('>i4').view('u1').reshape(-1, 4).T.tobytes()); out.append(struct.pack('>ii', k, len(t)) + b''.join(data))
 
 
 # ================================================================ the body
@@ -342,13 +348,13 @@ def hand_bones(p):
 def build_arm():
     M = Mesh(); n = 64; a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     def tube(ys, rs, mat, fold=0., cloth=None, seg=n, ruffle=9, mouth=0.):
-        ys, rs = np.asarray(ys, float), np.asarray(rs, float); th = np.linspace(0, 2 * np.pi, seg, endpoint=False); f = np.broadcast_to(np.asarray(fold, float), ys.shape); r = rs[:, None] + f[:, None] * (.55 * np.sin(th * ruffle + ys[:, None] * 1.3) + .5 * np.sin(th * (2 * ruffle + 3) - ys[:, None]))
+        ys, rs = np.asarray(ys, float), np.asarray(rs, float); th = np.linspace(0, 2 * np.pi, seg, endpoint=False); f = np.broadcast_to(np.asarray(fold, float), ys.shape); r = rs[:, None] + f[:, None] * np.sin(th * ruffle + ys[:, None] * 1.3)
         slant = mouth * smooth(L1 + 1.0, ys[-1], ys)[:, None] * (-np.cos(th)); P = np.stack([r * np.sin(th), ys[:, None] + slant, r * np.cos(th)], -1); y = P[..., 1]
         w = smooth(L1 - .55, L1 + .55, y); c = np.zeros_like(y) if cloth is None else np.broadcast_to(np.asarray(cloth)[:, None], y.shape); M.grid(P, mat, closed=True, bone=0, bone1=1, w=w, cloth=c); return P, w, c
     ring = lambda y, r, ra, rb, bone=0, mat=GOLD, sides=8: M.sweep(np.stack([r * np.sin(np.append(a, 0)), np.full(n + 1, y), r * np.cos(np.append(a, 0))], 1), ra, rb, mat, up=(0, 1, 0), sides=sides, bone=bone)
     ys = np.concatenate([np.linspace(-.5, L1 + 1.0, 26), np.linspace(L1 + 1.15, L1 + L2 - .45, 14)]); t = (ys - L1 - .4) / (L2 - .85)
     rs = np.where(ys < L1, .80 - .06 * ys, .59) - .10 * np.exp(-((ys - 1.75) / .35) ** 2) + .74 * np.clip(t, 0, 1) ** 1.6; rs[0] = .35
-    P, w, c = tube(ys, rs, MANTLE, fold=.012 + .055 * np.clip(t, 0, 1), cloth=.75 * np.clip(t, 0, 1) ** 1.4, mouth=.42)
+    P, w, c = tube(ys, rs, MANTLE, fold=.010 + .040 * np.clip(t, 0, 1), cloth=.75 * np.clip(t, 0, 1) ** 1.4, mouth=.42)
     M.sweep(np.vstack([P[-1], P[-1][:1]]), .085, .10, sides=8, up=(0, 1, 0), bone=1, cloth=.75)
     q = P[-3] * V(1.02, 1, 1.02); M.sweep(np.vstack([q, q[:1]]), .035, sides=5, up=(0, 1, 0), bone=1, cloth=.62)
     for y, r in ((1.42, .73), (2.08, .70)): ring(y, r, .055, .055)      # armband with diamonds
@@ -363,7 +369,7 @@ def build_arm():
     # gold on the fingers: two rings and a claw, and a plate on the back of the hand
     def fring(c, d, r, bone, k=.022):
         d = norm(d); s = norm(np.cross(d, V(0, 0, 1))); u = np.cross(s, d); b = np.linspace(0, 2 * np.pi, 17); M.sweep(H(c + np.cos(b)[:, None] * s * r + np.sin(b)[:, None] * u * r), k * HS, k * 1.7 * HS, sides=6, up=d, bone=bone)
-    def claw(c, e, r, bone): x = np.linspace(0, 1, 7)[:, None]; M.sweep(H(c + (e - c) * x * 1.18), r * HS * np.sqrt(1 - x[:, 0] ** 2.2) + .004, sides=10, bone=bone)
+    def claw(c, e, r, bone): x = np.linspace(0, 1, 7)[:, None]; M.sweep(H(c + (e - c) * x * 1.36), r * HS * np.sqrt(1 - x[:, 0] ** 2.2) + .004, sides=10, bone=bone)
     for i in range(4):
         f = finger(i); fring((f[0] + f[1]) / 2, f[1] - f[0], .122, 3 + 3 * i); fring((f[1] + f[2]) / 2, f[2] - f[1], .110, 4 + 3 * i); claw(f[2] + (f[3] - f[2]) * .42, f[3], .078, 5 + 3 * i)
     fring((THUMB[0] + THUMB[1]) / 2 + V(.02, .02, 0), THUMB[1] - THUMB[0], .150, 15); claw(THUMB[1] + (THUMB[2] - THUMB[1]) * .45, THUMB[2], .088, 16)

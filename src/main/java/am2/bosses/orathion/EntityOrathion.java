@@ -1,5 +1,6 @@
 package am2.bosses.orathion;
 
+import am2.AMCore;
 import cpw.mods.fml.common.ObfuscationReflectionHelper;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityTrackerEntry;
@@ -10,8 +11,10 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeChunkManager;
 
 /**
  * Orathion, the First Mage: 180 blocks of him, feet at the entity's position, facing +z at yaw 0.
@@ -28,8 +31,9 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	/** What is on screen now and a tick ago (client), or the pose held (server). */
 	private final OrathionFrame now = new OrathionFrame(), before = new OrathionFrame();
 	private float[] from = new float[8];
+	private ForgeChunkManager.Ticket ticket;
 	private int seenPose = -1, blendAge;
-	private boolean fresh = true, tracked;
+	private boolean fresh = true, tracked, gazeHeld;
 
 	public EntityOrathion(World world) {
 		super(world);
@@ -88,8 +92,25 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 
 	public void setPlanetsVisible(float visibility) { dataWatcher.updateObject(PLANETS, MathHelper.clamp_float(visibility, 0F, 1F)); }
 
-	/** Turns his head towards a point of the world, or ahead when null. */
+	/** Turns his head towards a point of the world; null lets him watch the nearest player again. */
 	public void setGaze(Vec3 point) {
+		gazeHeld = point != null;
+		if (gazeHeld) lookAt(point);
+	}
+
+	private boolean watchPlayer() {
+		net.minecraft.entity.player.EntityPlayer near = null;
+		double best = RANGE * RANGE;
+		for (Object o : worldObj.playerEntities) {
+			net.minecraft.entity.player.EntityPlayer p = (net.minecraft.entity.player.EntityPlayer)o;
+			double d = p.getDistanceSqToEntity(this);
+			if (d < best) { best = d; near = p; }
+		}
+		if (!gazeHeld) lookAt(near == null ? null : Vec3.createVectorHelper(near.posX, near.posY + 1.5, near.posZ));
+		return near != null;
+	}
+
+	private void lookAt(Vec3 point) {
 		float x = 0F, y = 0F;
 		if (point != null) {
 			double[] p = toBody(point.xCoord, point.yCoord, point.zCoord);
@@ -187,7 +208,30 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		rotationYawHead = prevRotationYawHead = renderYawOffset = prevRenderYawOffset = rotationYaw;
 		motionX = motionY = motionZ = 0D;
 		ticksExisted++;
+		if (!worldObj.isRemote && ticksExisted % 10 == 0) stayLoaded(watchPlayer());
 		updateFrame();
+	}
+
+	/** From the far side of the arena his chunk is out of view: it would unload, and he with it. */
+	private void stayLoaded(boolean watched) {
+		if (watched && ticket == null) {
+			ticket = ForgeChunkManager.requestTicket(AMCore.instance, worldObj, ForgeChunkManager.Type.ENTITY);
+			if (ticket != null) {
+				ticket.bindEntity(this);
+				ForgeChunkManager.forceChunk(ticket, new ChunkCoordIntPair(MathHelper.floor_double(posX) >> 4, MathHelper.floor_double(posZ) >> 4));
+			}
+		} else if (!watched && ticket != null) release();
+	}
+
+	private void release() {
+		if (ticket != null) ForgeChunkManager.releaseTicket(ticket);
+		ticket = null;
+	}
+
+	@Override
+	public void setDead() {
+		super.setDead();
+		if (!worldObj.isRemote) release();
 	}
 
 	/** The game caps what it tells players at their view distance, which is less than the length of the arena. */
