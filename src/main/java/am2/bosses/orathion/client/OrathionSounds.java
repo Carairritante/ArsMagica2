@@ -74,8 +74,8 @@ public final class OrathionSounds {
 	 */
 	public static void loop(String name, float volume, float pitch){
 		Loop loop = LOOPS.get(name);
-		// a change of world stops every sound without telling it
-		if (loop != null && (loop.isDonePlaying() || loop.age > 5 && !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(loop))) loop = null;
+		// a change of world stops every sound without telling it, and one asked for with the volume at zero never starts
+		if (loop != null && (loop.isDonePlaying() || loop.asked > 20 && !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(loop))) loop = null;
 		if (loop == null){
 			loop = new Loop(name, pitch);
 			LOOPS.put(name, loop);
@@ -84,6 +84,7 @@ public final class OrathionSounds {
 		loop.wanted = Math.max(0, Math.min(1, volume));
 		loop.wantedPitch = pitch;
 		loop.sinceCall = 0;
+		loop.asked++;
 	}
 
 	@SubscribeEvent
@@ -120,7 +121,8 @@ public final class OrathionSounds {
 		private static final float EASE = 12;
 
 		float wanted, wantedPitch;
-		int sinceCall, age;
+		/** Ticks since the last call, and calls since it was given to the game. */
+		int sinceCall, asked;
 
 		Loop(String name, float pitch){
 			super(new ResourceLocation(PREFIX + name));
@@ -133,7 +135,6 @@ public final class OrathionSounds {
 
 		@Override
 		public void update(){
-			age++;
 			// two ticks: whoever calls may come before or after the sounds in a tick
 			boolean going = ++sinceCall <= 2;
 			float to = going ? wanted : 0;
