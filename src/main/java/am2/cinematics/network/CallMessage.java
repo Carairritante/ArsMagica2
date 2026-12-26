@@ -14,6 +14,8 @@ import io.netty.buffer.ByteBuf;
 public class CallMessage implements IMessage {
     public int call, ticks;
     public String name = "";
+    /** É a voz do Orathion falando com o próprio jogador, e não o chamado de outro. */
+    public boolean voice;
 
     public CallMessage() {}
 
@@ -23,11 +25,17 @@ public class CallMessage implements IMessage {
         this.name = name;
     }
 
+    public CallMessage(int call, int ticks, String name, boolean voice) {
+        this(call, ticks, name);
+        this.voice = voice;
+    }
+
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(call);
         buf.writeInt(ticks);
         ByteBufUtils.writeUTF8String(buf, name);
+        buf.writeBoolean(voice);
     }
 
     @Override
@@ -35,6 +43,7 @@ public class CallMessage implements IMessage {
         call = buf.readInt();
         ticks = buf.readInt();
         name = ByteBufUtils.readUTF8String(buf);
+        voice = buf.readBoolean();
     }
 
     public static class Handler implements IMessageHandler<CallMessage, IMessage> {

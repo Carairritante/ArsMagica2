@@ -39,7 +39,9 @@ public final class Scene {
         /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
         /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
-        SKYRIFT, WINGS;
+        SKYRIFT, WINGS,
+        /** O disco do Orathion erguido pela magia do jogador; {@code reach} é até onde ela já chegou, em blocos. */
+        ARENA;
         /** Efeitos presos ao corpo do jogador, sem posição própria. */
         public boolean onBody() {
             return this == VEINS || this == EYES || this == WINGS;
@@ -47,7 +49,7 @@ public final class Scene {
 
         /** Tem um lugar no mundo ({@code pos} ou {@code attach}). */
         public boolean placed() {
-            return !onBody() && this != NIGHT;
+            return !onBody() && this != NIGHT && this != ARENA;
         }
 
         /** Tão grande e longe que é desenhado junto com o céu, atrás de todos os blocos. */
@@ -494,6 +496,7 @@ public final class Scene {
         else if ("pages".equals(name)) type = ActorType.PAGES;
         else if ("skyrift".equals(name)) type = ActorType.SKYRIFT;
         else if ("wings".equals(name)) type = ActorType.WINGS;
+        else if ("arena".equals(name)) type = ActorType.ARENA;
         else throw new IllegalArgumentException("tipo de ator desconhecido: " + name);
 
         JsonArray array = array(o, "keys");

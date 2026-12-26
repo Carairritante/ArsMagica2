@@ -19,7 +19,8 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 /**
- * O chamado de mana na tela de quem pode ajudar. Não abre janela, para não atrapalhar
+ * O chamado de mana na tela de quem pode ajudar, e a voz do Orathion para quem acabou a
+ * World Fusion. Não abre janela, para não atrapalhar
  * quem está lutando: aceita ou recusa com uma tecla (ou clicando na mensagem do chat).
  */
 public class CallClient {
@@ -52,7 +53,7 @@ public class CallClient {
             if (next.ticks > 0) {
                 call = next;
                 age = closing = 0;
-                OrathionSounds.scene("invite", 1, 1);
+                OrathionSounds.scene(next.voice ? "phrase" : "invite", 1, 1);
             } else if (call != null && call.call == next.call && closing == 0) {
                 closing = 1;
             }
@@ -86,15 +87,16 @@ public class CallClient {
         try {
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glEnable(GL11.GL_BLEND);
-            panel(left, top, alpha, time);
+            panel(left, top, alpha, time, call.voice);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
-            centered(mc, I18n.format("amcinematics.orathion.chamado"), top + 8, 0x7FD4FF, alpha);
-            centered(mc, I18n.format("amcinematics.orathion.chamado.texto", call.name), top + 21, 0xFFFFFF, alpha);
-            centered(mc, I18n.format("amcinematics.orathion.chamado.teclas", Keyboard.getKeyName(ACCEPT),
+            String text = call.voice ? "amcinematics.orathion.voz" : "amcinematics.orathion.chamado";
+            centered(mc, I18n.format(text), top + 8, call.voice ? 0xFFC85A : 0x7FD4FF, alpha);
+            centered(mc, I18n.format(text + ".texto", call.name), top + 21, 0xFFFFFF, alpha);
+            centered(mc, I18n.format(text + ".teclas", Keyboard.getKeyName(ACCEPT),
                     Keyboard.getKeyName(REFUSE)), top + 35, 0xC9B8E8, alpha);
             // O tempo que resta, como mana se esgotando.
             int bar = (int) ((WIDTH - 24) * Math.max(0, 1 - time / call.ticks));
-            Gui.drawRect(left + 12, top + HEIGHT - 7, left + 12 + bar, top + HEIGHT - 5, alpha << 24 | 0x4DB8FF);
+            Gui.drawRect(left + 12, top + HEIGHT - 7, left + 12 + bar, top + HEIGHT - 5, alpha << 24 | (call.voice ? 0xFFC85A : 0x4DB8FF));
         } finally {
             GL11.glPopAttrib();
             GL11.glColor4f(1, 1, 1, 1);
@@ -114,7 +116,7 @@ public class CallClient {
     }
 
     /** Placa escura com a borda de mana correndo em volta. */
-    private static void panel(int left, int top, int alpha, double time) {
+    private static void panel(int left, int top, int alpha, double time, boolean voice) {
         Gui.drawRect(left, top, left + WIDTH, top + HEIGHT, alpha * 3 / 4 << 24 | 0x0B0620);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
@@ -130,7 +132,7 @@ public class CallClient {
             for (double s = 0; s <= around; s += 4) {
                 double[] p = edge(s, left, top);
                 double wave = 0.55 + 0.45 * Math.sin(s * 0.045 - time * 0.22);
-                tess.setColorRGBA_I(0x58BEFF, (int) (alpha * wave * (pass == 0 ? 1 : 0.35)));
+                tess.setColorRGBA_I(voice ? 0xFFC85A : 0x58BEFF, (int) (alpha * wave * (pass == 0 ? 1 : 0.35)));
                 tess.addVertex(p[0], p[1], 0);
                 tess.setColorRGBA_I(0x8A5CFF, pass == 0 ? (int) (alpha * wave) : 0);
                 tess.addVertex(p[0] + p[2] * grow, p[1] + p[3] * grow, 0);

@@ -60,6 +60,7 @@ final class OrathionRun {
         }
     }
 
+    private static final String HEARD_SCENE = "orathion_voz";
     /** Tick da primeira cena em que a mana dele parte para os outros jogadores. */
     static final int CALL_AT = 330;
     /** Todos na arena assistem: o disco inteiro cabe no raio. */
@@ -73,6 +74,8 @@ final class OrathionRun {
     final String name;
     final int dimension, x, y, z;
     final boolean practice;
+    /** Veio da voz depois da World Fusion: a primeira cena é a que não tem o Compêndio. */
+    private final boolean heard;
     private final Map<Stage, String> scenes = new EnumMap<Stage, String>(Stage.class);
     private final Set<UUID> guests = new LinkedHashSet<UUID>(), invited = new HashSet<UUID>();
     private Stage stage, next;
@@ -81,7 +84,8 @@ final class OrathionRun {
     private OrathionFight fight;
     private final String[] fightScenes = new String[OrathionFight.SCENES.length];
 
-    OrathionRun(OrathionRitual ritual, int call, EntityPlayerMP host, int x, int y, int z, boolean practice) {
+    OrathionRun(OrathionRitual ritual, int call, EntityPlayerMP host, int x, int y, int z, boolean practice,
+            boolean heard) {
         this.ritual = ritual;
         this.call = call;
         this.host = host.getUniqueID();
@@ -91,13 +95,14 @@ final class OrathionRun {
         this.y = y;
         this.z = z;
         this.practice = practice;
+        this.heard = heard;
     }
 
     /** Confere todas as cenas antes de qualquer coisa ser consumida. */
     boolean ready() {
         for (Stage s : Stage.values()) {
             if (s.scene == null) continue;
-            String json = read(s.scene);
+            String json = read(heard && s == Stage.CALL ? HEARD_SCENE : s.scene);
             if (json == null) return false;
             scenes.put(s, json);
         }

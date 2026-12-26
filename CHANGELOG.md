@@ -14,11 +14,13 @@
 
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
 
-- **Chamado**: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa de nível 99, World Fusion, dez Guardiões e Mana Shield; o chat diz o que falta. O círculo fica montado.
-- **Chegada**: o livro se apaga, o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
+- **A voz**: quem termina a World Fusion escuta uma voz na mente e tem 30 segundos para ouvir mais (Y) ou ir embora (N), também pelo chat. Ouvir mais leva direto à cinemática, sem ritual nem oferta, se o jogador tiver nível 99, dez Guardiões e Mana Shield; se não, a voz diz que ele ainda está verde e o chat diz o que falta. Quem recusa, demora, não está pronto ou volta de lá anota a voz no Compêndio, em Rituais, com o que é preciso para chamá-lo. Quem já tinha feito a World Fusion recebe a anotação ao entrar no jogo.
+- **Ritual**, para chamá-lo depois: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa dos requisitos. O círculo fica montado.
+- **Chamado**: o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
+- **Chegada**: o jogador cai no vazio e ergue a própria arena com magia, primeiro um chão sob os pés, bloco a bloco, e depois o disco inteiro, em onda. Só então o Orathion se levanta. Para o servidor o disco existe o tempo todo; é cada cliente que o esconde durante a cena.
 - **Planeta**: ele gasta toda a mana para puxar um mundo. Quem chamou segura o botão de usar para sustentar um Mana Shield do tamanho da arena: sozinho são 8 segundos e 75% da mana, e cada amigo que segura o botão ajuda pela metade. Soltar por 4 segundos perde.
 - **Morte** e uma cena curta de derrota, com as frases dele em ouro no céu.
-- `/orathion treino [chamado|chegada|planeta|morte|derrota]` (operador) mostra as cenas sem requisitos. `ir`, `sair` e `refazer` continuam, agora no mesmo comando.
+- `/orathion treino [voz|chamado|chegada|planeta|morte|derrota|luta]` (operador) mostra as cenas sem requisitos. `ir`, `sair` e `refazer` continuam, agora no mesmo comando.
 - Configuração nova em `amcinematics.cfg`: `orathion.ativado` e `orathion.nivelMinimo`.
 - No motor de cenas: atores maiores que a distância de visão (desenhados junto com o céu), corpo que é levado, virado ou escondido, e a pausa `sustain`.
 
@@ -45,7 +47,7 @@
 
 ## CR-47 — 25/12/2026 (sons do Orathion, o Primeiro Mago)
 
-- 43 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
+- 46 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
 - As cenas são em estéreo. O que vem do corpo ou da ilha tem um canal só, para se ouvir de que lado vem; um teste confere.
 - `OrathionSounds` (cliente) toca o que está a mais de cem blocos, mantém os sons contínuos (`loop`) enquanto alguém os chama e dá o ambiente da dimensão.
 - Os sons só tocam quando o corpo, as cenas e a dimensão dele entrarem no mod. O JAR cresce uns 2 MB. Medidos por números, não ouvidos.

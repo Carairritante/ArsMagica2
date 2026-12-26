@@ -24,7 +24,7 @@ public class OrathionCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/orathion aceitar <chamado> | recusar <chamado> | treino [chamado|chegada|planeta|morte|derrota|luta] [jogador] | ataque <número> | ir | sair | refazer";
+        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada|planeta|morte|derrota|luta] [jogador] | ataque <número> | ir | sair | refazer";
     }
 
     @Override
@@ -60,7 +60,8 @@ public class OrathionCommand extends CommandBase {
             requireOperator(sender);
             EntityPlayerMP player = args.length == 3 ? getPlayer(sender, args[2]) : getCommandSenderAsPlayer(sender);
             try {
-                AMCinematics.orathion().practice(player, args.length > 1 ? args[1] : "chamado");
+                if (args.length > 1 && "voz".equals(args[1])) AMCinematics.orathion().practiceVoice(player);
+                else AMCinematics.orathion().practice(player, args.length > 1 ? args[1] : "chamado");
             } catch (IllegalArgumentException e) {
                 throw new CommandException(e.getMessage());
             }
@@ -93,7 +94,7 @@ public class OrathionCommand extends CommandBase {
         if (args.length == 1) return getListOfStringsMatchingLastWord(args, "aceitar", "recusar", "treino", "ir", "sair",
                 "refazer", "ataque");
         if (args.length == 2 && "treino".equals(args[0])) {
-            return getListOfStringsMatchingLastWord(args, "chamado", "chegada", "planeta", "morte", "derrota", "luta");
+            return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "morte", "derrota", "luta");
         }
         return null;
     }

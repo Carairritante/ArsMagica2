@@ -1581,6 +1581,11 @@
       <ritualName>astralDivination</ritualName>
       <ritualController>Mark</ritualController>
     </ritual>
+    <ritual id="orathion_voice">
+      <name>The Voice of the First Mage</name>
+      <desc>#5Your own note, on the margin of the page:#0 !l When the World Fusion ended, something spoke inside my head. There was no mouth and no sound. It said that the last door was open, and asked me to come closer. The name that stayed was #9Orathion#0. !d To hear him again, I go back to the #5World Fusion#0 circle, under the open sky, with the emerald in the middle. I scatter next to it #5one essence of each of the ten elements#0 and #5one Pure Essence#0. With the #5Arcane Compendium#0 in hand, I sneak and right click the #5emerald#0. !d He only comes for those who are ripe: !l #5Magic Level 99#0 !l #5World Fusion#0 completed !l #5the ten Guardians#0 defeated !l the #5Mana Shield#0 spell, because I will need it !d Whoever comes along needs none of this, only courage: when he takes me, my mana calls the other mages, and each one decides whether to come.</desc>
+      <relatedEntries />
+    </ritual>
   </structures>
   <mobs>
     <mob id="MobHecate">

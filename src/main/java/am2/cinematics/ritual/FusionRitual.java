@@ -232,6 +232,8 @@ public final class FusionRitual {
         grant(player);
         tell(player, EnumChatFormatting.GREEN, "amcinematics.ritual.sucesso");
         tell(player, EnumChatFormatting.AQUA, "amcinematics.ritual.recompensa");
+        OrathionRitual orathion = AMCinematics.orathion();
+        if (orathion != null) orathion.fused(player, run.x, run.y, run.z);
     }
 
     /** Funde o jogador e entrega a recompensa (também para o comando de operador). */
