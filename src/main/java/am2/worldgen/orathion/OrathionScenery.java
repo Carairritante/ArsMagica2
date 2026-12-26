@@ -43,8 +43,9 @@ public final class OrathionScenery {
 	public void fog(EntityViewRenderEvent.RenderFogEvent event){
 		if (event.fogMode < 0 || !OrathionRealm.isRealm(event.entity.worldObj)) return;
 		float far = event.farPlaneDistance;
-		GL11.glFogf(GL11.GL_FOG_START, far * .42F);
-		GL11.glFogf(GL11.GL_FOG_END, far * 1.12F);
+		// It never closes completely: the near islands must be as clear as the far ones in the sky behind them.
+		GL11.glFogf(GL11.GL_FOG_START, Math.min(70, far * .42F));
+		GL11.glFogf(GL11.GL_FOG_END, Math.max(330, far * 1.3F));
 	}
 
 	@SubscribeEvent

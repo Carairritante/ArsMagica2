@@ -154,6 +154,156 @@
 - 21 sons novos, feitos por `tools/guardians/fire_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
 - Compêndio: a página explica o calor, cada golpe e a resposta de magia, em português e inglês.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, magia de água e de fogo de verdade, apagar e reacender, gelo na pedra, água no sopro, Escavar e três golpes no mergulho, Refletir contra a Marca e as setas, resistência a fogo nas duas fases, sombra e enfraquecimento do Pequeno Sol, ritual no Nether completo e cancelado, gravar e reler o calor e a arena, uma luta inteira com as três fases e a inteligência dele ligada, os três ataques gigantes com e sem resposta, o terreno todo de volta depois de uma luta no Nether, conquista, página do Compêndio e partículas mínimas. Testes novos para as regras e o corpo.
+
+# Alterações de manutenção do AM2.5 LE
+
+## CR-47 — 26/12/2026 (o cenário do Orathion)
+
+- **Dimensão nova**, só para a luta final: `OrathionDimensionID` em `AM2.cfg`, padrão -90, igual no servidor e em todos os clientes. Se outro mod já usar o número, o log avisa e o lugar fica fechado, sem derrubar o jogo.
+- **Arena** de obsidiana e pedra do End, com 90 blocos de largura, veias de mana que brilham e um círculo dourado desenhado em código, que some onde o chão quebrar. Em volta há ilhas com torres em ruínas (dá para subir por dentro), uma biblioteca destruída, livros gigantes e pedras para pular entre eles.
+- **Céu** pintado em código: nebulosa, estrelas, planetas mortos, mar de nuvens e ilhas distantes que aparecem com qualquer distância de visão. `OrathionSky.setMood` deixa tudo vermelho para a cena final.
+- **Um lugar por grupo**: a mesma arena se repete a cada 2048 blocos, e quem entra recebe uma vazia e refeita.
+- **Regras**: ninguém quebra nem coloca blocos, nada nasce sozinho, quem chega fica 5 s sem levar dano, cair tira 20% da vida e devolve ao disco. Quem morre renasce de onde veio, com os itens lá. Quem sai do jogo e volta sem ninguém na arena vai para casa.
+- `/orathion ir`, `sair` e `refazer` (operadores) visitam o lugar sem o ritual.
+- Bloco novo: Obsidiana com Veias de Mana, sem receita. O ritual, o Orathion e a luta não fazem parte desta mudança.
+
+## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
+
+- Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
+- Os sons que mais se repetem (dor, voz de espera, golpes curtos) têm duas ou três versões, e o jogo sorteia uma.
+- **Voz dos Guardiões**: o som de espera, de dor e de morte só alcançava 16 blocos e quase sumia na borda da arena. Agora alcança 64 em todos os dez.
+- As armaduras de Guardião e a do Arquimago usam alguns desses sons, então elas também mudam.
+- As gravações são de domínio público (CC0), renderizadas pelo earshot. Fontes em `tools/guardians/recorded.md`, receitas em `tools/guardians/*_sounds.py`, o que elas dividem em `recorded.py`.
+- O JAR cresce uns 2 MB. Medido por números e aberto num cliente pequeno; não ouvido em jogo.
+
+## CR-47 — 25/12/2026 (JAR menor, etapas 2 e 3)
+
+- O JAR caiu de 45,2 para uns 26,3 MB, já com os dez chefes novos.
+- **Saiu o que ninguém mais usava**: dez sons antigos (os ataques de antes dos Guardiões do Raio, do Fogo e do Inverno, o ataque da vaca infernal e o aviso de magia liberada) e a imagem `lightning_sigil`, que o raio novo substituiu. O Playground não usa nenhum deles. Um teste confere que todo som tem arquivo e todo arquivo tem som.
+- **Círculos de conjuração**: os 13 arquivos tinham os mesmos cubos. Agora há um só (`geometry.mesh`), e cada variante guarda onde fica cada face na sua imagem (`.uv`). O desenho é idêntico.
+- **Efeito Psychedelic em código**: a névoa colorida é calculada quando a fase começa, e a teia é desenhada em 3D. As duas agora se movem. São parecidas com as imagens de antes, não iguais, e cobrem a tela inteira em qualquer escala de interface. Saíram 12 imagens.
+- **Menos cores**: ícones de magia, prévias da bússola, partículas, telas, alguns blocos e as imagens de dentro dos modelos passaram para 256 cores quando a diferença é pequena. Os quatro fundos da árvore de habilidades viraram JPEG (`SkillTree_*.jpg`); um pacote de recursos que troque o `.png` antigo precisa do nome novo.
+- **Sons mais comprimidos**: os dos chefes novos foram gerados de novo pelos mesmos scripts, direto na qualidade final. Os demais foram recomprimidos, com a mesma duração, a não ser por poucos milésimos de segundo no fim de alguns.
+- Asas, escudo, corte, arsenal, Passagem Arcana e os corpos e efeitos dos chefes não perderam cor. Os sons das asas também não mudaram.
+- `tools/shrink_assets.py` faz o mesmo com arquivos novos. Rodar de novo não muda o que já foi reduzido.
+- Testado num cliente pequeno, com fotos da mesma cena antes e depois: ícones, árvore, prévias, os 11 raios contínuos, os círculos e o Psychedelic. Não testado: pack completo, Angelica, servidor dedicado e os sons ouvidos em jogo.
+
+## CR-47 — 25/12/2026 (Armadura do Arquimago em estilo anime: a soma das quatro)
+
+- **Visual**: quatro modelos novos. Porcelana branca, ouro e pano da noite estrelada: coroa de fênix com penas, peitoral com a pedra da Terra, ombreiras de três camadas, manoplas, capa de duas caudas que voa com a corrida, saia e grevas com asas de Ender. Quatro pedras flutuam em volta (fogo, terra, água e fim), e com o conjunto completo há um círculo mágico nas costas. São 187 caixas escritas por `tools/armor/archmage_armor.py` e uma textura de 3,5 KB. Ícones novos de `tools/armor/archmage_icons.py`.
+- **Cada peça tem todos os poderes da peça de Guardião de que é feita**: o capuz os do elmo do Fogo, as vestes os da armadura da Terra, as calças os dos Orbes de Água e as botas os das Botas do Ender. Os três que cancelam a morte agem um de cada vez.
+- **E mais**: capuz com visão noturna; vestes com 2 de absorção por segundo até 60 (era 1 até 38) e nada empurra; calças que baixam a mana das magias em 20% e a fadiga em 40%; botas com 50% mais velocidade e voo ao segurar pular. Como o voo usa o pulo, o Passo Sombrio delas sai só na tecla dele.
+- **Atributos**: o conjunto segura 96% do dano (era 90%) e não se gasta. Cada peça sozinha segura mais que a de Guardião de que é feita: capuz 40%, vestes 82%, calças 45%, botas 35%, multiplicando entre si. Se quebrasse no golpe mortal, não poderia impedi-lo.
+- **Conjunto completo**: magias 35% mais fortes (era 10%), duração 2,5 vezes (era 2), mana de volta em 35% do tempo (era 50%). Lançar ao céu continua.
+- **Magia Suprema**: cada magia acende uma pedra; com as quatro acesas, as magias causam o dobro de dano por 6 segundos.
+- **Domínio do Arquimago** (tecla H): o chão vira o céu da noite, 14 blocos em volta, por 10 segundos. A cada 0,6 segundo uma pedra golpeia os inimigos (12 mais 4% da vida, até 40; nos Guardiões, só 12). Dentro dele o mago recebe metade do dano e recupera mana. Descansa 1 minuto. As pedras acesas e o descanso aparecem sobre a barra de mana.
+- **Defeito antigo**: qualquer criatura ferida ficava com resistência a empurrão de -1 ou 1 gravada, um golpe sim e outro não. Retirado; jogadores que já tinham o valor errado o recuperam ao entrar.
+- Saíram os modelos antigos das Antenas, dos Orbes e do peitoral, que só o Arquimago ainda usava.
+- Compêndio e dicas em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: cada peça sozinha, as quatro juntas, golpes de 100, socos, três golpes mortais seguidos, Magia Suprema, Domínio e o descanso dele, defeito do empurrão. Não testado: servidor dedicado, outro jogador, PvP, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Orbes de Água: a perneira do Guardião da Água em estilo anime)
+
+- **Visual**: calça de água funda, joelhos e fivela de ouro, cinto de duas cordas de água trançadas, um casaco de correntes que voa com a corrida e cinco Gotas girando em volta. Tudo é desenhado por código, sem imagem nova. O ícone, o item na mão e no chão usam o mesmo desenho.
+- **Proteção**: segura 40% do dano que uma armadura segura (antes, nada), dá 5 corações a mais, gasta metade da durabilidade e não gasta com fogo. A conta dela multiplica a das outras peças em vez de somar, para ninguém chegar à imunidade.
+- **Cinco Gotas**: cada golpe gasta uma e passa pela metade. Uma volta a cada 4 segundos, ou 1,75 na água e na chuva. Quando a última acaba, fica uma cópia falsa que atrai os monstros (uma a cada 15 segundos). As Gotas aparecem ao lado da barra de itens.
+- **Passo da Maré**: pular correndo e agachar no ar. Uma onda leva o jogador uns 10 blocos, nada o acerta por 0,6 segundo, e quem está no caminho leva 16 e é arrastado. Gasta uma Gota.
+- **Corpo d'Água**: o golpe que mataria não mata. O jogador fica com 40% da vida, as cinco Gotas de volta, 2,5 segundos sem levar dano e invisível, e duas cópias falsas. Descansa 2 minutos. O vazio e o comando de matar continuam matando.
+- **Cópias falsas**: duram 8 segundos ou 3 golpes e estouram com 14 de dano e lentidão. Chefes não são enganados. Animais, aldeões, bichos domados, invocações, aliados e terrenos protegidos ficam de fora dos golpes.
+- **Água**: andar sobre água parada (agachar mergulha), enxergar e minerar dentro dela, apagar o fogo do corpo, recuperar vida quando molhado e 30% menos mana em magias que têm água. Respirar e não ser empurrado continuam.
+- Compêndio e dicas do item em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: Gotas, volta delas, golpe mortal, cópias, Passo da Maré com zumbis, andar, mergulhar e subir da água, desconto de mana, ícone e barra. Não testado: servidor dedicado, outro jogador, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Elmo do Guardião do Fogo: visual de anime, fornalha, sopro e renascimento)
+
+- **Visual**: as antigas Antenas viraram um elmo inteiro, com o rosto do Guardião como máscara de guerra: basalto, laca vermelha, crista de ouro, presas, chifres e uma juba de chamas que reage à corrida. Tudo desenhado por código com texturas do próprio jogo, sem imagem nova no JAR. O id do item (`fire_ears`) e a receita do capuz do Arquimago não mudaram.
+- **Atributos**: absorve 35% de todo dano (antes, nada), mostra 5 de armadura e tem o dobro da durabilidade. A prioridade 3 em `ArmorProperties` faz a absorção multiplicar com a das outras peças, em vez de somar até a imunidade.
+- **Fornalha** (0 a 100 de calor): dar golpes, levar golpes e beber fogo aquecem; descanso e água esfriam. Cheia, dá mais 40% de dano em tudo e 90% em fogo, e corta mais 20% do dano recebido.
+- **Bebe fogo e lava**: a imunidade continua, e agora cada meio segundo de fogo devolve 1 de vida e 2% da mana.
+- **Fogo azul**: ao chegar em 100 e até cair a 40, mais 25% de dano, e o fogo do elmo fere quem tem resistência a fogo, pela metade.
+- **Resposta**: quem fere de perto recebe 4 de fogo (8 em azul, 12 como estrela) e queima.
+- **Sopro do Inferno**: agachar duas vezes gasta 35 de calor e sopra por 2 segundos, até 11 blocos (14 em azul, 17 como estrela). Não fere aliados, animais domados nem invocações do jogador, e não funciona voando ou na água.
+- **Renascer da Fênix**: a morte é cancelada a cada 4 minutos, com metade da vida, efeitos ruins retirados, explosão de 40 em 9 blocos e 12 segundos como estrela branca. O tempo fica no jogador, então trocar de elmo não ajuda. O vazio e `/kill` ainda matam.
+- Uma chama ao lado da barra rápida mostra o calor; a brasa embaixo dela, e a joia da testa, apagam enquanto a fênix descansa. Com o elmo a visão dentro da lava é mais clara e o fogo não cobre a tela.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano com e sem elmo, lava, resposta, força por calor, sopro frio, quente e azul, lobo domado, morte com renascimento e a segunda morte dentro do intervalo, desenho no corpo, no inventário, na mão e no chão. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
+
+
+## CR-47 — 25/12/2026 (Armadura da Terra em estilo anime)
+
+- **Visual**: peitoral novo, feito da mesma rocha, ouro e cristal do Guardião da Terra, com contorno de tinta, runas que brilham, cristais nos ombros e nas costas, manoplas e quatro placas flutuantes. Tudo é desenhado por código com a textura que o Guardião já tem, sem imagem nova no JAR.
+- **Mais forte**: segura 80% do dano (era 70%), com prioridade própria no cálculo do Forge, para multiplicar com as outras peças em vez de somar até a imunidade. Mais 10 corações, conserta-se sozinha e nunca quebra.
+- **Placas de pedra** (4): cada golpe de 2 ou mais quebra uma, que segura 60% dele e devolve estilhaços (8) a até 5 blocos. Uma volta a cada 5 segundos. Com uma de pé, nada empurra quem a usa.
+- **Punhos da Montanha**, de mão vazia: mais 12 de dano (era 4). O terceiro soco seguido causa mais 26 e uma onda de 14 em volta. Os dois primeiros empurram pouco, para dar tempo do terceiro; correndo, o soco continua jogando longe.
+- **Mergulho**: no ar, a 3 blocos ou mais do chão, olhar para baixo e agachar. Cai como um meteoro sem ferir quem mergulha, com 12 a 60 de dano conforme a queda.
+- **Coração da Montanha**: um golpe mortal não mata. A vida volta à metade, as placas voltam e a armadura arde por 10 segundos, com metade do dano recebido e 50% a mais nos golpes. Descansa por 2 minutos, contados no item e no jogador, então um segundo peitoral não salva de novo. Não vale para a queda no vazio.
+- As ondas só ferem monstros, quem está atacando o jogador e, com PVP ligado, outros jogadores. Animais, aldeões e invocações do próprio jogador ficam de fora.
+- Compêndio e dica do item atualizados em português e inglês. A dica mostra as placas e o descanso do coração.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano dos três socos e da onda, vaca poupada, as quatro placas gastas uma a uma, estilhaços, vida e firmeza que saem com a peça, golpe de 4.000 que não mata, dano reduzido enquanto arde, segundo peitoral que não salva de novo, mergulho de 20 blocos sem ferir, visual de quatro lados, agachado, com espada na mão, no inventário e no Compêndio. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, PVP, Angelica/shaders, mods que trocam o modelo do jogador e o pack completo.
+
+## CR-47 — 25/12/2026 (Botas do Ender: modelo de anime e poderes do Guardião)
+
+- **Visual**: placas de obsidiana, garras de osso, pele de vazio com as estrelas do End e uma asa em cada tornozelo, que abre ao correr, cair ou andar no teto. Tudo desenhado por código com texturas do próprio jogo; `ender_1.png` saiu do JAR. O item também aparece como o par em 3D.
+- **Atributos**: absorvem 30% do dano (antes 0), 40% mais velocidade, metade dos empurrões, salto mais alto e sobem um bloco sem pular. Gastam um quinto do que gastavam. A redução tem prioridade própria (4), então multiplica com as outras peças em vez de somar até a imunidade.
+- **Passo Sombrio**: saltar no ar, ou a tecla nova (G), atravessa até 16 blocos na direção do olhar. A garra fere em 28 os monstros do caminho. Pausa de 1 segundo; matar libera na hora. Paredes o detêm. Com voo ligado, só a tecla.
+- **Queda do Abismo**: agachar enquanto cai mergulha; de 4 blocos ou mais, o impacto fere em volta (18 a 90, raio de 4 a 9). Nenhuma queda fere quem as usa. Não quebra blocos.
+- **Corpo de Vazio**: a cada 7 segundos, o golpe de uma criatura atravessa o jogador, e a próxima garra em 2,5 segundos fere em dobro.
+- **Gravidade invertida**: como antes, e agora também no ar. **O vazio devolve**: quem cai do mundo volta ao último lugar firme, a cada 20 segundos.
+- A garra e o impacto só ferem monstros, chefes e jogadores com PvP; animais, aldeões, mascotes e terrenos protegidos de outros ficam de fora.
+- **Defeito antigo**: um jogador de cabeça para baixo era desenhado no lugar errado quando a câmera não estava nos olhos dele, e a câmera girava junto. Corrigido.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano, absorção sozinhas e com o peitoral da Terra, cada poder, inventário e atributos ao tirar as botas. Testes novos para as regras e o modelo.
+- Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo.
+
+## CR-47 — 25/12/2026 (Guardião do Ender: os golpes de sempre em estilo anime, magia e ritual)
+
+- **Corpo**: um dragão humanoide de placas de obsidiana, ossos claros e asas com pele de vazio. Pelas fendas do corpo se veem as estrelas do End. Tudo é desenhado por código com texturas que o jogo já tem, sem imagem nova no JAR.
+- **O que vem do Guardião antigo**: ele continua entrando no chão, atirando ao longe, investindo contra o alvo, rugindo, se fechando nas asas, aprendendo com o que o fere e se curando quando um enderman o ataca. As Mãos dos Mortos, que tinham ficado fora do jogo, agora existem.
+- **Tamanho**: junto com o do Fogo ele é o topo dos Guardiões. O corpo tem 5,8 blocos de altura, e 8,3 na terceira fase. A arena dele tem 28 blocos de raio. Todos os golpes cresceram com ele, e os avisos ficaram mais longos para dar tempo de sair a pé.
+- **Memória**: ele guarda o último tipo de golpe que o feriu, e a luz do peito mostra qual é. O mesmo golpe de novo não faz nada e, a partir da quinta repetição, o cura. Ele esquece em 8 segundos ou quando outro tipo o acerta. Magia continua ferindo o dobro.
+- **Passo Sombrio** (garra, 11 de dano): afunda no chão e sai atrás do alvo. Virar e bater antes da garra o atordoa por 3,5 segundos, recebendo 25% a mais.
+- **Asas do Vazio** (3 ou 5 crescentes, 8 cada) e **Pérolas do Exílio** (4 ou 6, 7 cada, e jogam quem acertam para outro lugar): Refletir devolve os dois. As crescentes têm 9 blocos de largura, passam rente ao chão e podem ser puladas.
+- **Buraco Negro** (4,5 segundos, alcance de 24 blocos): uma esfera negra com anel de luz, disco de pinceladas que gira mais rápido por dentro, a luz do disco dobrada por cima e por baixo, raios e tinta em volta. Puxa quem está perto, com a vida e a mana, e estoura no fim (9). Três magias que o firam o fazem desabar e o atordoam.
+- **Rugido do Outro Mundo** (4, a até 18 blocos): cega, silencia e empurra. Um bloco no caminho protege; Visão Verdadeira evita a cegueira.
+- **Casulo de Asas**: devolve magias e estoura no fim (7). Dissipar abre as asas e o atordoa.
+- **Investida do Vazio** (1 ou 3 passadas, 15 cada): o caminho aparece antes no chão. No fim as garras ficam presas por 1,7 segundo. Matar um jogador com ela o cura em 200.
+- **Mãos dos Mortos** (3 ou 5, 7 cada): prendem quem está no chão e não alcançam quem está no ar.
+- **Segunda fase**, com metade da vida: **Olho do Fim**, três olhares. Quem estiver olhando quando ele se abre leva 13, perde um quarto da mana e fica cego. Virar o rosto basta; Refletir devolve o olhar e o atordoa.
+- **Garras do Abismo** (segunda fase, três vezes, 18 cada): cinco rasgos paralelos de 64 blocos, com o caminho marcado antes no chão. **Queda dos Pilares** (18 pilares, 16 cada): cada um cai num círculo marcado e fica de pé por um tempo.
+- **Terceira fase**, com um quarto da vida: ele cresce, abre um segundo par de asas e as Mãos dos Mortos ficam gigantes (14). **O Fim de Tudo**: sobe ao centro da arena, puxa todos e drena mana por 6 segundos, e estoura na arena inteira (40). É um buraco negro com mais de 20 blocos de largura, que se fecha sobre si mesmo e fica branco antes de estourar. Ficar atrás de um dos quatro pilares protege; cinco magias que o firam interrompem tudo e o atordoam.
+- **Arena que se quebra**: rasgos, pilares, o Buraco Negro e o estouro final abrem valas e crateras de até 3 blocos por golpe, só dentro da barreira do ritual. O terreno volta sozinho alguns segundos depois da luta. Nada cai como item, e baús, máquinas, árvores e terrenos protegidos ficam como estão. Com `mobGriefing` desligado nada se quebra. Sempre sobra chão por baixo, para não abrir buraco para o vazio do End.
+- **Ritual**: a receita é a mesma. O carvão e o Black Aurem se acendem, e ele sobe de uma poça de vazio, dentro da mesma barreira dos outros Guardiões. Quebrar o carvão antes do fim cancela e devolve as oferendas. Aparição de 5,8 segundos e morte de 6,7 segundos.
+- Vida (490), armadura (16), limite de 7 por golpe e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- Dez sons novos, feitos por `tools/guardians/ender_sounds.py`. O corpo vem de `tools/guardians/ender_guardian.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página conta como ele luta e a resposta para cada golpe, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe nas duas fases, Refletir contra crescentes, pérolas e olhar, garra interrompida com espada, três magias de verdade contra o Buraco Negro, Dissipar no Casulo, Visão Verdadeira e bloco no caminho do Rugido, Mãos desviadas no ar, rosto virado para o Olho, memória, cura e esquecimento, enderman que o ataca, ritual completo e cancelado, Guardião preso na arena, gravar e reler a segunda e a terceira fase, dano dos golpes gigantes, pilar que protege do Fim de Tudo, cinco magias que o interrompem, terreno do End que volta igual depois da luta (raio de 28), crescentes puladas nas duas fases, luta com a inteligência dele ligada (quatro trechos, de 180, 120, 60 e 20 segundos, os dois últimos até a morte), prêmios, página do Compêndio, partículas mínimas e o disfarce da Caixa de Ilusões, que continua com o visual antigo. Testes novos para as regras, as poses, as asas e o modelo.
+- Não testado: uma luta inteira sem interrupção (com magias fracas ela passa de 5 minutos), servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
+
+## CR-47 — 25/12/2026 (Raio, Explosão e Escavar sem limite de conjurações)
+
+- O limite de 3 conjurações a cada 10 segundos, compartilhado por Raio, Explosão e Escavar, foi retirado, com a mensagem "3/3: aguarde".
+- Continuam como estavam: raios e explosões seguidos do mesmo conjurador se juntam num só, um raio por bloco em cada tick, Zonas dessas magias pulsam a cada 1,5 segundo e Ondas têm no máximo 3 pulsos.
+- Dano, custo de mana e exaustão não mudaram. O Compêndio foi atualizado em português e inglês.
+
+## CR-47 — 25/12/2026 (Guardião do Fogo: calor, golpes de anime, ritual e morte)
+
+- **Corpo**: a fornalha antiga continua, com rabo de fogo, orelhas e punhos grandes, agora em basalto, ouro e rocha derretida, com chamas desenhadas em código. Não há textura nova: ele usa ícones de blocos do próprio jogo.
+- **Calor** (10 pontos): cada magia tira 1, terra e gelo 1,5, água 3, espada e vento meio. Sem calor ele apaga e vira pedra por 5,5 segundos: a armadura cai de 17 para 6 e ele recebe 50% a mais, ou o dobro com gelo. Enquanto arde, o gelo fere só um terço, como antes. Fogo continua curando, e agora também o acende de volta. A cada vez que é apagado ele volta com 2 pontos a mais, até 18.
+- **Golpes**, todos vindos da luta antiga: Setas do Purgatório (7, ou 12 na segunda fase; Refletir devolve), Garras da Fornalha (três golpes e uma lâmina de fogo no chão), Sopro do Inferno (água na garganta o corta e o atordoa), Mergulho da Fênix (nada por baixo do chão; Escavar perto dele ou três golpes o tiram de lá), Marca da Forja (gasta a armadura do jogador; refletida, derrete a dele) e Chuva de Fogo (cada pedra avisa onde cai e deixa o chão queimando).
+- **Segunda fase**, com metade da vida: ele morre como carvão e renasce em fogo azul, com asas. O fogo azul fere quem tem resistência a fogo. Ganha o Pequeno Sol: cinco colunas se erguem e só a sombra delas protege; magias o enfraquecem, e a água é a melhor.
+- **Um dos dois Bosses mais fortes, com o Ender**: corpo 50% maior (6,3 blocos), arena de 28 blocos de raio em vez de 18, e golpes com alcance uns 50% maior. A vida subiu de 250 para 400 e as pausas entre os golpes ficaram menores.
+- **Boss do fim**: três ataques gigantes. Erupção da Fornalha (oito braços de fogo até a borda, 17 de dano, 2 a 4 vezes seguidas, sempre onde o chão estava inteiro). Voo da Grande Fênix, a partir da segunda fase (cruza a arena 3 ou 4 vezes por uma faixa marcada antes, 18 de dano; água em pleno voo o derruba). Supernova, só na terceira (puxa todos por 7 segundos e explode com 36 de perto e 15 de longe; 7 pontos de magia a apagam, e a água vale 3).
+- **Terceira fase, a Estrela Branca**, com 30% da vida: ele cresce, ganha uma coroa e quatro asas de fogo branco, e pedras em chamas caem o tempo todo.
+- **Efeitos**: o Pequeno Sol e a Supernova têm superfície que se move, laços de fogo e coroa de raios; a Supernova ganha um disco girando em volta e corta o céu com luz antes de explodir. O sopro abre anéis de pressão.
+- **A arena se quebra e volta**: os ataques grandes abrem valas e crateras só dentro da barreira do ritual, e todo o terreno retorna quando a luta acaba (peça comum `ArenaGround`, do Guardião da Terra). Sem ritual, nenhum golpe novo quebra blocos.
+- **Ritual**: a mesma receita, no Nether. Os traços de ouro se acendem, e quebrar um deles antes do fim cancela e devolve a essência. A luta acontece na mesma barreira dos outros Guardiões. A lava em volta continua virando netherrack.
+- **Morte**: ele se desfaz em carvão e uma fênix sobe do que sobrou.
+- **Defeito antigo**: a fraqueza à água nunca valia para a magia de água dos jogadores, só para afogamento comum. Agora vale, com dano em dobro.
+- A lava também o alimenta, mas quatro vezes mais devagar que uma magia de fogo.
+- Armadura enquanto arde, limite de 7 por golpe antes dos multiplicadores e prêmios não mudaram. O intervalo entre dois golpes que contam é de 1,1 segundo, ou 0,8 com ele atordoado.
+- 21 sons novos, feitos por `tools/guardians/fire_sounds.py`. Valem as opções `Guardian_Screen_Effects` e `Slash_Impact_Frames`.
+- Compêndio: a página explica o calor, cada golpe e a resposta de magia, em português e inglês.
+- Testado em jogo num cliente pequeno, em mundo de um jogador: dano de cada golpe, magia de água e de fogo de verdade, apagar e reacender, gelo na pedra, água no sopro, Escavar e três golpes no mergulho, Refletir contra a Marca e as setas, resistência a fogo nas duas fases, sombra e enfraquecimento do Pequeno Sol, ritual no Nether completo e cancelado, gravar e reler o calor e a arena, uma luta inteira com as três fases e a inteligência dele ligada, os três ataques gigantes com e sem resposta, o terreno todo de volta depois de uma luta no Nether, conquista, página do Compêndio e partículas mínimas. Testes novos para as regras e o corpo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. O equilíbrio com armas e magias do pack precisa de jogadores. Nome CR-47 mantido; identificar pelo SHA-256.
 
 ## CR-47 — 25/12/2026 (Guardião do Inverno: casca de gelo, punhos que voam, Zero Absoluto e a fase de titã)
