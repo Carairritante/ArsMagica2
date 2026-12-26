@@ -30,6 +30,7 @@ final class ActorRenderer {
     private final ModelBook book = new ModelBook();
     private final RitualRenderer ritual = new RitualRenderer();
     private final OrathionStage orathion = new OrathionStage();
+    private final ArenaRaise arena = new ArenaRaise();
     private final Scene.ActorKey key = new Scene.ActorKey();
     private final double[] offset = new double[3];
     private double anim;
@@ -45,16 +46,28 @@ final class ActorRenderer {
         orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
     }
 
-    void prepare(Scene scene) {
+    void prepare(Scene scene, World world, double x, double y, double z, float yaw) {
         orathion.prepare(scene);
+        arena.start(scene, world, x, y, z, yaw);
     }
 
     void tick(Scene scene, double time, boolean sustaining) {
         orathion.tick(scene, time, sustaining);
+        arena.tick(time);
+    }
+
+    /** O disco voltando ao lugar; como faz parte do mundo, vai antes das nuvens e dos efeitos. */
+    void drawArena(Minecraft mc, double time, float partial) {
+        arena.draw(mc, time, partial);
+    }
+
+    boolean alone(double time) {
+        return arena.alone(time);
     }
 
     void calm() {
         orathion.calm();
+        arena.stop();
     }
 
     /**

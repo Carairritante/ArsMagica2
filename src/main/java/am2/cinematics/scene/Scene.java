@@ -45,7 +45,9 @@ public final class Scene {
         /** O Fim do Mundo do amigo veterano: a lâmina que sobe e a linha que dá a volta no planeta. */
         SLASH,
         /** O mundo do jogador, atrás dele: o que o Orathion quer destruir. */
-        HOME;
+        HOME,
+        /** O disco do Orathion erguido pela magia do jogador; {@code reach} é até onde ela já chegou, em blocos. */
+        ARENA;
         /** Efeitos presos ao corpo do jogador, sem posição própria. */
         public boolean onBody() {
             return this == VEINS || this == EYES || this == WINGS;
@@ -53,7 +55,7 @@ public final class Scene {
 
         /** Tem um lugar no mundo ({@code pos} ou {@code attach}). */
         public boolean placed() {
-            return !onBody() && this != NIGHT;
+            return !onBody() && this != NIGHT && this != ARENA;
         }
 
         /** Tão grande e longe que é desenhado junto com o céu, atrás de todos os blocos. */
@@ -527,6 +529,7 @@ public final class Scene {
         else if ("wings".equals(name)) type = ActorType.WINGS;
         else if ("slash".equals(name)) type = ActorType.SLASH;
         else if ("home".equals(name)) type = ActorType.HOME;
+        else if ("arena".equals(name)) type = ActorType.ARENA;
         else throw new IllegalArgumentException("tipo de ator desconhecido: " + name);
 
         JsonArray array = array(o, "keys");

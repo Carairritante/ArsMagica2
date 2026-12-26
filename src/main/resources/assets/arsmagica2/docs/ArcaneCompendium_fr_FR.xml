@@ -1868,6 +1868,12 @@
       <desc>Des légendes sont racontées à voix basse à propos du vrai gardien du Néant.  D'yeux brillants d'une lueur haineuse, et d'une peau écaillée aussi noire qu'une nuit sans lune.  Hélas, les légendes de ce cauchemar vivant sont vagues au mieux et toujours emballées dans le voile de la spéculation.  La vérité est que nul n'a jamais vu le gardien Nihilique et survécu.  La légende la plus commune est celle Magnus Severinus, l'Archimage de la Seconde Ère.  Au sommet de sa puissance, on dit qu'il était capable de déplacer des montagnes d'une seule pensée, de créer de luxurieux jardins sur les terrains les plus désolés, et de créer des barrères qui pouvaient arrêter net une armée.  Hélas, sa conseillère la plus intime tomba malade, et son malveillant beau-fils avait pris sa place.  Guidé par ses mots mielleux encouragant son pouvoir et le rendant arrogant, il rassembla le conclave et devant eux tous, déchira le tissu qui sépare les mondes, ouvrant un portail vers le Néant qui pulsait d'une douce lueur pourpre qui semblait presque repousser la lumière à proximité.  Il entra, et invoqua le gardien.  Il n'eut jamais le temps de hurler.  Un morceau de papier, taché de sang noir, resortit du portail et celui ci se referma.  Sur le papier était inscrit le rituel suivant: !d Dans le Néant, autour d'un aurem noir, placer un marquage d'or.  Allumer un feu de chaque coté du marquage.  Lancez y une Essence Nihilique et un Oeil du Néant pour déstabiliser l'aurem et invoquer le gardien. !d Le papier fut enfermé dans des coffres-forts magiques et oublié pendant des millénaires...jusqu'à aujourd'hui.</desc>
       <relatedEntries></relatedEntries>
     </boss>
+    <boss id="BossOrathion">
+      <name>Orathion</name>
+      <desc>Niveau recommandé : 99.</desc>
+      <picture>orathion</picture>
+      <relatedEntries />
+    </boss>
   </bosses>
   <blocks>
     <block id="illusionBlocks">

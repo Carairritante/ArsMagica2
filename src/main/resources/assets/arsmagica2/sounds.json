@@ -1822,6 +1822,24 @@
 			"orathion/wings_break"
 		]
 	},
+	"orathion.void_fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/void_fall"
+		]
+	},
+	"orathion.arena_first": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/arena_first"
+		]
+	},
+	"orathion.arena_raise": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/arena_raise"
+		]
+	},
 	"orathion.presence": {
 		"category": "hostile",
 		"sounds": [
