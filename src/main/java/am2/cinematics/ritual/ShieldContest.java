@@ -14,20 +14,38 @@ final class ShieldContest {
     /** Ticks sem segurar até o planeta cair, e segurando até recuperar o que cedeu. */
     static final int FALL_TICKS = 80, RECOVER_TICKS = 140;
 
+    /** Até onde o planeta cede enquanto ainda há amigos para aparecer. */
+    static final double WAITING = 0.8;
+
     private double push, danger;
     private int age;
     private boolean started;
 
     void tick(boolean held, int helpers) {
+        tick(held, HELP * helpers, 1, 1, true);
+    }
+
+    /**
+     * @param help quanto os amigos aceleram (1 = tanto quanto quem segura)
+     * @param fall ritmo em que o planeta desce quando o escudo falha (1 = normal)
+     * @param recover ritmo em que a tela se recupera (1 = normal)
+     * @param finish falso enquanto ainda não é hora de vencer
+     */
+    void tick(boolean held, double help, double fall, double recover, boolean finish) {
         if (won() || lost()) return;
         age++;
         started |= held;
         if (held) {
-            push = Math.min(1, push + (1 + HELP * helpers) / SOLO_TICKS);
-            danger = Math.max(0, danger - 1.0 / RECOVER_TICKS);
+            push = Math.min(finish ? 1 : Math.max(push, WAITING), push + (1 + help) / SOLO_TICKS);
+            danger = Math.max(0, danger - recover / RECOVER_TICKS);
         } else if (started || age > GRACE_TICKS) {
-            danger = Math.min(1, danger + 1.0 / FALL_TICKS);
+            danger = Math.min(1, danger + fall / FALL_TICKS);
         }
+    }
+
+    /** O planeta espera: segurar agora não custa mana. */
+    boolean waiting(boolean finish) {
+        return !finish && push >= WAITING;
     }
 
     double push() {

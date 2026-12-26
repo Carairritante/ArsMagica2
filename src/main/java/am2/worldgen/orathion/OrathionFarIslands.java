@@ -18,7 +18,7 @@ import java.util.Map;
  * plan as the near ones, turned once into plain coloured faces, and drawn as part of the sky.
  */
 @SideOnly(Side.CLIENT)
-final class OrathionFarIslands {
+public final class OrathionFarIslands {
 	/** Size, seed and height of the tower of each shape. */
 	private static final int[][] SHAPES = { { 19, 131, 27 }, { 15, 149, 21 }, { 12, 167, 0 }, { 17, 181, 24 } };
 	/** Shape, then the place from the centre of the disc and a turn in quarters. */
@@ -75,6 +75,22 @@ final class OrathionFarIslands {
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 
+	private static int world = -1;
+
+	/** The whole place, disc and islands, for a scene seen from farther than the game shows. Origin on the floor of the disc's centre. */
+	public static void drawWorld(){
+		if (world < 0){
+			world = GL11.glGenLists(1);
+			GL11.glNewList(world, GL11.GL_COMPILE);
+			faces(OrathionStage.plan());
+			GL11.glEndList();
+		}
+		GL11.glPushMatrix();
+		GL11.glTranslated(0, -80, 0);
+		GL11.glCallList(world);
+		GL11.glPopMatrix();
+	}
+
 	private static final int[][] SIDES = { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 	private static final float[] SHADE = { .84F, .30F, .46F, .52F, .68F, .60F };
 
@@ -83,17 +99,21 @@ final class OrathionFarIslands {
 		for (int s = 0; s < SHAPES.length; s++){
 			OrathionStage plan = new OrathionStage(SHAPES[s][0], SHAPES[s][1], SHAPES[s][2]);
 			GL11.glNewList(lists + s, GL11.GL_COMPILE);
-			Tessellator t = Tessellator.instance;
-			t.startDrawingQuads();
-			for (Map.Entry<Long, byte[]> part : plan.parts()){
-				int cx = (int)(part.getKey() >> 32) << 4, cz = (int)(long)part.getKey() << 4;
-				for (int x = cx; x < cx + 16; x++)
-					for (int z = cz; z < cz + 16; z++)
-						for (int y = OrathionStage.BOTTOM; y < OrathionStage.TOP; y++) block(t, plan, x, y, z);
-			}
-			t.draw();
+			faces(plan);
 			GL11.glEndList();
 		}
+	}
+
+	private static void faces(OrathionStage plan){
+		Tessellator t = Tessellator.instance;
+		t.startDrawingQuads();
+		for (Map.Entry<Long, byte[]> part : plan.parts()){
+			int cx = (int)(part.getKey() >> 32) << 4, cz = (int)(long)part.getKey() << 4;
+			for (int x = cx; x < cx + 16; x++)
+				for (int z = cz; z < cz + 16; z++)
+					for (int y = OrathionStage.BOTTOM; y < OrathionStage.TOP; y++) block(t, plan, x, y, z);
+		}
+		t.draw();
 	}
 
 	private static void block(Tessellator t, OrathionStage plan, int x, int y, int z){

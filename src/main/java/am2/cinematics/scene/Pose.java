@@ -10,6 +10,8 @@ import java.util.List;
 public final class Pose {
     /** Índices de um braço. */
     public static final int X = 0, Y = 1, Z = 2, ELBOW = 3;
+    /** Índices de uma perna, além de {@link #X}: abrir para o lado e dobrar o joelho. */
+    public static final int SPREAD = 1, KNEE = 2;
     /** Ângulo do braço direito parado segurando um item (ModelBiped). */
     private static final double HOLDING_X = -18;
     /** Distância do cotovelo até a palma, em pixels do modelo. */
@@ -36,10 +38,14 @@ public final class Pose {
         /** Luz no corpo, para ele não sumir numa cena escura (0 = a do lugar, 1 = cheia). */
         public double light;
         public final double[] right = new double[4], left = new double[4];
+        /** Tronco dobrado para a frente a partir do quadril, em graus. */
+        public double waist;
+        /** Pernas: {@link #X} (negativo leva a coxa para a frente), {@link #SPREAD} e {@link #KNEE} (dobra para trás). */
+        public final double[] rightLeg = new double[3], leftLeg = new double[3];
         /** Chega a este ponto em velocidade constante ("ease": "linear"), em vez de parar nele. */
         public boolean even;
 
-        void copy(Key from) {
+        public void copy(Key from) {
             weight = from.weight;
             head = from.head;
             tremor = from.tremor;
@@ -50,13 +56,38 @@ public final class Pose {
             kick = from.kick;
             hidden = from.hidden;
             light = from.light;
+            waist = from.waist;
+            System.arraycopy(from.rightLeg, 0, rightLeg, 0, 3);
+            System.arraycopy(from.leftLeg, 0, leftLeg, 0, 3);
             System.arraycopy(from.move, 0, move, 0, 3);
             System.arraycopy(from.right, 0, right, 0, 4);
             System.arraycopy(from.left, 0, left, 0, 4);
         }
     }
 
+    /** Altura do quadril no modelo e comprimento de meia perna, em pixels. */
+    public static final double HIP = 12, HALF_LEG = 6;
+
     private Pose() {}
+
+    /** O corpo se dobra: tronco e pernas são desenhados articulados, com os pés no chão. */
+    public static boolean bends(Key key) {
+        if (key == null) return false;
+        double sum = Math.abs(key.waist);
+        for (int n = 0; n < 3; n++) sum += Math.abs(key.rightLeg[n]) + Math.abs(key.leftLeg[n]);
+        return sum * key.weight > 0.01;
+    }
+
+    /** Quantos pixels o quadril desce para a perna mais esticada (ou o joelho dela) tocar o chão. */
+    public static double drop(Key key) {
+        return bends(key) ? 2 * HALF_LEG - Math.max(reach(key.rightLeg, key.weight), reach(key.leftLeg, key.weight)) : 0;
+    }
+
+    private static double reach(double[] leg, double weight) {
+        double thigh = Math.cos(Math.toRadians(leg[X] * weight));
+        double shin = Math.max(0, Math.cos(Math.toRadians((leg[X] + leg[KNEE]) * weight)));
+        return HALF_LEG * (thigh + shin) * Math.cos(Math.toRadians(leg[SPREAD] * weight));
+    }
 
     /** Fora do intervalo vale o primeiro ou o último ponto. @return falso se não há pose */
     public static boolean sample(List<Key> keys, double time, Key out) {
@@ -75,8 +106,13 @@ public final class Pose {
         out.turn = a.turn + (b.turn - a.turn) * u;
         out.kick = a.kick + (b.kick - a.kick) * u;
         out.light = a.light + (b.light - a.light) * u;
+        out.waist = a.waist + (b.waist - a.waist) * u;
         out.hidden = time >= b.t ? b.hidden : a.hidden;
-        for (int n = 0; n < 3; n++) out.move[n] = a.move[n] + (b.move[n] - a.move[n]) * u;
+        for (int n = 0; n < 3; n++) {
+            out.move[n] = a.move[n] + (b.move[n] - a.move[n]) * u;
+            out.rightLeg[n] = a.rightLeg[n] + (b.rightLeg[n] - a.rightLeg[n]) * u;
+            out.leftLeg[n] = a.leftLeg[n] + (b.leftLeg[n] - a.leftLeg[n]) * u;
+        }
         for (int n = 0; n < 4; n++) {
             out.right[n] = a.right[n] + (b.right[n] - a.right[n]) * u;
             out.left[n] = a.left[n] + (b.left[n] - a.left[n]) * u;
@@ -100,14 +136,21 @@ public final class Pose {
         rotateX(p, x);
         rotateY(p, arm[Y] * weight);
         rotateZ(p, arm[Z] * weight);
-        toLocal(p[0] + (right ? -5 : 5), p[1] + 2, p[2], out);
+        fromTorso(key, p[0] + (right ? -5 : 5), p[1] + 2, p[2], out);
         carry(key, out);
     }
 
     /** Posição do coração no mesmo espaço de {@link #hand}. {@code key} pode ser nulo. */
     public static void heart(Key key, double[] out) {
-        toLocal(1.4, 3.6, -2.2, out);
+        fromTorso(key, 1.4, 3.6, -2.2, out);
         carry(key, out);
+    }
+
+    /** Um ponto do tronco, em pixels do modelo, com o corpo dobrado. */
+    private static void fromTorso(Key key, double x, double y, double z, double[] out) {
+        double[] p = { x, y - HIP, z };
+        if (bends(key)) rotateX(p, key.waist * key.weight);
+        toLocal(p[0], p[1] + HIP + drop(key), p[2], out);
     }
 
     /** Leva junto o que está preso a um corpo que gira, flutua ou foi levado. */

@@ -15,6 +15,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ public final class OrathionRitual {
     static final int CALL_TICKS = 20 * 30, MAX_GUESTS = 4;
     private static final int ESSENCES = 11, NOTICE_TICKS = 20, ALTAR_SPACING = 8, GUARDIANS = 10;
     private static final String OFFERING_TAG = "amcinematicsOfertaOrathion";
-    private static final String SEEN_TAG = "amcinematicsOrathionVistas";
+    private static final String SEEN_TAG = "amcinematicsOrathionVistas", VICTOR_TAG = "amcinematicsOrathionVencido";
 
     private static final class Answer {
         final UUID player;
@@ -151,7 +152,7 @@ public final class OrathionRitual {
             if (mayNotify(player)) Net.channel.sendTo(new RitualReportMessage(missing), player);
             return;
         }
-        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, false, false);
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, false, Collections.<FriendRole>emptyList(), false);
         if (!run.ready()) {
             tell(player, EnumChatFormatting.RED, "amcinematics.ritual.cena");
             return;
@@ -191,7 +192,7 @@ public final class OrathionRitual {
     /** Quem quis ouvir a voz é levado sem ritual nem oferta. */
     void take(EntityPlayerMP player, int x, int y, int z, boolean practice) {
         if (find(player.getUniqueID()) != null) return;
-        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, practice, true);
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, practice, Collections.<FriendRole>emptyList(), true);
         if (!run.ready()) {
             tell(player, EnumChatFormatting.RED, "amcinematics.ritual.cena");
             return;
@@ -218,7 +219,9 @@ public final class OrathionRitual {
         if (find(player.getUniqueID()) != null) {
             throw new IllegalArgumentException(player.getCommandSenderName() + " já está com o Orathion");
         }
-        OrathionRun.Stage stage = OrathionRun.Stage.named(from);
+        List<FriendRole> doubles = doubles(from);
+        OrathionRun.Stage stage = doubles == null ? OrathionRun.Stage.named(from) : OrathionRun.Stage.PLANET;
+        if (doubles == null) doubles = Collections.emptyList();
         if (stage == null) throw new IllegalArgumentException("cenas: " + OrathionRun.Stage.names());
         int x = (int) Math.floor(player.posX), y = (int) Math.floor(player.boundingBox.minY), z = (int) Math.floor(player.posZ);
         if (stage == OrathionRun.Stage.CALL) {
@@ -227,10 +230,37 @@ public final class OrathionRitual {
             y = (int) at[1];
             z = (int) Math.floor(at[2]);
         }
-        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, true, false);
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, true, doubles, false);
         if (!run.ready()) throw new IllegalArgumentException("uma das cenas está com erro; veja o log");
         runs.add(run);
         run.begin(stage);
+    }
+
+    /**
+     * "ajuda" ou "ajuda:agua,terra": a cena do planeta com dublês nos papéis dos amigos.
+     *
+     * @return nulo se não é isso que foi pedido
+     */
+    private static List<FriendRole> doubles(String from) {
+        if (!from.equals("ajuda") && !from.startsWith("ajuda:")) return null;
+        List<FriendRole> out = new ArrayList<FriendRole>();
+        for (String name : (from.equals("ajuda") ? "veterano,agua,terra,raio" : from.substring(6)).split(",")) {
+            FriendRole role = FriendRole.named(name.trim());
+            if (role == null) throw new IllegalArgumentException("papéis: mana, agua, gelo, terra, natureza, ar, raio, veterano");
+            out.add(role);
+        }
+        return out;
+    }
+
+    /** Quem já completou o ritual e venceu o Orathion. */
+    static boolean isVictor(EntityPlayer player) {
+        return persisted(player).getBoolean(VICTOR_TAG);
+    }
+
+    static void markVictor(EntityPlayer player) {
+        NBTTagCompound data = persisted(player);
+        data.setBoolean(VICTOR_TAG, true);
+        player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, data);
     }
 
     /** O ritual em que o jogador está, chamando ou ajudando, ou nulo. */

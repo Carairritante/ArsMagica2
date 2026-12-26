@@ -1,0 +1,157 @@
+package am2.cinematics.client;
+
+import am2.cinematics.AMCinematics;
+import am2.cinematics.network.EffortMessage;
+import am2.cinematics.ritual.FriendRole;
+import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.Scene;
+import am2.cinematics.server.SceneStore;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.world.World;
+
+/**
+ * Os amigos na cena do planeta: o papel de cada um, a pose do momento e a vez dele na câmera. As
+ * poses, a câmera e os sons de cada magia vêm de uma cena pequena, "orathion_ajuda_...", com a
+ * âncora na marca do amigo.
+ */
+final class Friends {
+    /** Diferença tolerada entre o relógio daqui e o do servidor. */
+    private static final int DRIFT = 4;
+
+    static final class Friend {
+        int id = -1;
+        FriendRole role = FriendRole.MANA;
+        /** Ticks desde o começo da cena dele, ou -1. */
+        int age = -1;
+        boolean giving;
+        /** Lugar dele: direita e frente. */
+        double[] mark;
+        private Entity body;
+        private int heard = -1;
+
+        /** Ticks desde o começo da cena dele, com a fração do quadro; negativo se ainda não começou. */
+        double at(float partial) {
+            return age < 0 ? -1 : age + partial;
+        }
+    }
+
+    final List<Friend> all = new ArrayList<Friend>();
+    private final Map<FriendRole, Scene> acts = new EnumMap<FriendRole, Scene>(FriendRole.class);
+    private World world;
+
+    void receive(EffortMessage message, World world, double x, double y, double z, float yaw) {
+        this.world = world;
+        while (all.size() > message.friends.length) dismiss(all.remove(all.size() - 1));
+        for (int i = 0; i < message.friends.length && i < FriendRole.MARKS.length; i++) {
+            if (i == all.size()) all.add(new Friend());
+            Friend friend = all.get(i);
+            if (friend.id != message.friends[i]) dismiss(friend);
+            friend.id = message.friends[i];
+            friend.role = FriendRole.at(message.roles[i]);
+            friend.mark = FriendRole.MARKS[i];
+            friend.giving = message.giving[i];
+            int age = message.ages[i];
+            if (age < 0 || friend.age < 0 || Math.abs(age - friend.age) > DRIFT) {
+                friend.age = age;
+                friend.heard = age < 0 ? -1 : age - 1;
+            }
+            if (friend.id < -1 && friend.body == null) friend.body = enter(friend, world, x, y, z, yaw);
+            if (friend.body == null && friend.id >= 0) friend.body = world.getEntityByID(friend.id);
+        }
+    }
+
+    private static Entity enter(Friend friend, World world, double x, double y, double z, float yaw) {
+        double[] offset = new double[3];
+        Scene.rotate(new double[] { friend.mark[0], 0, friend.mark[1] }, yaw, offset);
+        StageDouble body = new StageDouble(world, friend.role);
+        body.setPositionAndRotation(x + offset[0], y + body.yOffset + offset[1], z + offset[2], yaw, -20);
+        body.rotationYawHead = body.prevRotationYawHead = body.renderYawOffset = body.prevRenderYawOffset = yaw;
+        ((WorldClient) world).addEntityToWorld(friend.id, body);
+        return body;
+    }
+
+    /** Um dublê sai do mundo; um amigo de verdade fica. */
+    private void dismiss(Friend friend) {
+        if (friend.body instanceof StageDouble) ((WorldClient) world).removeEntityFromWorld(friend.id);
+        friend.body = null;
+    }
+
+    void clear() {
+        for (Friend friend : all) dismiss(friend);
+        all.clear();
+    }
+
+    /** @param sounds quem toca um som de cena, ou nulo */
+    void tick(Sounds sounds) {
+        for (Friend friend : all) {
+            if (friend.age < 0) continue;
+            friend.age++;
+            Scene act = act(friend.role);
+            if (act != null && friend.age <= act.duration + DRIFT) {
+                for (Scene.Event e : act.events) {
+                    if (e.type == Scene.Type.SOUND && e.t > friend.heard && e.t <= friend.age) sounds.play(e);
+                }
+            }
+            friend.heard = friend.age;
+        }
+    }
+
+    interface Sounds {
+        void play(Scene.Event event);
+    }
+
+    Friend of(Entity player) {
+        for (Friend friend : all) if (friend.id != -1 && friend.id == player.getEntityId()) return friend;
+        return null;
+    }
+
+    /** De quem é a vez na câmera, ou nulo. */
+    Friend onStage() {
+        for (Friend friend : all) {
+            if (friend.age >= 0 && friend.age < FriendRole.ACT_TICKS && act(friend.role) != null) return friend;
+        }
+        return null;
+    }
+
+    /** A cena da magia dele, ou nulo se o arquivo está com erro. */
+    Scene act(FriendRole role) {
+        if (!acts.containsKey(role)) {
+            Scene scene = null;
+            try {
+                scene = Scene.parse(SceneStore.read("orathion_ajuda_" + role.title));
+            } catch (Exception e) {
+                AMCinematics.log.error("Cena do amigo indisponível (" + role.title + "): " + e.getMessage());
+            }
+            acts.put(role, scene);
+        }
+        return acts.get(role);
+    }
+
+    /** Esperando a vez: um braço na frente do rosto, contra a luz e o vento. */
+    private static void waiting(Pose.Key out, double anim) {
+        out.weight = 1;
+        out.head = -34;
+        out.waist = 8 + 2 * Math.sin(anim * 0.09);
+        set(out.right, -118, -34, 0, -58);
+        set(out.left, 14, 0, -10, -24);
+        set(out.rightLeg, 12, 5, 10);
+        set(out.leftLeg, -20, 5, 26);
+        out.tremor = 0.8;
+    }
+
+    private static void set(double[] out, double... values) {
+        System.arraycopy(values, 0, out, 0, out.length);
+    }
+
+    /** @param time posição na linha do tempo da cena principal, para a pose que ela dá ao veterano */
+    void pose(Friend friend, Scene scene, double time, float partial, double anim, Pose.Key out) {
+        if (friend.role == FriendRole.VETERAN && Pose.sample(scene.second, time, out)) return;
+        Scene act = friend.age < 0 ? null : act(friend.role);
+        if (act == null || !Pose.sample(act.pose, friend.at(partial), out)) waiting(out, anim);
+    }
+}

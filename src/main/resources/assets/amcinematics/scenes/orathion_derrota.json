@@ -5,10 +5,10 @@
   "hideGear": true,
   "stand": [0, 0, -28],
   "camera": [
-    {"t": 0, "pos": [0.8, 1.0, -34.4], "look": [0, 12.5, -16], "fov": 84},
-    {"t": 20, "pos": [0.8, 0.8, -34], "look": [0, 11, -18], "fov": 86},
-    {"t": 21, "pos": [-64, 16, -84], "look": [0, 40, -4], "fov": 78, "cut": true},
-    {"t": 60, "pos": [-70, 18, -90], "look": [0, 30, -4], "fov": 80}
+    {"t": 0, "pos": [1.3, 0.6, -34.4], "look": [-0.4, 10, -24], "fov": 88},
+    {"t": 20, "pos": [1.3, 0.5, -34], "look": [-0.4, 9, -25], "fov": 90},
+    {"t": 21, "pos": [-300, 34, -190], "look": [0, 70, 0], "fov": 88, "cut": true},
+    {"t": 60, "pos": [-270, 22, -172], "look": [0, 46, 0], "fov": 88}
   ],
   "pose": [
     {"t": 0, "w": 1, "head": -24, "tremor": 3, "lean": 10, "move": [0, -0.12, -0.3], "right": [-160, 0, 18, -34], "left": [-160, 0, -18, -34]},
@@ -16,12 +16,11 @@
     {"t": 190}
   ],
   "actors": [
-    {"type": "planet", "meta": 0, "keys": [{"t": 0, "pos": [0, 183, -8], "scale": 145, "crack": 0.5}, {"t": 22, "pos": [0, 180, -8]}, {"t": 50, "pos": [0, 120, -8], "crack": 1}, {"t": 70}]},
-    {"type": "colossus", "keys": [{"t": 0, "pos": [0, -40, 110], "yaw": 180, "planets": 1, "mood": 1, "drain": 1, "pull": 1}, {"t": 70}]},
+    {"type": "planet", "meta": 0, "keys": [{"t": 0, "pos": [0, 334, -80], "scale": 320, "crack": 0.7, "blocks": 1, "open": 1}, {"t": 22, "pos": [0, 332, -80]}, {"t": 50, "pos": [0, 316, -80], "crack": 1, "open": 0.2}, {"t": 70}]},
+    {"type": "colossus", "keys": [{"t": 0, "pos": [0, -52, 236], "yaw": 180, "planets": 0, "mood": 1, "drain": 1, "pull": 1}, {"t": 70}]},
     {"type": "strands", "keys": [{"t": 0, "pos": [0, 0, 0], "open": 1}, {"t": 70}]},
-    {"type": "ward", "color": "4DB8FF", "keys": [
-      {"t": 0, "pos": [0, 0, 0], "scale": 46, "open": 1, "crack": 0.8, "mood": 1}, {"t": 22, "crack": 0.9}, {"t": 36, "crack": 1, "scale": 44, "alpha": 0}
-    ]}
+    {"type": "ward", "color": "4DB8FF", "keys": [{"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "crack": 0.8, "mood": 1, "beam": 0.3}, {"t": 22, "crack": 0.9}, {"t": 36, "crack": 1, "alpha": 0, "beam": 0}], "meta": 2},
+    {"type": "home", "keys": [{"t": 0, "pos": [0, -112, -480], "scale": 240, "alpha": 1}, {"t": 190}]}
   ],
   "events": [
     {"t": 18, "type": "sound", "name": "arsmagica2:orathion.shield_crack"},

@@ -12,7 +12,8 @@ import net.minecraft.util.ChatComponentText;
 
 /**
  * /orathion aceitar|recusar (qualquer jogador, é o que os botões do chat chamam) e
- * /orathion treino [cena] [jogador] (operador), que mostra as cenas sem requisitos. Também
+ * /orathion treino [cena] [jogador] (operador), que mostra as cenas sem requisitos; "ajuda" põe dublês
+ * no lugar dos amigos na cena do planeta. Também
  * de operador: ir, sair e refazer, para visitar o lugar dele sem ritual.
  */
 public class OrathionCommand extends CommandBase {
@@ -23,7 +24,7 @@ public class OrathionCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada|planeta|morte|derrota] [jogador] | ir | sair | refazer";
+        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada|planeta|corte|morte|derrota|ajuda[:papel,papel]] [jogador] | ir | sair | refazer";
     }
 
     @Override
@@ -84,7 +85,8 @@ public class OrathionCommand extends CommandBase {
         if (args.length == 1) return getListOfStringsMatchingLastWord(args, "aceitar", "recusar", "treino", "ir", "sair",
                 "refazer");
         if (args.length == 2 && "treino".equals(args[0])) {
-            return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "morte", "derrota");
+            return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "corte", "morte", "derrota",
+                    "ajuda", "ajuda:agua,terra", "ajuda:gelo,natureza", "ajuda:ar,raio");
         }
         return null;
     }

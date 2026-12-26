@@ -21,6 +21,7 @@ final class VeinModel extends ModelBase {
     private final ModelRenderer head, body, rightArm, leftArm, rightLeg, leftLeg;
     private final Scene.ActorKey key = new Scene.ActorKey();
     private LimbBender bender;
+    private Stance stance;
     private float[] rightAngles, leftAngles;
     private double rightElbow, leftElbow, rightWiden = 1, leftWiden = 1;
 
@@ -45,11 +46,13 @@ final class VeinModel extends ModelBase {
     /**
      * Chamar com a matriz do modelo do jogador ativa (RenderPlayerEvent.Specials).
      *
+     * @param stance se não for nulo, o corpo está dobrado
      * @param bender se não for nulo, os braços são articulados com os ângulos dados
      */
     void draw(Minecraft mc, Scene scene, double time, double anim, ModelBiped pose, LimbBender bender,
-            float[] right, double rightElbow, float[] left, double leftElbow) {
+            float[] right, double rightElbow, float[] left, double leftElbow, Stance stance) {
         this.bender = bender;
+        this.stance = stance;
         this.rightAngles = right;
         this.rightElbow = rightElbow;
         this.leftAngles = left;
@@ -106,6 +109,7 @@ final class VeinModel extends ModelBase {
     }
 
     private void renderParts() {
+        if (stance != null) stance.torso();
         head.render(0.0625F);
         body.render(0.0625F);
         if (bender == null) {
@@ -115,6 +119,11 @@ final class VeinModel extends ModelBase {
             // Em braço fino a casca encolhe junto, a partir da face encostada no tronco.
             bender.render(rightArm, rightAngles, rightElbow, rightWiden, 1);
             bender.render(leftArm, leftAngles, leftElbow, leftWiden, -1);
+        }
+        if (stance != null) {
+            stance.end();
+            stance.legs(bender, rightLeg, leftLeg);
+            return;
         }
         rightLeg.render(0.0625F);
         leftLeg.render(0.0625F);

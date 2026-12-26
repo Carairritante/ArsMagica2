@@ -1,0 +1,23 @@
+{
+  "duration": 84,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "camera": [
+    {"t": 0, "pos": [1.6, 1.0, 3.0], "look": [0, 1.5, 0], "fov": 50},
+    {"t": 33, "pos": [1.1, 0.8, 2.5], "look": [0, 1.75, 0], "fov": 54, "ease": "inOut"},
+    {"t": 34, "pos": [-1.9, 0.6, -3.9], "look": [1.2, 3.6, 3], "fov": 86, "cut": true},
+    {"t": 84, "pos": [-3.2, 0.8, -5.8], "look": [2, 5.6, 6], "fov": 90, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "head": 6, "waist": 0, "right": [4, 0, 4, -6], "left": [26, 22, 0, -52], "rightLeg": [0, 3, 0], "leftLeg": [0, 3, 0], "w": 1, "tremor": 0},
+    {"t": 14, "head": 10, "waist": 0},
+    {"t": 29, "head": -14, "waist": -3, "right": [-174, 0, 8, -6]},
+    {"t": 48, "head": -30, "waist": -4},
+    {"t": 84}
+  ],
+  "events": [
+    {"t": 3, "type": "sound", "name": "arsmagica2:spell.cast.arcane", "pitch": 0.75},
+    {"t": 29, "type": "sound", "name": "arsmagica2:orathion.shield_open", "pitch": 1.19}
+  ]
+}

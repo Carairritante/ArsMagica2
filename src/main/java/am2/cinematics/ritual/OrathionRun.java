@@ -12,9 +12,11 @@ import am2.cinematics.server.SessionController;
 import am2.playerextensions.ExtendedProperties;
 import am2.worldgen.orathion.OrathionRealm;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -33,7 +35,9 @@ final class OrathionRun {
     enum Stage {
         CALL("orathion_chamado", "chamado"), ARRIVAL("orathion_chegada", "chegada"),
         PLANET("orathion_planeta", "planeta"), DEATH("orathion_morte", "morte"),
-        DEFEAT("orathion_derrota", "derrota");
+        DEFEAT("orathion_derrota", "derrota"),
+        /** Só com um veterano: ele empurra de novo e o amigo parte o planeta. No fim porque a ordem é gravada. */
+        CUT("orathion_corte", "corte");
 
         final String scene, title;
 
@@ -77,9 +81,15 @@ final class OrathionRun {
     private Stage stage, next;
     private int slot = -1, session, wait, callLeft = -1;
     private boolean ended;
+    /** Quem ajuda a parar o planeta, na ordem das marcas; nulo num treino sem amigos de verdade. */
+    private final List<UUID> cast = new ArrayList<UUID>();
+    private final List<FriendRole> roles = new ArrayList<FriendRole>();
+    /** Treino: os papéis pedidos, feitos por dublês que só existem na tela. */
+    private final List<FriendRole> doubles;
 
     OrathionRun(OrathionRitual ritual, int call, EntityPlayerMP host, int x, int y, int z, boolean practice,
-            boolean heard) {
+            List<FriendRole> doubles, boolean heard) {
+        this.doubles = doubles;
         this.ritual = ritual;
         this.call = call;
         this.host = host.getUniqueID();
@@ -125,7 +135,9 @@ final class OrathionRun {
     /** Vai para uma cena; as da arena esperam o jogador chegar. */
     void begin(Stage to) {
         next = to;
-        wait = to == Stage.CALL ? 0 : SETTLE_TICKS;
+        // O planeta continua na tela: a cena seguinte entra no mesmo tick, sem mostrar o jogo no meio.
+        boolean same = stage == Stage.PLANET || stage == Stage.CUT;
+        wait = to == Stage.CALL || same ? 0 : SETTLE_TICKS;
         if (to != Stage.CALL && slot < 0) enter();
         else if (wait == 0) play();
     }
@@ -172,8 +184,10 @@ final class OrathionRun {
             // Para o norte, onde ele está.
             player.rotationYaw = 180;
         }
+        if (stage == Stage.PLANET || stage == Stage.CUT && roles.isEmpty()) gather();
         Director director = stage == Stage.PLANET
-                ? new Shield(stage, Scene.parse(scenes.get(stage).replace("{player}", "x")).sustain) : new Director(stage);
+                ? new Shield(stage, Scene.parse(scenes.get(stage).replace("{player}", "x")).sustain)
+                : stage == Stage.CUT ? new Cut(stage) : new Director(stage);
         session = director.session = CinematicServer.INSTANCE.playRitual(player, scenes.get(stage), AUDIENCE, at, director);
     }
 
@@ -192,10 +206,73 @@ final class OrathionRun {
             // A luta entra aqui; por enquanto ele já chega gastando tudo.
             begin(Stage.PLANET);
         } else if (finished == Stage.PLANET) {
-            begin(won ? Stage.DEATH : Stage.DEFEAT);
+            begin(!won ? Stage.DEFEAT : roles.contains(FriendRole.VETERAN) && present(roles.indexOf(FriendRole.VETERAN))
+                    ? Stage.CUT : Stage.DEATH);
+        } else if (finished == Stage.CUT) {
+            begin(Stage.DEATH);
         } else {
+            // Só o ritual de verdade faz um veterano.
+            if (finished == Stage.DEATH && !practice) OrathionRitual.markVictor(player);
             finish();
         }
+    }
+
+    // ---------------------------------------------------------------- amigos
+
+    /** Escolhe o papel de cada amigo e o leva para o lugar dele na cena. */
+    private void gather() {
+        cast.clear();
+        roles.clear();
+        for (FriendRole role : doubles) add(null, role);
+        if (doubles.isEmpty() && stage == Stage.CUT) add(null, FriendRole.VETERAN);
+        for (UUID id : guests) {
+            EntityPlayerMP guest = CinematicServer.find(id);
+            if (guest == null || !guest.isEntityAlive() || !OrathionRealm.playersIn(slot).contains(guest)) continue;
+            boolean victor = OrathionRitual.isVictor(guest) && !roles.contains(FriendRole.VETERAN);
+            add(id, victor ? FriendRole.VETERAN : FriendMagic.roleOf(guest));
+        }
+        for (int i = 0; i < cast.size(); i++) {
+            EntityPlayerMP guest = cast.get(i) == null ? null : CinematicServer.find(cast.get(i));
+            if (guest == null) continue;
+            if (guest.ridingEntity != null) guest.mountEntity(null);
+            double[] mark = { FriendRole.MARKS[i][0], 0, FriendRole.MARKS[i][1] }, offset = new double[3];
+            Scene.rotate(mark, 180, offset);
+            guest.playerNetServerHandler.setPlayerLocation(OrathionRealm.centerX(slot) + offset[0], OrathionRealm.FLOOR_Y,
+                    offset[2], 180, -20);
+        }
+    }
+
+    private void add(UUID id, FriendRole role) {
+        if (cast.size() >= FriendRole.MARKS.length) return;
+        // O veterano fica sempre na primeira marca: a cena dele tem lugar certo.
+        int at = role == FriendRole.VETERAN ? 0 : cast.size();
+        cast.add(at, id);
+        roles.add(at, role);
+    }
+
+    /** O amigo desta marca ainda está aqui e vivo; um dublê está sempre. */
+    private boolean present(int i) {
+        if (i < 0 || i >= cast.size()) return false;
+        if (cast.get(i) == null) return true;
+        EntityPlayerMP guest = CinematicServer.find(cast.get(i));
+        return guest != null && guest.isEntityAlive() && guest.dimension == OrathionRealm.dimension();
+    }
+
+    private EffortMessage describe(int session, FriendActs acts, boolean[] giving) {
+        EffortMessage message = new EffortMessage();
+        message.session = session;
+        int count = cast.size();
+        message.friends = new int[count];
+        message.roles = new int[count];
+        message.ages = new int[count];
+        message.giving = giving;
+        for (int i = 0; i < count; i++) {
+            EntityPlayerMP guest = cast.get(i) == null ? null : CinematicServer.find(cast.get(i));
+            message.friends[i] = cast.get(i) == null ? -2 - i : guest == null ? -1 : guest.getEntityId();
+            message.roles[i] = roles.get(i).ordinal();
+            message.ages[i] = !present(i) ? -1 : acts == null ? 10000 : acts.age(i);
+        }
+        return message;
     }
 
     // ---------------------------------------------------------------- chamado
@@ -321,6 +398,22 @@ final class OrathionRun {
         }
     }
 
+    /** Depois do planeta: todos continuam com a magia que já fizeram, e quem age é o veterano. */
+    private final class Cut extends Director {
+        Cut(Stage at) {
+            super(at);
+        }
+
+        @Override
+        public void admitted(EntityPlayerMP viewer) {
+            boolean[] giving = new boolean[cast.size()];
+            java.util.Arrays.fill(giving, true);
+            EffortMessage message = describe(CinematicServer.INSTANCE.sessionOf(this), null, giving);
+            message.held = message.released = true;
+            Net.channel.sendTo(message, viewer);
+        }
+    }
+
     /**
      * O planeta contra o Mana Shield. A cena para no impacto, e só anda quando quem
      * começou segura o escudo por tempo bastante. Soltar deixa o planeta descer.
@@ -329,11 +422,13 @@ final class OrathionRun {
         private final int sustain;
         private final ShieldContest contest = new ShieldContest();
         private final Set<UUID> holding = new HashSet<UUID>();
+        private final FriendActs acts;
         private boolean charged;
 
         Shield(Stage at, int sustain) {
             super(at);
             this.sustain = sustain;
+            this.acts = new FriendActs(cast.size(), roles.contains(FriendRole.VETERAN));
         }
 
         @Override
@@ -353,25 +448,46 @@ final class OrathionRun {
                     }
                 }
             }
-            boolean held = holding.contains(host) && pay(holder, ShieldContest.HOLDER_COST);
-            int[] helpers = new int[holding.size()];
-            int count = 0;
-            for (UUID id : guests) {
-                EntityPlayerMP guest = holding.contains(id) ? CinematicServer.find(id) : null;
-                if (guest != null && guest.dimension == holder.dimension && guest.isEntityAlive()
-                        && pay(guest, ShieldContest.HELPER_COST)) helpers[count++] = guest.getEntityId();
+            // Parado à espera das cenas dos amigos, o escudo não gasta mana.
+            boolean free = contest.waiting(acts.done());
+            boolean[] giving = new boolean[cast.size()];
+            double help = 0, cost = ShieldContest.HOLDER_COST, fall = 1, recover = 1;
+            for (int i = 0; i < giving.length; i++) {
+                FriendRole role = roles.get(i);
+                EntityPlayerMP guest = cast.get(i) != null && holding.contains(cast.get(i)) ? CinematicServer.find(cast.get(i)) : null;
+                giving[i] = present(i) && (cast.get(i) == null ? holding.contains(host)
+                        : guest != null && (free || pay(guest, ShieldContest.HELPER_COST)));
+                if (!giving[i]) continue;
+                help += role.help();
+                // Cada tipo de ajuda conta uma vez, mesmo com dois amigos iguais.
+                if (role.cools()) cost = ShieldContest.HOLDER_COST * FriendRole.COOLED;
+                if (role.props()) fall = FriendRole.PROPPED;
+                if (role.clears()) recover = FriendRole.CLEARED;
             }
-            contest.tick(held, count);
-            EffortMessage message = new EffortMessage();
-            message.session = session;
+            boolean held = holding.contains(host) && (free || pay(holder, cost));
+            acts.tick(giving);
+            contest.tick(held, help, fall, recover, acts.done());
+            EffortMessage message = describe(session, acts, giving);
             message.push = (float) contest.push();
             message.danger = (float) contest.danger();
             message.held = held;
             message.released = contest.won();
-            message.helpers = java.util.Arrays.copyOf(helpers, count);
             CinematicServer.INSTANCE.sendToViewers(session, message, null);
             if (contest.lost()) return Step.STOP;
-            return contest.won() ? Step.ADVANCE : Step.HOLD;
+            if (!contest.won()) return Step.HOLD;
+            // Com um veterano, o que vem depois é outra cena.
+            return present(roles.indexOf(FriendRole.VETERAN)) ? Step.STOP : Step.ADVANCE;
+        }
+
+        @Override
+        public void admitted(EntityPlayerMP viewer) {
+            // Os amigos já aparecem no lugar deles antes de começarem a ajudar.
+            EffortMessage message = describe(CinematicServer.INSTANCE.sessionOf(this), acts, new boolean[cast.size()]);
+            message.push = (float) contest.push();
+            message.danger = (float) contest.danger();
+            message.held = true;
+            message.released = contest.won();
+            Net.channel.sendTo(message, viewer);
         }
 
         @Override

@@ -104,10 +104,16 @@ public final class OrathionBody {
 	}
 
 	public static void drawPlanet(int kind, double radius, float cracks, double time, float alpha) {
+		drawPlanet(kind, radius, cracks, time, alpha, -1f, 0f, 0f, 0f);
+	}
+
+	/** The same, without the ground that is less than gone radians away from the given point of its surface. */
+	public static void drawPlanet(int kind, double radius, float cracks, double time, float alpha, float gone, float x, float y, float z) {
 		if (!load()) return;
 		State s = new State(1f);
 		try {
 			planet.use(s);
+			GL20.glUniform4f(planet.at("uGone"), x, y, z, gone);
 			onePlanet(kind, 0, 0, 0, radius, cracks, time, alpha, s);
 		} finally { s.restore(); }
 	}
@@ -419,6 +425,7 @@ public final class OrathionBody {
 			matrix(at("uProj"), s.proj);
 			GL20.glUniform1f(at("uFar"), s.far);
 			GL20.glUniform3f(at("uEye"), (float)s.eye[0], (float)s.eye[1], (float)s.eye[2]);
+			if (at("uGone") >= 0) GL20.glUniform4f(at("uGone"), 0f, 1f, 0f, -1f);
 			if (at("uLight") >= 0) GL20.glUniform3f(at("uLight"), .5025f, .6852f, .5272f);
 		}
 	}
@@ -519,9 +526,9 @@ public final class OrathionBody {
 
 	/** 64 x 64 x 64 of cloudy noise that repeats without a seam: three fields in one texture. */
 	private static void noise() {
-		int n = 64;
+		int n = NOISE;
 		ByteBuffer out = BufferUtils.createByteBuffer(n * n * n * 4);
-		float[][] f = {clouds(n, new int[]{7, 14, 28}, 1), clouds(n, new int[]{16, 32}, 2), clouds(n, new int[]{7, 14}, 3)};
+		float[][] f = {ground(), clouds(n, new int[]{16, 32}, 2), clouds(n, new int[]{7, 14}, 3)};
 		for (int i = 0; i < n * n * n; i++) { for (int k = 0; k < 3; k++) out.put((byte)Math.max(0, Math.min(255, (int)(f[k][i] * 255f)))); out.put((byte)-1); }
 		out.flip();
 		noise = GL11.glGenTextures();
@@ -535,6 +542,14 @@ public final class OrathionBody {
 		GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
 		GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL11.GL_RGBA8, n, n, n, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, out);
 		GL11.glBindTexture(GL12.GL_TEXTURE_3D, before);
+	}
+
+	/** Side of the cube of noise. */
+	public static final int NOISE = 64;
+
+	/** The noise the living world's lands come from, for whoever builds the same lands in another way. */
+	public static float[] ground() {
+		return clouds(NOISE, new int[]{7, 14, 28}, 1);
 	}
 
 	private static float[] clouds(int n, int[] cells, long seed) {
