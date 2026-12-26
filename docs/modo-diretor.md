@@ -6,7 +6,7 @@ Use uma cópia de teste, de preferência em terreno plano e livre. No **Criativo
 |---|---|
 | `/amdiretor lista` | Cenas disponíveis em config/amcinematics/scenes |
 | `/amdiretor chegada 104` | Pouso na arena |
-| `/amdiretor planeta 332` | Compressão máxima na cena original |
+| `/amdiretor planeta 332` | Compressão máxima na cena do planeta |
 | `/amdiretor ajuda_natureza 34` | Gesto de Natureza isolado |
 | `/amdiretor <nome> [tick]` | JSON pelo nome sem extensão. Tenta também o prefixo orathion_ |
 | `/amdiretor sair` | Encerrar a prévia local |
@@ -82,3 +82,25 @@ Em um mundo solo no Criativo, use `/amdiretor impulso 14`. A cena de 36 ticks é
 - Para comparar A/B, altere apenas um valor na cópia de teste. Por exemplo, troque delay de 0.24 para 0 na chave 9, recarregue com **R** e alterne com **B** no tick 5. Guarde o original antes de editar.
 
 As cenas antigas usam seus valores anteriores. Ao escrever novas poses, consulte os [canais e alvos das pernas](../.agents/skills/anime-cutscene-director/references/rig-calibration.md) e as [curvas de movimento](../.agents/skills/anime-cutscene-director/references/easing-and-timing.md). O centro da sola segue um alvo local, sem consultar colisão do terreno. Para degraus, informe a altura. O joelho da IK dobra no máximo 145° e a perna conserva o comprimento. Se o alvo ficar vermelho, ajuste a distância do pé, a altura ou a trajetória da pelve.
+
+## Etapa 4 · A queda do planeta
+
+O roteiro de 442 ticks mantém a disputa no tick 338. O tempo que o jogador leva para segurar o escudo se soma à duração da cena. As reações usam os valores recebidos do servidor. Nenhuma pose altera o custo de mana ou o resultado.
+
+| Ticks | Personagem | Ação | Pose | Curva | Câmera e efeitos |
+|---|---|---|---|---|---|
+| 263–270 | Mago | Firmar a base | Pé esquerdo à frente, pelve baixa, tronco em oposição | easeInOutQuint | Plano baixo em três quartos |
+| 271–292 | Mago | Abrir o escudo | Pernas estendem primeiro, braços sobem com atraso | easeInExpo e spring | Dois fluxos se juntam acima das mãos |
+| 293–328 | Mago | Receber o peso | Levar a pelve à frente e ceder nos cotovelos | inOut | Plano geral e volta ao corpo no 319 |
+| 329–335 | Mago | Absorver a queda | Comprimir até 332, segurar por três ticks | easeOutCubic | Som, poeira nos dois apoios, clarão curto e redução de FOV |
+| 336–338 e pausa | Mago e aliados | Resistir | Respiração, carga assimétrica, recuperação ao receber ajuda | easeOutCubic e camada contínua | Nos últimos 16 ticks da ação de um aliado ativo, mostrar a reação do mago |
+| 339–364 | Mago | Reunir força | Sair da sustentação em nove ticks e comprimir outra vez | inOut e easeInOutQuint | Aproximar o quadro na preparação |
+| 365–372 | Mago | Repelir | Estender pernas, tronco e braços em sequência e segurar de 369 a 372 | easeInExpo | Abrir FOV, poeira e tremor breve |
+| 373–442 | Mago | Recuperar | Baixar braços com inércia e retomar a base | spring e easeOutCubic | Plano geral da subida |
+
+### Validação na cópia de teste
+
+1. Confira se o JSON local contém a chave de apoio dos pés no tick 268. A instalação preserva roteiros editados. Se a cópia descartável usar uma cena antiga, guarde o arquivo fora da pasta de cenas e reinicie para instalar o roteiro do JAR.
+2. Em Criativo solo sem LAN, examine o trecho 319–372 com `/amdiretor planeta 319`. Compare 332 e 335 com **G**, **Y**, **V** e **N**. O diretor percorre o roteiro sem a disputa.
+3. Com permissão de operador, use `/orathion treino planeta`. Ao aparecer a instrução, segure **Usar item**, solte por cerca de um segundo e volte a segurar até concluir. Confira se o corpo cede e se recupera sem escorregar.
+4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira o fluxo entre as palmas e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.

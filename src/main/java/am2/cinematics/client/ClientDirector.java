@@ -13,6 +13,7 @@ import am2.cinematics.network.PlayMessage;
 import am2.cinematics.network.StopMessage;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
+import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.spell.flight.WingClient;
@@ -739,23 +740,7 @@ public final class ClientDirector {
             active.effort.friends.pose(friend, active.scene, time(partial), partial, animation(partial), bodyPose);
             return bodyPose;
         }
-        if (!Pose.sample(active.scene.pose, time(partial), bodyPose)) return null;
-        if (active.sustaining()) strain(active.effort.view(partial), animation(partial), (active.holdAge + partial) / 20);
-        return bodyPose;
-    }
-
-    /** Parado embaixo do planeta, o corpo ainda cede e reage: afunda com o peso e sobe quando ele recua. */
-    private void strain(Effort.View effort, double anim, double since) {
-        double ramp = Math.max(0, Math.min(1, since)), breath = Math.sin(anim * 0.13) + 0.5 * Math.sin(anim * 0.31 + 1);
-        double weight = 1 + ramp * (0.10 * breath + 0.55 * effort.danger - 0.45 * effort.push);
-        bodyPose.waist *= weight;
-        for (double[] leg : new double[][] { bodyPose.rightLeg, bodyPose.leftLeg }) {
-            leg[Pose.X] *= weight;
-            leg[Pose.KNEE] *= weight;
-        }
-        bodyPose.right[Pose.ELBOW] *= weight;
-        bodyPose.left[Pose.ELBOW] *= weight;
-        bodyPose.tremor *= 1 + 1.5 * effort.danger;
+        return active.effort.view(partial).body(active.scene, time(partial), animation(partial), bodyPose);
     }
 
     private boolean isSubject(EntityPlayer player) {
@@ -892,7 +877,11 @@ public final class ClientDirector {
         }
         p.scene.sample(time, sample);
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
-        if (friend != null) lookAt(p, friend, (float) (p.partial));
+        if (friend != null) {
+            if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
+                PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
+            } else lookAt(p, friend, (float) p.partial);
+        }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
         if (p.scene.collide) pos = lerp(pos, look, pullAt(p, time));
@@ -916,7 +905,7 @@ public final class ClientDirector {
             double clock = time + p.held, ramp = Math.min(1, p.holdAge / 20.0);
             if (p.sustaining()) {
                 // O peso do planeta: quanto mais perto de cair, mais a tela treme.
-                double strain = ramp * (0.35 + 1.1 * p.effort.view(0).danger);
+                double strain = ramp * (0.13 + 0.42 * p.effort.view((float) p.partial).danger);
                 yaw += strain * Math.sin(clock * 2.9);
                 pitch += strain * Math.sin(clock * 3.7 + 1.3);
                 roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);

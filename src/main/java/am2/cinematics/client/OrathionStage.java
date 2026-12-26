@@ -3,6 +3,7 @@ package am2.cinematics.client;
 import am2.bosses.orathion.client.OrathionBody;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.ritual.FriendRole;
+import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.Scene.Channel;
@@ -333,16 +334,38 @@ final class OrathionStage {
         if (force <= 0.01) return;
         double light = key.alpha * (0.45 + 0.55 * effort.grip), wide = key.scale, burst = Math.max(0, force - 0.4) / 0.6;
         double[] hands = new double[3], stand = new double[3], centre = new double[3];
-        Pose.hand(Pose.sample(scene.pose, time, pose) ? pose : null, true, hands);
+        Pose.Key body = effort.body(scene, time, anim, pose);
         if (scene.stand != null) Scene.rotate(scene.stand, yaw, stand);
+        boolean planted = scene.sustain >= 0 && PlanetPressure.planted(body);
+        double[] palms = new double[3];
+        if (planted) {
+            PlanetPressure.center(body, hands);
+            Scene.rotate(hands, yaw, palms);
+            stand[0] += palms[0];
+            stand[2] += palms[2];
+        } else Pose.hand(body, true, hands);
         Scene.rotate(key.pos, yaw, centre);
         double base = stand[1] + hands[1], top = centre[1] + screen.height(wide, stand[0] - centre[0], stand[2] - centre[2]);
+        boolean close = planted && !outside(ox, oy, oz);
+        if (close) base += .46;
         double[][] line = new double[25][];
         for (int i = 0; i <= 24; i++) {
             line[i] = new double[] { stand[0] + ox, base + (top - base) * i / 24 + oy, stand[2] + oz };
         }
         additive();
         double thick = (0.25 + 0.6 * force + 2.6 * burst * burst) * (outside(ox, oy, oz) ? 2.2 : 1) * (1 + 0.08 * Math.sin(anim * 1.7));
+        if (close) {
+            thick = Math.min(.48, thick * .6);
+            for (int side = 0; side < 2; side++) {
+                double[] palm = new double[3], start = new double[3];
+                Pose.hand(body, side == 0, palm);
+                Scene.rotate(palm, yaw, start);
+                for (int n = 0; n < 3; n++) start[n] += line[0][n] - palms[n];
+                start[1] -= .46;
+                double[] mid = { start[0], start[1] + .21, start[2] };
+                ribbon(new double[][] { start, mid, line[0] }, .09, 0x93EEFF, 210 * light, anim, side, false);
+            }
+        }
         ribbon(line, thick * 3, 0x2FA8FF, (110 - 40 * burst) * light, anim, 1, false);
         ribbon(line, thick, 0x9FE6FF, 230 * light, anim, 2, true);
         ribbon(line, thick * 0.4, 0xFFFFFF, 255 * light, anim, 3, false);
@@ -1191,20 +1214,22 @@ final class OrathionStage {
             float partial, float yaw) {
         if (subject == null || !effort.helped()) return;
         double[] hands = new double[3];
-        Pose.Key body = Pose.sample(scene.pose, time, pose) ? pose : null;
+        Pose.Key body = effort.body(scene, time, anim, pose);
         Pose.hand(body, true, hands);
-        double[] target = seen(subject, partial, hands[1] - 0.1);
+        double[] target = atPalm(subject, partial, yaw, hands);
+        boolean connected = false;
         additive();
         for (int i = 0; i < effort.friends.size(); i++) {
             Friends.Friend helper = effort.friends.get(i);
             // Só quem não tem outra magia dá mana, e só depois da pose dele.
-            if (helper.role != FriendRole.MANA || !helper.giving || helper.age < 20) continue;
+            if (helper.role != FriendRole.MANA || !helper.giving || helper.age < Effort.CHANNEL) continue;
             Entity friend = mc.theWorld.getEntityByID(helper.id);
             if (friend == null || friend == subject) continue;
             effort.cast.pose(helper, scene, time, effort.partial, anim, friendPose);
             double[] palm = new double[3];
             Pose.hand(friendPose, true, palm);
-            double[] from = seen(friend, partial, palm[1]);
+            double[] from = atPalm(friend, partial, yaw, palm);
+            connected = true;
             int color = FRIENDS[(friend.getCommandSenderName().hashCode() + i & 0x7FFFFFFF) % FRIENDS.length];
             double dx = target[0] - from[0], dz = target[2] - from[2], flat = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
             for (int thread = 0; thread < 3; thread++) {
@@ -1221,8 +1246,15 @@ final class OrathionStage {
             }
             star(from, 0.7, color, (int) (230 * key.alpha));
         }
-        star(target, 1.1 + 0.2 * Math.sin(anim * 0.8), 0xBFE8FF, (int) (220 * key.alpha));
+        if (connected) star(target, .41 + .06 * Math.sin(anim * 0.8), 0xBFE8FF, (int) (220 * key.alpha));
         GL11.glDepthMask(true);
+    }
+
+    private static double[] atPalm(Entity e, float partial, float yaw, double[] palm) {
+        double[] at = seen(e, partial, 0), local = new double[3];
+        Scene.rotate(palm, yaw, local);
+        for (int n = 0; n < 3; n++) at[n] += local[n];
+        return at;
     }
 
     private static double[] seen(Entity e, float partial, double up) {
