@@ -47,7 +47,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
  */
 public final class OrathionRitual {
     static final int CALL_TICKS = 20 * 30, MAX_GUESTS = 4;
-    private static final int ESSENCES = 11, NOTICE_TICKS = 20, ALTAR_SPACING = 8, GUARDIANS = 10;
+    private static final int ESSENCES = 11, NOTICE_TICKS = 20, ALTAR_SPACING = 8;
     private static final String OFFERING_TAG = "amcinematicsOfertaOrathion";
     private static final String SEEN_TAG = "amcinematicsOrathionVistas", VICTOR_TAG = "amcinematicsOrathionVencido";
 
@@ -64,16 +64,14 @@ public final class OrathionRitual {
     }
 
     private final Am2Ritual am2;
-    private final int minimumLevel;
     private final List<OrathionRun> runs = new ArrayList<OrathionRun>();
     private final ConcurrentLinkedQueue<Answer> answers = new ConcurrentLinkedQueue<Answer>();
     private final Map<UUID, Integer> noticed = new java.util.HashMap<UUID, Integer>();
     private final OrathionVoice voice = new OrathionVoice(this);
     private int lastCall;
 
-    public OrathionRitual(FusionReward reward, int minimumLevel) {
+    public OrathionRitual(FusionReward reward) {
         this.am2 = reward.am2;
-        this.minimumLevel = minimumLevel;
     }
 
     // LOW: proteções de área e a própria cinemática cancelam antes.
@@ -166,16 +164,13 @@ public final class OrathionRitual {
         run.begin(OrathionRun.Stage.CALL);
     }
 
-    /** O que falta ao próprio jogador para enfrentar o Orathion; vazio se ele está pronto. */
+    /**
+     * O que falta ao próprio jogador para enfrentar o Orathion; vazio se ele está pronto. Basta a World
+     * Fusion, e o Mana Shield que segura o planeta. O nível 99 é só recomendado, no Compêndio.
+     */
     List<Line> unready(EntityPlayerMP player) {
         List<Line> missing = new ArrayList<Line>();
-        ExtendedProperties magic = ExtendedProperties.For(player);
-        if (magic.getMagicLevel() < minimumLevel) {
-            missing.add(Line.text("amcinematics.ritual.falta.nivel", minimumLevel, magic.getMagicLevel()));
-        }
-        if (!magic.hasRitual) missing.add(Line.text("amcinematics.orathion.falta.fusao"));
-        int beaten = guardiansBeaten(magic);
-        if (beaten < GUARDIANS) missing.add(Line.text("amcinematics.orathion.falta.guardioes", beaten, GUARDIANS));
+        if (!ExtendedProperties.For(player).hasRitual) missing.add(Line.text("amcinematics.orathion.falta.fusao"));
         if (!knowsManaShield(player)) missing.add(Line.text("amcinematics.orathion.falta.escudo"));
         return missing;
     }
@@ -335,16 +330,6 @@ public final class OrathionRitual {
     private static boolean knowsManaShield(EntityPlayer player) {
         return SkillData.For(player).isEntryKnown(
                 SkillTreeManager.instance.getSkillTreeEntry(SkillManager.instance.getSkill("ManaShield")));
-    }
-
-    private static int guardiansBeaten(ExtendedProperties p) {
-        boolean[] all = { p.guardian1, p.guardian2, p.guardian3, p.guardian4, p.guardian5, p.guardian6, p.guardian7,
-                p.guardian8, p.guardian9, p.guardian10 };
-        int count = 0;
-        for (boolean beaten : all) {
-            if (beaten) count++;
-        }
-        return count;
     }
 
     /** Uma essência de cada um dos dez elementos e uma Essência Pura, soltas junto do altar. */
