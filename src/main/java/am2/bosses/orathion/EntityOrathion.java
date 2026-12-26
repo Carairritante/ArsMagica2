@@ -32,6 +32,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	private final OrathionFrame now = new OrathionFrame(), before = new OrathionFrame();
 	private float[] from = new float[8];
 	private ForgeChunkManager.Ticket ticket;
+	private double clock, clockBefore;
 	private int seenPose = -1, blendAge;
 	private boolean fresh = true, tracked, gazeHeld;
 
@@ -39,6 +40,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		super(world);
 		setSize(4F, 8F);
 		noClip = true;
+		preventEntitySpawning = false;   // blocks can be placed at his feet
 		ignoreFrustumCheck = true;
 		isImmuneToFire = true;
 		forceSpawn = true;   // told to players even when the ground under him is not loaded for them
@@ -132,8 +134,9 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		if (point != null) {
 			double[] p = toBody(point.xCoord, point.yCoord, point.zCoord);
 			double dy = p[1] - 13.8, flat = Math.sqrt(p[0] * p[0] + p[2] * p[2]);
-			x = (float)Math.toDegrees(Math.atan2(p[0], p[2]));
-			y = (float)Math.toDegrees(Math.atan2(dy, flat));
+			// no further than his neck goes, so that he does not lag behind when someone runs back into view
+			x = MathHelper.clamp_float((float)Math.toDegrees(Math.atan2(p[0], p[2])), -55F, 55F);
+			y = MathHelper.clamp_float((float)Math.toDegrees(Math.atan2(dy, flat)), -40F, 40F);
 		}
 		if (Math.abs(x - dataWatcher.getWatchableObjectFloat(GAZE_X)) > .5F) dataWatcher.updateObject(GAZE_X, x);
 		if (Math.abs(y - dataWatcher.getWatchableObjectFloat(GAZE_Y)) > .5F) dataWatcher.updateObject(GAZE_Y, y);
@@ -178,8 +181,16 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		f.planets = before.planets + (now.planets - before.planets) * partial;
 		f.bare = before.bare + (now.bare - before.bare) * partial;
 		f.pulledPlanet = now.pulledPlanet;
-		f.time = worldObj.getTotalWorldTime() + partial;
+		f.time = fresh ? worldObj.getTotalWorldTime() + partial : clockBefore + (clock - clockBefore) * partial;
 		return f;
+	}
+
+	/** The world's time, without the jumps it makes on a client when the server is slow. */
+	private void updateClock() {
+		clockBefore = clock;
+		double off = worldObj.getTotalWorldTime() - ++clock;
+		clock += fresh || Math.abs(off) > 40D ? off : MathHelper.clamp_double(off * .05, -.5, .5);
+		if (Math.abs(off) > 40D || fresh) clockBefore = clock - 1D;
 	}
 
 	private void updateFrame() {
@@ -227,6 +238,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		ticksExisted++;
 		if (!worldObj.isRemote && ticksExisted % 190 == 100 && getPose() != OrathionPose.DYING && dataWatcher.getWatchableObjectFloat(VISIBLE) > .5F) sound("idle");
 		if (!worldObj.isRemote && ticksExisted % 10 == 0) stayLoaded(watchPlayer());
+		updateClock();
 		updateFrame();
 	}
 

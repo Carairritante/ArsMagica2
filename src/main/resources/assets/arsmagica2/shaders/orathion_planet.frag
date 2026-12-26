@@ -22,7 +22,7 @@ void main() {
 		return;
 	}
 	vec3 n = normalize(vPos), d = normalize(vPos - uEye), q = n;
-	float s = sin(uTime * .0011), o = cos(uTime * .0011);
+	float s = sin(uTime * .00109083), o = cos(uTime * .00109083);
 	q.xz = mat2(o, s, -s, o) * q.xz;
 	q += vec3(13.7, 21.3, 9.1) + uKind * 3.7;
 	float h = fbm(q * 2.6 + 3.), e = .012;

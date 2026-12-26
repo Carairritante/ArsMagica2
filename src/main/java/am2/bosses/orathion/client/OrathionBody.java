@@ -45,6 +45,8 @@ public final class OrathionBody {
 
 	private static boolean tried, ready;
 	private static final int[] vertices = new int[4], indices = new int[4], counts = new int[4];
+	/** The first indices of the body, up to the last triangle of the hem that fades. */
+	private static int hem;
 	private static int noise, fallback;
 	private static Program body, planet;
 	private static final FloatBuffer sixteen = BufferUtils.createFloatBuffer(16), bones = BufferUtils.createFloatBuffer(16 * OrathionRig.ARM_BONES);
@@ -60,12 +62,11 @@ public final class OrathionBody {
 		State s = new State(UNIT);
 		try {
 			if (f.death < 1f) {
-				if (f.alpha < .995f) {   // the nearest surface first, or his inside would show through
-					GL11.glColorMask(false, false, false, false);
-					drawBody(f, s);
-					GL11.glColorMask(true, true, true, true);
-				}
-				drawBody(f, s);
+				// where he fades (his hem always does), only the nearest surface may show, so depth goes first
+				GL11.glColorMask(false, false, false, false);
+				drawBody(f, s, true);
+				GL11.glColorMask(true, true, true, true);
+				drawBody(f, s, false);
 			}
 			if (f.planets > 0f) drawPlanets(f, s);
 			if (f.death < 1f) drawLights(f, s);
@@ -85,8 +86,8 @@ public final class OrathionBody {
 			f.time = time;
 			f.alpha = alpha;
 			body.use(s);
+			GL20.glUniform1f(body.at("uDepthOnly"), 0f);
 			bodyUniforms(f, false);
-			GL11.glFrontFace(GL11.GL_CCW);
 			drawArm(OrathionRig.looseHand(time, Math.max(0f, Math.min(1f, grip))), 0f, 0f);
 		} finally { s.restore(); }
 	}
@@ -113,13 +114,15 @@ public final class OrathionBody {
 
 	// ------------------------------------------------------------------ the body
 
-	private static void drawBody(OrathionFrame f, State s) {
+	private static void drawBody(OrathionFrame f, State s, boolean depthOnly) {
 		body.use(s);
+		GL20.glUniform1f(body.at("uDepthOnly"), depthOnly ? 1f : 0f);
 		bodyUniforms(f, true);
 		GL20.glUniform1f(body.at("uSway"), .30f * (1f - .5f * f.slump));
 		GL20.glUniform1f(body.at("uSag"), 0f);
 		sendBones(rig.body);
-		drawMesh(BODY);
+		drawMesh(BODY, depthOnly && f.alpha >= .995f ? hem : counts[BODY]);
+		if (depthOnly && f.alpha >= .995f) return;
 		GL20.glUniform1f(body.at("uMist"), 0f);
 		for (int i = 0; i < 4; i++) drawArm(rig.arms[i], .16f, .55f);
 	}
@@ -137,7 +140,7 @@ public final class OrathionBody {
 		GL20.glUniform1f(body.at("uSway"), sway);
 		GL20.glUniform1f(body.at("uSag"), sag);
 		sendBones(b);
-		drawMesh(ARM);
+		drawMesh(ARM, counts[ARM]);
 	}
 
 	private static void sendBones(float[][] b) {
@@ -147,7 +150,7 @@ public final class OrathionBody {
 		GL20.glUniformMatrix4(body.at("uBone[0]"), false, bones);
 	}
 
-	private static void drawMesh(int m) {
+	private static void drawMesh(int m, int count) {
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertices[m]);
 		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indices[m]);
 		for (int i = 0; i < 4; i++) GL20.glEnableVertexAttribArray(i);
@@ -155,7 +158,7 @@ public final class OrathionBody {
 		GL20.glVertexAttribPointer(1, 4, GL11.GL_BYTE, true, STRIDE, 12L);
 		GL20.glVertexAttribPointer(2, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 16L);
 		GL20.glVertexAttribPointer(3, 4, GL11.GL_UNSIGNED_BYTE, false, STRIDE, 20L);
-		GL11.glDrawElements(GL11.GL_TRIANGLES, counts[m], GL11.GL_UNSIGNED_INT, 0L);
+		GL11.glDrawElements(GL11.GL_TRIANGLES, count, GL11.GL_UNSIGNED_INT, 0L);
 		for (int i = 0; i < 4; i++) GL20.glDisableVertexAttribArray(i);
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 		GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -243,13 +246,15 @@ public final class OrathionBody {
 		sprite(s, halo[0], halo[1], halo[2], 8.2, 1f, .50f, .14f, .40f * on);
 		for (int e = -1; e <= 1; e += 2) {
 			double[] p = OrathionRig.apply(rig.body[OrathionRig.HEAD], new double[]{e * .37, 13.91, 1.32});
+			towards(s, p, .55);   // or his nose and brow would cut the glow
 			sprite(s, p[0], p[1], p[2], .62, .25f, .75f, 1f, .75f * on);
 		}
 		double[] core = OrathionRig.apply(rig.body[OrathionRig.CHEST], new double[]{0, 10.75, 1.75});
+		towards(s, core, .4);
 		sprite(s, core[0], core[1], core[2], 2.1, 1f, .55f, .16f, (.50f + .08f * (float)Math.sin(t * .09)) * on);
 		// the hand that holds every magic: a golden light, the five of the masters, the ten elements
 		double[] h = rig.palm(OrathionRig.ARM_RIGHT);
-		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * on;
+		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - f.pull) * on;
 		if (open > .01f) {
 			double up = .55;
 			sprite(s, h[0], h[1] + up, h[2], .95, 1f, .84f, .48f, .95f * open);
@@ -297,6 +302,12 @@ public final class OrathionBody {
 		GL11.glTexCoord2f(1, 1); GL11.glVertex3d(b[0] + x, b[1] + y, b[2] + z);
 		GL11.glTexCoord2f(1, -1); GL11.glVertex3d(b[0] - x, b[1] - y, b[2] - z);
 		GL11.glEnd();
+	}
+
+	/** Brings a point nearer to the camera. */
+	private static void towards(State s, double[] p, double by) {
+		double x = s.eye[0] - p[0], y = s.eye[1] - p[1], z = s.eye[2] - p[2], k = Math.min(.5, by / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)));
+		p[0] += x * k; p[1] += y * k; p[2] += z * k;
 	}
 
 	/** A round light that always faces the camera. */
@@ -372,7 +383,7 @@ public final class OrathionBody {
 		GL20.glUniformMatrix4(at, false, sixteen);
 	}
 
-	/** The shader works with small numbers; every movement repeats well before this. */
+	/** The shader works with small numbers; the steady movements repeat at this point, after two hours. */
 	private static float wrapped(double time) {
 		return (float)(time % 144000d);
 	}
@@ -467,6 +478,7 @@ public final class OrathionBody {
 
 	private static void loadMesh(DataInputStream in, int m) throws IOException {
 		MeshData d = new MeshData(in);
+		if (m == BODY) for (int i = 0; i < d.triangles.length; i++) if (d.position[1][d.triangles[i]] < 3.6f * MESH_SCALE) hem = i - i % 3 + 3;
 		ByteBuffer v = BufferUtils.createByteBuffer(d.count * STRIDE).order(ByteOrder.nativeOrder());
 		for (int i = 0; i < d.count; i++) {
 			for (int k = 0; k < 3; k++) v.putFloat(d.position[k][i] / MESH_SCALE);
@@ -570,11 +582,13 @@ public final class OrathionBody {
 			} catch (IOException e) { return; }
 		}
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
-		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+		for (int i = 1; i >= 0; i--) { GL13.glActiveTexture(GL13.GL_TEXTURE0 + i); GL11.glDisable(GL11.GL_TEXTURE_2D); }   // the light map too
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 		GL11.glDisable(GL11.GL_FOG);
 		GL11.glCallList(fallback);
+		GL13.glActiveTexture(unit);
 		GL11.glPopAttrib();
 	}
 
