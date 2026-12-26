@@ -1768,12 +1768,6 @@
 			"orathion/book"
 		]
 	},
-	"orathion.rift_open": {
-		"category": "hostile",
-		"sounds": [
-			"orathion/rift_open"
-		]
-	},
 	"orathion.hand_reach": {
 		"category": "hostile",
 		"sounds": [
@@ -1790,12 +1784,6 @@
 		"category": "hostile",
 		"sounds": [
 			"orathion/struggle"
-		]
-	},
-	"orathion.drag": {
-		"category": "hostile",
-		"sounds": [
-			"orathion/drag"
 		]
 	},
 	"orathion.drag_sky": {

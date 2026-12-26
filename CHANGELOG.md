@@ -2,7 +2,7 @@
 
 ## CR-47 — 25/12/2026 (sons do Orathion, o Primeiro Mago)
 
-- 45 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
+- 43 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
 - As cenas são em estéreo. O que vem do corpo ou da ilha tem um canal só, para se ouvir de que lado vem; um teste confere.
 - `OrathionSounds` (cliente) toca o que está a mais de cem blocos, mantém os sons contínuos (`loop`) enquanto alguém os chama e dá o ambiente da dimensão.
 - Os sons só tocam quando o corpo, as cenas e a dimensão dele entrarem no mod. O JAR cresce uns 2 MB. Medidos por números, não ouvidos.
