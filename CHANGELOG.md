@@ -7,7 +7,7 @@
 - O corpo é uma malha guardada na placa de vídeo e dobrada lá mesmo (`OrathionRig`, `OrathionBody`, dois shaders). É a primeira vez que o mod usa shaders: sem suporte, aparece uma versão simples e parada.
 - Ele aparece além da distância de visão e segura o próprio chunk enquanto houver jogador a até 512 blocos. `AMChunkLoader` descarta bilhetes de entidade de outra sessão em vez de quebrar ao ler as coordenadas que eles não têm.
 - Ainda não luta, não leva dano e não nasce sozinho: ritual, cenas e arena vêm em outras mudanças. Os sons que ele chama chegam com o PR dos sons.
-- Revisão: cabelo, elmo, olhos, ombros e pontas de ouro mais lisos, nuca coberta, barra do manto sem manchas, rachaduras da morte em linhas finas, brilho dos olhos sem recorte e o universo do manto sempre preto no fundo. Os movimentos não pulam quando o servidor atrasa, e ele não impede mais de colocar blocos aos seus pés.
+- Revisão: cabelo, elmo, olhos, ombros e pontas de ouro mais lisos, nuca coberta, barra do manto sem manchas, rachaduras da morte em linhas finas, brilho dos olhos sem recorte e o universo do manto sempre preto no fundo. Os movimentos não pulam quando o servidor atrasa, e ele não impede mais de colocar blocos aos seus pés. O planeta puxado mantém as cores no lado escuro, com rachaduras em linhas, em vez de ficar cinza por baixo.
 - Malha feita por `tools/orathion/build_body.py`. O JAR cresce uns 0,9 MB. Visto num cliente pequeno, com placa de vídeo simulada; o peso num computador de verdade e o Angelica não foram testados.
 
 ## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
