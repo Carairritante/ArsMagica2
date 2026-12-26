@@ -27,6 +27,7 @@ final class OrathionFarIslands {
 			{ 2, 142, 134, -318, 1 }, { 3, -232, 96, 110, 2 }, { 0, 226, 104, 132, 3 }, { 2, -96, 122, 262, 0 }, { 1, 118, 90, 268, 2 }, { 2, 12, 140, -372, 1 } };
 	private static final double NEAR = 150, FAR = 420;
 	private static int lists = -1;
+	private static final java.nio.FloatBuffer COLOUR = org.lwjgl.BufferUtils.createFloatBuffer(4);
 
 	private OrathionFarIslands(){
 	}
@@ -46,9 +47,9 @@ final class OrathionFarIslands {
 		// The colours of the list are mixed with the haze by the game's own fog, all at one distance.
 		GL11.glEnable(GL11.GL_FOG);
 		GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_LINEAR);
-		java.nio.FloatBuffer colour = org.lwjgl.BufferUtils.createFloatBuffer(4);
-		colour.put((float)haze.xCoord * .92F).put((float)haze.yCoord * .92F).put((float)haze.zCoord * .92F).put(1).flip();
-		GL11.glFog(GL11.GL_FOG_COLOR, colour);
+		COLOUR.clear();
+		COLOUR.put((float)haze.xCoord * .92F).put((float)haze.yCoord * .92F).put((float)haze.zCoord * .92F).put(1).flip();
+		GL11.glFog(GL11.GL_FOG_COLOR, COLOUR);
 		double time = OrathionSky.seconds();
 		for (int i = 0; i < PLACES.length; i++){
 			int[] p = PLACES[i];
