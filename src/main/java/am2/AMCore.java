@@ -131,6 +131,7 @@ public class AMCore{
 
 		DimensionManager.registerProviderType(config.getMMFDimensionID(), SCLWorldProvider.class, false);
 		DimensionManager.registerDimension(config.getMMFDimensionID(), config.getMMFDimensionID());
+		am2.worldgen.orathion.OrathionRealm.register();
 
 		if (AMCore.config.getEnableWitchwoodForest()){
 			BiomeDictionary.registerBiomeType(BiomeWitchwoodForest.instance, Type.FOREST, Type.MAGICAL);

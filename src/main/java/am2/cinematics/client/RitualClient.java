@@ -32,7 +32,9 @@ public class RitualClient {
         MovingObjectPosition target = mc.objectMouseOver;
         if (event.entityPlayer != mc.thePlayer || target == null
                 || target.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return;
-        if (Activation.matches(event.world, event.entityPlayer, target.blockX, target.blockY, target.blockZ)) {
+        // No chamado do Orathion, o que não pode acontecer é o Compêndio abrir na frente da cena.
+        if (Activation.matches(event.world, event.entityPlayer, target.blockX, target.blockY, target.blockZ)
+                || Activation.callsOrathion(event.world, event.entityPlayer, target.blockX, target.blockY, target.blockZ)) {
             event.setCanceled(true);
         }
     }

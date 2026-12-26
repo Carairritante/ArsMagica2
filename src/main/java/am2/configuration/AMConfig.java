@@ -123,6 +123,7 @@ public class AMConfig extends Configuration{
 
 	private final String KEY_MMFBiomeID = "MMFBiomeID";
 	private final String KEY_MMFDimensionID = "MMFDimensionID";
+	private final String KEY_OrathionDimensionID = "OrathionDimensionID";
 	private final String KEY_WitchwoodForestBiomeID = "WitchwoodForestBiomeID";
 	private final String KEY_WitchwoodForestRarity = "Witchwood_Forest_Biome_Rarity";
 
@@ -332,6 +333,7 @@ public class AMConfig extends Configuration{
 	private int mmfBiomeID;
 
 	private int mmfDimensionID;
+	private int orathionDimensionID;
 
 	private float FrictionCoefficient;
 
@@ -565,6 +567,7 @@ public class AMConfig extends Configuration{
 		witchwoodForestID = get(CATEGORY_GENERAL, KEY_WitchwoodForestBiomeID, 100, "The biome ID for Witchwood Forests. Change this if you run into issues with other mods that add biomes.").getInt();
 		mmfBiomeID = get(CATEGORY_GENERAL, KEY_MMFBiomeID, 110, "The biome ID for Moo Moo Farm. Change this if you run into issues with other mods that add biomes.").getInt();
 		mmfDimensionID = get(CATEGORY_GENERAL, KEY_MMFDimensionID, -31, "The dimension ID for Moo Moo Farm. Change this if you run into issues with other mods that add dimensions.").getInt();
+		orathionDimensionID = get(CATEGORY_GENERAL, KEY_OrathionDimensionID, -90, "The dimension ID for the place where Orathion is fought. Change this if another mod already uses it; keep it between -128 and 127, and the same on the server and on every client.").getInt();
 		witchwoodLeafParticles = get(CATEGORY_GENERAL, KEY_witchwoodLeavesFall, true, "Disable this if you experience low FPS in witchwood forests").getBoolean(true);
 		alternativeStart = get(CATEGORY_GENERAL, KEY_alternativeStart, false, "Arcane Compendium creation requires Witchwood Trees instead of Ethereum Lakes").getBoolean(false);
 		debugVortex = get(CATEGORY_GENERAL, KEY_DebugVortex, false, "Enable if you're having issues with spatial vortices and want to report it. This enables a lot of verbose output about their inner workings at all stages to make it easier for me to debug.").getBoolean(false);
@@ -749,6 +752,8 @@ public class AMConfig extends Configuration{
 	public int getMMFBiomeID(){ return mmfBiomeID; }
 
 	public int getMMFDimensionID(){ return mmfDimensionID; }
+
+	public int getOrathionDimensionID(){ return orathionDimensionID; }
 
 	public boolean LowGFX(){
 		return GFXLevel == 1;

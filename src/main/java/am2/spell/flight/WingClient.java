@@ -572,7 +572,7 @@ public final class WingClient {
 	@SubscribeEvent(priority = cpw.mods.fml.common.eventhandler.EventPriority.LOWEST)
 	public void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre event){
 		if (!inWorld || posed != null || frozen != null) return;
-		if (!AMCore.config.flightWings()) return;
+		if (!AMCore.config.flightWings() || event.entityPlayer.getEntityId() == staged) return;
 		Wing wing;
 		synchronized (WINGS){
 			wing = WINGS.get(event.entityPlayer.getEntityId());
@@ -648,6 +648,7 @@ public final class WingClient {
 	}
 
 	private static boolean visible(Minecraft mc, EntityPlayer player){
+		if (player.getEntityId() == staged) return false;
 		if (player.isInvisible() || player.isDead) return false;
 		if (player == mc.renderViewEntity && mc.gameSettings.thirdPersonView == 0) return false;
 		if (player.getDistanceSqToEntity(mc.renderViewEntity) > MAX_DISTANCE * MAX_DISTANCE) return false;
@@ -716,7 +717,7 @@ public final class WingClient {
 			}else{
 				rig.render(clip, (float)clipTime, OVERRIDES, 1, 1, 1, 1);
 				if (!AMCore.config.NoGFX() && magicFade > 0.01D)
-					drawMagic(mc, rig, wing, t, anim, animTime, clip, clipTime, controls[1], glide, fold, 180.0F - yaw, magicFade);
+					drawMagic(mc, rig, wing, t, anim, animTime, clip, clipTime, controls[1], glide, fold, cameraAxes(180.0F - yaw), magicFade);
 			}
 		} finally {
 			RenderHelper.disableStandardItemLighting();
@@ -724,6 +725,73 @@ public final class WingClient {
 			GL11.glPopAttrib();
 			GL11.glPopMatrix();
 		}
+	}
+
+	/** The player whose wings a cinematic draws itself (drawInScene), or -1. */
+	private static int staged = -1;
+
+	public static void stage(int entityId){ staged = entityId; }
+
+	/** Wings of a cinematic: not in WINGS, so nothing of the spell is switched on. */
+	private static final Wing SCENE_WING = new Wing();
+
+	/**
+	 * The arcane wing on the back of a player that a cinematic moves, with the look of the spell. Call it with the
+	 * player's own transform active (before RenderPlayerEvent.Post gives it back); the body faces renderYawOffset.
+	 * @param grown 0..1, how far the wing has come out of the back
+	 * @param broken 0..1, how far it has shattered
+	 * @param phase of the beat, radians
+	 * @param climb 0..1, how strongly it beats
+	 * @param lying 0..1, how much the body lies along the flight
+	 */
+	public static void drawInScene(EntityPlayer player, float pt, double seconds, double grown, double broken, double phase,
+			double glide, double fold, double climb, double lying){
+		BlockbenchRigModel rig = model(WingKind.ARCANE);
+		if (rig == null || grown <= 0 || broken >= 1) return;
+		WingKind kind = WingKind.ARCANE;
+		String anim = broken > 0 ? "sumir" : grown < 1 ? "surgir" : null;
+		double animTime = broken > 0 ? broken * ArcaneWingPose.VANISH_SECONDS : grown * ArcaneWingPose.GROW_SECONDS;
+		String clip = anim != null ? anim : kind.restClip();
+		double clipTime = anim != null ? animTime : kind.restTime();
+		double[] controls = kind.controls(anim, animTime);
+		ArcaneWingPose.State state = SCENE_WING.state;
+		state.climb = climb;
+		state.lying = lying;
+		state.rowing = 1;
+		pose(kind, seconds, phase, glide, fold, controls[0], state);
+		float prevX = OpenGlHelper.lastBrightnessX, prevY = OpenGlHelper.lastBrightnessY;
+		int light = player.getBrightnessForRender(pt);
+		GL11.glPushMatrix();
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+		try {
+			GL11.glTranslated(player.lastTickPosX + (player.posX - player.lastTickPosX) * pt - RenderManager.renderPosX,
+					player.lastTickPosY + (player.posY - player.lastTickPosY) * pt - RenderManager.renderPosY - player.yOffset,
+					player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * pt - RenderManager.renderPosZ);
+			GL11.glRotatef(180.0F - player.renderYawOffset, 0, 1, 0);
+			GL11.glScalef(PLAYER_SCALE, PLAYER_SCALE, PLAYER_SCALE);
+			GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+			RenderHelper.enableStandardItemLighting();
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
+			GL11.glColor4f(1, 1, 1, 1);
+			rig.render(clip, (float)clipTime, OVERRIDES, 1, 1, 1, 1);
+			if (!AMCore.config.NoGFX())
+				drawMagic(Minecraft.getMinecraft(), rig, SCENE_WING, seconds, anim, animTime, clip, clipTime, controls[1], glide, fold, currentAxes(), 1);
+		} finally {
+			RenderHelper.disableStandardItemLighting();
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevX, prevY);
+			GL11.glPopAttrib();
+			GL11.glPopMatrix();
+		}
+	}
+
+	/** Camera right and up in the space of the transform in use, whatever turned it. */
+	private static double[][] currentAxes(){
+		java.nio.FloatBuffer m = org.lwjgl.BufferUtils.createFloatBuffer(16);
+		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, m);
+		double[] right = {m.get(0), m.get(4), m.get(8)}, up = {m.get(1), m.get(5), m.get(9)};
+		normalize(right);
+		normalize(up);
+		return new double[][]{right, up};
 	}
 
 	private static final Map<String, double[]> BONES = new HashMap<String, double[]>();
@@ -744,10 +812,9 @@ public final class WingClient {
 	 * first, then the added ones.
 	 */
 	private static void drawMagic(Minecraft mc, final BlockbenchRigModel rig, Wing wing, double t, String anim, double animTime,
-			final String clip, final double clipTime, double presence, final double glide, final double fold, float turn, double fade){
+			final String clip, final double clipTime, double presence, final double glide, final double fold, double[][] camera, double fade){
 		final WingKind kind = wing.kind;
 		rig.computeBoneMatrices(clip, (float)clipTime, OVERRIDES, BONES);
-		double[][] camera = cameraAxes(turn);
 		double[] right = camera[0], up = camera[1];
 		ArcaneWingMagic.PastPose past = new ArcaneWingMagic.PastPose() {
 			@Override

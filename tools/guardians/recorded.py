@@ -4,7 +4,8 @@ renders them from public domain (CC0) recordings and lets what it renders be use
 
 What is heard on a phone or a laptop is above 250 Hz, so the bass of every sound also gets overtones up there (weight).
 
-usage: <guardian>_sounds.py [name ...]   (writes assets/arsmagica2/sounds, mono so that they have a place in the world)
+usage: <guardian>_sounds.py [name ...]   (writes assets/arsmagica2/sounds, mono so that they have a place in the world,
+                                          but for what is `wide`)
 then:  recorded.py                       (names the takes in sounds.json)
 needs: ffmpeg, pip install "earshot @ git+https://github.com/Leonxlnx/earshot@613c867"
 """
@@ -36,6 +37,8 @@ def laid(layer, seed):
         if layer.get('reverse'):
             whole = len(recipe._take(layer['sound'], seed + layer.get('seed', 0), {})[0]) / RATE
             a, b = whole - b, whole - a
+        # what does not fit before `ends` is left out at its beginning, or it would end late
+        if ends is not None: a = max(a, b - ends / slower)
         layer['cut'] = [max(0, a * slower), b * slower]
         if ends is not None: layer['at'] = max(0, ends - (b - a) * slower)
     return layer
@@ -83,29 +86,61 @@ def clear(x, under=4.0, most=10.0):
     return x
 
 
-def loud(x, lufs, peak=.93):
-    """Up to the loudness, the tops rounded instead of cut."""
-    for _ in range(6):
-        x = x * 10 ** ((lufs - measured(x)) / 20)
-        top = np.abs(x) > .6 * peak
-        x[top] = np.sign(x[top]) * (.6 * peak + .4 * peak * np.tanh((np.abs(x[top]) - .6 * peak) / (.4 * peak)))
+def rounded(x, peak=.93):
+    """The tops rounded instead of cut."""
+    top = np.abs(x) > .6 * peak
+    x[top] = np.sign(x[top]) * (.6 * peak + .4 * peak * np.tanh((np.abs(x[top]) - .6 * peak) / (.4 * peak)))
     return x
 
 
-def build(name, layers, lufs, seconds, space='room', over=.35, seed=0, fade=.35):
-    """`fade` is how the sound ends when it is cut at `seconds`: short for what swells and stops."""
+def loud(x, lufs):
+    """Up to the loudness."""
+    for _ in range(6): x = rounded(x * 10 ** ((lufs - measured(x)) / 20))
+    return x
+
+
+def encode(x, path):
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', str(x.shape[1]), '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
+                    '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', path], input=x.astype('<f4').tobytes(), check=True)
+
+
+def around(x, loop):
+    """What comes after the end, laid over the beginning, so that the end runs into it."""
+    n = int(loop * RATE)
+    up = np.sin(np.linspace(0, np.pi / 2, n))[:, None] ** 2
+    x[:n] = x[:n] * np.sqrt(up) + x[-n:] * np.sqrt(1 - up)
+    return x[:-n]
+
+
+def build(name, layers, lufs, seconds, space='room', over=.35, seed=0, fade=.35, wide=False, loop=0):
+    """`fade` is how the sound ends when it is cut at `seconds`: short for what swells and stops. `wide` keeps left and right, for
+    what is heard everywhere and has no place in the world. `loop` is over how many seconds the end runs into the beginning."""
     y, meta = recipe.render(dict(name=name.replace('/', '_'), layers=[laid(l, seed) for l in layers], space=space), seed=seed)
-    x = np.asarray(y, float)
-    x = x.mean(axis=1) if x.ndim > 1 else x
-    x = x[:int(seconds * RATE)].copy()
+    y = np.asarray(y, float)
+    y = np.stack([y, y], 1) if y.ndim == 1 else y
+    y = y[:int((seconds + loop) * RATE)]
+    x = y.mean(axis=1)
+    side = sosfilt(butter(2, 150, 'high', fs=RATE, output='sos'), y[:, 0] - x)
+    was = np.sqrt((x ** 2).mean())
     x = sosfilt(butter(2, 30, 'high', fs=RATE, output='sos'), x)
     x = loud(clear(weight(x, over)), lufs)
-    fade = min(len(x) // 3, int(fade * RATE)) if len(x) >= int(seconds * RATE) else int(.02 * RATE)
-    x[-fade:] *= np.linspace(1, 0, fade) ** 2
-    x[:48] *= np.linspace(0, 1, 48)
+    if wide:
+        side = side * min(1.4 * np.sqrt((x ** 2).mean()) / was, .6 * np.sqrt((x ** 2).mean()) / (np.sqrt((side ** 2).mean()) + 1e-9))
+        x = rounded(np.stack([x + side, x - side], 1))
+    else: x = x[:, None]
+    if loop: x = around(x, loop)
+    else:
+        fade = min(len(x) // 3, int(fade * RATE)) if len(x) >= int(seconds * RATE) else int(.02 * RATE)
+        x[-fade:] *= np.linspace(1, 0, fade)[:, None] ** 2
+        x[:48] *= np.linspace(0, 1, 48)[:, None]
     path = os.path.join(OUT, name + '.ogg')
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', path], input=x.astype('<f4').tobytes(), check=True)
+    encode(x, path)
+    # the tops can come out of the ogg higher than they went in, most of all with two channels, and the game would cut those
+    for _ in range(4):
+        top = np.abs(np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4')).max()
+        if top <= .99: break
+        x = x * .95 / top
+        encode(x, path)
     print(name, '%.2f s' % (len(x) / RATE), *meta['checks']['warnings'])
 
 
@@ -138,7 +173,7 @@ def name_takes():
         return (',\r\n').join(indent + '"%s"' % t for t in takes or [name])
 
     # a list is one take or all of them: the first names the sound, the others are written again
-    whole = re.compile(r'([ \t]*)"((?:guardian|mob/\w+guardian)/[\w/]+?)"(?:,\r?\n[ \t]*"(?:guardian|mob/\w+guardian)/[\w/]+")*(?=\r?\n[ \t]*\])')
+    whole = re.compile(r'([ \t]*)"((?:guardian|orathion|mob/\w+guardian)/[\w/]+?)"(?:,\r?\n[ \t]*"(?:guardian|orathion|mob/\w+guardian)/[\w/]+")*(?=\r?\n[ \t]*\])')
     open(path, 'w', encoding='utf-8', newline='').write(whole.sub(files, text))
 
 

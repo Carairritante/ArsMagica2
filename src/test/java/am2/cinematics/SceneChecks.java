@@ -14,6 +14,25 @@ import java.nio.file.Files;
 public final class SceneChecks {
     private static int checks;
 
+    /** Só o planeta para à espera do escudo, e nessa hora ele já está em cima dele. */
+    private static void checkOrathion(String name, Scene scene) {
+        require(scene.ritualGates().isEmpty(), name + ": não tem minigames");
+        boolean planet = "orathion_planeta.json".equals(name);
+        require(scene.sustain >= 0 == planet, name + ": pausa do escudo inesperada");
+        if (!planet) return;
+        Scene.ActorKey world = new Scene.ActorKey(), shield = new Scene.ActorKey();
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type == Scene.ActorType.PLANET) require(actor.sample(scene.sustain, world), "planeta em cena");
+            if (actor.type == Scene.ActorType.WARD) require(actor.sample(scene.sustain, shield), "escudo em cena");
+        }
+        require(shield.open == 1, "o escudo já cobre a arena");
+        require(Math.abs(world.pos[1] - world.scale - shield.scale) < 3, "o planeta encosta no alto do escudo");
+        for (Scene.Event e : scene.events) {
+            require(e.type != Scene.Type.FADE || scene.sustain < e.t || scene.sustain >= e.t + e.duration,
+                    "um clarão parado na tela durante a pausa");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         File[] files = new File(args[0]).listFiles();
         require(files != null && files.length >= 2, "cenas de exemplo ausentes");
@@ -35,13 +54,14 @@ public final class SceneChecks {
             checkRunes(file.getName(), scene);
             if ("despertar.json".equals(file.getName())) checkAwakening(scene);
             boolean acts = "despertar.json".equals(file.getName()) || file.getName().startsWith("fusao")
-                    || "guardiao.json".equals(file.getName());
+                    || "guardiao.json".equals(file.getName()) || file.getName().startsWith("orathion_");
             require(scene.actsOnBody() == acts, file.getName() + ": uso do dublê inesperado");
             if ("fusao.json".equals(file.getName())) {
                 checkFusion(scene);
                 checkGates(scene);
             }
             if ("fusao_falha.json".equals(file.getName())) checkFailure(scene);
+            if (file.getName().startsWith("orathion_")) checkOrathion(file.getName(), scene);
         }
         checkMinigames();
 

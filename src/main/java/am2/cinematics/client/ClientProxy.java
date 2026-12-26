@@ -1,6 +1,8 @@
 package am2.cinematics.client;
 
 import am2.cinematics.CommonProxy;
+import am2.cinematics.network.CallMessage;
+import am2.cinematics.network.EffortMessage;
 import am2.cinematics.network.GameMessage;
 import am2.cinematics.network.PlayMessage;
 import am2.cinematics.network.RitualReportMessage;
@@ -12,6 +14,7 @@ import net.minecraftforge.common.MinecraftForge;
 public class ClientProxy extends CommonProxy {
     private final ClientDirector director = new ClientDirector();
     private final RitualClient ritual = new RitualClient();
+    private final CallClient calls = new CallClient();
 
     @Override
     public void init() {
@@ -20,6 +23,8 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(director);
         FMLCommonHandler.instance().bus().register(ritual);
         MinecraftForge.EVENT_BUS.register(ritual);
+        FMLCommonHandler.instance().bus().register(calls);
+        MinecraftForge.EVENT_BUS.register(calls);
     }
 
     @Override
@@ -30,6 +35,16 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void game(GameMessage message) {
         director.enqueue(message);
+    }
+
+    @Override
+    public void effort(EffortMessage message) {
+        director.enqueue(message);
+    }
+
+    @Override
+    public void call(CallMessage message) {
+        calls.enqueue(message);
     }
 
     @Override

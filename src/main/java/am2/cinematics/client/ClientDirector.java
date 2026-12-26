@@ -1,8 +1,11 @@
 package am2.cinematics.client;
 
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
+import am2.cinematics.network.EffortMessage;
 import am2.cinematics.network.GameMessage;
+import am2.cinematics.network.HoldMessage;
 import am2.cinematics.network.InputMessage;
 import am2.cinematics.network.LeaveMessage;
 import am2.cinematics.network.Net;
@@ -11,6 +14,8 @@ import am2.cinematics.network.StopMessage;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.Scene;
+import am2.spell.flight.WingClient;
+import am2.worldgen.orathion.OrathionRealm;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -27,6 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGameOver;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -53,6 +59,7 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -64,9 +71,19 @@ public final class ClientDirector {
     private static final int PENDING_TIMEOUT = 100;
     /** Atraso tolerado para um som ainda tocar (a cena sempre chega alguns ticks depois). */
     private static final int LATE_SOUND_TICKS = 10;
+    /** De quanto em quanto tempo soa a mana que os amigos entregam. */
+    private static final int GIFT_TICKS = 30;
+    /** Estes sons são estéreo e tocam no volume cheio. */
+    private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
+    /** Quanto a tela fica preta ao chegar à arena, se nenhuma cena começar antes. */
+    private static final int VEIL_TICKS = 24;
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
+
+    /** O último mundo visto, e os ticks de tela preta que faltam. */
+    private World seenWorld;
+    private int veil;
 
     private static final class Playback {
         int session, elapsed, lastSoundTick, subject;
@@ -94,9 +111,27 @@ public final class ClientDirector {
         int held, holdAge;
         MinigameView game;
         int demo = -1;
+        /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
+        final Effort effort = new Effort();
+        /** Trincas já ouvidas no escudo e há quantos ticks os amigos dão mana. */
+        int cracks, giftAge;
+        boolean freed, pressing;
+        /** Quem está em cena é desenhado mesmo com o corpo longe de onde o jogador está de verdade. */
+        Entity unculled;
+        IRenderHandler savedSky, stageSky;
+
+        /** Parada enquanto o jogador-âncora sustenta o Mana Shield gigante. */
+        boolean sustaining() {
+            return interactive && scene.sustain >= 0 && !freed && elapsed >= scene.sustain;
+        }
+
+        /** Tick da linha do tempo em que a cena está parada. */
+        int heldAt() {
+            return sustaining() ? scene.sustain : gates.get(resolved).t;
+        }
 
         boolean holding() {
-            return interactive && resolved < gates.size() && elapsed >= gates.get(resolved).t;
+            return sustaining() || interactive && resolved < gates.size() && elapsed >= gates.get(resolved).t;
         }
 
         /** Este jogador faz o ritual: joga os minigames. */
@@ -166,10 +201,23 @@ public final class ClientDirector {
                 GameMessage game = (GameMessage) message;
                 if (pending != null && pending.session == game.session) waiting.add(game);
                 else apply(game);
+            } else if (message instanceof EffortMessage) {
+                EffortMessage effort = (EffortMessage) message;
+                if (active != null && active.session == effort.session) {
+                    active.effort.receive(effort);
+                    if (effort.released) active.freed = true;
+                }
             }
         }
         if (pending != null) startPending();
+        if (mc.theWorld != seenWorld) {
+            seenWorld = mc.theWorld;
+            veil = OrathionRealm.isRealm(seenWorld) ? VEIL_TICKS : 0;
+        } else if (veil > 0) {
+            veil--;
+        }
         if (active == null) return;
+        veil = 0;
         if (!isStillValid()) {
             end(true);
             return;
@@ -177,9 +225,11 @@ public final class ClientDirector {
         // Reafirma os bloqueios caso o jogo ou outro mod os tenha trocado.
         active.player.movementInput = active.idleInput;
         mc.gameSettings.thirdPersonView = 0;
+        keepDrawn(active);
         if (!mc.isGamePaused()) {
             playDueEvents();
             spawnParticles();
+            actors.tick(active.scene, time(0), active.sustaining());
             if (active.holding()) {
                 hold();
             } else {
@@ -194,6 +244,10 @@ public final class ClientDirector {
     private void hold() {
         active.held++;
         active.holdAge++;
+        if (active.sustaining()) {
+            sustain();
+            return;
+        }
         MinigameView game = active.game;
         if (game == null) return;
         game.tick();
@@ -204,6 +258,30 @@ public final class ClientDirector {
             active.resolved = game.gate + 1;
             active.game = null;
         }
+    }
+
+    /** O botão de lançar magia alimenta o escudo; o servidor desconta a mana e decide. */
+    private void sustain() {
+        active.effort.tick();
+        contestSounds(active.effort.view(1));
+        boolean pressing = mc.currentScreen == null && isDown(mc.gameSettings.keyBindUseItem.getKeyCode());
+        // Repete de vez em quando, para uma mensagem perdida na troca de estado não travar ninguém.
+        if (pressing == active.pressing && active.holdAge % 10 != 1) return;
+        active.pressing = pressing;
+        Net.channel.sendToServer(new HoldMessage(active.session, pressing));
+    }
+
+    /** O escudo trinca a cada quarto que o planeta avança, e a mana dos amigos soa enquanto chega. */
+    private void contestSounds(Effort.View effort) {
+        int cracks = (int) (effort.danger * 4);
+        if (cracks > active.cracks) OrathionSounds.scene("shield_crack", 1, (float) (1 - 0.06 * cracks));
+        active.cracks = cracks;
+        if (effort.helpers.length == 0) active.giftAge = 0;
+        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", 0.8F, 1);
+    }
+
+    private static boolean isDown(int code) {
+        return code < 0 ? code + 100 >= 0 && Mouse.isButtonDown(code + 100) : code > 0 && Keyboard.isKeyDown(code);
     }
 
     private void apply(GameMessage message) {
@@ -314,6 +392,9 @@ public final class ClientDirector {
         p.resolved = Math.max(0, message.gate);
         // Nunca passa de uma pausa por resolver, mesmo que o mundo tenha demorado a carregar.
         if (p.interactive && p.resolved < p.gates.size()) elapsed = Math.min(elapsed, p.gates.get(p.resolved).t);
+        // Numa cena com o escudo, a pausa 1 quer dizer que o planeta já foi vencido.
+        p.freed = p.scene.sustain < 0 || message.gate > 0;
+        if (p.interactive && !p.freed) elapsed = Math.min(elapsed, p.scene.sustain);
         p.elapsed = elapsed;
         p.blocked = new double[p.scene.duration + 1];
         Arrays.fill(p.blocked, -1);
@@ -326,12 +407,20 @@ public final class ClientDirector {
         p.player = mc.thePlayer;
         p.sky.remember(p.world, elapsed);
         actors.prepare(p.world, p.y);
-        if (p.scene.looksFromAbove()) {
+        // Do alto elas tapam a vista; e o que está no céu partido passaria por trás delas.
+        if (p.scene.looksFromAbove() || p.scene.splitsSky()) {
             p.savedClouds = p.world.provider.getCloudRenderer();
             p.world.provider.setCloudRenderer(NO_CLOUDS);
             p.cloudsHidden = true;
         }
         if (mc.currentScreen instanceof GuiContainer) p.player.closeScreen();
+        actors.prepare(p.scene, p.world, p.x, p.y, p.z, p.yaw);
+        for (Scene.Actor actor : p.scene.actors) {
+            if (p.stageSky != null || !actor.type.beyond()) continue;
+            p.savedSky = p.world.provider.getSkyRenderer();
+            p.stageSky = new StageSky(p);
+            p.world.provider.setSkyRenderer(p.stageSky);
+        }
         double fromAnchorX = p.player.posX - p.x, fromAnchorZ = p.player.posZ - p.z;
         if ((p.scene.align || p.scene.stand != null) && p.player.getEntityId() == p.subject
                 && fromAnchorX * fromAnchorX + fromAnchorZ * fromAnchorZ < 1) {
@@ -353,6 +442,7 @@ public final class ClientDirector {
         p.player.movementInput = p.idleInput;
         mc.mouseHelper = p.frozenMouse;
         mc.gameSettings.thirdPersonView = 0;
+        keepDrawn(p);
         try {
             pose(p, p.elapsed);
             mc.renderViewEntity = p.camera;
@@ -360,6 +450,26 @@ public final class ClientDirector {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
         }
+    }
+
+    /** O jogo corta quem está fora da tela pela posição de verdade, que a pose da cena não muda. */
+    private static void keepDrawn(Playback p) {
+        Entity subject = p.world.getEntityByID(p.subject);
+        if (subject == p.unculled) return;
+        releaseDrawn(p);
+        // As asas dele são as da cena; as de verdade, se abertas, esperam ela acabar.
+        for (Scene.Actor actor : p.scene.actors) {
+            if (actor.type == Scene.ActorType.WINGS) WingClient.stage(p.subject);
+        }
+        if (subject == null || subject.ignoreFrustumCheck) return;
+        subject.ignoreFrustumCheck = true;
+        p.unculled = subject;
+    }
+
+    private static void releaseDrawn(Playback p) {
+        WingClient.stage(-1);
+        if (p.unculled != null) p.unculled.ignoreFrustumCheck = false;
+        p.unculled = null;
     }
 
     private boolean isStillValid() {
@@ -372,6 +482,7 @@ public final class ClientDirector {
         Playback p = active;
         if (p == null) return;
         active = null;
+        releaseDrawn(p);
         returnLook();
         performer.restore();
         modelMod.restore();
@@ -382,10 +493,46 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = p.savedPerspective;
         setRoll(0);
         if (mc.theWorld == p.world) p.sky.restore(p.world, p.elapsed);
+        actors.calm();
+        if (p.stageSky != null && p.world.provider.getSkyRenderer() == p.stageSky) {
+            p.world.provider.setSkyRenderer(p.savedSky);
+        }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
         if (tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
+        }
+    }
+
+    /** O céu de sempre e, por cima dele, o que é grande e distante demais para os limites do jogo. */
+    private final class StageSky extends IRenderHandler {
+        private final Playback playback;
+
+        StageSky(Playback playback) {
+            this.playback = playback;
+        }
+
+        @Override
+        public void render(float partialTicks, WorldClient world, Minecraft minecraft) {
+            if (playback.savedSky != null) {
+                playback.savedSky.render(partialTicks, world, minecraft);
+            } else {
+                // Sem céu próprio, o jogo desenha o dele quando não há um renderizador.
+                world.provider.setSkyRenderer(null);
+                try {
+                    minecraft.renderGlobal.renderSky(partialTicks);
+                } finally {
+                    world.provider.setSkyRenderer(this);
+                }
+            }
+            if (active != playback) return;
+            try {
+                actors.drawBeyond(minecraft, playback.scene, time(partialTicks), animation(partialTicks),
+                        playback.effort.view(partialTicks), playback.camera, playback.x, playback.y, playback.z,
+                        playback.yaw);
+            } catch (RuntimeException e) {
+                fail(e);
+            }
         }
     }
 
@@ -394,7 +541,13 @@ public final class ClientDirector {
         for (Scene.Event e : active.scene.events) {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
-                mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(e.sound), (float) e.pitch));
+                if (e.sound.startsWith(FLIGHT)) {
+                    OrathionSounds.scene(e.sound, 1, (float) e.pitch);
+                } else if (e.sound.startsWith(ORATHION)) {
+                    OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
+                } else {
+                    sound(e.sound, (float) e.pitch);
+                }
             } else if (e.type == Scene.Type.LIGHTNING) {
                 strike(e);
             }
@@ -447,13 +600,24 @@ public final class ClientDirector {
         return (random.nextDouble() * 2 - 1) * range;
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onRenderGround(RenderWorldLastEvent event) {
+        if (active == null) return;
+        try {
+            actors.drawArena(mc, time(event.partialTicks), event.partialTicks);
+        } catch (RuntimeException e) {
+            fail(e);
+        }
+    }
+
     @SubscribeEvent
     public void onRenderWorld(RenderWorldLastEvent event) {
         if (active == null) return;
         try {
             int flare = active.game == null ? -1 : active.game.lit();
-            actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare, active.x,
-                    active.y, active.z, active.yaw);
+            actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
+                    active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
+                    active.x, active.y, active.z, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
@@ -470,12 +634,18 @@ public final class ClientDirector {
     public void onPlayerBefore(RenderPlayerEvent.Pre event) {
         // Se o Post anterior não veio, não deixa o próximo jogador sem o modelo dele.
         modelMod.restore();
-        if (!isSubject(event.entityPlayer)) return;
+        if (!isSubject(event.entityPlayer)) {
+            if (active != null && actors.alone(time(event.partialRenderTick))) event.setCanceled(true);
+            return;
+        }
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
-            performer.before(active.scene, time(event.partialRenderTick), event.entityPlayer, event.renderer,
-                    active.yaw);
+            if (!performer.before(active.scene, time(event.partialRenderTick), event.partialRenderTick,
+                    event.entityPlayer, event.renderer, active.yaw)) {
+                event.setCanceled(true);
+                modelMod.restore();
+            }
         } catch (RuntimeException e) {
             fail(e);
         }
@@ -507,6 +677,10 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerAfter(RenderPlayerEvent.Post event) {
+        if (isSubject(event.entityPlayer)) {
+            performer.wings(active.scene, time(event.partialRenderTick), animation(event.partialRenderTick),
+                    event.entityPlayer, event.partialRenderTick);
+        }
         performer.land();
         performer.restore();
         modelMod.restore();
@@ -543,6 +717,11 @@ public final class ClientDirector {
                 if (mc.currentScreen == null) {
                     CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.canSkip()
                             ? GameSettings.getKeyDisplayString(skipKey.getKeyCode()) : null);
+                    if (active.sustaining()) {
+                        Entity holder = active.world.getEntityByID(active.subject);
+                        EffortOverlay.draw(mc, active.effort.view(event.renderTickTime), active.locked(), active.pressing,
+                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge);
+                    }
                     if (active.game != null) MinigameOverlay.draw(mc, active.game, event.renderTickTime);
                 }
             }
@@ -554,7 +733,7 @@ public final class ClientDirector {
 
     /** Posição na linha do tempo; parada durante uma pausa. */
     private double time(float partial) {
-        if (active.holding()) return active.gates.get(active.resolved).t;
+        if (active.holding()) return active.heldAt();
         return Math.min(active.scene.duration, active.elapsed + (double) partial);
     }
 
@@ -585,6 +764,13 @@ public final class ClientDirector {
         if (p.holding()) {
             // Um leve balanço para a pausa não parecer travamento.
             double clock = time + p.held, ramp = Math.min(1, p.holdAge / 20.0);
+            if (p.sustaining()) {
+                // O peso do planeta: quanto mais perto de cair, mais a tela treme.
+                double strain = ramp * (0.35 + 1.1 * p.effort.view(0).danger);
+                yaw += strain * Math.sin(clock * 2.9);
+                pitch += strain * Math.sin(clock * 3.7 + 1.3);
+                roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);
+            }
             yaw += 0.35 * ramp * Math.sin(clock * 0.07);
             pitch += 0.2 * ramp * Math.sin(clock * 0.05 + 1.3);
         }
@@ -713,6 +899,16 @@ public final class ClientDirector {
         if (active == null) return;
         if (event.gui instanceof GuiContainer && active.locked()) event.setCanceled(true);
         else if (event.gui instanceof GuiGameOver || event.gui instanceof GuiContainer) end(true);
+    }
+
+    /** Tela preta entre chegar ao lugar do Orathion e a cena, para a arena não aparecer antes da hora. */
+    @SubscribeEvent
+    public void onVeil(RenderGameOverlayEvent.Post event) {
+        if (veil <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        int alpha = (int) (255 * Math.min(1, veil / 6.0));
+        Gui.drawRect(0, 0, event.resolution.getScaledWidth(), event.resolution.getScaledHeight(), alpha << 24);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glColor4f(1, 1, 1, 1);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

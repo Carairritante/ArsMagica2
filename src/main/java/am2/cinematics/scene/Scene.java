@@ -22,8 +22,8 @@ public final class Scene {
     public static final int MAX_DURATION = 20 * 180;
     public static final int MAX_ENTRIES = 256;
     public static final int MAX_TEXT = 128;
-    public static final double MAX_CAMERA_DISTANCE = 128.0;
-    public static final double MAX_LOOK_DISTANCE = 128.0;
+    public static final double MAX_CAMERA_DISTANCE = 400.0;
+    public static final double MAX_LOOK_DISTANCE = 400.0;
     public static final int MAX_ACTORS = 48;
     public static final int MAX_POINTS = 64;
     public static final int MAX_PARTICLES_PER_TICK = 20;
@@ -32,18 +32,49 @@ public final class Scene {
     /** Intervalo entre batidas do coração (orbe e veias). */
     public static final int HEARTBEAT_TICKS = 18;
 
+    public enum Voice { NARRATOR, ORATHION, UNKNOWN }
     public enum Ease { LINEAR, IN, OUT, IN_OUT }
     public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING }
-    public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN;
+    public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
+        /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
+        TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
+        /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
+        SKYRIFT, WINGS,
+        /** O disco do Orathion erguido pela magia do jogador; {@code reach} é até onde ela já chegou, em blocos. */
+        ARENA;
         /** Efeitos presos ao corpo do jogador, sem posição própria. */
         public boolean onBody() {
-            return this == VEINS || this == EYES;
+            return this == VEINS || this == EYES || this == WINGS;
         }
 
         /** Tem um lugar no mundo ({@code pos} ou {@code attach}). */
         public boolean placed() {
-            return !onBody() && this != NIGHT;
+            return !onBody() && this != NIGHT && this != ARENA;
         }
+
+        /** Tão grande e longe que é desenhado junto com o céu, atrás de todos os blocos. */
+        public boolean beyond() {
+            return this == COLOSSUS || this == PLANET || this == STRANDS || this == SKYRIFT;
+        }
+    }
+    /** Valores extras dos atores do Orathion; no JSON, o nome em minúsculas. */
+    public enum Channel {
+        /** colossus: braço que agarra, braços que puxam, manto apagando, exaustão, morte, planetas em volta. */
+        REACH, PULL, DRAIN, SLUMP, DEATH, PLANETS,
+        /** colossus: para onde a cabeça olha, em graus. */
+        GAZEX, GAZEY,
+        /** planet e ward: rachaduras. */
+        CRACK,
+        /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
+        GRIP, ROLL,
+        /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
+        ARM,
+        /** wings: planando, recolhidas junto do corpo e quebradas (0 a 1). */
+        GLIDE, FOLD, BROKEN,
+        /** Céu da arena: 0 calmo, 1 em fúria. */
+        MOOD;
+
+        final String key = name().toLowerCase(java.util.Locale.ROOT);
     }
     /** Onde um ponto de ator se prende; {@code pos} passa a ser o deslocamento. */
     public enum Attach { NONE, RIGHT_HAND, LEFT_HAND, HEART }
@@ -66,6 +97,8 @@ public final class Scene {
         public String text = "", subtitle = "", sound = "";
         public double y = 0.72, strength = 1, pitch = 1;
         public boolean glitch;
+        /** title: letras de ouro no céu (as frases do Orathion) ou a letra estranha de quem fala no fim. */
+        public Voice voice = Voice.NARRATOR;
         /** particles: nome vanilla, origem local, variações e quantidade por tick. */
         public String particle = "";
         public final double[] pos = new double[3], spread = new double[3];
@@ -101,6 +134,13 @@ public final class Scene {
         public Attach attach = Attach.NONE;
         /** worldveins: posição do pulso que volta (0 = nas pontas, 1 = no centro; -1 = sem pulso). */
         public double pulse = -1;
+        /** Chega a este ponto em velocidade constante ("ease": "linear"), em vez de parar nele. */
+        boolean even;
+        final double[] extra = new double[Channel.values().length];
+
+        public double get(Channel channel) {
+            return extra[channel.ordinal()];
+        }
     }
 
     /** Objeto 3D que existe só durante a cena e só para quem assiste. */
@@ -140,7 +180,7 @@ public final class Scene {
             int i = 0;
             while (i + 2 < keys.size() && keys.get(i + 1).t <= time) i++;
             ActorKey a = keys.get(i), b = keys.get(Math.min(i + 1, keys.size() - 1));
-            double u = b.t == a.t ? 0 : apply(Ease.IN_OUT, Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t))));
+            double u = b.t == a.t ? 0 : apply(b.even ? Ease.LINEAR : Ease.IN_OUT, Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t))));
             // Pontos presos à mão são resolvidos agora, então o ator acompanha o gesto.
             double[] from = resolve(a, time), to = resolve(b, time);
             for (int axis = 0; axis < 3; axis++) out.pos[axis] = mix(from[axis], to[axis], u);
@@ -151,6 +191,7 @@ public final class Scene {
             out.tilt = mix(a.tilt, b.tilt, u);
             // Ligar ou desligar o pulso é instantâneo; só o percurso é interpolado.
             out.pulse = a.pulse < 0 || b.pulse < 0 ? a.pulse : mix(a.pulse, b.pulse, u);
+            for (int c = 0; c < out.extra.length; c++) out.extra[c] = mix(a.extra[c], b.extra[c], u);
             return true;
         }
 
@@ -196,12 +237,15 @@ public final class Scene {
     public final double[] stand;
     /** Bloco (nome de registro) que o comando procura por perto para ancorar a cena, ou vazio. */
     public final String altar;
+    /** Tick em que a cena para enquanto o jogador-âncora sustenta o Mana Shield, ou -1. */
+    public final int sustain;
     /** Pausas declaradas pela cena; o ritual usa {@link #ritualGates()}. */
     public final List<Gate> gates;
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
-            String altar, List<Gate> gates) {
+            String altar, List<Gate> gates, int sustain) {
+        this.sustain = sustain;
         this.gates = Collections.unmodifiableList(gates);
         this.altar = altar;
         this.stand = stand;
@@ -244,6 +288,13 @@ public final class Scene {
             out[axis] = (1 - s) * (1 - s) * start + 2 * (1 - s) * s * control + s * s * e.target[axis];
         }
         return u;
+    }
+
+    public boolean splitsSky() {
+        for (Actor actor : actors) {
+            if (actor.type == ActorType.SKYRIFT) return true;
+        }
+        return false;
     }
 
     /** A câmera sobe tanto que nuvens e neblina atrapalhariam a visão. */
@@ -326,7 +377,7 @@ public final class Scene {
         double[] stand = null;
         if (root.has("stand")) {
             stand = new double[3];
-            vector(root, "stand", stand, 16);
+            vector(root, "stand", stand, 64);
         }
 
         List<Actor> actors = new ArrayList<Actor>();
@@ -338,7 +389,8 @@ public final class Scene {
             }
         }
         return new Scene(duration, letterbox, collide, bool(root, "align", false), keys, events, actors, pose,
-                bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration));
+                bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
+                root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1);
     }
 
     private static List<Gate> parseGates(JsonObject root, int duration) {
@@ -391,6 +443,14 @@ public final class Scene {
         key.head = number(o, "head", key.head, -80, 80);
         key.tremor = number(o, "tremor", key.tremor, 0, 10);
         key.lift = number(o, "lift", key.lift, 0, 8);
+        if (o.has("move")) vector(o, "move", key.move, 128);
+        key.lean = number(o, "lean", key.lean, -360, 360);
+        key.roll = number(o, "roll", key.roll, -360, 360);
+        key.turn = number(o, "turn", key.turn, -360, 360);
+        key.kick = number(o, "kick", key.kick, 0, 1);
+        key.light = number(o, "light", key.light, 0, 1);
+        key.hidden = bool(o, "hidden", key.hidden);
+        key.even = ease(string(o, "ease", "inOut")) == Ease.LINEAR;
         arm(o, "right", key.right);
         arm(o, "left", key.left);
         return key;
@@ -426,6 +486,17 @@ public final class Scene {
         else if ("worldveins".equals(name)) type = ActorType.WORLDVEINS;
         else if ("pillar".equals(name)) type = ActorType.PILLAR;
         else if ("wave".equals(name)) type = ActorType.WAVE;
+        else if ("tear".equals(name)) type = ActorType.TEAR;
+        else if ("hand".equals(name)) type = ActorType.HAND;
+        else if ("colossus".equals(name)) type = ActorType.COLOSSUS;
+        else if ("planet".equals(name)) type = ActorType.PLANET;
+        else if ("strands".equals(name)) type = ActorType.STRANDS;
+        else if ("ward".equals(name)) type = ActorType.WARD;
+        else if ("gift".equals(name)) type = ActorType.GIFT;
+        else if ("pages".equals(name)) type = ActorType.PAGES;
+        else if ("skyrift".equals(name)) type = ActorType.SKYRIFT;
+        else if ("wings".equals(name)) type = ActorType.WINGS;
+        else if ("arena".equals(name)) type = ActorType.ARENA;
         else throw new IllegalArgumentException("tipo de ator desconhecido: " + name);
 
         JsonArray array = array(o, "keys");
@@ -452,12 +523,16 @@ public final class Scene {
             } else if (type.placed()) {
                 throw new IllegalArgumentException("o primeiro ponto do ator precisa de pos ou attach");
             }
+            key.even = ease(string(k, "ease", "inOut")) == Ease.LINEAR;
             key.scale = number(k, "scale", base.scale, 0, 160);
             key.alpha = number(k, "alpha", base.alpha, 0, 1);
             key.open = number(k, "open", base.open, 0, 1);
             key.yaw = number(k, "yaw", base.yaw, -3600, 3600);
-            key.tilt = number(k, "tilt", base.tilt, -90, 90);
+            key.tilt = number(k, "tilt", base.tilt, -180, 180);
             key.pulse = number(k, "pulse", base.pulse, -1, 1);
+            for (Channel c : Channel.values()) {
+                key.extra[c.ordinal()] = number(k, c.key, base.extra[c.ordinal()], -360, 360);
+            }
             keys.add(key);
             previous = key;
         }
@@ -517,6 +592,10 @@ public final class Scene {
             e.subtitle = string(o, "subtitle", "");
             e.y = number(o, "y", 0.72, 0, 1);
             e.glitch = bool(o, "glitch", false);
+            String voice = string(o, "voice", "");
+            if ("orathion".equals(voice)) e.voice = Voice.ORATHION;
+            else if ("unknown".equals(voice)) e.voice = Voice.UNKNOWN;
+            else if (!voice.isEmpty()) throw new IllegalArgumentException("voz desconhecida: " + voice);
         } else if ("shake".equals(type)) {
             e.type = Type.SHAKE;
             e.duration = (int) number(o, "duration", -1, 1, duration);

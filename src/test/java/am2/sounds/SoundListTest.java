@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,6 +26,18 @@ public class SoundListTest {
 		}
 		collect(new File(ROOT, "sounds"), "", files);
 		assertEquals(files, named);
+	}
+
+	/** The game plays two channels from everywhere at once: what his body and his place do must have one, what the scenes and the loops play two. */
+	@Test public void orathionIsHeardFromWhereHeIs() throws Exception {
+		Set<String> placed = new TreeSet<String>(Arrays.asList("idle", "hurt", "helm", "arm", "cast", "point", "fist", "planet", "fall", "arena", "far"));
+		for (File file : new File(ROOT, "sounds/orathion").listFiles()){
+			byte[] head = new byte[64];
+			try (FileInputStream in = new FileInputStream(file)){ assertEquals(64, in.read(head)); }
+			String name = file.getName().replaceAll("\\d?\\.ogg$", "");
+			// 28 bytes of the first ogg page, then 1, "vorbis", four bytes of version and the channels
+			assertEquals(name, placed.contains(name) ? 1 : 2, head[39]);
+		}
 	}
 
 	private static void collect(File folder, String path, Set<String> files){

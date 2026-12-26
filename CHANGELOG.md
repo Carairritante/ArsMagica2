@@ -1,5 +1,47 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
+
+- **A voz**: quem termina a World Fusion escuta uma voz na mente e tem 30 segundos para ouvir mais (Y) ou ir embora (N), também pelo chat. Ouvir mais leva direto à cinemática, sem ritual nem oferta, se o jogador tiver nível 99, dez Guardiões e Mana Shield; se não, a voz diz que ele ainda está verde e o chat diz o que falta. Quem recusa, demora, não está pronto ou volta de lá ganha a página do Orathion no Compêndio, em Chefes, só com o nome, o nível recomendado e a mão dele. Quem já tinha feito a World Fusion recebe a página ao entrar no jogo.
+- **Ritual**, para chamá-lo depois: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa dos requisitos. O círculo fica montado.
+- **Chamado**: o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
+- **Chegada**: o jogador cai no vazio e ergue a própria arena com magia, primeiro um chão sob os pés, bloco a bloco, e depois o disco inteiro, em onda. Só então o Orathion se levanta. Para o servidor o disco existe o tempo todo; é cada cliente que o esconde durante a cena.
+- **Planeta**: ele gasta toda a mana para puxar um mundo. Quem chamou segura o botão de usar para sustentar um Mana Shield do tamanho da arena: sozinho são 8 segundos e 75% da mana, e cada amigo que segura o botão ajuda pela metade. Soltar por 4 segundos perde.
+- **Morte** e uma cena curta de derrota, com as frases dele em ouro no céu.
+- **A luta ainda não existe**: as cenas passam uma depois da outra e tudo o que o ritual pegou volta para o jogador.
+- `/orathion treino [voz|chamado|chegada|planeta|morte|derrota]` (operador) mostra as cenas sem requisitos. `ir`, `sair` e `refazer` continuam, agora no mesmo comando.
+- Configuração nova em `amcinematics.cfg`: `orathion.ativado` e `orathion.nivelMinimo`.
+- No motor de cenas: atores maiores que a distância de visão (desenhados junto com o céu), corpo que é levado, virado ou escondido, e a pausa `sustain`.
+
+## CR-47 — 26/12/2026 (o cenário do Orathion)
+
+- **Dimensão nova**, só para a luta final: `OrathionDimensionID` em `AM2.cfg`, padrão -90, igual no servidor e em todos os clientes. Se outro mod já usar o número, o log avisa e o lugar fica fechado, sem derrubar o jogo.
+- **Arena** de obsidiana e pedra do End, com 90 blocos de largura, veias de mana que brilham e um círculo dourado desenhado em código, que some onde o chão quebrar. Em volta há ilhas com torres em ruínas (dá para subir por dentro), uma biblioteca destruída, livros gigantes e pedras para pular entre eles.
+- **Céu** pintado em código: nebulosa, estrelas, planetas mortos, mar de nuvens e ilhas distantes que aparecem com qualquer distância de visão. `OrathionSky.setMood` deixa tudo vermelho para a cena final.
+- **Um lugar por grupo**: a mesma arena se repete a cada 2048 blocos, e quem entra recebe uma vazia e refeita.
+- **Regras**: ninguém quebra nem coloca blocos, nada nasce sozinho, quem chega fica 5 s sem levar dano, cair tira 20% da vida e devolve ao disco. Quem morre renasce de onde veio, com os itens lá. Quem sai do jogo e volta sem ninguém na arena vai para casa.
+- **Revisão**: explosões não abrem buracos, item que cai volta ao disco, as ilhas também se refazem quando alguém entra, outros mods não geram nada ali e quem morre em outro lugar não é mais mandado para um endereço antigo.
+- `/orathion ir`, `sair` e `refazer` (operadores) visitam o lugar sem o ritual.
+- Bloco novo: Obsidiana com Veias de Mana, sem receita. O ritual, o Orathion e a luta não fazem parte desta mudança.
+
+## CR-47 — 25/12/2026 (o corpo do Orathion, o Primeiro Mago)
+
+- Primeira peça do Boss final: a entidade `Orathion` (id 241), com 180 blocos do pé ao alto do elmo. O corpo é liso, fora do estilo de blocos: quatro braços com dedos que dobram, manto aberto para um universo, elmo de seis chifres, cabelo ao vento, um aro de ouro com runas e onze planetas em volta.
+- Nove poses que se misturam (parado, agarrar, lançar, apontar, punho, puxar o planeta, no limite, exausto e morrendo), elmo que vira pó, cabeça que segue o jogador mais próximo, e morte com rachaduras de luz.
+- O corpo é uma malha guardada na placa de vídeo e dobrada lá mesmo (`OrathionRig`, `OrathionBody`, dois shaders). É a primeira vez que o mod usa shaders: sem suporte, aparece uma versão simples e parada.
+- Ele aparece além da distância de visão e segura o próprio chunk enquanto houver jogador a até 512 blocos. `AMChunkLoader` descarta bilhetes de entidade de outra sessão em vez de quebrar ao ler as coordenadas que eles não têm.
+- Ainda não luta, não leva dano e não nasce sozinho: ritual, cenas e arena vêm em outras mudanças. Os sons que ele chama chegam com o PR dos sons.
+- Revisão: cabelo, elmo, olhos, ombros e pontas de ouro mais lisos, nuca coberta, barra do manto sem manchas, rachaduras da morte em linhas finas, brilho dos olhos sem recorte e o universo do manto sempre preto no fundo. Os movimentos não pulam quando o servidor atrasa, e ele não impede mais de colocar blocos aos seus pés. O planeta puxado mantém as cores no lado escuro, com rachaduras em linhas, em vez de ficar cinza por baixo.
+- Malha feita por `tools/orathion/build_body.py`. O JAR cresce uns 0,9 MB. Visto num cliente pequeno, com placa de vídeo simulada; o peso num computador de verdade e o Angelica não foram testados.
+
+## CR-47 — 25/12/2026 (sons do Orathion, o Primeiro Mago)
+
+- 46 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
+- As cenas são em estéreo. O que vem do corpo ou da ilha tem um canal só, para se ouvir de que lado vem; um teste confere.
+- `OrathionSounds` (cliente) toca o que está a mais de cem blocos, mantém os sons contínuos (`loop`) enquanto alguém os chama e dá o ambiente da dimensão.
+- Os sons só tocam quando o corpo, as cenas e a dimensão dele entrarem no mod. O JAR cresce uns 2 MB. Medidos por números, não ouvidos.
+- Receita em `tools/guardians/orathion_sounds.py`; o segundo em que cai cada golpe está nos comentários.
+
 ## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
 
 - Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
