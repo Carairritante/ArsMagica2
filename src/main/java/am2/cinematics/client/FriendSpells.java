@@ -221,7 +221,7 @@ final class FriendSpells {
         for (int arm = 0; arm < 3; arm++) for (int i = 0; i < 44; i++) {
             double s = i / 43.0, born = ramp(grown - s, 0, 0.05);
             if (born <= 0) continue;
-            double[] p = stream(x, z, s, high, (side > 0 ? 1.1 : 2.04) + Math.PI / 3 + arm * TWO_PI / 3, side * 3.4);
+            double[] p = stream(x, z, s, high, (side > 0 ? 2.69 : Math.PI - 2.69) + side * arm * TWO_PI / 3, side * 3.4);
             Random random = new Random(arm * 100 + i);
             double size = (0.34 + 1.5 * s + 0.3 * random.nextDouble()) * born * fade;
             BlockPlanet.cube(at(p[0], p[1], p[2]), size, random.nextDouble() * 6, random.nextDouble() - 0.5, Blocks.packed_ice, 0, random.nextInt(4) == 0 ? 0xF4FCFF : 0x86CCFF, 0);
@@ -246,7 +246,7 @@ final class FriendSpells {
         OrathionStage.star(at(x + side * 3, high, z + 7), 9 * spread, 0x8FE0FF, light(90 * fade));
         for (int arm = 0; arm < 3; arm++) for (int i = 0; i < 9; i++) {
             double s = grown * i / 8.0;
-            double[] p = stream(x, z, s, high, (side > 0 ? 1.1 : 2.04) + Math.PI / 3 + arm * TWO_PI / 3, side * 3.4);
+            double[] p = stream(x, z, s, high, (side > 0 ? 2.69 : Math.PI - 2.69) + side * arm * TWO_PI / 3, side * 3.4);
             OrathionStage.star(at(p[0], p[1], p[2]), 1.1 + 1.6 * s, 0x4FC3FF, light(80 * fade));
         }
         // Lascas de gelo no ar, girando devagar.
@@ -257,8 +257,8 @@ final class FriendSpells {
         }
     }
 
-    /** Pilares: direita, frente e meia largura; o primeiro nasce mais perto dele. */
-    private static final double[][] PILLARS = { { 9, 9, 2 }, { 19, 2, 2.5 }, { 14, 20, 2.5 }, { 27, 12, 3 }, { 5, 30, 3 }, { 24, 28, 3 } };
+    /** Pilares: direita, frente e meia largura; nenhum em cima do lugar de outro amigo nem na frente da câmera dele. */
+    private static final double[][] PILLARS = { { 16, 1, 2 }, { 2, 21, 2.5 }, { 21, 15, 2.5 }, { 27, 6, 3 }, { 11, 27, 3 }, { 24, 26, 3 } };
 
     private void pillars(Minecraft mc, double x, double z, double t) {
         if (t <= -2) return;
@@ -354,6 +354,11 @@ final class FriendSpells {
             if (grown <= 0) continue;
             double a = -0.5 + 0.42 * i + random.nextDouble() * 0.2, foot = 4 + 12 * random.nextDouble();
             double fx = x + side * Math.cos(a) * foot, fz = z + Math.sin(a) * foot;
+            while (crowded(fx, fz) && foot < 40) {
+                foot += 1;
+                fx = x + side * Math.cos(a) * foot;
+                fz = z + Math.sin(a) * foot;
+            }
             int n = 40;
             int shown = Math.max(2, (int) Math.ceil(n * grown));
             double[][] line = new double[shown + 1][];
@@ -388,6 +393,13 @@ final class FriendSpells {
             double u = (random.nextDouble() + anim * 0.008) % 1, a = random.nextDouble() * TWO_PI, r = 3 + 16 * random.nextDouble();
             OrathionStage.star(at(x + side * 6 + Math.cos(a) * r, 14 * u, z + 5 + Math.sin(a) * r), 0.17, 0xB8FF7A, light(200 * fade * Math.sin(Math.PI * u) * ramp(t, 0, 30)));
         }
+    }
+
+    /** Perto demais de alguém: a raiz cobriria a pessoa ou a câmera dela. */
+    private static boolean crowded(double x, double z) {
+        if (x * x + square(z + 28) < 64) return true;
+        for (double[] mark : FriendRole.MARKS) if (square(x - mark[0]) + square(z - mark[1]) < 49) return true;
+        return false;
     }
 
     private static double random0(int seed) {

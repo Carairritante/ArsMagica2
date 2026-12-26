@@ -264,7 +264,9 @@ final class OrathionStage {
     private void friends(Minecraft mc, Scene scene, Scene.Actor veil, double time, double anim, Effort.View effort, double ox,
             double oy, double oz, float yaw) {
         if (effort.friends.isEmpty() || !veil.sample(time, key)) return;
-        spells.place(key.scale, ox, oy, oz, yaw, anim, key.alpha);
+        // Com o planeta partido não há mais o que escorar: as magias se desfazem e abrem a vista.
+        double left = blockWorld(scene, time) == null ? 1 : 1 - FriendSpells.ramp(other.get(Channel.SPLIT), 60, 130);
+        spells.place(key.scale, ox, oy, oz, yaw, anim, key.alpha * left);
         for (Friends.Friend friend : effort.friends) {
             effort.cast.pose(friend, scene, time, effort.partial, anim, friendPose);
             if (friend.role == FriendRole.VETERAN && !scene.second.isEmpty()) {
@@ -704,6 +706,8 @@ final class OrathionStage {
             double up = -0.4 + top * u * u;
             double size = (0.2 + 0.5 * random.nextDouble()) * force * Math.min(1, Math.min(u * 8, (1 - u) * 6));
             double[] at = { middle[0] + far * Math.cos(round) + ox, middle[1] + up + oy, middle[2] + far * Math.sin(round) + oz };
+            // Perto da câmera ela encolhe, para não tapar quem está em cena.
+            size *= FriendSpells.ramp(Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]), 1.5, 6);
             BlockPlanet.cube(at, size, anim * 0.03 + i, anim * 0.021, i % 3 == 0 ? Blocks.end_stone : Blocks.obsidian, 0, 0xFFFFFF, 0);
         }
         Tessellator.instance.draw();
