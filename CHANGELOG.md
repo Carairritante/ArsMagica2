@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (sons do Orathion, o Primeiro Mago)
+
+- 41 sons novos (`arsmagica2:orathion.*`), feitos de gravações como os dos Guardiões: a chegada, o convite, o planeta, a morte, o corpo dele e a dimensão. Ele não tem boca, então nada é voz: ouro que range, um fôlego que só entra e um sino com a quinta por cima, que toca sempre que é dele que se trata. A frase da vitória não tem nada disso, porque não é dele.
+- As cenas são em estéreo. O que vem do corpo ou da ilha tem um canal só, para se ouvir de que lado vem; um teste confere.
+- `OrathionSounds` (cliente) toca o que está a mais de cem blocos, mantém os sons contínuos (`loop`) enquanto alguém os chama e dá o ambiente da dimensão.
+- Os sons só tocam quando o corpo, as cenas e a dimensão dele entrarem no mod. O JAR cresce uns 2 MB. Medidos por números, não ouvidos.
+- Receita em `tools/guardians/orathion_sounds.py`; o segundo em que cai cada golpe está nos comentários.
+
 ## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
 
 - Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
