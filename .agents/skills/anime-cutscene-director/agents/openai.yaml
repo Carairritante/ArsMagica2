@@ -1,0 +1,4 @@
+interface:
+  display_name: "Direção de cutscenes do AM2"
+  short_description: "Dirija poses, ritmo e câmera no Ars Magica 2"
+  default_prompt: "Use $anime-cutscene-director para revisar a aterrissagem de Orathion e planejar os movimentos em ticks antes de editar a cena."
