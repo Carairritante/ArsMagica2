@@ -69,6 +69,15 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	// ------------------------------------------------------------------ what the fight and the scenes set (server)
 
 	public void setPose(OrathionPose pose, int blendTicks) {
+		if (pose != getPose() && !worldObj.isRemote) {
+			switch (pose) {
+				case CAST: sound("cast"); break;
+				case POINT: sound("point"); break;
+				case FIST: sound("fist"); break;
+				case REACH: case PULL_PLANET: case EXHAUSTED: sound("arm"); break;
+				default:
+			}
+		}
 		dataWatcher.updateObject(BLEND, (short)Math.max(1, blendTicks));
 		dataWatcher.updateObject(POSE, (byte)pose.ordinal());
 	}
@@ -83,7 +92,15 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	public void setPulledPlanet(int index) { dataWatcher.updateObject(PULLED, (byte)index); }
 
 	/** Without the helmet, as in the third phase. */
-	public void setBare(boolean bare) { dataWatcher.updateObject(BARE, (byte)(bare ? 1 : 0)); }
+	public void setBare(boolean bare) {
+		if (bare && !isBare() && !worldObj.isRemote) sound("helm");
+		dataWatcher.updateObject(BARE, (byte)(bare ? 1 : 0));
+	}
+
+	/** Heard across the whole arena. */
+	private void sound(String name) {
+		worldObj.playSoundEffect(posX, posY + 110, posZ, "arsmagica2:orathion." + name, 12F, .97F + rand.nextFloat() * .06F);
+	}
 
 	public boolean isBare() { return dataWatcher.getWatchableObjectByte(BARE) != 0; }
 
@@ -208,6 +225,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		rotationYawHead = prevRotationYawHead = renderYawOffset = prevRenderYawOffset = rotationYaw;
 		motionX = motionY = motionZ = 0D;
 		ticksExisted++;
+		if (!worldObj.isRemote && ticksExisted % 190 == 100 && getPose() != OrathionPose.DYING && dataWatcher.getWatchableObjectFloat(VISIBLE) > .5F) sound("idle");
 		if (!worldObj.isRemote && ticksExisted % 10 == 0) stayLoaded(watchPlayer());
 		updateFrame();
 	}
@@ -305,7 +323,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	public void readEntityFromNBT(NBTTagCompound tag) {
 		super.readEntityFromNBT(tag);
 		int pose = tag.getByte("OrathionPose");
-		if (pose >= 0 && pose < OrathionPose.values().length) setPose(OrathionPose.values()[pose], 1);
-		setBare(tag.getBoolean("OrathionBare"));
+		dataWatcher.updateObject(POSE, (byte)(pose >= 0 && pose < OrathionPose.values().length ? pose : 0));
+		dataWatcher.updateObject(BARE, (byte)(tag.getBoolean("OrathionBare") ? 1 : 0));
 	}
 }

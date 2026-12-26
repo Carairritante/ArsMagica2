@@ -9,6 +9,8 @@ import org.lwjgl.opengl.GL11;
 
 /** O que segurar e como vai o escudo, embaixo da tela, enquanto o planeta pesa sobre ele. */
 final class EffortOverlay {
+    /** O jogo chama este de "Button 2". */
+    private static final int RIGHT_CLICK = -99;
     private static final int BAR = 180;
 
     private EffortOverlay() {}
@@ -22,7 +24,9 @@ final class EffortOverlay {
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glEnable(GL11.GL_BLEND);
-            String key = GameSettings.getKeyDisplayString(mc.gameSettings.keyBindUseItem.getKeyCode());
+            int code = mc.gameSettings.keyBindUseItem.getKeyCode();
+            String key = code == RIGHT_CLICK ? I18n.format("amcinematics.orathion.direito")
+                    : GameSettings.getKeyDisplayString(code);
             String text = mine ? I18n.format("amcinematics.orathion.segure", key)
                     : I18n.format("amcinematics.orathion.ajude", key, holder);
             // Pisca até a pessoa apertar.
