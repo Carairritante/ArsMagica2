@@ -122,7 +122,9 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(EntityNatureGuardian.class, NatureGuardianMobID, 97, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(am2.bosses.nature.EntityNatureBlossom.class, "NatureBlossom", 232, AMCore.instance, updateDistance, updateFrequency, false);
 		EntityRegistry.registerModEntity(am2.bosses.orathion.EntityOrathion.class, "Orathion", 241, AMCore.instance, am2.bosses.orathion.EntityOrathion.RANGE, 20, false);
+		EntityRegistry.registerModEntity(am2.bosses.orathion.fight.EntityOrathionLimb.class, "OrathionLimb", 242, AMCore.instance, 320, 2, false);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.OrathionEvents());
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.fight.OrathionFightEvents());
 		EntityRegistry.registerModEntity(am2.armor.water.EntityWaterCopy.class, "WaterOrbsCopy", 240, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityArcaneGuardian.class, ArcaneGuardianMobID, 95, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
@@ -206,6 +208,7 @@ public class EntityManager implements IEntityManager{
 		RenderingRegistry.registerEntityRenderingHandler(EntityLifeGuardian.class, new RenderLifeGuardian());
 		RenderingRegistry.registerEntityRenderingHandler(EntityFlicker.class, new RenderFlicker());
 		RenderingRegistry.registerEntityRenderingHandler(am2.bosses.orathion.EntityOrathion.class, new am2.bosses.orathion.client.RenderOrathion());
+		RenderingRegistry.registerEntityRenderingHandler(am2.bosses.orathion.fight.EntityOrathionLimb.class, new am2.bosses.orathion.client.RenderOrathionLimb());
 		RenderingRegistry.registerEntityRenderingHandler(EntityEnderGuardian.class, new RenderEnderGuardian());
 
 		RenderingRegistry.registerEntityRenderingHandler(EntityShadowHelper.class, new RenderShadowHelper());

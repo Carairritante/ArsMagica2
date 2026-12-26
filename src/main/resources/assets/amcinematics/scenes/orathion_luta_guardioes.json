@@ -1,0 +1,27 @@
+{
+  "duration": 120,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "stand": [0, 0, -28],
+  "camera": [
+    {"t": 0, "pos": [2.4, 1.6, -33], "look": [0, 60, 70], "fov": 72},
+    {"t": 46, "pos": [1.2, 2.6, -34], "look": [0, 74, 80], "fov": 74, "ease": "inOut"},
+    {"t": 47, "pos": [-44, 70, 34], "look": [6, 62, 96], "fov": 62, "cut": true},
+    {"t": 92, "pos": [-36, 78, 40], "look": [2, 72, 96], "fov": 58, "ease": "inOut"},
+    {"t": 93, "pos": [0, 34, -58], "look": [0, 6, 6], "fov": 66, "cut": true},
+    {"t": 120, "pos": [0, 20, -48], "look": [0, 10, 30], "fov": 70, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "w": 1, "head": -30, "tremor": 0.3, "right": [-20, 0, 10, -30], "left": [-20, 0, -10, -30]},
+    {"t": 92, "head": -20},
+    {"t": 118, "w": 0}
+  ],
+  "events": [
+    {"t": 0, "type": "fade", "from": 1, "to": 0, "duration": 10, "color": "FFD76A"},
+    {"t": 12, "type": "sound", "name": "arsmagica2:orathion.phrase"},
+    {"t": 14, "type": "title", "text": "Dez guardavam a porta.", "subtitle": "Agora guardam a mim.", "voice": "orathion", "duration": 74, "y": 0.66},
+    {"t": 92, "type": "sound", "name": "arsmagica2:orathion.gather"},
+    {"t": 94, "type": "shake", "duration": 24, "strength": 1.2}
+  ]
+}

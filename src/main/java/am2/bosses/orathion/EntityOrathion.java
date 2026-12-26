@@ -18,7 +18,8 @@ import net.minecraftforge.common.ForgeChunkManager;
 
 /**
  * Orathion, the First Mage: 180 blocks of him, feet at the entity's position, facing +z at yaw 0.
- * This is the body only. He stands still, holds poses and cannot be hurt yet; the fight comes later.
+ * This is the body only: he stands still and holds poses. What he does and what hurts him is in the
+ * package fight, where his hands and his core are entities of their own (EntityOrathionLimb).
  * He does not extend AM2Boss, which teleports a boss to whoever hits it from over 30 blocks.
  */
 public class EntityOrathion extends EntityLiving implements IBossDisplayData {
@@ -26,7 +27,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	/** How far away players still see him, in blocks. */
 	public static final int RANGE = 512;
 
-	private static final int POSE = 20, BLEND = 21, PULLED = 22, BARE = 23, VISIBLE = 24, GAZE_X = 25, GAZE_Y = 26, PLANETS = 27;
+	private static final int POSE = 20, BLEND = 21, PULLED = 22, BARE = 23, VISIBLE = 24, GAZE_X = 25, GAZE_Y = 26, PLANETS = 27, FIGHT = 28;
 
 	/** What is on screen now and a tick ago (client), or the pose held (server). */
 	private final OrathionFrame now = new OrathionFrame(), before = new OrathionFrame();
@@ -66,6 +67,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		dataWatcher.addObject(GAZE_X, 0F);
 		dataWatcher.addObject(GAZE_Y, 0F);
 		dataWatcher.addObject(PLANETS, 1F);
+		dataWatcher.addObject(FIGHT, 0);
 	}
 
 	// ------------------------------------------------------------------ what the fight and the scenes set (server)
@@ -103,6 +105,21 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	private void sound(String name) {
 		worldObj.playSoundEffect(posX, posY + 110, posZ, "arsmagica2:orathion." + name, 12F, .97F + rand.nextFloat() * .06F);
 	}
+
+	/** What OrathionFight tells the screens: part of the fight (0 for none), Law, element, spent, Guardians. */
+	public void setFight(int packed) { dataWatcher.updateObject(FIGHT, packed); }
+
+	private int fight() { return dataWatcher.getWatchableObjectInt(FIGHT); }
+
+	public int getFightPhase() { return fight() & 3; }
+
+	public int getLaw() { return fight() >> 2 & 3; }
+
+	public int getLawElement() { return fight() >> 4 & 15; }
+
+	public boolean isSpent() { return (fight() >> 8 & 1) != 0; }
+
+	public int getGuardians() { return fight() >> 9 & 15; }
 
 	public boolean isBare() { return dataWatcher.getWatchableObjectByte(BARE) != 0; }
 
@@ -235,7 +252,6 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		prevRotationYaw = rotationYaw; prevRotationPitch = rotationPitch = 0F;
 		rotationYawHead = prevRotationYawHead = renderYawOffset = prevRenderYawOffset = rotationYaw;
 		motionX = motionY = motionZ = 0D;
-		ticksExisted++;
 		if (!worldObj.isRemote && ticksExisted % 190 == 100 && getPose() != OrathionPose.DYING && dataWatcher.getWatchableObjectFloat(VISIBLE) > .5F) sound("idle");
 		if (!worldObj.isRemote && ticksExisted % 10 == 0) stayLoaded(watchPlayer());
 		updateClock();
@@ -323,6 +339,10 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 
 	@Override
 	public AxisAlignedBB getBoundingBox() { return null; }
+
+	/** The body of a running fight belongs to the fight, which is not saved. */
+	@Override
+	public boolean writeToNBTOptional(NBTTagCompound tag) { return getFightPhase() == 0 && super.writeToNBTOptional(tag); }
 
 	@Override
 	public void writeEntityToNBT(NBTTagCompound tag) {

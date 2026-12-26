@@ -1,0 +1,584 @@
+package am2.bosses.orathion.fight;
+
+import am2.bosses.magic.SpellElement;
+import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.OrathionPose;
+import am2.cinematics.server.CinematicServer;
+import am2.cinematics.server.SessionController;
+import am2.shield.ManaShieldWard;
+import am2.worldgen.orathion.OrathionRealm;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * The fight against Orathion, from his arrival to the moment he reaches for the planet. Whoever runs
+ * the ritual (OrathionRun) makes one, calls {@link #tick()} once a tick and {@link #close()} at the end.
+ * <p>
+ * Three parts. The Laws: giant blows and rules written in the sky. The five Golden spells he took from
+ * their masters. The blank page: all of it at once, and the black sphere. In each he calls back the
+ * Guardians the player had beaten, in waves, and all ten together near the end.
+ * <p>
+ * He stands far from the disc, so he is hurt where he touches it: his hands, the runes, the light in his
+ * chest while he is spent. Nobody dies here: who falls waits for a friend, and when all fall, he has won.
+ */
+public final class OrathionFight {
+	public enum State { RUNNING, WON, LOST }
+
+	/** What he forbids while a Law stands. */
+	public enum Law { NONE, SILENCE, WEIGHT, MIRROR }
+
+	/** Scenes before each part, in this order. The camera is theirs; he is the real one. */
+	public static final String[] SCENES = {"orathion_luta_guardioes", "orathion_luta_douradas", "orathion_luta_pagina"};
+	private static final int GOLDEN = 5;
+	private static final List<OrathionFight> ALL = new ArrayList<OrathionFight>();
+
+	/** One thing he does, from its warning to its end. */
+	abstract static class Attack {
+		final OrathionFight f;
+		int age = -1;
+		boolean over;
+
+		Attack(OrathionFight f) {
+			this.f = f;
+		}
+
+		abstract void tick();
+
+		/** A blow on a limb of this attack. True when it was not a blow on him. */
+		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) { return false; }
+
+		/** Whether nothing else may start meanwhile. */
+		boolean alone() { return false; }
+
+		/** Taken away before its time: gives back what it holds. */
+		void stop() {}
+	}
+
+	private static final class Fallen {
+		int left = OrathionRules.FALLEN_TICKS, helped;
+	}
+
+	final WorldServer world;
+	final int slot;
+	final double cx;
+	final EntityOrathion boss;
+	final Random random = new Random();
+	int time;
+
+	private final UUID host;
+	private final String[] scenes;
+	private final boolean maySkip;
+	private final OrathionEchoes echoes = new OrathionEchoes(this);
+	private final List<Attack> attacks = new ArrayList<Attack>();
+	private final Map<UUID, Fallen> fallen = new HashMap<UUID, Fallen>();
+	private final Map<UUID, Integer> struckAt = new HashMap<UUID, Integer>();
+	private final List<Integer> deck = new ArrayList<Integer>();
+	private EntityOrathionLimb core;
+	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
+	private int lastLaw;
+	private Law law = Law.NONE;
+	private SpellElement lawElement = SpellElement.NONE;
+	private boolean over, inScene, lastCall, goldenFirst;
+	private int golden;
+
+	/**
+	 * @param scenes the JSON of the {@link #SCENES}
+	 * @param maySkip whoever began has seen them before
+	 */
+	public OrathionFight(WorldServer world, int slot, UUID host, String[] scenes, boolean maySkip) {
+		this.world = world;
+		this.slot = slot;
+		this.host = host;
+		this.scenes = scenes;
+		this.maySkip = maySkip;
+		cx = OrathionRealm.centerX(slot) + .5D;
+		boss = new EntityOrathion(world);
+		boss.setLocationAndAngles(OrathionRealm.bossX(slot), OrathionRealm.bossY(), OrathionRealm.bossZ(), 0F, 0F);
+		// a limb is found from far away: its box is wider than the game expects of a creature
+		World.MAX_ENTITY_RADIUS = Math.max(World.MAX_ENTITY_RADIUS, 9D);
+	}
+
+	/** Puts him in the world and begins. */
+	public void start() {
+		ALL.add(this);
+		countMages();
+		boss.setHealth(boss.getMaxHealth());
+		world.spawnEntityInWorld(boss);
+		core = limb(null, EntityOrathionLimb.Kind.CORE, 0, 0, 0, 0, 0);
+		enter(1);
+	}
+
+	/** A body left here by a scene, or by a game that closed in the middle of a fight. */
+	private void clearStrays() {
+		for (Object o : new ArrayList<Object>(world.loadedEntityList))
+			if (o instanceof EntityOrathion && o != boss && Math.abs(((EntityOrathion)o).posX - cx) < 200D) ((EntityOrathion)o).setDead();
+	}
+
+	/** The fight a place belongs to, or null. */
+	public static OrathionFight of(World world, double x) {
+		if (ALL.isEmpty() || !OrathionRealm.isRealm(world)) return null;
+		int slot = OrathionRealm.slotOf(x);
+		for (OrathionFight f : ALL) if (f.slot == slot && f.world == world) return f;
+		return null;
+	}
+
+	public boolean isOver() { return over; }
+
+	/** Everything of the fight leaves the world, and the disc is whole again. Safe to call twice. */
+	public void close() {
+		if (over) return;
+		over = true;
+		ALL.remove(this);
+		clear();
+		if (core != null) core.setDead();
+		boss.setDead();
+		if (inScene) CinematicServer.INSTANCE.close(session);
+		for (UUID id : new ArrayList<UUID>(fallen.keySet())) {
+			EntityPlayerMP player = CinematicServer.find(id);
+			if (player != null) rise(player, 1F);
+		}
+		fallen.clear();
+		OrathionRealm.restore(world, slot);
+	}
+
+	// ---------------------------------------------------------------- the course of it
+
+	public State tick() {
+		if (over) return State.LOST;
+		time++;
+		if (inScene) return State.RUNNING;
+		List<EntityPlayerMP> here = OrathionRealm.playersIn(slot);
+		if (here.isEmpty()) return State.LOST;
+		if (time % 40 == 0) countMages();
+		if (time % 40 == 1) clearStrays();
+		tickFallen(here);
+		if (standing().isEmpty()) {
+			if (lostIn < 0) lostIn = 50;
+		} else lostIn = -1;
+		if (lostIn >= 0 && --lostIn < 0) return State.LOST;
+		moveCore();
+		if (open > 0) open--;
+		echoes.tick();
+		for (Attack a : new ArrayList<Attack>(attacks)) {
+			a.age++;
+			if (!a.over) a.tick();
+		}
+		for (Iterator<Attack> it = attacks.iterator(); it.hasNext(); ) if (it.next().over) it.remove();
+		if (boss.getHealth() <= boss.getMaxHealth() * OrathionRules.end(phase) + .5F) {
+			if (phase < 3) {
+				enter(phase + 1);
+				return State.RUNNING;
+			}
+			// he does not reach for the planet while one of the last ten still stands
+			if (echoes.count() == 0) return State.WON;
+		}
+		if (lostIn < 0) plan();
+		tell();
+		return State.RUNNING;
+	}
+
+	private void countMages() {
+		int now = Math.max(1, OrathionRealm.playersIn(slot).size());
+		if (time > 0 && now <= mages) return;   // who leaves does not make him weaker
+		float share = time == 0 ? 1F : boss.getHealth() / boss.getMaxHealth();
+		mages = now;
+		boss.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(OrathionRules.life(mages));
+		boss.setHealth(boss.getMaxHealth() * share);
+	}
+
+	int mages() { return mages; }
+
+	private void enter(int next) {
+		clear();
+		OrathionRealm.restore(world, slot);
+		for (UUID id : new ArrayList<UUID>(fallen.keySet())) {
+			EntityPlayerMP player = CinematicServer.find(id);
+			if (player != null) rise(player, .5F);
+		}
+		fallen.clear();
+		phase = next;
+		open = 0;
+		deck.clear();
+		golden = 0;
+		goldenFirst = phase == 2;
+		wave = 0;
+		waveIn = 20;
+		calm = 60;
+		lawIn = 160;
+		tell();
+		EntityPlayerMP player = CinematicServer.find(host);
+		if (player == null) return;
+		inScene = true;
+		double[] at = {OrathionRealm.centerX(slot), OrathionRealm.FLOOR_Y, 0};
+		player.rotationYaw = 180F;
+		session = CinematicServer.INSTANCE.playRitual(player, scenes[phase - 1], 60, at, new Between(phase));
+	}
+
+	/** The scene before a part of the fight. The real Orathion acts; everything else is gone and waits. */
+	private final class Between implements SessionController {
+		private final int part;
+		private boolean skipped;
+
+		Between(int part) {
+			this.part = part;
+		}
+
+		@Override
+		public Step tick(int age) {
+			if (over || skipped) return Step.STOP;
+			if (part == 1) {
+				if (age == 14) boss.setPose(OrathionPose.CAST, 26);
+			} else if (part == 2) {
+				if (age == 6) boss.setPose(OrathionPose.EXHAUSTED, 16);
+				if (age == 40) boss.setPose(OrathionPose.FIST, 18);
+			} else {
+				if (age == 4) boss.setPose(OrathionPose.EXHAUSTED, 14);
+				if (age == 38) boss.setBare(true);
+				if (age == 64) boss.setPose(OrathionPose.PULL_PLANET, 24);
+			}
+			return Step.ADVANCE;
+		}
+
+		@Override
+		public void input(UUID player, int gate, int key, int tick) {}
+
+		@Override
+		public void left(UUID player) {
+			if (host.equals(player)) skipped = true;
+		}
+
+		@Override
+		public void admitted(EntityPlayerMP viewer) {}
+
+		@Override
+		public int gate() { return 0; }
+
+		@Override
+		public boolean practice() { return maySkip; }
+
+		@Override
+		public void closed(boolean completed) {
+			inScene = false;
+			if (over) return;
+			if (part == 3) boss.setBare(true);
+			boss.setPose(OrathionPose.IDLE, 20);
+		}
+	}
+
+	/** Never the same Law twice in a row. */
+	private Law nextLaw() {
+		int next = lastLaw == 0 ? 1 + random.nextInt(3) : 1 + (lastLaw + random.nextInt(2)) % 3;
+		lastLaw = next;
+		return Law.values()[next];
+	}
+
+	/** Every attack, Guardian and Law goes away at once. */
+	private void clear() {
+		for (Attack a : attacks) a.stop();
+		attacks.clear();
+		echoes.dismiss();
+		endLaw();
+		for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
+			if (o instanceof EntityOrathionLimb && o != core && ((EntityOrathionLimb)o).owner != null && OrathionRealm.slotOf(((EntityOrathionLimb)o).posX) == slot) ((EntityOrathionLimb)o).setDead();
+		}
+	}
+
+	/** What everyone sees over the screen: part, Law, element, spent, Guardians standing. */
+	private void tell() {
+		boss.setFight(phase | law.ordinal() << 2 | lawElement.ordinal() << 4 | (open > 0 ? 1 << 8 : 0) | Math.min(15, echoes.count()) << 9);
+	}
+
+	// ---------------------------------------------------------------- what he does next
+
+	private void plan() {
+		double share = boss.getHealth() / boss.getMaxHealth();
+		if (phase == 3 && !lastCall && share <= OrathionRules.LAST_CALL && attacks.isEmpty()) {
+			lastCall = true;
+			waveIn = -1;
+			calm = 200;
+			boss.setPose(OrathionPose.CAST, 20);
+			OrathionShow.at(world, 0, OrathionShow.NAME, cx, OrathionRealm.FLOOR_Y, 0, OrathionAttacks.ALL_TEN);
+			sound("presence", 1F);
+			echoes.dismiss();
+			echoes.callAll();
+			return;
+		}
+		if (waveIn > 0 && --waveIn == 0) {
+			boss.setPose(OrathionPose.CAST, 16);
+			echoes.call(phase, wave);
+			calm = Math.max(calm, 70);
+			if (++wave < OrathionEchoes.waves(phase)) waveIn = -2;
+		}
+		// the next ones come when the first are beaten
+		if (waveIn == -2 && echoes.count() == 0) waveIn = 200;
+		if (phase != 2 && law == Law.NONE && lawIn > 0 && --lawIn == 0) {
+			attacks.add(new OrathionAttacks.Decree(this, nextLaw()));
+			lawIn = phase == 1 ? 260 : 420;
+		}
+		for (Attack a : attacks) if (!(a instanceof OrathionAttacks.Decree)) {
+			// near the end the next blow does not wait for the last one to finish
+			if (phase < 3 || a.alone() || a.age < 70 || attacks.size() > 3) return;
+		}
+		// ten Guardians are enough to look at
+		if (echoes.count() > 4) return;
+		if (--calm > 0) return;
+		boss.setPose(OrathionPose.IDLE, 16);
+		calm = phase == 1 ? 34 : 24;
+		attacks.add(next());
+	}
+
+	private Attack next() {
+		// each Golden spell is met once, in order, with a common blow between them
+		if (phase == 2 && goldenFirst && golden < GOLDEN) {
+			goldenFirst = false;
+			return OrathionAttacks.golden(this, golden++);
+		}
+		goldenFirst = true;
+		if (deck.isEmpty()) {
+			for (int i = 0; i < 4; i++) deck.add(i);
+			if (phase == 2) for (int i = 0; i < GOLDEN; i++) deck.add(10 + i);
+			if (phase == 3) {
+				for (int i = 0; i < GOLDEN; i++) deck.add(10 + i);
+				deck.add(20);
+			}
+		}
+		int pick = deck.remove(random.nextInt(deck.size()));
+		if (pick >= 20) return new OrathionAttacks.FullStop(this);
+		return pick >= 10 ? OrathionAttacks.golden(this, pick - 10) : OrathionAttacks.common(this, pick);
+	}
+
+	void add(Attack attack) { attacks.add(attack); }
+
+	int phase() { return phase; }
+
+	/** For testing and filming: one attack right now (OrathionCommand). */
+	public void force(int which) {
+		if (which >= 30) attacks.add(new OrathionAttacks.Decree(this, Law.values()[1 + (which - 30) % 3]));
+		else if (which >= 20) attacks.add(new OrathionAttacks.FullStop(this));
+		else attacks.add(which >= 10 ? OrathionAttacks.golden(this, which - 10) : OrathionAttacks.common(this, which));
+	}
+
+	/** A Golden spell of his failed: he pays, and is spent for a while with a hand on the disc. */
+	void answered() {
+		lose(OrathionRules.ANSWER_PRICE);
+		for (Attack a : attacks) if (a instanceof OrathionAttacks.Spent && !a.over) return;
+		attacks.add(new OrathionAttacks.Spent(this));
+	}
+
+	void setOpen(int ticks) { open = Math.max(open, ticks); }
+
+	// ---------------------------------------------------------------- Laws
+
+	void beginLaw(Law law, SpellElement element) {
+		this.law = law;
+		lawElement = element;
+		OrathionShow.at(world, 0, OrathionShow.LAW, cx, OrathionRealm.FLOOR_Y, 0, law.ordinal(), element.ordinal());
+		sound("phrase", 1F);
+	}
+
+	void endLaw() {
+		law = Law.NONE;
+		lawElement = SpellElement.NONE;
+	}
+
+	Law law() { return law; }
+
+	// ---------------------------------------------------------------- blows on him
+
+	EntityOrathionLimb limb(Attack owner, EntityOrathionLimb.Kind kind, double x, double y, double z, int warn, int stay) {
+		EntityOrathionLimb limb = new EntityOrathionLimb(this, owner, kind, x, y, z, warn, stay);
+		world.spawnEntityInWorld(limb);
+		return limb;
+	}
+
+	/** The limbs of an attack that is over, except hands, which leave on their own. */
+	void dismiss(Attack owner) {
+		for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
+			if (o instanceof EntityOrathionLimb && ((EntityOrathionLimb)o).owner == owner) ((EntityOrathionLimb)o).setDead();
+		}
+	}
+
+	private void moveCore() {
+		if (core == null || core.isDead) core = limb(null, EntityOrathionLimb.Kind.CORE, 0, 0, 0, 0, 0);
+		Vec3 c = boss.getCore();
+		core.setPosition(c.xCoord, c.yCoord - core.height / 2, c.zCoord - 2D);
+	}
+
+	/** A player hit a limb. */
+	boolean struck(EntityOrathionLimb limb, EntityPlayer by, DamageSource source, float amount) {
+		if (over || inScene || fallen.containsKey(by.getUniqueID()) || !(amount > 0F)) return false;
+		Integer last = struckAt.get(by.getUniqueID());
+		if (last != null && time - last < OrathionRules.HURT_PAUSE) return false;
+		struckAt.put(by.getUniqueID(), time);
+		SpellElement element = SpellElement.of(source);
+		double x = limb.posX, y = limb.posY + limb.height / 2, z = limb.posZ;
+		if (limb.owner != null && limb.owner.struck(limb, by, element)) {
+			OrathionShow.at(world, limb.getEntityId(), OrathionShow.HURT, x, y, z, 0);
+			world.playSoundEffect(x, y, z, "arsmagica2:orathion.pierce", 2F, 1.1F + random.nextFloat() * .3F);
+			return true;
+		}
+		if (law == Law.SILENCE && element == lawElement) {
+			boss.setHealth(Math.min(boss.getMaxHealth(), boss.getHealth() + (float)Math.min(amount, OrathionRules.BLOW_CAP)));
+			return false;
+		}
+		if (law == Law.MIRROR && element != SpellElement.NONE) {
+			hurt(by, .08D);
+			return false;
+		}
+		boolean bare = open > 0 || limb.getKind().hand();
+		double took = OrathionRules.blow(amount, bare, echoes.count() > 0);
+		lose(took);
+		OrathionShow.at(world, limb.getEntityId(), OrathionShow.HURT, x, y, z, took);
+		world.playSoundEffect(x, y, z, "arsmagica2:orathion.hurt", 3F, .95F + random.nextFloat() * .1F);
+		return true;
+	}
+
+	void lose(double amount) {
+		if (inScene || phase < 1) return;
+		boss.setHealth((float)OrathionRules.after(boss.getHealth(), amount, boss.getMaxHealth(), phase));
+	}
+
+	// ---------------------------------------------------------------- blows on the players
+
+	/** Who can still fight, and be hit. */
+	List<EntityPlayerMP> standing() {
+		List<EntityPlayerMP> out = new ArrayList<EntityPlayerMP>();
+		for (EntityPlayerMP p : OrathionRealm.playersIn(slot)) if (!fallen.containsKey(p.getUniqueID())) out.add(p);
+		return out;
+	}
+
+	EntityPlayerMP nearest(double x, double z) {
+		EntityPlayerMP best = null;
+		double most = Double.MAX_VALUE;
+		for (EntityPlayerMP p : standing()) {
+			double d = p.getDistanceSq(x, p.posY, z);
+			if (d < most) {
+				most = d;
+				best = p;
+			}
+		}
+		return best;
+	}
+
+	/** Someone to aim at, or null. */
+	EntityPlayerMP anyone() {
+		List<EntityPlayerMP> all = standing();
+		return all.isEmpty() ? null : all.get(random.nextInt(all.size()));
+	}
+
+	/** Everyone standing in a circle on the disc, up to a height. Returns how many were hit. */
+	int hurtCircle(double x, double z, double r, double tall, double share) {
+		int hit = 0;
+		for (EntityPlayerMP p : standing()) {
+			double dx = p.posX - x, dz = p.posZ - z;
+			if (dx * dx + dz * dz <= r * r && p.posY < OrathionRealm.FLOOR_Y + tall && p.posY > OrathionRealm.FLOOR_Y - 12 && hurt(p, share)) hit++;
+		}
+		return hit;
+	}
+
+	/**
+	 * Takes a share of a player's whole health, whatever they wear. Only the Mana Shield stands in the way
+	 * of it, and pays for it in mana. True when it hit.
+	 */
+	boolean hurt(EntityPlayer p, double share) {
+		if (p.capabilities.disableDamage || fallen.containsKey(p.getUniqueID()) || p.getHealth() <= 0F) return false;
+		float before = p.getHealth(), amount = (float)(p.getMaxHealth() * share);
+		boolean shielded = ManaShieldWard.active(p);
+		p.hurtResistantTime = 0;
+		DamageSource source = new EntityDamageSource("orathion", boss).setDamageBypassesArmor().setDamageIsAbsolute().setMagicDamage();
+		if (!p.attackEntityFrom(source, amount)) return shielded;
+		if (!shielded && !fallen.containsKey(p.getUniqueID()) && p.getHealth() > before - amount) {
+			if (before - amount > 0F) p.setHealth(before - amount);
+			else fell(p);
+		}
+		return true;
+	}
+
+	static void push(EntityPlayer p, double x, double y, double z) {
+		p.motionX = x;
+		p.motionY = y;
+		p.motionZ = z;
+		p.velocityChanged = true;
+		p.fallDistance = 0F;
+	}
+
+	/** Nobody dies in his place: they fall, and wait. */
+	void fell(EntityPlayer p) {
+		p.setHealth(1F);
+		p.extinguish();
+		if (fallen.containsKey(p.getUniqueID())) return;
+		fallen.put(p.getUniqueID(), new Fallen());
+		if (p.ridingEntity != null) p.mountEntity(null);
+		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.unravel", 2F, 1F);
+		OrathionShow.at(world, p.getEntityId(), OrathionShow.BREAK, p.posX, p.posY + 1D, p.posZ, 1D);
+		boolean friends = !standing().isEmpty();
+		p.addChatMessage(new net.minecraft.util.ChatComponentTranslation(friends ? "am2.orathion.fallen" : "am2.orathion.fallen.alone"));
+	}
+
+	private void rise(EntityPlayer p, float share) {
+		fallen.remove(p.getUniqueID());
+		p.removePotionEffect(Potion.moveSlowdown.id);
+		p.removePotionEffect(Potion.jump.id);
+		p.setHealth(Math.max(p.getHealth(), p.getMaxHealth() * share));
+		OrathionShow.at(world, p.getEntityId(), OrathionShow.BREAK, p.posX, p.posY + 1D, p.posZ, 1D);
+		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.gift", 2F, 1F);
+	}
+
+	private void tickFallen(List<EntityPlayerMP> here) {
+		for (EntityPlayerMP p : here) {
+			Fallen f = fallen.get(p.getUniqueID());
+			if (f == null) continue;
+			p.setHealth(1F);
+			if (time % 10 == 0) {
+				p.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 30, 6, true));
+				p.addPotionEffect(new PotionEffect(Potion.jump.id, 30, 200, true));
+			}
+			boolean helped = false;
+			for (EntityPlayerMP friend : standing()) helped |= friend.getDistanceSqToEntity(p) < OrathionRules.HELP_RADIUS * OrathionRules.HELP_RADIUS;
+			f.helped = helped ? f.helped + 1 : 0;
+			if ((--f.left <= 0 || f.helped >= OrathionRules.HELP_TICKS) && !standing().isEmpty()) rise(p, .5F);
+		}
+	}
+
+	// ---------------------------------------------------------------- small things the attacks use
+
+	/** Heard across the disc. */
+	void sound(String name, float pitch) {
+		world.playSoundEffect(cx, OrathionRealm.FLOOR_Y + 20, -30D, (name.indexOf('.') < 0 ? "arsmagica2:orathion." : "arsmagica2:") + name, 8F, pitch);
+	}
+
+	void sound(String name, double x, double z, float pitch) {
+		world.playSoundEffect(x, OrathionRealm.FLOOR_Y + 1, z, (name.indexOf('.') < 0 ? "arsmagica2:orathion." : "arsmagica2:") + name, 5F, pitch);
+	}
+
+	/** A place pulled back to the disc, this far from its edge. */
+	double[] onDisc(double x, double z, double margin) {
+		double dx = x - cx, far = Math.sqrt(dx * dx + z * z), most = OrathionRealm.ARENA_RADIUS - margin;
+		return far <= most ? new double[]{x, z} : new double[]{cx + dx * most / far, z * most / far};
+	}
+
+	// ---------------------------------------------------------------- the rules of the game while it lasts
+
+	boolean isFallen(EntityLivingBase e) { return fallen.containsKey(e.getUniqueID()); }
+
+	boolean isEcho(EntityLivingBase e) { return echoes.has(e); }
+
+	void echoFell(EntityLivingBase e) { echoes.fell(e); }
+}
