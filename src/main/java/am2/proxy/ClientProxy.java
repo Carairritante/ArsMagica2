@@ -115,6 +115,7 @@ public class ClientProxy extends CommonProxy{
 		((net.minecraft.client.resources.IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(SpellPartSearch.INSTANCE);
 		MinecraftForge.EVENT_BUS.post(new RegisterSkillTreeIcons(SpellIconManager.instance));
 		MinecraftForge.EVENT_BUS.register(new AMClientEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.worldgen.orathion.OrathionScenery());
 		MinecraftForge.EVENT_BUS.register(new am2.client.guardian.TideClient());
 		am2.client.portal.PortalPhoto portalPhoto = new am2.client.portal.PortalPhoto();
 		MinecraftForge.EVENT_BUS.register(portalPhoto);
