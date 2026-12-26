@@ -266,7 +266,8 @@ final class OrathionAttacks {
 				at[i] = f.onDisc(at[i][0] + dx * k, at[i][1] + dz * k, 4D);
 				eyes[i].setPosition(at[i][0], FLOOR, at[i][1]);
 			}
-			if (age % 10 == 0) show(i);
+			// the client walks it from place to place in 3 ticks
+			if (age % 3 == 0) show(i);
 			if (age < 30) return;
 			for (EntityPlayerMP p : f.standing()) {
 				if (p.capabilities.disableDamage) continue;
@@ -287,7 +288,7 @@ final class OrathionAttacks {
 		}
 
 		private void show(int i) {
-			int n = 10;
+			int n = age % 9 == 0 ? 10 : 0;
 			int[] ids = new int[n], metas = new int[n], bx = new int[n], by = new int[n], bz = new int[n];
 			int found = 0;
 			for (int k = 0; k < n; k++) {
