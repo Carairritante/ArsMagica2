@@ -37,6 +37,8 @@ def laid(layer, seed):
         if layer.get('reverse'):
             whole = len(recipe._take(layer['sound'], seed + layer.get('seed', 0), {})[0]) / RATE
             a, b = whole - b, whole - a
+        # what does not fit before `ends` is left out at its beginning, or it would end late
+        if ends is not None: a = max(a, b - ends / slower)
         layer['cut'] = [max(0, a * slower), b * slower]
         if ends is not None: layer['at'] = max(0, ends - (b - a) * slower)
     return layer

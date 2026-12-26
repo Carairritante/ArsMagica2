@@ -61,6 +61,23 @@ sound(O + 'rift_close', [
     S('cloth/tear', -10, -3, reverse=True, cut=[.36, 1.0], ends=1.5, pan=[.6, -.2]), S('thunder/crack', -3, -2, reverse=True, cut=[.2, 1.5], fade_in=.8, ends=1.5), *drawn(1.5, 0), S('impact/suck', -5, 0, 1.0), S('boom/door', -9, 0, 1.5), S('explosion/near', -8, -1, 1.5), sub(80, 26, 1.4, -2, 1.5),
     S('note/tubular_bell', -12, -13, 2.6, cut=[0, 2.4], fade_out=2, lowpass=1800), S('swell/air', -8, -13, 2.0, fade_in=.8, fade_out=1)],
       lufs=-8.5, seconds=5.2, over=.45, **SCENE)
+# the sky itself: a dry snap at 0 s, the crack runs from one horizon to the other until .7 s, and at .9 s the two halves let go of each other
+sound(O + 'sky_split', [
+    S('ice/crack', -2, 3, 0, seed=2, cut=[0, .4], fade_out=.2), S('whip/crack', -7, 0, 0, cut=[.19, .5]), S('break/glass', -10, -2, 0, cut=[0, .5], fade_out=.3),
+    S('ice/crack', -9, 0, .06, seed=1, cut=[0, .6], events=dict(count=4, gap=.17, loose=.2, softer=-.8), pan=[-.9, .9]), S('glass/break', -12, -4, .12, cut=[0, .5], events=dict(count=4, gap=.15, loose=.3, softer=-.6), pan=[-.8, .9]), S('cymbal/reverse', -4, -6, cut=[.6, 1.5], ends=.88),
+    S('explosion/huge', -7, 3, .9, cut=[0, 3], fade_out=2), S('thunder/crack', -7, 0, .9, seed=1, cut=[.12, 3], fade_out=1.8), S('break/rock', -13, -3, .95, events=dict(count=5, gap=.3, loose=.5, softer=3), pan=.6), S('gate/metal', -14, -7, 1.0, cut=[.56, 1.8], fade_in=.2, fade_out=1),
+    S('rumble/quake', -8, 1, .9, dur=2.5, fade_out=1.5), sub(72, 24, 2.4, 0, .9)],
+      lufs=-6.5, seconds=4.2, over=.45, fade=1.2, **SCENE)
+# the halves are dragged back for .8 s and meet at .8 s; nothing rings for long, there is only a sky again
+sound(O + 'sky_close', [
+    S('rumble/quake', -5, -2, 0, dur=.8, level=[[0, -12], [.78, 2]], fade_out=.03), S('slide/sweep', -13, -7, 0, cut=[0, .7], fade_out=.05), S('thunder/crack', -5, -2, reverse=True, cut=[.2, 1.0], fade_in=.4, ends=.8), S('break/rock', -11, -8, .05, events=dict(count=4, gap=.18, faster=.9, softer=-1.5), pan=.5), *drawn(.8, -2),
+    S('explosion/huge', -8, 3, .8, cut=[0, 1.5], fade_out=1), S('boom/door', -10, 2, .8), S('explosion/near', -8, 0, .8), S('ice/crack', -8, -4, .81, cut=[0, .7], fade_out=.4, pan=-.3), sub(85, 26, 1.1, 0, .8)],
+      lufs=-7.5, seconds=2.5, over=.35, fade=.8, **SCENE)
+# wings of light in a fist: crystal at once, and the spell that held them goes out
+sound(O + 'wings_break', [
+    S('glass/break', -1, 1, 0, pan=-.4), S('break/glass', -4, 1, 0, cut=[0, .55], fade_out=.4, pan=.4), S('ice/crack', 0, -1, 0, seed=1, cut=[0, .6], fade_out=.3), S('leather/grab', -8, -3, 0), S('bass_drum/orchestral', -2, -1, 0, cut=[0, .7], fade_out=.5),
+    S('glass/tap', 4, -9, .08, cut=[0, .5], fade_out=.3, events=dict(count=6, gap=.09, faster=1.08, loose=.4, softer=2.6), pan=.6), S('note/crotales', -8, -9, .02, cut=[0, 1], fade_out=.8, bend=[[0, 0], [1, -5]]), S('magic/cast', 2, -4, reverse=False, at=.05, cut=[.1, .9], fade_out=.6, bend=[[0, 0], [.8, -9]]), S('downlifter/tape', 0, -9, .05, cut=[0, 1], fade_out=.5)],
+      lufs=-10, seconds=1.5, over=.35, fade=.5, wide=True, space='hall')
 # he is there: from .8 s, all of him
 sound(O + 'presence', [
     *drawn(.8, -2), S('braam/brass', -10, 0, .8, cut=[.45, 3], fade_out=2, bend=[[0, 0], [4, -1]]), S('gong/hit', -11, 0, .8, cut=[0, 6], fade_out=4), S('swell/gong', -12, -4, 1.0, cut=[.8, 3.6], fade_in=1, fade_out=2.4), *bell(-1, .8, long=5),
@@ -174,7 +191,7 @@ sound(O + 'cast', *[[
     lufs=-8.5, seconds=3.0, space='cathedral')
 # one finger, and what it means
 sound(O + 'point', [
-    S('knuckles/crack', -14, 0, 0, cut=[0, .5], fade_out=.1), S('whoosh/low', -6, -1, 0, cut=[.1, .9], fade_out=.3), S('note/tubular_bell', -12, 0, .4, cut=[0, 2.4], fade_out=2), S('bass_drum/orchestral', -7, 0, .4, cut=[0, 1.4], fade_out=1), S('gasp/breath', -12, -6, reverse=True, cut=[0, .6], ends=.4)],
+    S('knuckles/crack', -14, 0, 0, cut=[0, .5], fade_out=.1), S('whoosh/low', -6, -1, 0, cut=[.1, .9], fade_out=.3), S('note/tubular_bell', -12, 0, .4, cut=[0, 2.4], fade_out=2), S('bass_drum/orchestral', -7, 0, .4, cut=[0, 1.4], fade_out=1), S('gasp/breath', -12, -6, reverse=True, cut=[0, .6], ends=.4, fade_in=.2)],
       lufs=-10, seconds=2.8, space='cathedral')
 # closed at .3 s, with a page of gold inside
 sound(O + 'fist', [
