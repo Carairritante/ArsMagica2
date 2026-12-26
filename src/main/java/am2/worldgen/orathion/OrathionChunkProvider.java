@@ -43,6 +43,8 @@ public class OrathionChunkProvider implements IChunkProvider {
 			chunk = new Chunk(world, blocks, metas, chunkX, chunkZ);
 		}
 		chunk.generateSkylightMap();
+		// Already complete: no ore, tree or ruin of another mod is added to it.
+		chunk.isTerrainPopulated = true;
 		return chunk;
 	}
 

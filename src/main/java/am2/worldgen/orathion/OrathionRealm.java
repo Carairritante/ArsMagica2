@@ -11,7 +11,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.DamageSource;
@@ -21,10 +20,13 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.FillBucketEvent;
 import net.minecraftforge.event.entity.player.PlayerDropsEvent;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -56,6 +58,8 @@ public final class OrathionRealm {
 	private static final Map<UUID, Integer> SAFE = new HashMap<UUID, Integer>();
 	/** Players to send home on the next tick: a change of dimension inside an event breaks the game. */
 	private static final List<UUID> GOING_HOME = new ArrayList<UUID>();
+	/** Pieces of the islands to look at after someone goes in, a few on each tick: {slot, chunk x, chunk z}. */
+	private static final ArrayDeque<int[]> REPAIRS = new ArrayDeque<int[]>();
 	private static boolean ready;
 
 	private OrathionRealm(){
@@ -133,6 +137,7 @@ public final class OrathionRealm {
 			if (!(entity instanceof EntityPlayer) && slotOf(entity.posX) == slot) entity.setDead();
 		}
 		restore(world, slot);
+		for (long key : OrathionStage.plan().keys()) REPAIRS.add(new int[] { slot, (int)(key >> 32), (int)key });
 		return join(slot, host) ? slot : -1;
 	}
 
@@ -171,11 +176,22 @@ public final class OrathionRealm {
 		int reach = ARENA_RADIUS + 4, x0 = centerX(slot);
 		for (int x = -reach; x <= reach; x++)
 			for (int z = -reach; z <= reach; z++)
-				for (int y = OrathionStage.BOTTOM; y <= OrathionStage.CLEAR_Y; y++){
-					byte id = plan.get(x, y, z);
-					if (world.getBlock(x0 + x, y, z) != OrathionStage.block(id) || world.getBlockMetadata(x0 + x, y, z) != OrathionStage.meta(id))
-						world.setBlock(x0 + x, y, z, OrathionStage.block(id), OrathionStage.meta(id), 2);
-				}
+				for (int y = OrathionStage.BOTTOM; y <= OrathionStage.CLEAR_Y; y++) restoreBlock(world, plan, x0, x, y, z);
+	}
+
+	/** The same for one chunk of the islands around. */
+	private static void restoreChunk(World world, int[] piece){
+		OrathionStage plan = OrathionStage.plan();
+		int x0 = piece[1] << 4, z0 = piece[2] << 4, middle = centerX(piece[0]);
+		for (int x = x0; x < x0 + 16; x++)
+			for (int z = z0; z < z0 + 16; z++)
+				for (int y = OrathionStage.BOTTOM; y < OrathionStage.TOP; y++) restoreBlock(world, plan, middle, x, y, z);
+	}
+
+	private static void restoreBlock(World world, OrathionStage plan, int middle, int x, int y, int z){
+		byte id = plan.get(x, y, z);
+		if (world.getBlock(middle + x, y, z) != OrathionStage.block(id) || world.getBlockMetadata(middle + x, y, z) != OrathionStage.meta(id))
+			world.setBlock(middle + x, y, z, OrathionStage.block(id), OrathionStage.meta(id), 2);
 	}
 
 	// ---------------------------------------------------------------- going home
@@ -263,12 +279,26 @@ public final class OrathionRealm {
 				// The counter starts again with another world.
 				if (now > until || until - now > SAFE_TICKS) times.remove();
 			}
+			WorldServer realm = REPAIRS.isEmpty() && now % 10 != 0 ? null : DimensionManager.getWorld(dimension());
+			if (realm == null && !REPAIRS.isEmpty()) REPAIRS.clear();
+			for (int i = 0; i < 3 && !REPAIRS.isEmpty(); i++) restoreChunk(realm, REPAIRS.poll());
+			if (realm != null && now % 10 == 0) catchItems(realm);
 			if (GOING_HOME.isEmpty()) return;
 			List<UUID> going = new ArrayList<UUID>(GOING_HOME);
 			GOING_HOME.clear();
 			for (Object o : new ArrayList<Object>(MinecraftServer.getServer().getConfigurationManager().playerEntityList)){
 				EntityPlayerMP player = (EntityPlayerMP)o;
 				if (going.contains(player.getUniqueID()) && player.getHealth() > 0) sendHome(player);
+			}
+		}
+
+		/** What falls from a player's hand comes back to the disc too. */
+		private void catchItems(WorldServer realm){
+			for (Object o : new ArrayList<Object>(realm.loadedEntityList)){
+				if (!(o instanceof EntityItem) || ((EntityItem)o).posY >= FALL_Y) continue;
+				EntityItem item = (EntityItem)o;
+				item.setPosition(centerX(slotOf(item.posX)) + .5, FLOOR_Y + .5, ENTRY_Z + .5);
+				item.motionX = item.motionY = item.motionZ = 0;
 			}
 		}
 
@@ -306,6 +336,18 @@ public final class OrathionRealm {
 		@SubscribeEvent
 		public void bucket(FillBucketEvent event){
 			if (isRealm(event.world) && !event.entityPlayer.capabilities.isCreativeMode) event.setCanceled(true);
+		}
+
+		/** Explosions hurt, but the place only breaks where the fight itself says so. */
+		@SubscribeEvent
+		public void exploded(ExplosionEvent.Detonate event){
+			if (isRealm(event.world)) event.getAffectedBlocks().clear();
+		}
+
+		/** Someone who died somewhere else is not sent to an old address. */
+		@SubscribeEvent
+		public void died(LivingDeathEvent event){
+			if (event.entity instanceof EntityPlayerMP && !isRealm(event.entity.worldObj)) kept((EntityPlayerMP)event.entity).removeTag(HOME);
 		}
 
 		/** What a dead player drops waits where they came from, and not in a place they may never see again. */
@@ -346,9 +388,5 @@ public final class OrathionRealm {
 		public void changed(PlayerEvent.PlayerChangedDimensionEvent event){
 			if (event.fromDim == dimension()) kept(event.player).removeTag(HOME);
 		}
-	}
-
-	static boolean isAir(World world, int x, int y, int z){
-		return world.getBlock(x, y, z) == Blocks.air;
 	}
 }

@@ -61,13 +61,16 @@ public final class OrathionStage {
 		island(0, 80, 0, r, seed, height > 0, height);
 	}
 
+	Iterable<Long> keys(){
+		return chunks.keySet();
+	}
+
 	Iterable<Map.Entry<Long, byte[]>> parts(){
 		return chunks.entrySet();
 	}
 
 	private OrathionStage(){
 		whole = true;
-		rocks();
 		// The two big islands of the picture, one on each side, and the smaller ones behind them.
 		island(-110, 82, -30, 17, 11, true, 25);
 		island(111, 79, -27, 16, 23, true, 24);
@@ -92,6 +95,7 @@ public final class OrathionStage {
 		steps(-26, 78, 40, -38, 74, 64);
 		steps(29, 78, 38, 43, 75, 61);
 		steps(0, 78, 47, 0, 79, 104);
+		rocks();
 	}
 
 	// ---------------------------------------------------------------- reading
@@ -203,15 +207,23 @@ public final class OrathionStage {
 		}
 	}
 
+	private boolean empty(int x0, int y0, int z0, int reach){
+		for (int x = -reach; x <= reach; x++)
+			for (int y = -reach; y <= reach; y++)
+				for (int z = -reach; z <= reach; z++) if (get(x0 + x, y0 + y, z0 + z) != AIR) return false;
+		return true;
+	}
+
 	private void rocks(){
 		Random random = new Random(7);
-		for (int i = 0; i < 150; i++){
+		for (int i = 0; i < 190; i++){
 			double turn = random.nextDouble() * Math.PI * 2, far = 54 + 92 * random.nextDouble();
 			double x = Math.sin(turn) * far, z = Math.cos(turn) * far;
 			double y = far > CLEAR_RADIUS + 4 ? 58 + 58 * random.nextDouble() : 54 + 32 * random.nextDouble();
 			double size = .7 + 1.9 * Math.pow(random.nextDouble(), 2.2);
 			// Orathion stands on this side.
 			if (z < -46 && Math.abs(x) < 125) continue;
+			if (!empty((int)x, (int)y, (int)z, 5)) continue;
 			boolean green = random.nextInt(3) == 0;
 			byte body = random.nextInt(4) == 0 ? OBSIDIAN : random.nextBoolean() ? COBBLE : STONE;
 			for (int a = -3; a <= 3; a++)
