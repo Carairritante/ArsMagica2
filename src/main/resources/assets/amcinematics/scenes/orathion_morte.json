@@ -28,6 +28,7 @@
     {"t": 430}
   ],
   "actors": [
+    {"type": "home", "keys": [{"t": 0, "pos": [0, -112, -480], "scale": 240, "alpha": 1}, {"t": 430}]},
     {"type": "colossus", "keys": [
       {"t": 0, "pos": [0, -40, 110], "yaw": 180, "slump": 0.9, "drain": 1, "pull": 0.2, "gazey": -20},
       {"t": 56, "slump": 1, "gazey": 6},

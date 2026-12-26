@@ -12,9 +12,29 @@
 - `/orathion treino luta` (operador) começa a luta sem o ritual e `/orathion ataque <número>` força um ataque. No Pacífico os Guardiões não aparecem, como qualquer monstro.
 - O Guardião do Ar não some mais por estar baixo quando está na arena do Orathion. Ainda não há prêmio.
 
+## CR-47 — 26/12/2026 (o planeta do Orathion vira blocos)
+
+- **O planeta é muito maior que o Orathion**: 640 blocos de largura contra 180 de altura dele, e desce até uns 20 blocos da cabeça de quem o segura.
+- **Feito de blocos quando chega perto**: o planeta liso se desfaz e os blocos voam para o lugar, com os mesmos continentes. Tem mar, praia, floresta, deserto, neve, montanhas, nuvens e aldeias com janelas acesas, nas texturas do jogo (ou do pacote de texturas de cada um).
+- **O Mana Shield da cena é uma tela em volta do mundo inteiro**, com 430 blocos de largura, e não mais uma cúpula em volta do jogador. Ela afunda onde o planeta encosta. Uma coluna de mana sai das mãos de quem a segura e explode quando o planeta é empurrado. A magia Mana Shield fora da cena não mudou.
+- Pedaços em brasa caem na tela e escorrem por cima dela, e pedras da arena sobem.
+- Câmera nova, com um voo por cima das aldeias, e a cena ficou 56 ticks mais longa. A derrota mostra o mesmo planeta caindo.
+- **O mundo do jogador aparece atrás dele**, um pouco abaixo da arena, em blocos: é ele que o Orathion quer destruir jogando o outro planeta em cima. O jogador olha para ele antes de levantar o escudo, a tela se fecha em volta dos dois, e ele continua lá na cena da morte.
+- **Os amigos ajudam a parar o planeta com a magia que têm**, um de cada vez na câmera, até quatro. O papel vem da magia na mão, depois da barra, depois da afinidade mais alta:
+  - Água sobe com as mãos, e gelo cresce em espinhos: apagam a lava, e o planeta pesa menos (o escudo gasta 25% menos mana).
+  - Terra ergue pilares de pedra, e natureza ergue raízes: escoram a tela (se soltar o botão, o planeta desce na metade da velocidade).
+  - Ar e raio destroem os pedaços em brasa (a tela se recupera duas vezes mais rápido).
+  - Qualquer outra magia continua dando mana.
+- **Um amigo que já venceu o Orathion** abre uma segunda tela, dourada. O planeta para, o Orathion empurra de novo, e só então ele saca a lâmina e parte o planeta ao meio com o Fim do Mundo; quem chamou o ritual joga as metades no Orathion.
+- **Os corpos dobram a cintura e os joelhos**: cada magia tem a pose dela antes de sair, e quem segura o escudo se curva quando o planeta bate.
+- Enquanto um amigo ainda vai aparecer, o planeta espera quase vencido e segurar não gasta mana.
+- `/orathion treino ajuda[:papel,papel...]` mostra a cena com dublês (mana, agua, gelo, terra, natureza, ar, raio, veterano); `treino corte` mostra só o corte.
+- Sozinho, o tempo, a mana e as regras do escudo não mudaram. O planeta é só visual, montado em outra thread em cada cliente, e não coloca nenhum bloco no mundo. Sem shaders, continua o planeta liso.
+- No motor de cenas: canal `blocks` do ator `planet`, e atores a até 1.500 blocos com escala até 400.
+
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
 
-- **A voz**: quem termina a World Fusion escuta uma voz na mente e tem 30 segundos para ouvir mais (Y) ou ir embora (N), também pelo chat. Ouvir mais leva direto à cinemática, sem ritual nem oferta, se o jogador tiver nível 99, dez Guardiões e Mana Shield; se não, a voz diz que ele ainda está verde e o chat diz o que falta. Quem recusa, demora, não está pronto ou volta de lá anota a voz no Compêndio, em Rituais, com o que é preciso para chamá-lo. Quem já tinha feito a World Fusion recebe a anotação ao entrar no jogo.
+- **A voz**: quem termina a World Fusion escuta uma voz na mente e tem 30 segundos para ouvir mais (Y) ou ir embora (N), também pelo chat. Ouvir mais leva direto à cinemática, sem ritual nem oferta, se o jogador tiver nível 99, dez Guardiões e Mana Shield; se não, a voz diz que ele ainda está verde e o chat diz o que falta. Quem recusa, demora, não está pronto ou volta de lá ganha a página do Orathion no Compêndio, em Chefes, só com o nome, o nível recomendado e a mão dele. Quem já tinha feito a World Fusion recebe a página ao entrar no jogo.
 - **Ritual**, para chamá-lo depois: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa dos requisitos. O círculo fica montado.
 - **Chamado**: o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
 - **Chegada**: o jogador cai no vazio e ergue a própria arena com magia, primeiro um chão sob os pés, bloco a bloco, e depois o disco inteiro, em onda. Só então o Orathion se levanta. Para o servidor o disco existe o tempo todo; é cada cliente que o esconde durante a cena.

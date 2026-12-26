@@ -2015,11 +2015,6 @@
       <ritualName>astralDivination</ritualName>
       <ritualController>Mark</ritualController>
     </ritual>
-    <ritual id="orathion_voice">
-      <name>The Voice of the First Mage</name>
-      <desc>#5Your own note, on the margin of the page:#0 !l When the World Fusion ended, something spoke inside my head. There was no mouth and no sound. It said that the last door was open, and asked me to come closer. The name that stayed was #9Orathion#0. !d To hear him again, I go back to the #5World Fusion#0 circle, under the open sky, with the emerald in the middle. I scatter next to it #5one essence of each of the ten elements#0 and #5one Pure Essence#0. With the #5Arcane Compendium#0 in hand, I sneak and right click the #5emerald#0. !d He only comes for those who are ripe: !l #5Magic Level 99#0 !l #5World Fusion#0 completed !l #5the ten Guardians#0 defeated !l the #5Mana Shield#0 spell, because I will need it !d Whoever comes along needs none of this, only courage: when he takes me, my mana calls the other mages, and each one decides whether to come.</desc>
-      <relatedEntries />
-    </ritual>
   </structures>
   <mobs>
     <mob id="MobHecate">
@@ -2343,6 +2338,12 @@
       <name>Хранитель Края</name>
       <desc>О Хранителе Края говорят только шёпотом. Его глаза светятся пожирающим светом, он покрыт чешуйчатой кожей, чёрной, как безлунная ночь. Увы, рассказы об этом пробуждающемся кошмаре в лучшем случае туманны и всегда окутаны пеленой домыслов. По правде говоря, никто никогда не видел Хранителя и не выжил бы. Наиболее распространена история о Магнусе Северинусе (Magnus Severinus), архимаге Второй Эпохи. По легендам, на пике своего могущества он мог одним движением мысли сдвигать горы, создавать цветущие сады из самой бесплодной земли и ставить заслоны, способные остановить целую армию. Увы, его самая верная советница заболела, и её место занял злобный пасынок. Подстрекаемый медовыми словами, поощряющими его силу и делающими его высокомерным, он собрал конклав и на глазах у всех разорвал ткань между мирами, открыв портал в Край, который пульсировал мягким фиолетовым свечением, казалось, почти оттягивая свет от окружения. Он шагнул внутрь и вызвал Хранителя. Вскрикнуть он так и не успел. Из портала Края пролетел листок бумаги, заляпанный кусочками тёмной крови, и он закрылся. На бумаге был начертан следующий ритуал: !d В Крае, создайте круг 3х3 из Золотой Инкрустации вокруг Черносферия на платформе из самого чёрного Угля. Зажгите огонь с каждой внешней стороны Инкрустации (4 огня на Адском Камне, чтобы не потух). Добавьте Сущность Края и Око Эндера, чтобы дестабилизировать Черносферий и призвать Хранителя. !d Бумага была заперта в магическом хранилище и забыта на тысячелетия... до наших дней.</desc>
       <relatedEntries></relatedEntries>
+    </boss>
+    <boss id="BossOrathion">
+      <name>Orathion</name>
+      <desc>Рекомендуемый уровень: 99.</desc>
+      <picture>orathion</picture>
+      <relatedEntries />
     </boss>
   </bosses>
   <blocks>

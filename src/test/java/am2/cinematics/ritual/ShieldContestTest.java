@@ -61,4 +61,24 @@ public class ShieldContestTest {
         contest.tick(true, 0);
         assertTrue(contest.danger() < before);
     }
+
+    @Test
+    public void esperaOsAmigosAparecerem() {
+        ShieldContest contest = new ShieldContest();
+        for (int i = 0; i < 1000; i++) contest.tick(true, 2, 1, 1, false);
+        assertFalse(contest.won());
+        assertTrue(contest.waiting(false));
+        assertFalse(contest.waiting(true));
+        for (int i = 0; i < ShieldContest.SOLO_TICKS; i++) contest.tick(true, 0, 1, 1, true);
+        assertTrue(contest.won());
+    }
+
+    @Test
+    public void pilaresSeguramAQueda() {
+        ShieldContest contest = new ShieldContest();
+        contest.tick(true, 0, 1, 1, true);
+        for (int i = 0; i < ShieldContest.FALL_TICKS; i++) contest.tick(false, 0, 0.5, 1, true);
+        assertFalse(contest.lost());
+        assertEquals(0.5, contest.danger(), 1e-6);
+    }
 }

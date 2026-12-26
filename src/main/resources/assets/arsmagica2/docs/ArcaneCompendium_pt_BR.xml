@@ -1965,11 +1965,6 @@
       <ritualName>vocalResonance</ritualName>
       <ritualController>Silence</ritualController>
     </ritual>
-    <ritual id="orathion_voice">
-      <name>A Voz do Primeiro Mago</name>
-      <desc>#5Anotação sua, na margem da página:#0 !l Quando a Fusão com o Mundo terminou, algo falou dentro da minha cabeça. Não havia boca nem som. Disse que a última porta se abriu, e pediu para eu chegar mais perto. O nome que ficou foi #9Orathion#0. !d Para ouvi-lo de novo, volto ao círculo da #5Fusão com o Mundo#0, a céu aberto, com a esmeralda no meio. Espalho junto dela #5uma essência de cada um dos dez elementos#0 e #5uma Essência Pura#0. Com o #5Compêndio Arcano#0 na mão, me agacho e clico com o botão direito na #5esmeralda#0. !d Ele só vem buscar quem está maduro: !l #5Nível Mágico 99#0 !l #5Fusão com o Mundo#0 completa !l #5os dez Guardiões#0 derrotados !l a magia #5Mana Shield#0, porque vou precisar dela !d Quem me acompanhar não precisa de nada disso, só de coragem: quando ele me levar, minha mana chama os outros magos, e cada um decide se vem.</desc>
-      <relatedEntries />
-    </ritual>
   </structures>
   <mobs>
     <mob id="MobHecate">
@@ -2161,6 +2156,12 @@
     <boss id="BossEnderGuardian">
       <name>Guardião do Ender</name>
       <desc>Histórias sussurradas falam do verdadeiro guardião do End: olhos de brilho repulsivo e pele escamosa, negra como uma noite sem lua. Os relatos desse pesadelo desperto são vagos e cheios de especulação. A verdade é que ninguém o viu e sobreviveu. A história mais conhecida é a de Magnus Severinus, arquimago da Segunda Era. No auge, dizia-se que movia montanhas com o pensamento, criava jardins em terras estéreis e erguia proteções capazes de deter um exército. Sua conselheira mais confiável adoeceu, e o enteado rancoroso dela assumiu seu lugar. Alimentado por palavras doces que exaltavam seu poder e sua arrogância, Magnus reuniu o conclave e, diante de todos, rasgou a barreira entre os mundos. Abriu um portal para o End que pulsava em roxo suave e parecia sugar a luz ao redor. Entrou e invocou o guardião. Não teve tempo de gritar. Um papel salpicado de sangue escuro voltou pelo portal, que se fechou. Nele estava este ritual: !d No End, sobre uma plataforma do carvão mais negro, faça uma incrustação de ouro ao redor de um Aurem Negro. Acenda fogo em cada lado do anel. Jogue uma essência do Ender e um olho do Ender para desestabilizar o Aurem e invocar o guardião. !d O papel foi trancado em cofres mágicos e esquecido por milênios... até agora. !p Quem voltou deixou escrito como ele luta. !l Memória: ele guarda o último tipo de golpe que o feriu, e a luz no peito mostra qual é. O mesmo golpe de novo não faz nada e, se você insistir, o cura. Alterne feitiços e armas, ou espere: ele esquece depois de oito segundos. Feitiços ferem o dobro. !p Passo Sombrio: ele afunda no chão e sai às suas costas com a garra erguida. Vire-se e bata antes que ela desça: ele fica atordoado. !p Asas do Vazio: largas demais para sair de lado. Pule cada crescente, ou devolva com Refletir. !p Pérolas do Exílio: desvie, ou devolva com Refletir. Uma pérola joga você em outro lugar. !p Buraco Negro: puxa você, sua mana e sua vida. Três feitiços certeiros o fazem ruir. !p Rugido do Outro Mundo: cega, silencia e empurra. Fique atrás de um bloco; a Visão Verdadeira evita a cegueira. !p Casulo de Asas: feitiços voltam para você. Dissipar abre as asas e o atordoa. !p Investida do Vazio: saia da faixa. Depois dela as garras ficam presas no chão. !p Mãos dos Mortos: só alcançam quem está no chão. !p Com metade da vida o End olha pelos olhos dele. Olho do Fim: quando ele se abrir, não olhe! Vire o rosto antes que o círculo se feche, ou devolva o olhar com Refletir. !p Garras do Abismo: cinco rasgos cortam a arena de ponta a ponta. Fique entre as faixas ou fora delas. !p Queda dos Pilares: saia dos círculos no chão. Os pilares ficam de pé por um tempo e servem de abrigo. !p Com um quarto da vida o Fim desperta. Ele cresce, abre mais um par de asas, e as Mãos dos Mortos ficam gigantes. !p O Fim de Tudo: ele chama quatro pilares, sobe ao centro e puxa tudo para si. Quando estourar, esteja atrás de um pilar. Ou acerte-o com cinco feitiços antes disso, e ele cai atordoado. !p Dentro da barreira o chão se quebra com os golpes dele. Tudo volta ao lugar depois da luta.</desc>
+      <relatedEntries />
+    </boss>
+    <boss id="BossOrathion">
+      <name>Orathion</name>
+      <desc>Nível recomendado: 99.</desc>
+      <picture>orathion</picture>
       <relatedEntries />
     </boss>
   </bosses>

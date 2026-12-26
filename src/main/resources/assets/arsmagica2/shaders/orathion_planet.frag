@@ -2,6 +2,7 @@
 uniform sampler3D uNoise;
 uniform vec3 uEye, uLight;
 uniform float uTime, uKind, uCracks, uAlpha, uMode;   // mode 0 planet, 1 glow, 2 lightning, 3 rings, 4 air of a planet
+uniform vec4 uGone;   // the ground around this point has turned into blocks, up to this angle
 varying vec3 vPos;
 varying vec2 vUv;
 
@@ -26,6 +27,13 @@ void main() {
 		if (k * c.a < .003) discard;
 		gl_FragColor = vec4(c.rgb, c.a * k);
 		return;
+	}
+	float edge = 0.;
+	if (uGone.w >= 0.) {
+		vec3 c = floor(normalize(vPos) * 60.);
+		edge = acos(clamp(dot(normalize(vPos), uGone.xyz), -1., 1.)) + .22 * fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - uGone.w;
+		if (edge < 0.) discard;
+		edge = smoothstep(.16, 0., edge);
 	}
 	vec3 n = normalize(vPos), d = normalize(vPos - uEye), q = n;
 	float s = sin(uTime * .00109083), o = cos(uTime * .00109083);
@@ -61,6 +69,7 @@ void main() {
 		c *= 1. - .45 * uCracks * smoothstep(w * 3., w, v);
 		c += vec3(2.4, 1.0, .28) * smoothstep(w, 0., v) * (.35 + 1.4 * uCracks) + vec3(.9, .25, .05) * smoothstep(w * 5., 0., v) * uCracks * .5;
 	}
+	c += vec3(.5, .9, 1.3) * edge;
 	c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
 	gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(.4545)), uAlpha);
 }

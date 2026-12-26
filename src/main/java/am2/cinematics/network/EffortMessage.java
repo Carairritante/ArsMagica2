@@ -6,7 +6,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 
-/** Servidor -> cliente: como vai o Mana Shield contra o planeta, e quem está dando mana. */
+/** Servidor -> cliente: como vai o Mana Shield contra o planeta, e o que cada amigo faz. */
 public class EffortMessage implements IMessage {
     private static final int MAX_HELPERS = 16;
 
@@ -17,8 +17,12 @@ public class EffortMessage implements IMessage {
     public boolean held;
     /** Acabou: a cena continua. */
     public boolean released;
-    /** Ids das entidades dos amigos que estão dando mana. */
-    public int[] helpers = new int[0];
+    /**
+     * Os amigos: entidade (negativa num treino sem amigos de verdade), papel, ticks desde que a cena
+     * dele começou (-1 = ainda não) e se está ajudando agora.
+     */
+    public int[] friends = new int[0], roles = new int[0], ages = new int[0];
+    public boolean[] giving = new boolean[0];
 
     @Override
     public void toBytes(ByteBuf buf) {
@@ -27,9 +31,14 @@ public class EffortMessage implements IMessage {
         buf.writeFloat(danger);
         buf.writeBoolean(held);
         buf.writeBoolean(released);
-        int count = Math.min(MAX_HELPERS, helpers.length);
+        int count = Math.min(MAX_HELPERS, friends.length);
         buf.writeByte(count);
-        for (int i = 0; i < count; i++) buf.writeInt(helpers[i]);
+        for (int i = 0; i < count; i++) {
+            buf.writeInt(friends[i]);
+            buf.writeByte(roles[i]);
+            buf.writeShort(Math.min(Short.MAX_VALUE, ages[i]));
+            buf.writeBoolean(giving[i]);
+        }
     }
 
     @Override
@@ -39,8 +48,17 @@ public class EffortMessage implements IMessage {
         danger = buf.readFloat();
         held = buf.readBoolean();
         released = buf.readBoolean();
-        helpers = new int[Math.min(MAX_HELPERS, buf.readUnsignedByte())];
-        for (int i = 0; i < helpers.length; i++) helpers[i] = buf.readInt();
+        int count = Math.min(MAX_HELPERS, buf.readUnsignedByte());
+        friends = new int[count];
+        roles = new int[count];
+        ages = new int[count];
+        giving = new boolean[count];
+        for (int i = 0; i < count; i++) {
+            friends[i] = buf.readInt();
+            roles[i] = buf.readByte();
+            ages[i] = buf.readShort();
+            giving[i] = buf.readBoolean();
+        }
     }
 
     public static class Handler implements IMessageHandler<EffortMessage, IMessage> {

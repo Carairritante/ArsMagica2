@@ -824,6 +824,8 @@ public class GuiArcaneCompendium extends GuiScreen{
 			drawRightPage_Entity(cx, cy);
 		}else if (entryMultiblock != null){
 			drawRightPage_Multiblock(cx, cy, mousex, mousey);
+		}else if (entry instanceof am2.lore.CompendiumEntryBoss && ((am2.lore.CompendiumEntryBoss)entry).getPicture() != null){
+			drawRightPage_Picture(((am2.lore.CompendiumEntryBoss)entry).getPicture(), cx + 8, cy + 8);
 		}
 
 		drawRelatedItems(cx, cy, mousex, mousey);
@@ -941,6 +943,28 @@ public class GuiArcaneCompendium extends GuiScreen{
 			x += step;
 			modifierIndex++;
 		}
+	}
+
+	/** A square picture on the right page, rising and sinking slowly. */
+	private void drawRightPage_Picture(String name, int cx, int cy){
+		double half = 88, y = cy + 2.5 * Math.sin(Minecraft.getSystemTime() % 6000L / 6000.0 * Math.PI * 2);
+		mc.renderEngine.bindTexture(new ResourceLocation("arsmagica2", "textures/guis/compendium/" + name + ".png"));
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glColor4f(1, 1, 1, 1);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+		Tessellator t = Tessellator.instance;
+		t.startDrawingQuads();
+		t.addVertexWithUV(cx - half, y + half, zLevel, 0, 1);
+		t.addVertexWithUV(cx + half, y + half, zLevel, 1, 1);
+		t.addVertexWithUV(cx + half, y - half, zLevel, 1, 0);
+		t.addVertexWithUV(cx - half, y - half, zLevel, 0, 0);
+		t.draw();
+		GL11.glPopAttrib();
 	}
 
 	private void drawRightPage_Entity(int cx, int cy){

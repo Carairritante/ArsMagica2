@@ -19,8 +19,18 @@ public class CompendiumEntryBoss extends CompendiumEntry{
 		super(CompendiumEntryTypes.instance.BOSS);
 	}
 
+	private String picture;
+
 	@Override
 	protected void parseEx(Node node){
+		for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()){
+			if (child.getNodeName().equals("picture")) picture = child.getTextContent().trim();
+		}
+	}
+
+	/** Name of the picture in textures/guis/compendium shown instead of the creature, or null. */
+	public String getPicture(){
+		return picture;
 	}
 
 	@Override
