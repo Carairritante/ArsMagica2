@@ -5,13 +5,14 @@ public final class RigSample {
     public static final int HIP = 0, NECK = 1, SHOULDER = 2, ELBOW = 3, HAND = 4,
             THIGH = 5, KNEE = 6, FOOT = 7, LEFT = 6, CENTER = 14;
     public final double[][] points = new double[CENTER + 1][3];
+    private final LegPose leg = new LegPose();
     private final double[] tmp = new double[3];
 
     public void sample(Pose.Key k) {
         torso(k, HIP, 0, Pose.HIP, 0);
         torso(k, NECK, 0, 0, 0);
-        side(k, 0, 1, k.right, k.rightLeg);
-        side(k, LEFT, -1, k.left, k.leftLeg);
+        side(k, 0, 1, k.right);
+        side(k, LEFT, -1, k.left);
         // Estimativa visual. Metade da massa no tronco, um quarto nas duas pernas,
         // um oitavo nos braços e outro na região da cabeça.
         for (int i = 0; i < 3; i++) {
@@ -26,7 +27,7 @@ public final class RigSample {
         Pose.carry(k, points[index]);
     }
 
-    private void side(Pose.Key k, int offset, int sign, double[] arm, double[] leg) {
+    private void side(Pose.Key k, int offset, int sign, double[] arm) {
         double w = k.weight;
         boolean right = offset == 0;
         torso(k, SHOULDER + offset, -sign * 5, 2, 0);
@@ -39,17 +40,9 @@ public final class RigSample {
         torso(k, ELBOW + offset, tmp[0] - sign * 5, tmp[1] + 2, tmp[2]);
         Pose.hand(k, right, points[HAND + offset]);
 
-        double hipY = Pose.HIP + Pose.drop(k);
-        for (int joint = THIGH; joint <= FOOT; joint++) {
-            tmp[0] = tmp[2] = 0;
-            tmp[1] = joint == FOOT ? Pose.HALF_LEG : 0;
-            Pose.rotateX(tmp, leg[Pose.KNEE] * w);
-            if (joint != THIGH) tmp[1] += Pose.HALF_LEG;
-            Pose.rotateX(tmp, leg[Pose.X] * w);
-            Pose.rotateZ(tmp, sign * leg[Pose.SPREAD] * w);
-            double[] out = points[joint + offset];
-            Pose.toLocal(tmp[0] - sign * 1.9, tmp[1] + hipY, tmp[2], out);
-            Pose.carry(k, out);
-        }
+        leg.solve(k, right);
+        leg.point(k, true, false, points[THIGH + offset]);
+        leg.point(k, false, false, points[KNEE + offset]);
+        leg.point(k, false, true, points[FOOT + offset]);
     }
 }

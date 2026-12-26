@@ -133,7 +133,11 @@ final class Friends {
     }
 
     /** Esperando a vez: um braço na frente do rosto, contra a luz e o vento. */
+    private static final Pose.Key NEUTRAL = new Pose.Key();
+
     private static void waiting(Pose.Key out, double anim) {
+        // O mesmo destino pode ter acabado de receber a pose de outro ator.
+        out.copy(NEUTRAL);
         out.weight = 1;
         out.head = -34;
         out.waist = 8 + 2 * Math.sin(anim * 0.09);

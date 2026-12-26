@@ -13,6 +13,7 @@ final class RigOverlay {
     private static final int[] ENDS = {HAND, HAND + LEFT, FOOT, FOOT + LEFT};
     private final RigSample[] samples = new RigSample[HISTORY + 1];
     private final Pose.Key key = new Pose.Key();
+    private final Pose.Key past = new Pose.Key();
 
     RigOverlay() {
         for (int i = 0; i < samples.length; i++) samples[i] = new RigSample();
@@ -24,8 +25,8 @@ final class RigOverlay {
         samples[0].sample(key);
         int length = 1;
         while (review.trails && length <= HISTORY && length <= t
-                && Pose.sample(scene.pose, t - length, key) && !key.hidden) {
-            samples[length++].sample(key);
+                && Pose.sample(scene.pose, t - length, past) && !past.hidden) {
+            samples[length++].sample(past);
         }
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushMatrix();
@@ -77,6 +78,28 @@ final class RigOverlay {
         GL11.glPointSize(5);
         GL11.glBegin(GL11.GL_POINTS);
         for (double[] joint : p) point(joint);
+        GL11.glEnd();
+        target(key.rightFoot, p[FOOT]);
+        target(key.leftFoot, p[FOOT + LEFT]);
+    }
+
+    /** Vermelho indica alvo fora do alcance. Exibir somente quando o pé está totalmente apoiado. */
+    private void target(Pose.Foot foot, double[] actual) {
+        if (foot.plant * key.weight < .999) return;
+        double error = 0;
+        for (int i = 0; i < 3; i++) {
+            double d = foot.target[i] - actual[i];
+            error += d * d;
+        }
+        if (error > .0001) GL11.glColor3f(1, .16F, .12F);
+        else GL11.glColor3f(.2F, 1, .4F);
+        GL11.glBegin(GL11.GL_LINES);
+        point(actual);
+        point(foot.target);
+        GL11.glEnd();
+        GL11.glPointSize(7);
+        GL11.glBegin(GL11.GL_POINTS);
+        point(foot.target);
         GL11.glEnd();
     }
 
