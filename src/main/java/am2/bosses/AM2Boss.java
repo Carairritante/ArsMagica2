@@ -153,6 +153,16 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	}
 
 	@Override
+	public void onDeath(DamageSource source){
+		boolean alreadyDead = this.dead;
+		super.onDeath(source);
+		// LivingDeathEvent can be cancelled even at LOWEST. Only vanilla's accepted transition counts.
+		if (!worldObj.isRemote && !alreadyDead && this.dead){
+			GuardianCredit.award(this, source, attackingPlayer, recentlyHit);
+		}
+	}
+
+	@Override
 	public boolean attackEntityFrom(DamageSource par1DamageSource, float par2){
 
 		if (par1DamageSource.isUnblockable() && !par1DamageSource.isMagicDamage() && !par1DamageSource.isDamageAbsolute() && !par1DamageSource.canHarmInCreative()) {

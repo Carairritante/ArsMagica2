@@ -1937,3 +1937,9 @@ am2.orathion.element.6=Earth
 am2.orathion.element.7=Holy light
 am2.orathion.element.8=Darkness
 am2.orathion.element.9=Arcane magic
+
+am2.guardian.won=Victory recorded — %s
+am2.guardian.missing=Still required — %s
+am2.guardian.total=Guardians defeated — %s/%s
+am2.guardian.offense=Magic level 90+ and one Offense Silver skill
+am2.guardian.utility=Magic level 90+ and one Utility Silver skill

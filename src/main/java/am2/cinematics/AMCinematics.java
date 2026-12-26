@@ -119,7 +119,6 @@ public final class AMCinematics {
         if (triggersEnabled && guardiansEnabled) {
             guardians = new GuardianVictoryTrigger();
             FMLCommonHandler.instance().bus().register(guardians);
-            MinecraftForge.EVENT_BUS.register(guardians);
         }
         proxy.init();
     }
@@ -141,6 +140,11 @@ public final class AMCinematics {
             MinecraftForge.EVENT_BUS.register(orathion);
             FMLCommonHandler.instance().bus().register(orathion);
         }
+    }
+
+    public static void guardianDefeated(net.minecraft.entity.player.EntityPlayerMP player,
+            am2.bosses.GuardianProgress victory, double x, double z) {
+        if (guardians != null) guardians.queue(player, GuardianVictoryTrigger.Guardian.valueOf(victory.name()), x, z);
     }
 
     public static void serverStarting(FMLServerStartingEvent event) {

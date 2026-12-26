@@ -13,7 +13,6 @@ import am2.damage.DamageSourceLightning;
 import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import am2.worldgen.orathion.OrathionRealm;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -25,7 +24,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Air Guardian: a being of wind that guards the place it was called to, high above the clouds. What it does takes
@@ -333,15 +331,6 @@ public class EntityAirGuardian extends AM2Boss implements IArenaBoss{
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian3 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** It takes its time to die: the feathers leave it one by one, and then the wind takes what is left. */
 	@Override

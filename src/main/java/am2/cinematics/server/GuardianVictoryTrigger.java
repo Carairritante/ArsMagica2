@@ -1,15 +1,5 @@
 package am2.cinematics.server;
 
-import am2.bosses.EntityAirGuardian;
-import am2.bosses.EntityArcaneGuardian;
-import am2.bosses.EntityEarthGuardian;
-import am2.bosses.EntityEnderGuardian;
-import am2.bosses.EntityFireGuardian;
-import am2.bosses.EntityLifeGuardian;
-import am2.bosses.EntityLightningGuardian;
-import am2.bosses.EntityNatureGuardian;
-import am2.bosses.EntityWaterGuardian;
-import am2.bosses.EntityWinterGuardian;
 import am2.bosses.air.AirRules;
 import am2.bosses.arcane.ArcaneRules;
 import am2.bosses.earth.EarthRules;
@@ -18,11 +8,9 @@ import am2.bosses.winter.WinterRules;
 import am2.bosses.life.LifeRules;
 import am2.bosses.lightning.LightningRules;
 import am2.cinematics.AMCinematics;
-import am2.playerextensions.ExtendedProperties;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import java.io.IOException;
@@ -30,14 +18,12 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 
 /**
  * Cena curta na primeira vez que um jogador derrota cada Guardião. Uma cena só
  * ({@code guardiao}), com cores, partículas, nome e um detalhe próprio de cada um.
- * "Primeira vez" é a marca do próprio AM2 (guardian1..10), lida antes de ela ser gravada.
+ * A progressão chama este gatilho somente depois de confirmar uma nova vitória.
  */
 public final class GuardianVictoryTrigger {
     public static final String SCENE = "guardiao";
@@ -78,36 +64,6 @@ public final class GuardianVictoryTrigger {
             for (Guardian g : values()) if (g.id.equals(id)) return g;
             return null;
         }
-
-        static Guardian of(Entity entity) {
-            if (entity instanceof EntityWaterGuardian) return ((EntityWaterGuardian) entity).isClone() ? null : WATER;
-            if (entity instanceof EntityEarthGuardian) return EARTH;
-            if (entity instanceof EntityAirGuardian) return AIR;
-            if (entity instanceof EntityArcaneGuardian) return ((EntityArcaneGuardian) entity).isIllusion() ? null : ARCANE;
-            if (entity instanceof EntityLifeGuardian) return LIFE;
-            if (entity instanceof EntityNatureGuardian) return NATURE;
-            if (entity instanceof EntityLightningGuardian) return LIGHTNING;
-            if (entity instanceof EntityWinterGuardian) return WINTER;
-            if (entity instanceof EntityFireGuardian) return FIRE;
-            if (entity instanceof EntityEnderGuardian) return ENDER;
-            return null;
-        }
-
-        /** A marca do AM2 de que este jogador já venceu este Guardião. */
-        boolean beaten(ExtendedProperties p) {
-            switch (this) {
-                case WATER: return p.guardian1;
-                case EARTH: return p.guardian2;
-                case AIR: return p.guardian3;
-                case ARCANE: return p.guardian4;
-                case LIFE: return p.guardian5;
-                case NATURE: return p.guardian6;
-                case LIGHTNING: return p.guardian7;
-                case WINTER: return p.guardian8;
-                case FIRE: return p.guardian9;
-                default: return p.guardian10;
-            }
-        }
     }
 
     private static final class Pending {
@@ -128,17 +84,9 @@ public final class GuardianVictoryTrigger {
 
     private final List<Pending> pending = new ArrayList<Pending>();
 
-    // LOWEST e sem receber cancelados: só conta se a morte valeu. O AM2 grava a marca
-    // depois deste evento (no onDeath do Guardião), então aqui ela ainda é a anterior.
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onDeath(LivingDeathEvent event) {
-        if (event.entityLiving.worldObj.isRemote) return;
-        Guardian guardian = Guardian.of(event.entityLiving);
-        if (guardian == null || !(event.source.getEntity() instanceof EntityPlayerMP)) return;
-        EntityPlayerMP player = (EntityPlayerMP) event.source.getEntity();
-        if (guardian.beaten(ExtendedProperties.For(player))) return;
+    public void queue(EntityPlayerMP player, Guardian guardian, double x, double z) {
         for (Pending p : pending) if (p.player.equals(player.getUniqueID())) return;
-        pending.add(new Pending(player.getUniqueID(), guardian, event.entityLiving.posX, event.entityLiving.posZ));
+        pending.add(new Pending(player.getUniqueID(), guardian, x, z));
     }
 
     @SubscribeEvent

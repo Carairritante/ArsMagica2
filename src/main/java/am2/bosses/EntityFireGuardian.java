@@ -10,7 +10,6 @@ import am2.bosses.magic.IArenaBoss;
 import am2.bosses.magic.SpellElement;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
@@ -20,7 +19,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Fire Guardian: a furnace that walks. Fire feeds him and the cold melts before it touches him, but every other
@@ -401,15 +399,6 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian9 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** He takes his time to die: he flares, burns down to a coal, and goes up as a bird of fire. */
 	@Override

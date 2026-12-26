@@ -14,7 +14,6 @@ import am2.damage.DamageSourceLightning;
 import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
@@ -24,7 +23,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Earth Guardian. It puts itself together out of the ground, fights with the moves of EarthMoves, cracks open at
@@ -222,19 +220,6 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		if (freezes && getHealth() > 0) getMoves().freeze();
 		else crack(cracks);
 		return true;
-	}
-
-	@Override
-	public void onDeath(DamageSource src)
-	{
-		super.onDeath(src);
-		if (src.getEntity() != null && src.getEntity() instanceof EntityPlayer) {
-			EntityPlayer p = (EntityPlayer)src.getEntity();
-			if (!worldObj.isRemote){
-				ExtendedProperties.For(p).guardian2 = true;
-				ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-			}
-		}
 	}
 
 	@Override

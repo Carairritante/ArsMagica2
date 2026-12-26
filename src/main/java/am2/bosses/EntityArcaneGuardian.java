@@ -13,7 +13,6 @@ import am2.bosses.magic.SpellElement;
 import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -28,7 +27,6 @@ import net.minecraft.world.World;
 import java.util.EnumMap;
 import java.util.Map;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Arcane Guardian: a duel of spells. He wears a ward of one element, which its opposites break and its own feeds;
@@ -392,15 +390,6 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || isIllusion() || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian4 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** He takes his time to die: his seals break one by one, the book loses its pages, and he goes with them. */
 	@Override
