@@ -31,6 +31,8 @@ public final class OrathionRules {
 	public static final double FIST_RADIUS = 11D, WAVE_REACH = 30D, SWEEP_HALF = 12D, PLANET_RADIUS = 7.5D, GAZE_RADIUS = 3.2D, CUT_HALF = 2.6D, SHELTER_RADIUS = 7D, GRASP_RADIUS = 6D, PASSAGE_RADIUS = 9D;
 	/** Blocks a tick that the place he looks at moves: slower than a running player. */
 	public static final double GAZE_SPEED = .24D;
+	/** And his Tornado: a running player leaves it behind, a walking one does not. */
+	public static final double STORM_SPEED = .24D;
 	/** Blows on the rune that breaks a Law, and that scatter his Tornado or open his hand. */
 	public static final int LAW_BLOWS = 5, STORM_BLOWS = 6, GRASP_BLOWS = 5;
 	/** The black sphere closes at this much: a new element counts 1, one already used this little. */

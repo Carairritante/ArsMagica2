@@ -1,12 +1,23 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
+
+- **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.
+- **Os dez Guardiões** voltam como ecos, com menos vida e sem espólio: Água, Terra e Ar; Arcano e Vida; Raio e Natureza; Inverno, Fogo e Ender; e **todos os dez de uma vez** quando restam 15%. Enquanto houver um de pé, ele sofre metade do dano; cada um vencido tira 200 da vida dele.
+- **Magias Douradas** nas mãos dele: Tornado que persegue (acerte o olho para desfazer), Corte do Mundo em sequência, que parte a arena, Arsenal dos Reis com um círculo de abrigo, Mão do Colosso e Passagem Arcana com o braço saindo do chão. Quem se defende bem deixa a mão dele esgotada no disco, aberta a dano cheio.
+- **Ataques próprios**: punhos, varrida, chuva de planetas, olhar que queima e Ponto Final, uma esfera negra que só se fecha com golpes de elementos diferentes.
+- **Leis**, quebradas com cinco golpes na runa: do Silêncio (um elemento o cura), do Peso (ninguém voa) e do Espelho (a magia lançada nele volta).
+- O dano dele é uma parte da vida máxima e ignora armadura. Em grupo, quem chega a zero cai em vez de morrer e se levanta com um amigo ao lado por 3 s, ou sozinho depois de 40 s; com todos caídos, a luta está perdida.
+- Barra de vida própria, com a Lei em vigor, os Guardiões de pé e quando ele está esgotado. Com muitos Guardiões juntos, os clarões da tela ficam fracos.
+- `/orathion treino luta` (operador) começa a luta sem o ritual e `/orathion ataque <número>` força um ataque. No Pacífico os Guardiões não aparecem, como qualquer monstro.
+- O Guardião do Ar não some mais por estar baixo quando está na arena do Orathion. Ainda não há prêmio.
+
 ## CR-47 — 25/12/2026 (as cenas e o chamado do Orathion, o Primeiro Mago)
 
 - **Chamado**: agachado, clique na esmeralda do círculo de World Fusion com o Compêndio Arcano na mão e, soltas junto dela, uma essência de cada um dos dez elementos e uma Essência Pura. Só quem chama precisa de nível 99, World Fusion, dez Guardiões e Mana Shield; o chat diz o que falta. O círculo fica montado.
 - **Chegada**: o livro se apaga, o céu parte ao meio e uma mão gigante sai da fenda. O jogador abre as asas arcanas e tenta fugir voando, mas é agarrado no ar e, antes de sumir, manda um chamado de mana. As asas são só da cena: quem ainda não tem a magia não a ganha. Quem tem nível mágico 1 ou mais vê o chamado por 30 segundos e aceita (Y) ou recusa (N), também pelo chat; cabem quatro.
 - **Planeta**: ele gasta toda a mana para puxar um mundo. Quem chamou segura o botão de usar para sustentar um Mana Shield do tamanho da arena: sozinho são 8 segundos e 75% da mana, e cada amigo que segura o botão ajuda pela metade. Soltar por 4 segundos perde.
 - **Morte** e uma cena curta de derrota, com as frases dele em ouro no céu.
-- **A luta ainda não existe**: as cenas passam uma depois da outra e tudo o que o ritual pegou volta para o jogador.
 - `/orathion treino [chamado|chegada|planeta|morte|derrota]` (operador) mostra as cenas sem requisitos. `ir`, `sair` e `refazer` continuam, agora no mesmo comando.
 - Configuração nova em `amcinematics.cfg`: `orathion.ativado` e `orathion.nivelMinimo`.
 - No motor de cenas: atores maiores que a distância de visão (desenhados junto com o céu), corpo que é levado, virado ou escondido, e a pausa `sustain`.

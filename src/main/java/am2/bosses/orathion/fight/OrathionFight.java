@@ -316,6 +316,7 @@ public final class OrathionFight {
 			boss.setPose(OrathionPose.CAST, 20);
 			OrathionShow.at(world, 0, OrathionShow.NAME, cx, OrathionRealm.FLOOR_Y, 0, OrathionAttacks.ALL_TEN);
 			sound("presence", 1F);
+			echoes.dismiss();
 			echoes.callAll();
 			return;
 		}

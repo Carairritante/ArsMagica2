@@ -48,7 +48,7 @@ final class OrathionAttacks {
 		f.sound("phrase", 1.1F);
 		switch (which) {
 			case STORM: return new Storm(f, f.phase() == 3 ? 3 : 1);
-			case CUT: return new Cuts(f, f.phase() == 3 ? 5 : 2);
+			case CUT: return new Cuts(f, f.phase() == 3 ? 6 : 3);
 			case ARSENAL: return new Arsenal(f);
 			case COLOSSUS: return new Grasp(f);
 			default: return new Passage(f, f.phase() == 3 ? 3 : 1);
@@ -232,7 +232,7 @@ final class OrathionAttacks {
 			blows = new int[count];
 			ids = new int[count];
 			eyes = new EntityOrathionLimb[count];
-			radius = count == 1 ? 11F : 7F;
+			radius = count == 1 ? 15F : 8F;
 		}
 
 		@Override
@@ -241,7 +241,7 @@ final class OrathionAttacks {
 				f.boss.setPose(OrathionPose.CAST, 16);
 				for (int i = 0; i < count; i++) {
 					double a = Math.PI * 2 * i / count - Math.PI / 2;
-					at[i] = new double[]{f.cx + Math.cos(a) * 26D, Math.sin(a) * 26D};
+					at[i] = new double[]{f.cx + Math.cos(a) * 22D, Math.sin(a) * 22D};
 					eyes[i] = f.limb(this, EntityOrathionLimb.Kind.STORM, at[i][0], FLOOR, at[i][1], 30, 0);
 					ids[i] = eyes[i].getEntityId();
 				}
@@ -262,7 +262,7 @@ final class OrathionAttacks {
 		private void blow(int i) {
 			EntityPlayerMP near = f.nearest(at[i][0], at[i][1]);
 			if (near != null && age > 30) {
-				double dx = near.posX - at[i][0], dz = near.posZ - at[i][1], far = Math.sqrt(dx * dx + dz * dz), k = Math.min(1D, .15D / Math.max(.01D, far));
+				double dx = near.posX - at[i][0], dz = near.posZ - at[i][1], far = Math.sqrt(dx * dx + dz * dz), k = Math.min(1D, OrathionRules.STORM_SPEED / Math.max(.01D, far));
 				at[i] = f.onDisc(at[i][0] + dx * k, at[i][1] + dz * k, 4D);
 				eyes[i].setPosition(at[i][0], FLOOR, at[i][1]);
 			}
@@ -338,7 +338,7 @@ final class OrathionAttacks {
 		Cuts(OrathionFight f, int count) {
 			super(f);
 			this.count = count;
-			gap = count > 2 ? 22 : 40;
+			gap = count > 3 ? 22 : 34;
 		}
 
 		@Override
@@ -385,7 +385,7 @@ final class OrathionAttacks {
 		private void land(double[] line) {
 			for (EntityPlayerMP p : f.standing()) {
 				if (p.posY > FLOOR + 40D || OrathionRules.fromLine(p.posX, p.posZ, line[0], line[1], line[2], line[3]) > OrathionRules.CUT_HALF) continue;
-				if (f.hurt(p, count > 2 ? OrathionRules.CUTS : OrathionRules.CUT)) hits++;
+				if (f.hurt(p, count > 3 ? OrathionRules.CUTS : OrathionRules.CUT)) hits++;
 			}
 			// the pieces that fly, drawn by every client
 			List<int[]> pieces = new ArrayList<int[]>();

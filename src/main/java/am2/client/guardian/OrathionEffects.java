@@ -33,6 +33,9 @@ public final class OrathionEffects {
 	private static int phase;
 
 	/** Orathion in this world, or null. */
+	/** More than a wave of Guardians on the disc: the last call. */
+	static boolean crowded() { return boss() != null && boss.getGuardians() > 3; }
+
 	static EntityOrathion boss() { return boss != null && !boss.isDead && boss.worldObj == Minecraft.getMinecraft().theWorld ? boss : null; }
 
 	private static String say(String key, Object... args) { return StatCollector.translateToLocalFormatted("am2.orathion." + key, args); }
