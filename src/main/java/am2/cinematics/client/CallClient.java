@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.network.AnswerMessage;
 import am2.cinematics.network.CallMessage;
 import am2.cinematics.network.Net;
@@ -9,11 +10,10 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
@@ -52,8 +52,7 @@ public class CallClient {
             if (next.ticks > 0) {
                 call = next;
                 age = closing = 0;
-                Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(
-                        new ResourceLocation("arsmagica2:guardian.life.soul"), 1.2F));
+                OrathionSounds.scene("invite", 1, 1);
             } else if (call != null && call.call == next.call && closing == 0) {
                 closing = 1;
             }
@@ -69,6 +68,7 @@ public class CallClient {
         int key = Keyboard.getEventKey();
         if (key != ACCEPT && key != REFUSE) return;
         Net.channel.sendToServer(new AnswerMessage(call.call, key == ACCEPT));
+        OrathionSounds.scene(key == ACCEPT ? "accept" : "refuse", 1, 1);
         closing = 1;
     }
 
@@ -102,8 +102,8 @@ public class CallClient {
     }
 
     private static void centered(Minecraft mc, String text, int y, int color, int alpha) {
-        int width = mc.fontRenderer.getStringWidth(text), middle = mc.displayWidth;
-        middle = new net.minecraft.client.gui.ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaledWidth() / 2;
+        int width = mc.fontRenderer.getStringWidth(text);
+        int middle = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaledWidth() / 2;
         float fit = Math.min(1, (WIDTH - 14) / (float) width);
         GL11.glPushMatrix();
         GL11.glTranslatef(middle - width * fit / 2, y, 0);

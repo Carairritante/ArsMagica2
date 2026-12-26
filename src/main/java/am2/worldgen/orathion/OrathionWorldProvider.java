@@ -174,7 +174,9 @@ public class OrathionWorldProvider extends WorldProvider {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getSkyRenderer(){
-		return OrathionSky.INSTANCE;
+		// The cinematics put theirs over it for as long as a scene lasts.
+		IRenderHandler over = super.getSkyRenderer();
+		return over == null ? OrathionSky.INSTANCE : over;
 	}
 
 	@Override

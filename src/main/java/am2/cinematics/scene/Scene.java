@@ -88,8 +88,6 @@ public final class Scene {
         public int color;
         public String text = "", subtitle = "", sound = "";
         public double y = 0.72, strength = 1, pitch = 1;
-        /** sound: o padrão é o volume dos sons de menu, que as cenas antigas usam. */
-        public double volume = 0.25;
         public boolean glitch;
         /** title: letras de ouro no céu (as frases do Orathion) ou a letra estranha de quem fala no fim. */
         public Voice voice = Voice.NARRATOR;
@@ -610,7 +608,6 @@ public final class Scene {
             e.sound = string(o, "name", "");
             if (!e.sound.matches("[a-z0-9_.:/-]{1,128}")) throw new IllegalArgumentException("nome de som inválido: " + e.sound);
             e.pitch = number(o, "pitch", 1, 0.5, 2);
-            e.volume = number(o, "volume", 0.25, 0, 1);
         } else {
             throw new IllegalArgumentException("tipo de evento desconhecido: " + type);
         }

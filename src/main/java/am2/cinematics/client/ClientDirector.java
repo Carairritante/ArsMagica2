@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
 import am2.cinematics.network.EffortMessage;
@@ -67,6 +68,8 @@ public final class ClientDirector {
     private static final int PENDING_TIMEOUT = 100;
     /** Atraso tolerado para um som ainda tocar (a cena sempre chega alguns ticks depois). */
     private static final int LATE_SOUND_TICKS = 10;
+    /** Estes sons são estéreo e tocam no volume cheio. */
+    private static final String ORATHION = "arsmagica2:orathion.";
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
@@ -203,6 +206,7 @@ public final class ClientDirector {
         if (!mc.isGamePaused()) {
             playDueEvents();
             spawnParticles();
+            actors.tick(active.scene, time(0), active.sustaining());
             if (active.holding()) {
                 hold();
             } else {
@@ -433,6 +437,7 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = p.savedPerspective;
         setRoll(0);
         if (mc.theWorld == p.world) p.sky.restore(p.world, p.elapsed);
+        actors.calm();
         if (p.stageSky != null && p.world.provider.getSkyRenderer() == p.stageSky) {
             p.world.provider.setSkyRenderer(p.savedSky);
         }
@@ -480,7 +485,11 @@ public final class ClientDirector {
         for (Scene.Event e : active.scene.events) {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
-                mc.getSoundHandler().playSound(new SceneSound(new ResourceLocation(e.sound), (float) e.volume, (float) e.pitch));
+                if (e.sound.startsWith(ORATHION)) {
+                    OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
+                } else {
+                    sound(e.sound, (float) e.pitch);
+                }
             } else if (e.type == Scene.Type.LIGHTNING) {
                 strike(e);
             }

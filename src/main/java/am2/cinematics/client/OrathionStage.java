@@ -1,9 +1,11 @@
 package am2.cinematics.client;
 
 import am2.bosses.orathion.client.OrathionBody;
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.Scene.Channel;
+import am2.worldgen.orathion.OrathionSky;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.util.Random;
@@ -61,6 +63,21 @@ final class OrathionStage {
         for (Scene.Actor actor : scene.actors) {
             if (owns(actor.type)) OrathionBody.load();
         }
+    }
+
+    /** A cada tick do cliente: o que dura no som e no céu da arena. */
+    void tick(Scene scene, double time, boolean sustaining) {
+        if (sustaining) OrathionSounds.loop("hold", 1, 1);
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.COLOSSUS
+                    || !actor.sample(time, key)) continue;
+            if (actor.type == Scene.ActorType.TEAR) OrathionSounds.loop("rift", (float) (0.8 * key.open), 1);
+            else OrathionSky.setMood((float) key.get(Channel.MOOD));
+        }
+    }
+
+    void calm() {
+        OrathionSky.setMood(0);
     }
 
     // ---------------------------------------------------------------- atrás do mundo

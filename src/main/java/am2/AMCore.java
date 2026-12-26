@@ -249,7 +249,6 @@ public class AMCore{
 		serverCommandManager.registerCommand(new ShiftAffinityCommand());
 		serverCommandManager.registerCommand(new RecoverKeystoneCommand());
 		serverCommandManager.registerCommand(new RegisterTeamHostilityCommand());
-		serverCommandManager.registerCommand(new am2.commands.OrathionCommand());
 		serverCommandManager.registerCommand(new FillManaBarCommand());
 		serverCommandManager.registerCommand(new ReloadSkillTree());
 		serverCommandManager.registerCommand(new GiveSkillPoints());

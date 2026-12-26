@@ -49,6 +49,14 @@ final class ActorRenderer {
         orathion.prepare(scene);
     }
 
+    void tick(Scene scene, double time, boolean sustaining) {
+        orathion.tick(scene, time, sustaining);
+    }
+
+    void calm() {
+        orathion.calm();
+    }
+
     /**
      * Chamar em RenderWorldLastEvent, com a matriz da câmera ativa.
      *
