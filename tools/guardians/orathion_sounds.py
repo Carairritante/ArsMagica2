@@ -25,12 +25,6 @@ sound(O + 'book', [
     S('book/open', -5, -2, .05), S('page/turn', -2, -1, .3, events=dict(count=7, gap=.42, faster=.86, softer=-.6), pan=-.35), S('page/turn', 0, -4, .5, seed=1, events=dict(count=6, gap=.4, faster=.86, softer=-.6), pan=.4),
     S('shine/sweep', -4, -6, .6), *chord('note/singing_bowl', (-5, 2), -7, .2, .5, cut=[0, 2.6], fade_in=.6, fade_out=.5), S('gasp/breath', -8, -2, reverse=True, cut=[0, .8], ends=3.0), *drawn(3.0, 0), S('bass_drum/orchestral', -6, -3, 3.02, cut=[0, 1], fade_out=.8)],
       lufs=-11, seconds=4.0, **SCENE)
-# a crack that looks for its way for .8 s, and then the sky tears from one end to the other
-sound(O + 'rift_open', [
-    S('ice/crack', -8, -3, 0, seed=1, cut=[.0, .8], pan=[-.6, .2]), S('glass/break', -9, -8, .35, cut=[0, .45], pan=.3), S('cymbal/reverse', -3, -6, cut=[.7, 1.5], ends=.8),
-    S('cloth/tear', -12, 2, .8, cut=[.36, 1.0], pan=[-.7, .7]), S('velcro/rip', -14, -3, .82, cut=[.05, .7], pan=[-.5, .6]), S('thunder/crack', -3, 1, .8, seed=1, cut=[.12, 4], fade_out=2), S('explosion/huge', -5, 0, .82, cut=[0, 3], fade_out=2),
-    S('braam/brass', -8, -4, .85, cut=[.5, 2.6], fade_out=1.4), sub(70, 27, 2, -2, .8), *bell(-6, 1.5), S('wind/window', -4, -7, 1.1, cut=[1, 4], fade_in=.6, fade_out=1.6)],
-      lufs=-7, seconds=5.2, over=.45, **SCENE)
 # out of the tear, larger than it: 3 s of cloth, gold and air
 sound(O + 'hand_reach', [
     S('whoosh_big/deep', -7, 0, .1, pan=[-.4, .3]), S('pass/flyby', -9, -2, 0, cut=[.3, 1.9], fade_in=.3, fade_out=.7), S('gate/metal', -11, -3, .1, cut=[.56, 1.6], fade_in=.3, fade_out=.5), S('knuckles/crack', -11, -2, .5, cut=[0, .5], events=dict(count=3, gap=.6, loose=.3), pan=.25),
@@ -46,12 +40,7 @@ sound(O + 'struggle', [
     *[S('magic/cast', 3 - 3 * i, -1 - 2 * i, .65 * i, cut=[.1, .8], fade_out=.25, pan=(-.4, .4, 0)[i]) for i in range(3)], *[S('fire/whoosh', 2 - 3 * i, -3 - 2 * i, .65 * i, cut=[.05, .7], fade_out=.3, pan=(.3, -.3, 0)[i]) for i in range(3)],
     S('leather/grab', -7, -1, .1, events=dict(count=4, gap=.45, loose=.4)), S('power_down/synth', -9, -13, 1.2), S('downlifter/tape', -5, -8, 1.1), S('note/crotales', -12, -13, 0, cut=[0, .6], fade_out=.5, events=dict(count=3, gap=.65, softer=3))],
       lufs=-10, seconds=2.6, wide=True, space='hall')
-# pulled over the ground towards the tear, faster and faster, into it at 2.4 s (the scene shuts the tear .8 s later)
-sound(O + 'drag', [
-    S('slide/sweep', -10, -9, 0, events=dict(count=6, gap=.44, faster=.9, softer=-1.8)), S('break/rock', -4, -14, .2, events=dict(count=5, gap=.5, faster=.86, loose=.4, softer=-2.4), pan=.3), S('step/pebbles', -6, -11, 0, cut=[0, 1.2], events=dict(count=2, gap=1, softer=-4), pan=-.3), S('heart/beat', -3, -7, .2, cut=[0, .34], events=dict(count=5, gap=.54, faster=.86, softer=-1.4)),
-    S('wind/gale', -3, -4, 0, cut=[2, 4.4], level=[[0, -18], [2.3, 4]], fade_in=.3, fade_out=.05), S('riser/shepard', -4, -8, ends=2.4, cut=[1.9, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 2.4], level=[[0, -14], [2.3, 0]], fade_out=.05), *drawn(2.4, -1), S('explosion/near', -7, 5, 2.4), S('impact/suck', -5, 1, 1.9)],
-      lufs=-8.5, seconds=3.6, fade=.7, wide=True, space='hall')
-# the same through the air, in the fist: slow at first, the wind grows until they are through the split at 2.3 s
+# carried through the air in the fist: slow at first, the wind grows until they are through the split at 2.3 s
 sound(O + 'drag_sky', [
     S('wind/gale', -2, -1, 0, cut=[2, 4.4], level=[[0, -20], [1.2, -10], [2.25, 5]], fade_in=.2, fade_out=.05), S('pass/jet', -9, -5, cut=[.4, 1.6], ends=2.3, fade_in=1, fade_out=.05, pan=[-.5, .2]), S('rocket/launch', -5, -6, 0, cut=[.5, 2.2], level=[[0, -18], [2.2, 1]], fade_out=.05), S('riser/shepard', -4, -8, cut=[1.9, 3.7], ends=2.3),
     S('cloth/flag', -4, -7, .1, seed=1, events=dict(count=4, gap=.6, faster=.8, softer=-2), pan=.35), S('gate/metal', -11, -9, .05, cut=[.56, 1.4], fade_in=.2, fade_out=.4), S('heart/beat', -3, -6, .1, cut=[0, .34], events=dict(count=5, gap=.52, faster=.86, softer=-1.2)),
