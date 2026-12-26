@@ -188,7 +188,9 @@ public final class OrathionEffects {
 		}
 		if (boss.getLaw() > 0) {
 			int law = boss.getLaw();
-			centre(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement())) + ". §6" + say("law.break", LAW_BREAKS), width, y, 0xC79BFF);
+			centre(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement())), width, y, 0xC79BFF);
+			y += 11;
+			centre(font, say("law.break", LAW_BREAKS), width, y, 0xFFAA00);
 			y += 11;
 		}
 		if (boss.getGuardians() > 0) centre(font, say("guardians", boss.getGuardians()), width, y, 0xB8B0C8);

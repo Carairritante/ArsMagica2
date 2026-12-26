@@ -182,9 +182,12 @@ public final class OrathionFight {
 		}
 		for (Iterator<Attack> it = attacks.iterator(); it.hasNext(); ) if (it.next().over) it.remove();
 		if (boss.getHealth() <= boss.getMaxHealth() * OrathionRules.end(phase) + .5F) {
-			if (phase == 3) return State.WON;
-			enter(phase + 1);
-			return State.RUNNING;
+			if (phase < 3) {
+				enter(phase + 1);
+				return State.RUNNING;
+			}
+			// he does not reach for the planet while one of the last ten still stands
+			if (echoes.count() == 0) return State.WON;
 		}
 		if (lostIn < 0) plan();
 		tell();

@@ -21,12 +21,21 @@ public class RenderOrathionLimb extends Render {
 		if (!limb.getKind().hand()) return;
 		double[] h = limb.hand(partial);
 		if (h[1] > 88D) return;
+		if (inside(x + h[0], y + h[1], z + h[2], Math.toRadians(h[3]), Math.toRadians(h[4]))) return;
 		GL11.glPushMatrix();
 		GL11.glTranslated(x + h[0], y + h[1], z + h[2]);
 		GL11.glRotated(h[4], 0D, 0D, 1D);
 		GL11.glRotated(h[3], 1D, 0D, 0D);
 		OrathionBody.drawHand(entity.worldObj.getTotalWorldTime() + partial, (float)h[5]);
 		GL11.glPopMatrix();
+	}
+
+	/** Whether the camera is within the hand or its sleeve: whoever it fell on has to see where to run. */
+	private static boolean inside(double x, double y, double z, double lift, double roll) {
+		double fx = -Math.sin(roll) * Math.cos(lift), fy = Math.cos(roll) * Math.cos(lift), fz = Math.sin(lift);
+		double along = -(x * fx + y * fy + z * fz), aside = x * x + y * y + z * z - along * along;
+		double wide = along < -8D ? 13D : 8D;
+		return along > -46D && along < 19D && aside < wide * wide;
 	}
 
 	@Override
