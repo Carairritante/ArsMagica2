@@ -85,6 +85,7 @@ public class BlocksCommonProxy{
 	public static WitchwoodSapling witchwoodSapling;
 	public static BlockMagiciansWorkbench magiciansWorkbench;
 	public static BlockEverstone everstone;
+	public static BlockManaVein manaVein;
 	public static BlockKeystoneDoor keystoneDoor;
 	public static BlockKeystoneTrapdoor keystoneTrapDoor;
 	public static BlockSlipstreamGenerator slipstreamGenerator;
@@ -248,6 +249,7 @@ public class BlocksCommonProxy{
 		witchwoodSapling = (WitchwoodSapling)new WitchwoodSapling().setBlockName("arsmagica2:saplingWitchwood").setCreativeTab(blockTab);
 		magiciansWorkbench = (BlockMagiciansWorkbench)new BlockMagiciansWorkbench().setBlockName("arsmagica2:magiciansWorkbench").setCreativeTab(blockTab);
 		everstone = (BlockEverstone)new BlockEverstone().setBlockName("arsmagica2:everstone").setCreativeTab(blockTab);
+		manaVein = new BlockManaVein();
 		keystoneDoor = (BlockKeystoneDoor)new BlockKeystoneDoor().setBlockName("arsmagica2:keystoneDoor");
 		keystoneTrapDoor = (BlockKeystoneTrapdoor)new BlockKeystoneTrapdoor().setBlockName("arsmagica2:keystoneTrapdoor");
 		slipstreamGenerator = (BlockSlipstreamGenerator)new BlockSlipstreamGenerator().setBlockName("arsmagica2:slipstreamGenerator").setCreativeTab(blockTab);
@@ -826,6 +828,7 @@ public class BlocksCommonProxy{
 		registerBlock(witchwoodSapling, "saplingWitchwood");
 		registerBlock(magiciansWorkbench, "magiciansWorkbench");
 		registerBlock(everstone, "everstone");
+		registerBlock(manaVein, "manaVein");
 		registerBlock(keystoneDoor, "keystoneDoor");
 		registerBlock(keystoneTrapDoor, "keystoneTrapDoor");
 		registerBlock(slipstreamGenerator, "slipstreamGenerator");
