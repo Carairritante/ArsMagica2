@@ -61,6 +61,10 @@ final class ActorRenderer {
         arena.draw(mc, time, partial);
     }
 
+    boolean alone(double time) {
+        return arena.alone(time);
+    }
+
     void calm() {
         orathion.calm();
         arena.stop();

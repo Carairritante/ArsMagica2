@@ -15,6 +15,7 @@ import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.Scene;
 import am2.spell.flight.WingClient;
+import am2.worldgen.orathion.OrathionRealm;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -31,6 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGameOver;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -73,9 +75,15 @@ public final class ClientDirector {
     private static final int GIFT_TICKS = 30;
     /** Estes sons são estéreo e tocam no volume cheio. */
     private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
+    /** Quanto a tela fica preta ao chegar à arena, se nenhuma cena começar antes. */
+    private static final int VEIL_TICKS = 24;
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
+
+    /** O último mundo visto, e os ticks de tela preta que faltam. */
+    private World seenWorld;
+    private int veil;
 
     private static final class Playback {
         int session, elapsed, lastSoundTick, subject;
@@ -202,7 +210,14 @@ public final class ClientDirector {
             }
         }
         if (pending != null) startPending();
+        if (mc.theWorld != seenWorld) {
+            seenWorld = mc.theWorld;
+            veil = OrathionRealm.isRealm(seenWorld) ? VEIL_TICKS : 0;
+        } else if (veil > 0) {
+            veil--;
+        }
         if (active == null) return;
+        veil = 0;
         if (!isStillValid()) {
             end(true);
             return;
@@ -619,7 +634,10 @@ public final class ClientDirector {
     public void onPlayerBefore(RenderPlayerEvent.Pre event) {
         // Se o Post anterior não veio, não deixa o próximo jogador sem o modelo dele.
         modelMod.restore();
-        if (!isSubject(event.entityPlayer)) return;
+        if (!isSubject(event.entityPlayer)) {
+            if (active != null && actors.alone(time(event.partialRenderTick))) event.setCanceled(true);
+            return;
+        }
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
@@ -881,6 +899,16 @@ public final class ClientDirector {
         if (active == null) return;
         if (event.gui instanceof GuiContainer && active.locked()) event.setCanceled(true);
         else if (event.gui instanceof GuiGameOver || event.gui instanceof GuiContainer) end(true);
+    }
+
+    /** Tela preta entre chegar ao lugar do Orathion e a cena, para a arena não aparecer antes da hora. */
+    @SubscribeEvent
+    public void onVeil(RenderGameOverlayEvent.Post event) {
+        if (veil <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        int alpha = (int) (255 * Math.min(1, veil / 6.0));
+        Gui.drawRect(0, 0, event.resolution.getScaledWidth(), event.resolution.getScaledHeight(), alpha << 24);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glColor4f(1, 1, 1, 1);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

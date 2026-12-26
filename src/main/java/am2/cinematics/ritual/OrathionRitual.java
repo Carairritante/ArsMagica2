@@ -37,7 +37,8 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 /**
  * O chamado do Orathion: agachado, clique na esmeralda do círculo de World Fusion com
  * o Compêndio Arcano. Ele parte o céu, leva o jogador, e a mana dele chama os outros
- * magos do servidor, que podem recusar.
+ * magos do servidor, que podem recusar. A primeira vez é no fim da própria World
+ * Fusion, sem este ritual ({@link OrathionVoice}).
  *
  * Só quem começa precisa cumprir os requisitos, e é ele quem segura o planeta
  * ({@link OrathionRun}). A luta ainda não existe: as cenas passam uma depois da outra
@@ -66,7 +67,8 @@ public final class OrathionRitual {
     private final List<OrathionRun> runs = new ArrayList<OrathionRun>();
     private final ConcurrentLinkedQueue<Answer> answers = new ConcurrentLinkedQueue<Answer>();
     private final Map<UUID, Integer> noticed = new java.util.HashMap<UUID, Integer>();
-    private int nextCall;
+    private final OrathionVoice voice = new OrathionVoice(this);
+    private int lastCall;
 
     public OrathionRitual(FusionReward reward, int minimumLevel) {
         this.am2 = reward.am2;
@@ -89,6 +91,7 @@ public final class OrathionRitual {
         Answer answer;
         while ((answer = answers.poll()) != null) answer(answer);
         for (OrathionRun run : new ArrayList<OrathionRun>(runs)) run.update();
+        voice.tick();
     }
 
     @SubscribeEvent
@@ -101,6 +104,7 @@ public final class OrathionRitual {
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP && find(event.player.getUniqueID()) == null) {
             refund((EntityPlayerMP) event.player);
+            voice.loggedIn((EntityPlayerMP) event.player, ExtendedProperties.For(event.player).hasRitual);
         }
     }
 
@@ -111,7 +115,7 @@ public final class OrathionRitual {
 
     private void answer(Answer answer) {
         EntityPlayerMP player = CinematicServer.find(answer.player);
-        if (player == null) return;
+        if (player == null || voice.answer(player, answer.call, answer.accepted)) return;
         for (OrathionRun run : runs) {
             if (run.call != answer.call || !run.invited(answer.player)) continue;
             Net.channel.sendTo(new CallMessage(run.call, 0, ""), player);
@@ -138,15 +142,7 @@ public final class OrathionRitual {
                 return;
             }
         }
-        List<Line> missing = new ArrayList<Line>();
-        ExtendedProperties magic = ExtendedProperties.For(player);
-        if (magic.getMagicLevel() < minimumLevel) {
-            missing.add(Line.text("amcinematics.ritual.falta.nivel", minimumLevel, magic.getMagicLevel()));
-        }
-        if (!magic.hasRitual) missing.add(Line.text("amcinematics.orathion.falta.fusao"));
-        int beaten = guardiansBeaten(magic);
-        if (beaten < GUARDIANS) missing.add(Line.text("amcinematics.orathion.falta.guardioes", beaten, GUARDIANS));
-        if (!knowsManaShield(player)) missing.add(Line.text("amcinematics.orathion.falta.escudo"));
+        List<Line> missing = unready(player);
         if (!player.worldObj.canBlockSeeTheSky(x, y + 1, z)) missing.add(Line.text("amcinematics.ritual.falta.ceu"));
         if (!am2.circleComplete(player.worldObj, x, y, z)) missing.add(Line.text("amcinematics.ritual.falta.circulo"));
         Map<EntityItem, Integer> offering = new IdentityHashMap<EntityItem, Integer>();
@@ -155,7 +151,7 @@ public final class OrathionRitual {
             if (mayNotify(player)) Net.channel.sendTo(new RitualReportMessage(missing), player);
             return;
         }
-        OrathionRun run = new OrathionRun(this, ++nextCall, player, x, y, z, false);
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, false, false);
         if (!run.ready()) {
             tell(player, EnumChatFormatting.RED, "amcinematics.ritual.cena");
             return;
@@ -167,6 +163,50 @@ public final class OrathionRitual {
         player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, data);
         runs.add(run);
         run.begin(OrathionRun.Stage.CALL);
+    }
+
+    /** O que falta ao próprio jogador para enfrentar o Orathion; vazio se ele está pronto. */
+    List<Line> unready(EntityPlayerMP player) {
+        List<Line> missing = new ArrayList<Line>();
+        ExtendedProperties magic = ExtendedProperties.For(player);
+        if (magic.getMagicLevel() < minimumLevel) {
+            missing.add(Line.text("amcinematics.ritual.falta.nivel", minimumLevel, magic.getMagicLevel()));
+        }
+        if (!magic.hasRitual) missing.add(Line.text("amcinematics.orathion.falta.fusao"));
+        int beaten = guardiansBeaten(magic);
+        if (beaten < GUARDIANS) missing.add(Line.text("amcinematics.orathion.falta.guardioes", beaten, GUARDIANS));
+        if (!knowsManaShield(player)) missing.add(Line.text("amcinematics.orathion.falta.escudo"));
+        return missing;
+    }
+
+    int nextCall() {
+        return ++lastCall;
+    }
+
+    /** A World Fusion terminou neste altar: a voz fala com quem a fez. */
+    void fused(EntityPlayerMP player, int x, int y, int z) {
+        if (find(player.getUniqueID()) == null) voice.speak(player, x, y, z, false);
+    }
+
+    /** Quem quis ouvir a voz é levado sem ritual nem oferta. */
+    void take(EntityPlayerMP player, int x, int y, int z, boolean practice) {
+        if (find(player.getUniqueID()) != null) return;
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, practice, true);
+        if (!run.ready()) {
+            tell(player, EnumChatFormatting.RED, "amcinematics.ritual.cena");
+            return;
+        }
+        runs.add(run);
+        run.begin(OrathionRun.Stage.CALL);
+    }
+
+    /** Faz a voz falar como se a fusão tivesse acabado agora, sem requisitos (comando de operador). */
+    public void practiceVoice(EntityPlayerMP player) {
+        if (find(player.getUniqueID()) != null) {
+            throw new IllegalArgumentException(player.getCommandSenderName() + " já está com o Orathion");
+        }
+        double[] at = CinematicServer.findAltar(player, "minecraft:emerald_block");
+        voice.speak(player, (int) Math.floor(at[0]), (int) at[1], (int) Math.floor(at[2]), true);
     }
 
     /**
@@ -187,7 +227,7 @@ public final class OrathionRitual {
             y = (int) at[1];
             z = (int) Math.floor(at[2]);
         }
-        OrathionRun run = new OrathionRun(this, ++nextCall, player, x, y, z, true);
+        OrathionRun run = new OrathionRun(this, nextCall(), player, x, y, z, true, false);
         if (!run.ready()) throw new IllegalArgumentException("uma das cenas está com erro; veja o log");
         runs.add(run);
         run.begin(stage);
@@ -235,12 +275,18 @@ public final class OrathionRitual {
     /** O chamado chega como um cartão na tela e uma linha clicável no chat. */
     static void invite(EntityPlayerMP player, OrathionRun run) {
         Net.channel.sendTo(new CallMessage(run.call, CALL_TICKS, run.name), player);
-        ChatComponentTranslation text = new ChatComponentTranslation("amcinematics.orathion.chamado.texto", run.name);
-        text.getChatStyle().setColor(EnumChatFormatting.AQUA);
+        ask(player, new ChatComponentTranslation("amcinematics.orathion.chamado.texto", run.name), EnumChatFormatting.AQUA,
+                "amcinematics.orathion.aceitar", "amcinematics.orathion.recusar", run.call);
+    }
+
+    /** Uma pergunta no chat com os dois botões que a respondem. */
+    static void ask(EntityPlayerMP player, ChatComponentTranslation text, EnumChatFormatting color, String yes, String no,
+            int call) {
+        text.getChatStyle().setColor(color);
         text.appendText(" ");
-        text.appendSibling(button("amcinematics.orathion.aceitar", EnumChatFormatting.GREEN, "/orathion aceitar " + run.call));
+        text.appendSibling(button(yes, EnumChatFormatting.GREEN, "/orathion aceitar " + call));
         text.appendText(" ");
-        text.appendSibling(button("amcinematics.orathion.recusar", EnumChatFormatting.RED, "/orathion recusar " + run.call));
+        text.appendSibling(button(no, EnumChatFormatting.RED, "/orathion recusar " + call));
         player.addChatMessage(text);
     }
 
@@ -309,6 +355,7 @@ public final class OrathionRitual {
     public void shutdown() {
         for (OrathionRun run : new ArrayList<OrathionRun>(runs)) run.abort();
         runs.clear();
+        voice.clear();
         answers.clear();
         noticed.clear();
     }

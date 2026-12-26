@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL11;
 final class ArenaRaise {
     private static final int REACH = OrathionRealm.ARENA_RADIUS + 4, BOTTOM = 32, HEIGHT = 59, FLOOR = OrathionRealm.FLOOR_Y - 1;
     /** Até onde, em volta do jogador, o chão é feito de blocos soltos; e o lado dos outros pedaços. */
-    private static final double NEAR = 6.5;
+    private static final double NEAR = 6.5, ALONE = NEAR + 2;
     private static final int SIDE = 4;
     /** Ticks de voo de um bloco e de um pedaço, e quanto brilha depois de encaixar. */
     private static final double FLY_BLOCK = 13, FLY_PIECE = 24, COOL = 12;
@@ -100,6 +100,11 @@ final class ArenaRaise {
         world = null;
         raised = false;
         overlap = 0;
+    }
+
+    /** Enquanto só existe o chão de quem ergue a arena, os outros ainda não têm onde ficar. */
+    boolean alone(double time) {
+        return actor != null && !raised && reach[(int) Math.max(0, Math.min(reach.length - 1, time))] <= ALONE;
     }
 
     /** A cada tick do cliente. */

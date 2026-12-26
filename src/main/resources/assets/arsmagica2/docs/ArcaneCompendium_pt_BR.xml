@@ -1965,6 +1965,11 @@
       <ritualName>vocalResonance</ritualName>
       <ritualController>Silence</ritualController>
     </ritual>
+    <ritual id="orathion_voice">
+      <name>A Voz do Primeiro Mago</name>
+      <desc>#5Anotação sua, na margem da página:#0 !l Quando a Fusão com o Mundo terminou, algo falou dentro da minha cabeça. Não havia boca nem som. Disse que a última porta se abriu, e pediu para eu chegar mais perto. O nome que ficou foi #9Orathion#0. !d Para ouvi-lo de novo, volto ao círculo da #5Fusão com o Mundo#0, a céu aberto, com a esmeralda no meio. Espalho junto dela #5uma essência de cada um dos dez elementos#0 e #5uma Essência Pura#0. Com o #5Compêndio Arcano#0 na mão, me agacho e clico com o botão direito na #5esmeralda#0. !d Ele só vem buscar quem está maduro: !l #5Nível Mágico 99#0 !l #5Fusão com o Mundo#0 completa !l #5os dez Guardiões#0 derrotados !l a magia #5Mana Shield#0, porque vou precisar dela !d Quem me acompanhar não precisa de nada disso, só de coragem: quando ele me levar, minha mana chama os outros magos, e cada um decide se vem.</desc>
+      <relatedEntries />
+    </ritual>
   </structures>
   <mobs>
     <mob id="MobHecate">
