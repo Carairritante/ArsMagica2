@@ -1,0 +1,404 @@
+package am2.cinematics.ritual;
+
+import am2.cinematics.AMCinematics;
+import am2.cinematics.network.CallMessage;
+import am2.cinematics.network.EffortMessage;
+import am2.cinematics.network.HoldMessage;
+import am2.cinematics.network.Net;
+import am2.cinematics.scene.Scene;
+import am2.cinematics.server.CinematicServer;
+import am2.cinematics.server.SceneStore;
+import am2.cinematics.server.SessionController;
+import am2.playerextensions.ExtendedProperties;
+import am2.worldgen.orathion.OrathionRealm;
+import java.io.IOException;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.EnumChatFormatting;
+
+/**
+ * Um chamado ao Orathion em andamento: quem foi levado, quem aceitou ajudar e em que
+ * cena estão. Tudo na thread do servidor.
+ *
+ * As cenas da arena têm a âncora no meio do disco, viradas para ele.
+ */
+final class OrathionRun {
+    enum Stage {
+        CALL("orathion_chamado", "chamado"), ARRIVAL("orathion_chegada", "chegada"),
+        PLANET("orathion_planeta", "planeta"), DEATH("orathion_morte", "morte"),
+        DEFEAT("orathion_derrota", "derrota");
+
+        final String scene, title;
+
+        Stage(String scene, String title) {
+            this.scene = scene;
+            this.title = title;
+        }
+
+        static Stage named(String title) {
+            for (Stage s : values()) {
+                if (s.title.equals(title)) return s;
+            }
+            return null;
+        }
+
+        static String names() {
+            StringBuilder out = new StringBuilder();
+            for (Stage s : values()) out.append(out.length() > 0 ? ", " : "").append(s.title);
+            return out.toString();
+        }
+    }
+
+    /** Tick da primeira cena em que a mana dele parte para os outros jogadores. */
+    static final int CALL_AT = 330;
+    /** Todos na arena assistem: o disco inteiro cabe no raio. */
+    private static final int AUDIENCE = 50;
+    /** Ticks entre chegar e a cena, para o cliente receber os blocos. */
+    private static final int SETTLE_TICKS = 5;
+
+    final OrathionRitual ritual;
+    final int call;
+    final UUID host;
+    final String name;
+    final int dimension, x, y, z;
+    final boolean practice;
+    private final Map<Stage, String> scenes = new EnumMap<Stage, String>(Stage.class);
+    private final Set<UUID> guests = new LinkedHashSet<UUID>(), invited = new HashSet<UUID>();
+    private Stage stage, next;
+    private int slot = -1, session, wait, callLeft = -1;
+    private boolean ended;
+
+    OrathionRun(OrathionRitual ritual, int call, EntityPlayerMP host, int x, int y, int z, boolean practice) {
+        this.ritual = ritual;
+        this.call = call;
+        this.host = host.getUniqueID();
+        this.name = host.getCommandSenderName();
+        this.dimension = host.dimension;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.practice = practice;
+    }
+
+    /** Confere todas as cenas antes de qualquer coisa ser consumida. */
+    boolean ready() {
+        for (Stage s : Stage.values()) {
+            try {
+                String json = SceneStore.read(s.scene);
+                Scene.parse(json.replace("{player}", "x"));
+                scenes.put(s, json);
+            } catch (IOException e) {
+                AMCinematics.log.error("Cena " + s.scene + " indisponível: " + e.getMessage());
+                return false;
+            } catch (IllegalArgumentException e) {
+                AMCinematics.log.error("Cena " + s.scene + " inválida: " + e.getMessage());
+                return false;
+            }
+        }
+        return true;
+    }
+
+    boolean has(UUID player) {
+        return host.equals(player) || guests.contains(player);
+    }
+
+    boolean invited(UUID player) {
+        return callLeft > 0 && invited.contains(player);
+    }
+
+    void forget(UUID player) {
+        invited.remove(player);
+    }
+
+    /** Vai para uma cena; as da arena esperam o jogador chegar. */
+    void begin(Stage to) {
+        next = to;
+        wait = to == Stage.CALL ? 0 : SETTLE_TICKS;
+        if (to != Stage.CALL && slot < 0) enter();
+        else if (wait == 0) play();
+    }
+
+    void update() {
+        if (ended) return;
+        if (callLeft > 0 && --callLeft == 0) closeCall();
+        if (next != null && --wait <= 0) play();
+    }
+
+    private void enter() {
+        EntityPlayerMP player = CinematicServer.find(host);
+        if (player != null) slot = OrathionRealm.enter(player);
+        if (slot < 0) {
+            if (player != null) OrathionRitual.tell(player, EnumChatFormatting.GRAY, "amcinematics.orathion.cheio");
+            finish();
+            return;
+        }
+        for (UUID id : new LinkedHashSet<UUID>(guests)) {
+            EntityPlayerMP guest = CinematicServer.find(id);
+            if (guest == null || !guest.isEntityAlive()) guests.remove(id);
+            else bring(guest);
+        }
+    }
+
+    private void bring(EntityPlayerMP guest) {
+        if (guest.ridingEntity != null) guest.mountEntity(null);
+        OrathionRealm.join(slot, guest);
+    }
+
+    private void play() {
+        EntityPlayerMP player = CinematicServer.find(host);
+        if (player == null || !player.isEntityAlive()) {
+            finish();
+            return;
+        }
+        stage = next;
+        next = null;
+        double[] at;
+        if (stage == Stage.CALL) {
+            at = new double[] { x + 0.5, y, z + 0.5 };
+        } else {
+            at = new double[] { OrathionRealm.centerX(slot), OrathionRealm.FLOOR_Y, 0 };
+            // Para o norte, onde ele está.
+            player.rotationYaw = 180;
+        }
+        Director director = stage == Stage.PLANET
+                ? new Shield(stage, Scene.parse(scenes.get(stage).replace("{player}", "x")).sustain) : new Director(stage);
+        session = director.session = CinematicServer.INSTANCE.playRitual(player, scenes.get(stage), AUDIENCE, at, director);
+    }
+
+    private void done(Stage finished, boolean won) {
+        if (ended) return;
+        EntityPlayerMP player = CinematicServer.find(host);
+        if (player == null || !player.isEntityAlive()) {
+            finish();
+            return;
+        }
+        if (finished == Stage.CALL) {
+            // Pulou a cena antes de a mana partir: o chamado sai do mesmo jeito.
+            if (callLeft < 0) openCall();
+            begin(Stage.ARRIVAL);
+        } else if (finished == Stage.ARRIVAL) {
+            // A luta entra aqui; por enquanto ele já chega gastando tudo.
+            begin(Stage.PLANET);
+        } else if (finished == Stage.PLANET) {
+            begin(won ? Stage.DEATH : Stage.DEFEAT);
+        } else {
+            finish();
+        }
+    }
+
+    // ---------------------------------------------------------------- chamado
+
+    private void openCall() {
+        callLeft = OrathionRitual.CALL_TICKS;
+        for (Object o : MinecraftServer.getServer().getConfigurationManager().playerEntityList) {
+            EntityPlayerMP player = (EntityPlayerMP) o;
+            if (player.getUniqueID().equals(host) || ritual.busy(player.getUniqueID()) || !OrathionRitual.isMage(player)) continue;
+            invited.add(player.getUniqueID());
+            OrathionRitual.invite(player, this);
+        }
+    }
+
+    void accept(EntityPlayerMP guest) {
+        invited.remove(guest.getUniqueID());
+        guests.add(guest.getUniqueID());
+        OrathionRitual.tell(guest, EnumChatFormatting.AQUA, "amcinematics.orathion.aceitou", name);
+        EntityPlayerMP player = CinematicServer.find(host);
+        if (player != null) {
+            OrathionRitual.tell(player, EnumChatFormatting.AQUA, "amcinematics.orathion.vem", guest.getCommandSenderName());
+        }
+        if (slot >= 0) bring(guest);
+        if (guests.size() >= OrathionRitual.MAX_GUESTS) closeCall();
+    }
+
+    /** Venceu ou lotou: quem ainda não respondeu deixa de ver o chamado. */
+    private void closeCall() {
+        callLeft = 0;
+        for (UUID id : invited) {
+            EntityPlayerMP player = CinematicServer.find(id);
+            if (player != null) Net.channel.sendTo(new CallMessage(call, 0, ""), player);
+        }
+        invited.clear();
+    }
+
+    // ---------------------------------------------------------------- fim
+
+    void loggedOut(EntityPlayerMP player) {
+        UUID id = player.getUniqueID();
+        invited.remove(id);
+        if (guests.remove(id)) {
+            if (slot >= 0) OrathionRealm.leave(player);
+        } else if (host.equals(id)) {
+            // Volta para casa antes de ser salvo; a oferta espera ele entrar de novo.
+            if (slot >= 0) OrathionRealm.leave(player);
+            abort();
+        }
+    }
+
+    void abort() {
+        if (ended) return;
+        finish();
+        CinematicServer.INSTANCE.close(session);
+    }
+
+    private void finish() {
+        if (ended) return;
+        ended = true;
+        closeCall();
+        if (slot >= 0) {
+            for (UUID id : guests) {
+                EntityPlayerMP guest = CinematicServer.find(id);
+                if (guest != null) OrathionRealm.leave(guest);
+            }
+            EntityPlayerMP player = CinematicServer.find(host);
+            if (player != null) OrathionRealm.leave(player);
+        }
+        ritual.finished(this);
+    }
+
+    /** Uma cena comum: só avança; quem chamou pode pular se já a viu inteira. */
+    private class Director implements SessionController {
+        final Stage at;
+        final boolean mayskip;
+        int session;
+        private boolean skipped;
+
+        Director(Stage at) {
+            this.at = at;
+            EntityPlayerMP player = CinematicServer.find(host);
+            this.mayskip = practice || player != null && OrathionRitual.seen(player, at);
+        }
+
+        @Override
+        public Step tick(int age) {
+            if (ended || skipped) return Step.STOP;
+            if (at == Stage.CALL && age >= CALL_AT && callLeft < 0) openCall();
+            return Step.ADVANCE;
+        }
+
+        @Override
+        public void input(UUID player, int gate, int key, int tick) {}
+
+        @Override
+        public void left(UUID player) {
+            if (host.equals(player)) skipped = true;
+        }
+
+        @Override
+        public void admitted(EntityPlayerMP viewer) {}
+
+        @Override
+        public int gate() {
+            return 0;
+        }
+
+        @Override
+        public boolean practice() {
+            return mayskip;
+        }
+
+        /** Se o que esta cena decide deu certo. */
+        boolean won() {
+            return true;
+        }
+
+        @Override
+        public void closed(boolean completed) {
+            EntityPlayerMP player = CinematicServer.find(host);
+            if (completed && player != null) OrathionRitual.markSeen(player, at);
+            done(at, won());
+        }
+    }
+
+    /**
+     * O planeta contra o Mana Shield. A cena para no impacto, e só anda quando quem
+     * começou segura o escudo por tempo bastante. Soltar deixa o planeta descer.
+     */
+    private final class Shield extends Director {
+        private final int sustain;
+        private final ShieldContest contest = new ShieldContest();
+        private final Set<UUID> holding = new HashSet<UUID>();
+        private boolean charged;
+
+        Shield(Stage at, int sustain) {
+            super(at);
+            this.sustain = sustain;
+        }
+
+        @Override
+        public Step tick(int age) {
+            Step step = super.tick(age);
+            if (step == Step.STOP || age < sustain || contest.won()) return step;
+            EntityPlayerMP holder = CinematicServer.find(host);
+            if (holder == null) return Step.STOP;
+            if (!charged) {
+                // A luta já gastou a mana dele: o escudo começa cheio.
+                charged = true;
+                ExtendedProperties.For(holder).setCurrentMana(ExtendedProperties.For(holder).getMaxMana());
+                for (UUID id : guests) {
+                    EntityPlayerMP guest = CinematicServer.find(id);
+                    if (guest != null) {
+                        ExtendedProperties.For(guest).setCurrentMana(ExtendedProperties.For(guest).getMaxMana());
+                    }
+                }
+            }
+            boolean held = holding.contains(host) && pay(holder, ShieldContest.HOLDER_COST);
+            int[] helpers = new int[holding.size()];
+            int count = 0;
+            for (UUID id : guests) {
+                EntityPlayerMP guest = holding.contains(id) ? CinematicServer.find(id) : null;
+                if (guest != null && guest.dimension == holder.dimension && guest.isEntityAlive()
+                        && pay(guest, ShieldContest.HELPER_COST)) helpers[count++] = guest.getEntityId();
+            }
+            contest.tick(held, count);
+            EffortMessage message = new EffortMessage();
+            message.session = session;
+            message.push = (float) contest.push();
+            message.danger = (float) contest.danger();
+            message.held = held;
+            message.released = contest.won();
+            message.helpers = java.util.Arrays.copyOf(helpers, count);
+            CinematicServer.INSTANCE.sendToViewers(session, message, null);
+            if (contest.lost()) return Step.STOP;
+            return contest.won() ? Step.ADVANCE : Step.HOLD;
+        }
+
+        @Override
+        public void input(UUID player, int gate, int key, int tick) {
+            if (key == HoldMessage.HELD && has(player)) holding.add(player);
+            else holding.remove(player);
+        }
+
+        @Override
+        public int gate() {
+            return contest.won() ? 1 : 0;
+        }
+
+        // O planeta não se pula: quem começou precisa segurar.
+        @Override
+        public boolean practice() {
+            return false;
+        }
+
+        @Override
+        boolean won() {
+            return contest.won();
+        }
+
+        /** Desconta uma parte da mana máxima; no criativo é de graça. */
+        private boolean pay(EntityPlayerMP player, double share) {
+            if (player.capabilities.isCreativeMode) return true;
+            ExtendedProperties magic = ExtendedProperties.For(player);
+            float cost = (float) (magic.getMaxMana() * share);
+            if (magic.getCurrentMana() < cost) return false;
+            magic.setCurrentMana(magic.getCurrentMana() - cost);
+            return true;
+        }
+    }
+}

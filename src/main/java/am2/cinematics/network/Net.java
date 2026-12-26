@@ -18,5 +18,9 @@ public final class Net {
         channel.registerMessage(RitualReportMessage.Handler.class, RitualReportMessage.class, 3, Side.CLIENT);
         channel.registerMessage(GameMessage.Handler.class, GameMessage.class, 4, Side.CLIENT);
         channel.registerMessage(InputMessage.Handler.class, InputMessage.class, 5, Side.SERVER);
+        channel.registerMessage(HoldMessage.Handler.class, HoldMessage.class, 6, Side.SERVER);
+        channel.registerMessage(EffortMessage.Handler.class, EffortMessage.class, 7, Side.CLIENT);
+        channel.registerMessage(CallMessage.Handler.class, CallMessage.class, 8, Side.CLIENT);
+        channel.registerMessage(AnswerMessage.Handler.class, AnswerMessage.class, 9, Side.SERVER);
     }
 }

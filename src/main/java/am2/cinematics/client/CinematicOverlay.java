@@ -63,6 +63,10 @@ final class CinematicOverlay {
         int alpha = (int) (255 * Math.max(0, Math.min(in, out)));
         // O FontRenderer trata alfa quase zero como opaco.
         if (alpha < 8) return;
+        if (e.voice != Scene.Voice.NARRATOR) {
+            SkyWords.draw(font, e, local, width, height, alpha);
+            return;
+        }
         // Efeito de digitação: o título aparece letra por letra.
         int visible = Math.min(e.text.length(), (int) local + 1);
         int y = (int) (height * e.y);

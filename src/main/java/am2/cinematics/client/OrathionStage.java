@@ -1,0 +1,685 @@
+package am2.cinematics.client;
+
+import am2.bosses.orathion.client.OrathionBody;
+import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.Scene;
+import am2.cinematics.scene.Scene.Channel;
+import java.nio.DoubleBuffer;
+import java.nio.FloatBuffer;
+import java.util.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.entity.Entity;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * O que é do Orathion numa cena. Ele e os planetas são desenhados junto com o céu,
+ * numa projeção própria: o jogo corta tudo além da distância de visão, e nada na
+ * arena fica atrás deles. O rasgo, a mão e o Mana Shield estão entre os blocos.
+ *
+ * Todas as contas são relativas à câmera, nos eixos do mundo.
+ */
+final class OrathionStage {
+    private static final double TWO_PI = Math.PI * 2;
+    private static final double NEAR = 0.5, FAR = 3000;
+    /** O coração dele, no modelo. */
+    private static final double CORE_Y = 104, CORE_Z = 16;
+    private static final int EDGE = 40, STRAND_STEPS = 36, DOME_RINGS = 15;
+    private static final int[] FRIENDS = { 0xFF5A78, 0xFFC23C, 0x5CFF8A, 0xC77DFF, 0x4DF0E0, 0xFF8AE0 };
+    private static final int[] STRAND_COLORS = { 0xFFFFFF, 0xC77DFF, 0x7FE0FF, 0xE08CFF, 0x9FB4FF };
+
+    private final Scene.ActorKey key = new Scene.ActorKey(), other = new Scene.ActorKey();
+    private final Pose.Key pose = new Pose.Key();
+    private final double[] offset = new double[3];
+    private final FloatBuffer projection = BufferUtils.createFloatBuffer(16);
+    private final DoubleBuffer plane = BufferUtils.createDoubleBuffer(4);
+    private final OrathionBody.Frame frame = new OrathionBody.Frame();
+    private final double[] jag = new double[EDGE];
+    private final double[][] stars = new double[90][];
+
+    OrathionStage() {
+        Random random = new Random(1907);
+        for (int i = 0; i < EDGE; i++) jag[i] = 0.72 + 0.5 * random.nextDouble();
+        for (int i = 0; i < stars.length; i++) {
+            stars[i] = new double[] { random.nextDouble() * 2 - 1, random.nextDouble() * 2 - 1, random.nextDouble(),
+                    random.nextDouble() * TWO_PI };
+        }
+    }
+
+    static boolean owns(Scene.ActorType type) {
+        return type.beyond() || type == Scene.ActorType.TEAR || type == Scene.ActorType.HAND
+                || type == Scene.ActorType.WARD || type == Scene.ActorType.GIFT || type == Scene.ActorType.PAGES;
+    }
+
+    void calm() {}
+
+    // ---------------------------------------------------------------- atrás do mundo
+
+    /** Com a matriz da câmera ativa e o céu já desenhado; termina com a profundidade limpa. */
+    void beyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
+            double y, double z, float yaw) {
+        double ox = x - camera.posX, oy = y - camera.posY, oz = z - camera.posZ;
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPushMatrix();
+        projection.clear();
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, projection);
+        projection.put(10, (float) (-(FAR + NEAR) / (FAR - NEAR)));
+        projection.put(14, (float) (-2 * FAR * NEAR / (FAR - NEAR)));
+        projection.rewind();
+        GL11.glLoadMatrix(projection);
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPushMatrix();
+        try {
+            GL11.glDisable(GL11.GL_FOG);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthMask(true);
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            for (Scene.Actor actor : scene.actors) {
+                if (actor.type != Scene.ActorType.PLANET || !place(actor, time, ox, oy, oz, yaw)) continue;
+                planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain);
+            }
+            for (Scene.Actor actor : scene.actors) {
+                if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
+                colossus(anim, yaw);
+            }
+            for (Scene.Actor actor : scene.actors) {
+                if (actor.type != Scene.ActorType.STRANDS || !place(actor, time, ox, oy, oz, yaw)) continue;
+                strands(scene, actor, time, anim, effort, ox, oy, oz, yaw);
+            }
+        } finally {
+            GL11.glMatrixMode(GL11.GL_PROJECTION);
+            GL11.glPopMatrix();
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+            GL11.glColor4f(1, 1, 1, 1);
+            // Os blocos são desenhados por cima de tudo isto.
+            GL11.glDepthMask(true);
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        }
+    }
+
+    /** Amostra o ator em {@link #key} e deixa em {@link #offset} a posição relativa à câmera. */
+    private boolean place(Scene.Actor actor, double time, double ox, double oy, double oz, float yaw) {
+        if (!actor.sample(time, key) || key.alpha <= 0.01) return false;
+        Scene.rotate(key.pos, yaw, offset);
+        offset[0] += ox;
+        offset[1] += oy;
+        offset[2] += oz;
+        return true;
+    }
+
+    /** O planeta cede ou avança conforme o escudo aguenta. */
+    private static double weigh(Effort.View effort, double anim) {
+        return 10 * effort.push - 9 * effort.danger + 0.5 * (1 + effort.danger) * Math.sin(anim * 1.9);
+    }
+
+    private void planet(Scene.Actor actor, double anim, Effort.View effort, boolean pressed) {
+        GL11.glPushMatrix();
+        // Só o que vem contra o escudo: é o único que racha.
+        double crack = key.get(Channel.CRACK);
+        double sink = pressed && crack > 0 ? weigh(effort, anim) : 0;
+        GL11.glTranslated(offset[0], offset[1] + sink, offset[2]);
+        if (crack > 0) glow(key.scale * 1.35, 0xFF9A4A, (int) (90 * Math.min(1, crack) * key.alpha));
+        // A mana roubada voltando: o mundo se acende.
+        if (key.pulse > 0) {
+            glow(key.scale * (1.5 + 1.6 * key.pulse), actor.color, (int) (190 * key.pulse * key.alpha));
+            glow(key.scale * (1.1 + 0.5 * key.pulse), 0xFFFFFF, (int) (230 * key.pulse * key.alpha));
+        }
+        GL11.glRotated(key.tilt - 65, 0, 0, 1);
+        OrathionBody.drawPlanet(actor.meta, key.scale, (float) crack, anim);
+        GL11.glPopMatrix();
+    }
+
+    private void colossus(double anim, float yaw) {
+        fill(frame, anim);
+        GL11.glPushMatrix();
+        GL11.glTranslated(offset[0], offset[1], offset[2]);
+        // A frente do modelo é +z; o yaw 0 do ator olha para a frente da cena.
+        GL11.glRotated(-(yaw + key.yaw), 0, 1, 0);
+        GL11.glScaled(key.scale, key.scale, key.scale);
+        OrathionBody.draw(frame);
+        GL11.glPopMatrix();
+    }
+
+    private void fill(OrathionBody.Frame f, double anim) {
+        f.reach = (float) key.get(Channel.REACH);
+        f.pull = (float) key.get(Channel.PULL);
+        f.drain = (float) key.get(Channel.DRAIN);
+        f.slump = (float) key.get(Channel.SLUMP);
+        f.death = (float) key.get(Channel.DEATH);
+        f.planets = (float) key.get(Channel.PLANETS);
+        f.gazeX = (float) key.get(Channel.GAZEX);
+        f.gazeY = (float) key.get(Channel.GAZEY);
+        f.alpha = (float) key.alpha;
+        f.time = anim;
+    }
+
+    /**
+     * A mana dele: feixes que saem das palmas, prendem o planeta e o arrastam. {@code open} é
+     * o alcance e o {@code meta} do ator diz qual planeta. Os outros mundos, que ele já comeu,
+     * recebem a mana de volta direto do peito.
+     */
+    private void strands(Scene scene, Scene.Actor actor, double time, double anim, Effort.View effort, double ox,
+            double oy, double oz, float yaw) {
+        double reach = key.open, alpha = key.alpha;
+        double[] world = new double[3], palm = new double[3], centre = null;
+        double radius = 0;
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.PLANET || a.meta != actor.meta || !a.sample(time, other)) continue;
+            Scene.rotate(other.pos, yaw, world);
+            centre = new double[] { world[0] + ox, world[1] + oy, world[2] + oz };
+            if (actor.meta == 0 && scene.sustain >= 0 && time >= scene.sustain) centre[1] += weigh(effort, anim);
+            radius = other.scale;
+            break;
+        }
+        if (centre == null) return;
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.COLOSSUS || !place(a, time, ox, oy, oz, yaw)) continue;
+            fill(frame, anim);
+            double turn = Math.toRadians(yaw + key.yaw), sin = Math.sin(turn), cos = Math.cos(turn);
+            additive();
+            boolean giving = actor.meta != 0;
+            for (int arm = 0; arm < (giving ? 1 : 4); arm++) {
+                if (giving) {
+                    palm[0] = 0;
+                    palm[1] = CORE_Y;
+                    palm[2] = CORE_Z;
+                } else {
+                    OrathionBody.palm(frame, arm, palm);
+                }
+                double px = palm[0] * key.scale, pz = palm[2] * key.scale;
+                double[] from = { offset[0] + px * cos - pz * sin, offset[1] + palm[1] * key.scale,
+                        offset[2] + px * sin + pz * cos };
+                double pulse = 1 + 0.2 * Math.sin(anim * 0.9 + arm);
+                star(from, 9 * pulse, 0xC77DFF, (int) (200 * alpha));
+                star(from, 3.6 * pulse, 0xFFFFFF, (int) (255 * alpha));
+                for (int i = 0; i < 6; i++) strand(from, centre, radius, arm * 6 + i, reach, alpha, anim);
+            }
+            coils(centre, radius, reach, alpha, anim);
+            return;
+        }
+    }
+
+    private void strand(double[] from, double[] centre, double radius, int index, double reach, double alpha,
+            double anim) {
+        double[] out = new double[3], to = new double[3], bend = new double[3];
+        double distance = 0;
+        for (int n = 0; n < 3; n++) {
+            out[n] = from[n] - centre[n];
+            distance += out[n] * out[n];
+        }
+        distance = Math.sqrt(distance);
+        double a = index * 2.39996 + anim * 0.012, spread = 0.55 + 0.35 * Math.sin(index * 1.7);
+        // Um ponto na metade do planeta virada para a mão.
+        double[] side = perpendicular(out, distance, a);
+        double size = 0;
+        for (int n = 0; n < 3; n++) {
+            to[n] = out[n] / distance + side[n] * spread;
+            size += to[n] * to[n];
+        }
+        size = Math.sqrt(size);
+        double sway = distance * (0.13 + 0.07 * Math.sin(index * 3.1)), wave = Math.sin(anim * 0.13 + index);
+        for (int n = 0; n < 3; n++) {
+            to[n] = centre[n] + to[n] / size * radius * 1.01;
+            bend[n] = (from[n] + to[n]) / 2 + side[n] * sway * (1 + 0.3 * wave);
+        }
+        bend[1] += distance * 0.12;
+        double[][] line = new double[STRAND_STEPS + 1][];
+        for (int i = 0; i <= STRAND_STEPS; i++) {
+            double s = Math.min(1, reach * 1.05) * i / STRAND_STEPS;
+            line[i] = new double[3];
+            for (int n = 0; n < 3; n++) {
+                line[i][n] = (1 - s) * (1 - s) * from[n] + 2 * (1 - s) * s * bend[n] + s * s * to[n];
+            }
+        }
+        int color = STRAND_COLORS[index % STRAND_COLORS.length];
+        double thick = 0.55 + 0.35 * (index % 3);
+        ribbon(line, thick * 3.4, color, 60 * alpha, anim, index, false);
+        ribbon(line, thick, color, 235 * alpha, anim, index, true);
+    }
+
+    /** Laços de mana em volta do planeta preso. */
+    private void coils(double[] centre, double radius, double reach, double alpha, double anim) {
+        double hold = Math.max(0, Math.min(1, reach * 4 - 3));
+        if (hold <= 0) return;
+        for (int coil = 0; coil < 7; coil++) {
+            double tilt = coil * 0.9 + 0.3, spin = anim * (0.02 + 0.004 * coil) * (coil % 2 == 0 ? 1 : -1);
+            double ct = Math.cos(tilt), st = Math.sin(tilt), r = radius * (1.03 + 0.012 * coil);
+            double[][] line = new double[65][];
+            for (int i = 0; i <= 64; i++) {
+                double a = spin + hold * TWO_PI * 0.72 * i / 64;
+                double cx = Math.cos(a) * r, cy = Math.sin(a) * r * st, cz = Math.sin(a) * r * ct;
+                line[i] = new double[] { centre[0] + cx, centre[1] + cy, centre[2] + cz };
+            }
+            int color = STRAND_COLORS[(coil + 1) % STRAND_COLORS.length];
+            ribbon(line, radius * 0.035, color, 60 * alpha * hold, anim, coil, false);
+            ribbon(line, radius * 0.009, color, 230 * alpha * hold, anim, coil, true);
+        }
+    }
+
+    private static double[] perpendicular(double[] v, double length, double angle) {
+        double x = v[0] / length, y = v[1] / length, z = v[2] / length;
+        double ux, uy, uz;
+        if (Math.abs(y) < 0.95) {
+            double flat = Math.sqrt(x * x + z * z);
+            ux = z / flat;
+            uy = 0;
+            uz = -x / flat;
+        } else {
+            double flat = Math.sqrt(y * y + z * z);
+            ux = 0;
+            uy = -z / flat;
+            uz = y / flat;
+        }
+        double wx = y * uz - z * uy, wy = z * ux - x * uz, wz = x * uy - y * ux;
+        double c = Math.cos(angle), s = Math.sin(angle);
+        return new double[] { ux * c + wx * s, uy * c + wy * s, uz * c + wz * s };
+    }
+
+    // ---------------------------------------------------------------- entre os blocos
+
+    /** Chamar em RenderWorldLastEvent, depois dos outros atores. */
+    void near(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity subject, float partial,
+            double x, double y, double z, float yaw) {
+        double ox = x - RenderManager.renderPosX, oy = y - RenderManager.renderPosY, oz = z - RenderManager.renderPosZ;
+        double[] cut = null;
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.TEAR || !place(actor, time, ox, oy, oz, yaw)) continue;
+            cut = offset.clone();
+            tear(actor, anim, yaw);
+        }
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.HAND || !place(actor, time, ox, oy, oz, yaw)) continue;
+            hand(cut, anim, yaw);
+        }
+        for (Scene.Actor actor : scene.actors) {
+            if (!actor.type.placed() || actor.type.beyond() || !owns(actor.type)
+                    || !place(actor, time, ox, oy, oz, yaw)) continue;
+            if (actor.type == Scene.ActorType.WARD) ward(actor, anim, effort);
+            else if (actor.type == Scene.ActorType.GIFT) gifts(mc, scene, time, anim, effort, subject, partial, yaw);
+            else if (actor.type == Scene.ActorType.PAGES) pages(anim);
+        }
+    }
+
+    /** O espaço rasgado: {@code scale} é a meia altura e {@code open} a largura; dentro, o lugar de onde ele olha. */
+    private void tear(Scene.Actor actor, double anim, float yaw) {
+        double tall = key.scale, wide = tall * 0.62 * key.open + 0.03;
+        double[] right = new double[3], ahead = new double[3];
+        Scene.rotate(new double[] { 1, 0, 0 }, yaw, right);
+        Scene.rotate(new double[] { 0, 0, 1 }, yaw, ahead);
+        double[][] rim = new double[EDGE + 1][2];
+        for (int i = 0; i <= EDGE; i++) {
+            double a = TWO_PI * i / EDGE, shiver = 0.05 * Math.sin(anim * 0.7 + i * 2.3);
+            double rough = 1 - (1 - jag[i % EDGE]) * 0.55 + shiver;
+            // Pontudo em cima e embaixo, como um corte que foi puxado para os lados.
+            rim[i][0] = Math.signum(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 1.7) * wide * rough;
+            rim[i][1] = Math.cos(a) * tall * (Math.abs(Math.cos(a)) > 0.98 ? 1.12 : 0.96 + 0.08 * rough);
+        }
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glDepthMask(true);
+        int alpha = (int) (255 * key.alpha);
+        Tessellator tess = Tessellator.instance;
+        tess.startDrawing(GL11.GL_TRIANGLE_FAN);
+        tess.setColorRGBA_I(0x2A0D52, alpha);
+        tess.addVertex(offset[0], offset[1], offset[2]);
+        tess.setColorRGBA_I(0x07020F, alpha);
+        for (double[] p : rim) vertex(tess, right, p[0], p[1]);
+        tess.draw();
+
+        additive();
+        // Estrelas em profundidades diferentes: andam menos que o corte quando a câmera se move.
+        double side = -(offset[0] * right[0] + offset[2] * right[2]), up = -offset[1];
+        for (int i = 0; i < stars.length; i++) {
+            double[] s = stars[i];
+            double deep = 0.25 + 0.6 * s[2];
+            double u = wrap(s[0] * tall * 1.4 + side * deep, tall * 1.4), v = wrap(s[1] * tall * 1.2 + up * deep, tall * 1.2);
+            double limit = wide * 0.62 * (1 - v * v / (tall * tall));
+            if (limit <= 0 || Math.abs(u) > limit) continue;
+            double size = (0.03 + 0.05 * (1 - s[2])) * tall * 0.16;
+            double light = 0.55 + 0.45 * Math.sin(anim * 0.2 + s[3]);
+            double[] at = { offset[0] + right[0] * u - ahead[0] * 0.03, offset[1] + v,
+                    offset[2] + right[2] * u - ahead[2] * 0.03 };
+            star(at, size * 2.6, i % 4 == 0 ? 0xC77DFF : 0x8FC8FF, (int) (alpha * light));
+        }
+        // A borda em brasa branca e violeta.
+        for (int pass = 0; pass < 3; pass++) {
+            double out = pass == 0 ? 0.42 : pass == 1 ? 0.13 : 0.035, in = pass == 0 ? 0.16 : 0.04;
+            int color = pass == 0 ? actor.color : pass == 1 ? 0xD9A8FF : 0xFFFFFF;
+            double grow = Math.min(1, 0.25 + key.open) * tall * 0.32;
+            tess.startDrawing(GL11.GL_QUADS);
+            for (int i = 0; i < EDGE; i++) {
+                edge(tess, right, ahead, rim[i], rim[i + 1], in * grow, out * grow, color,
+                        (int) (alpha * (pass == 0 ? 0.6 : 0.95)));
+            }
+            tess.draw();
+        }
+        // Rachaduras que correm da borda para o mundo.
+        for (int bolt = 0; bolt < 9; bolt++) {
+            int beat = (int) Math.floor(anim / 3 + bolt * 0.37);
+            Random random = new Random(beat * 31L + bolt * 977L);
+            double[] start = rim[random.nextInt(EDGE)];
+            double[][] line = new double[7][];
+            double u = start[0], v = start[1], dir = Math.atan2(v / tall, u / Math.max(0.2, wide));
+            double step = tall * (0.09 + 0.1 * random.nextDouble()) * (0.4 + 0.6 * key.open);
+            for (int i = 0; i < line.length; i++) {
+                line[i] = new double[] { offset[0] + right[0] * u, offset[1] + v, offset[2] + right[2] * u };
+                dir += (random.nextDouble() - 0.5) * 1.5;
+                u += Math.cos(dir) * step;
+                v += Math.sin(dir) * step;
+            }
+            double flick = 1 - (anim / 3 + bolt * 0.37 - beat);
+            ribbon(line, tall * 0.022, actor.color, 130 * key.alpha * flick, anim, bolt, false);
+            ribbon(line, tall * 0.007, 0xFFFFFF, 255 * key.alpha * flick, anim, bolt, false);
+        }
+        GL11.glDepthMask(true);
+    }
+
+    private static double wrap(double v, double range) {
+        double w = (v + range) % (2 * range);
+        return (w < 0 ? w + 2 * range : w) - range;
+    }
+
+    private void vertex(Tessellator tess, double[] right, double u, double v) {
+        tess.addVertex(offset[0] + right[0] * u, offset[1] + v, offset[2] + right[2] * u);
+    }
+
+    private void edge(Tessellator tess, double[] right, double[] ahead, double[] a, double[] b, double in, double out,
+            int color, int alpha) {
+        double[][] ends = { a, b };
+        double[][][] quads = new double[2][2][];
+        for (int e = 0; e < 2; e++) {
+            double u = ends[e][0], v = ends[e][1];
+            double nx = u * 2.2, ny = v * 0.35, length = Math.max(1e-6, Math.sqrt(nx * nx + ny * ny));
+            quads[e][0] = new double[] { u - nx / length * in, v - ny / length * in };
+            quads[e][1] = new double[] { u + nx / length * out, v + ny / length * out };
+        }
+        for (int half = 0; half < 2; half++) {
+            for (int c = 0; c < 4; c++) {
+                int e = c == 0 || c == 3 ? 0 : 1;
+                boolean middle = c < 2;
+                double[] p = middle ? ends[e] : quads[e][half];
+                tess.setColorRGBA_I(color, middle ? alpha : 0);
+                tess.addVertex(offset[0] + right[0] * p[0] - ahead[0] * 0.05, offset[1] + p[1],
+                        offset[2] + right[2] * p[0] - ahead[2] * 0.05);
+            }
+        }
+    }
+
+    /** A mão que sai do rasgo: o que ainda está do lado de lá não aparece. */
+    private void hand(double[] cut, double anim, float yaw) {
+        GL11.glPushMatrix();
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        try {
+            if (cut != null) {
+                double[] ahead = new double[3];
+                Scene.rotate(new double[] { 0, 0, 1 }, yaw, ahead);
+                plane.clear();
+                plane.put(-ahead[0]).put(-ahead[1]).put(-ahead[2]);
+                plane.put(ahead[0] * cut[0] + ahead[1] * cut[1] + ahead[2] * cut[2]).flip();
+                GL11.glClipPlane(GL11.GL_CLIP_PLANE0, plane);
+                GL11.glEnable(GL11.GL_CLIP_PLANE0);
+            }
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDepthMask(true);
+            GL11.glTranslated(offset[0], offset[1], offset[2]);
+            GL11.glRotated(-(yaw + key.yaw), 0, 1, 0);
+            // tilt 0: dedos para cima; -90: dedos apontando de volta para o jogador.
+            GL11.glRotated(key.tilt, 1, 0, 0);
+            GL11.glRotated(key.get(Channel.ROLL), 0, 1, 0);
+            GL11.glScaled(key.scale, key.scale, key.scale);
+            OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP));
+        } finally {
+            GL11.glDisable(GL11.GL_CLIP_PLANE0);
+            GL11.glPopAttrib();
+            GL11.glPopMatrix();
+        }
+    }
+
+    /**
+     * O Mana Shield gigante: hexágonos numa cúpula de raio {@code scale}, que cresce do
+     * alto para as bordas com {@code open} e perde placas com as rachaduras.
+     */
+    private void ward(Scene.Actor actor, double anim, Effort.View effort) {
+        double radius = key.scale, cell = Math.PI / 2 / DOME_RINGS;
+        double hurt = Math.min(1, key.get(Channel.CRACK) + effort.danger), strength = key.alpha * (0.45 + 0.55 * effort.grip);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        Tessellator tess = Tessellator.instance;
+        for (int pass = 0; pass < 2; pass++) {
+            additive();
+            if (pass == 0) GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            tess.startDrawing(GL11.GL_TRIANGLES);
+            for (int q = -DOME_RINGS; q <= DOME_RINGS; q++) {
+                for (int r = -DOME_RINGS; r <= DOME_RINGS; r++) {
+                    if (Math.abs(q + r) > DOME_RINGS) continue;
+                    double px = (q + r * 0.5) * cell, pz = r * cell * 0.8660254;
+                    double polar = Math.sqrt(px * px + pz * pz);
+                    // Cada anel de placas nasce um pouco depois do anterior.
+                    double born = Math.max(0, Math.min(1, (key.open * 1.25 - polar / (Math.PI / 2)) * 6));
+                    if (born <= 0) continue;
+                    int seed = (q * 73856093 ^ r * 19349663) >>> 3;
+                    double luck = (seed % 1000) / 1000.0;
+                    double broken = Math.max(0, Math.min(1, (hurt - 0.35 - 0.55 * luck) * 6)) * (polar < 1.1 ? 1 : 0.4);
+                    double wave = Math.max(0, 1 - Math.abs((anim * 0.05) % 1.6 - polar) * 5);
+                    double light = strength * born * (1 - broken) * (0.62 + 0.18 * Math.sin(anim * 0.25 + luck * 6) + 0.5 * wave);
+                    // O ponto onde o planeta bate fica branco de calor.
+                    double heat = Math.max(0, 1 - polar / 0.55) * Math.min(1, key.get(Channel.MOOD));
+                    plate(tess, px, pz, cell * 0.555 * (0.6 + 0.4 * born) * (1 - 0.3 * broken), radius, light, heat,
+                            hurt * luck, pass == 1);
+                }
+            }
+            tess.draw();
+        }
+        GL11.glDepthMask(true);
+    }
+
+    private void plate(Tessellator tess, double px, double pz, double size, double radius, double light, double heat,
+            double hurt, boolean glow) {
+        int alpha = (int) (255 * Math.min(1, light));
+        if (alpha < 3) return;
+        int fill = blend(blend(0x3AA0FF, 0xFFFFFF, heat), 0xFF6A5A, hurt * 0.5);
+        int rim = blend(blend(0x9FE2FF, 0xFFFFFF, heat), 0xFFB08A, hurt * 0.5);
+        double[] centre = dome(px, pz, radius), a = null, inner = null;
+        for (int i = 0; i <= 6; i++) {
+            double angle = Math.PI / 6 + i * Math.PI / 3, cos = Math.cos(angle), sin = Math.sin(angle);
+            double[] corner = dome(px + cos * size, pz + sin * size, radius);
+            double[] close = dome(px + cos * size * 0.86, pz + sin * size * 0.86, radius);
+            if (i > 0) {
+                if (!glow) {
+                    tess.setColorRGBA_I(fill, (int) (alpha * (0.1 + 0.4 * heat)));
+                    add(tess, centre);
+                    tess.setColorRGBA_I(fill, (int) (alpha * 0.34));
+                    add(tess, inner);
+                    add(tess, close);
+                }
+                tess.setColorRGBA_I(rim, (int) (alpha * (glow ? 0.5 : 0.75)));
+                add(tess, inner);
+                add(tess, a);
+                add(tess, corner);
+                add(tess, inner);
+                add(tess, corner);
+                add(tess, close);
+            }
+            a = corner;
+            inner = close;
+        }
+    }
+
+    /** Ponto da cúpula a uma distância angular do alto, na direção (px, pz). */
+    private double[] dome(double px, double pz, double radius) {
+        double polar = Math.min(Math.PI / 2, Math.sqrt(px * px + pz * pz));
+        double ring = polar < 1e-6 ? 0 : Math.sin(polar) / Math.sqrt(px * px + pz * pz);
+        return new double[] { offset[0] + px * ring * radius, offset[1] + Math.cos(polar) * radius,
+                offset[2] + pz * ring * radius };
+    }
+
+    private static void add(Tessellator tess, double[] p) {
+        tess.addVertex(p[0], p[1], p[2]);
+    }
+
+    /** A mana dos amigos: um fluxo da cor de cada um até as mãos de quem segura o escudo. */
+    private void gifts(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity subject,
+            float partial, float yaw) {
+        if (subject == null || effort.helpers.length == 0) return;
+        double[] hands = new double[3];
+        Pose.Key body = Pose.sample(scene.pose, time, pose) ? pose : null;
+        Pose.hand(body, true, hands);
+        double[] target = seen(subject, partial, hands[1] - 0.1);
+        additive();
+        for (int i = 0; i < effort.helpers.length; i++) {
+            Entity friend = mc.theWorld.getEntityByID(effort.helpers[i]);
+            if (friend == null || friend == subject) continue;
+            double[] from = seen(friend, partial, 1.25);
+            int color = FRIENDS[(friend.getCommandSenderName().hashCode() & 0x7FFFFFFF) % FRIENDS.length];
+            double dx = target[0] - from[0], dz = target[2] - from[2], flat = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+            for (int thread = 0; thread < 3; thread++) {
+                double[][] line = new double[31][];
+                for (int s = 0; s <= 30; s++) {
+                    double u = s / 30.0, swell = Math.sin(Math.PI * u);
+                    double sway = swell * 0.45 * Math.sin(u * 9 - anim * 0.35 + thread * 2.1);
+                    line[s] = new double[] { from[0] + dx * u - dz / flat * sway,
+                            from[1] + (target[1] - from[1]) * u + swell * (0.7 + 0.35 * Math.cos(u * 8 - anim * 0.3 + thread * 2.1)),
+                            from[2] + dz * u + dx / flat * sway };
+                }
+                ribbon(line, 0.42, color, 70 * key.alpha, anim, thread, false);
+                ribbon(line, 0.09, thread == 0 ? 0xFFFFFF : color, 240 * key.alpha, anim, thread, true);
+            }
+            star(from, 0.7, color, (int) (230 * key.alpha));
+        }
+        star(target, 1.1 + 0.2 * Math.sin(anim * 0.8), 0xBFE8FF, (int) (220 * key.alpha));
+        GL11.glDepthMask(true);
+    }
+
+    private static double[] seen(Entity e, float partial, double up) {
+        return new double[] { e.lastTickPosX + (e.posX - e.lastTickPosX) * partial - RenderManager.renderPosX,
+                e.lastTickPosY + (e.posY - e.lastTickPosY) * partial - e.yOffset - RenderManager.renderPosY + up,
+                e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial - RenderManager.renderPosZ };
+    }
+
+    /** As cinco páginas douradas girando; {@code open} é a distância do centro e {@code scale} o tamanho. */
+    private void pages(double anim) {
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        for (int i = 0; i < 5; i++) {
+            double a = TWO_PI * i / 5 + anim * 0.09, r = key.open * key.scale * 4;
+            double[] at = { offset[0] + Math.cos(a) * r, offset[1] + Math.sin(anim * 0.11 + i * 1.3) * 0.25 * key.scale,
+                    offset[2] + Math.sin(a) * r };
+            additive();
+            star(at, key.scale * 1.7, 0xFFB52E, (int) (150 * key.alpha));
+            GL11.glPushMatrix();
+            GL11.glTranslated(at[0], at[1], at[2]);
+            GL11.glRotated(-Math.toDegrees(a) + 90, 0, 1, 0);
+            GL11.glRotated(12 * Math.sin(anim * 0.2 + i), 1, 0, 0);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            double w = key.scale * 0.42, h = key.scale * 0.58;
+            int alpha = (int) (255 * key.alpha);
+            quad(-w, -h, w, h, 0, 0xFFE9A8, alpha);
+            for (int row = 0; row < 6; row++) {
+                double y = h * (0.7 - row * 0.27), end = w * (0.72 - 0.3 * ((i * 7 + row * 5) % 4) / 4.0);
+                quad(-w * 0.75, y - h * 0.045, end, y + h * 0.045, 0.004, 0xB8741A, alpha);
+                quad(-w * 0.75, y - h * 0.045, end, y + h * 0.045, -0.004, 0xB8741A, alpha);
+            }
+            GL11.glPopMatrix();
+        }
+        GL11.glDepthMask(true);
+    }
+
+    private static void quad(double x0, double y0, double x1, double y1, double z, int color, int alpha) {
+        Tessellator tess = Tessellator.instance;
+        tess.startDrawingQuads();
+        tess.setColorRGBA_I(color, alpha);
+        tess.addVertex(x0, y0, z);
+        tess.addVertex(x1, y0, z);
+        tess.addVertex(x1, y1, z);
+        tess.addVertex(x0, y1, z);
+        tess.draw();
+    }
+
+    // ---------------------------------------------------------------- traços
+
+    private static void additive() {
+        ActorRenderer.additive();
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+    }
+
+    static int blend(int a, int b, double u) {
+        double k = Math.max(0, Math.min(1, u));
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int from = a >> shift & 255, to = b >> shift & 255;
+            out |= (int) (from + (to - from) * k) << shift;
+        }
+        return out;
+    }
+
+    /** Fita voltada para a câmera, que está na origem. {@code flow} faz a luz correr por ela. */
+    private static void ribbon(double[][] line, double width, int color, double alpha, double anim, int seed,
+            boolean flow) {
+        if (alpha < 2) return;
+        Tessellator tess = Tessellator.instance;
+        int last = line.length - 1;
+        double[][] side = new double[line.length][];
+        for (int i = 0; i <= last; i++) {
+            double[] p = line[i], a = line[Math.max(0, i - 1)], b = line[Math.min(last, i + 1)];
+            double tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+            double nx = ty * p[2] - tz * p[1], ny = tz * p[0] - tx * p[2], nz = tx * p[1] - ty * p[0];
+            double length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            double w = length < 1e-9 ? 0 : width / length * Math.min(1, Math.min(i, last - i) / (last * 0.12) + 0.25);
+            side[i] = new double[] { nx * w, ny * w, nz * w };
+        }
+        // Meio aceso e bordas apagadas, dos dois lados.
+        for (int half = -1; half <= 1; half += 2) {
+            tess.startDrawing(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= last; i++) {
+                double s = i / (double) last;
+                double run = flow ? 0.6 + 0.4 * Math.sin(s * 26 - anim * 0.9 + seed * 1.9) : 1;
+                double[] p = line[i];
+                tess.setColorRGBA_I(color, (int) Math.min(255, alpha * run));
+                tess.addVertex(p[0], p[1], p[2]);
+                tess.setColorRGBA_I(color, 0);
+                tess.addVertex(p[0] + side[i][0] * half, p[1] + side[i][1] * half, p[2] + side[i][2] * half);
+            }
+            tess.draw();
+        }
+    }
+
+    /** Disco de luz num ponto, voltado para a câmera na origem. */
+    private static void star(double[] at, double radius, int color, int alpha) {
+        if (alpha < 2) return;
+        double length = Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]);
+        if (length < 1e-6) return;
+        double[] u = perpendicular(at, length, 0), v = perpendicular(at, length, Math.PI / 2);
+        Tessellator tess = Tessellator.instance;
+        tess.startDrawing(GL11.GL_TRIANGLE_FAN);
+        tess.setColorRGBA_I(color, Math.min(255, alpha));
+        tess.addVertex(at[0], at[1], at[2]);
+        tess.setColorRGBA_I(color, 0);
+        for (int i = 0; i <= 20; i++) {
+            double a = TWO_PI * i / 20, c = Math.cos(a) * radius, s = Math.sin(a) * radius;
+            tess.addVertex(at[0] + u[0] * c + v[0] * s, at[1] + u[1] * c + v[1] * s, at[2] + u[2] * c + v[2] * s);
+        }
+        tess.draw();
+    }
+
+    /** Clarão atrás de algo na posição da matriz. */
+    private void glow(double radius, int color, int alpha) {
+        GL11.glPushMatrix();
+        GL11.glTranslated(-offset[0], -offset[1], -offset[2]);
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        additive();
+        star(offset, radius, color, alpha);
+        GL11.glPopAttrib();
+        GL11.glPopMatrix();
+    }
+}

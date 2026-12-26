@@ -2,7 +2,9 @@ package am2.cinematics.client;
 
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
+import am2.cinematics.network.EffortMessage;
 import am2.cinematics.network.GameMessage;
+import am2.cinematics.network.HoldMessage;
 import am2.cinematics.network.InputMessage;
 import am2.cinematics.network.LeaveMessage;
 import am2.cinematics.network.Net;
@@ -53,6 +55,7 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -94,9 +97,23 @@ public final class ClientDirector {
         int held, holdAge;
         MinigameView game;
         int demo = -1;
+        /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
+        final Effort effort = new Effort();
+        boolean freed, pressing;
+        IRenderHandler savedSky, stageSky;
+
+        /** Parada enquanto o jogador-âncora sustenta o Mana Shield gigante. */
+        boolean sustaining() {
+            return interactive && scene.sustain >= 0 && !freed && elapsed >= scene.sustain;
+        }
+
+        /** Tick da linha do tempo em que a cena está parada. */
+        int heldAt() {
+            return sustaining() ? scene.sustain : gates.get(resolved).t;
+        }
 
         boolean holding() {
-            return interactive && resolved < gates.size() && elapsed >= gates.get(resolved).t;
+            return sustaining() || interactive && resolved < gates.size() && elapsed >= gates.get(resolved).t;
         }
 
         /** Este jogador faz o ritual: joga os minigames. */
@@ -166,6 +183,12 @@ public final class ClientDirector {
                 GameMessage game = (GameMessage) message;
                 if (pending != null && pending.session == game.session) waiting.add(game);
                 else apply(game);
+            } else if (message instanceof EffortMessage) {
+                EffortMessage effort = (EffortMessage) message;
+                if (active != null && active.session == effort.session) {
+                    active.effort.receive(effort);
+                    if (effort.released) active.freed = true;
+                }
             }
         }
         if (pending != null) startPending();
@@ -194,6 +217,10 @@ public final class ClientDirector {
     private void hold() {
         active.held++;
         active.holdAge++;
+        if (active.sustaining()) {
+            sustain();
+            return;
+        }
         MinigameView game = active.game;
         if (game == null) return;
         game.tick();
@@ -204,6 +231,20 @@ public final class ClientDirector {
             active.resolved = game.gate + 1;
             active.game = null;
         }
+    }
+
+    /** O botão de lançar magia alimenta o escudo; o servidor desconta a mana e decide. */
+    private void sustain() {
+        active.effort.tick();
+        boolean pressing = mc.currentScreen == null && isDown(mc.gameSettings.keyBindUseItem.getKeyCode());
+        // Repete de vez em quando, para uma mensagem perdida na troca de estado não travar ninguém.
+        if (pressing == active.pressing && active.holdAge % 10 != 1) return;
+        active.pressing = pressing;
+        Net.channel.sendToServer(new HoldMessage(active.session, pressing));
+    }
+
+    private static boolean isDown(int code) {
+        return code < 0 ? code + 100 >= 0 && Mouse.isButtonDown(code + 100) : code > 0 && Keyboard.isKeyDown(code);
     }
 
     private void apply(GameMessage message) {
@@ -314,6 +355,9 @@ public final class ClientDirector {
         p.resolved = Math.max(0, message.gate);
         // Nunca passa de uma pausa por resolver, mesmo que o mundo tenha demorado a carregar.
         if (p.interactive && p.resolved < p.gates.size()) elapsed = Math.min(elapsed, p.gates.get(p.resolved).t);
+        // Numa cena com o escudo, a pausa 1 quer dizer que o planeta já foi vencido.
+        p.freed = p.scene.sustain < 0 || message.gate > 0;
+        if (p.interactive && !p.freed) elapsed = Math.min(elapsed, p.scene.sustain);
         p.elapsed = elapsed;
         p.blocked = new double[p.scene.duration + 1];
         Arrays.fill(p.blocked, -1);
@@ -332,6 +376,12 @@ public final class ClientDirector {
             p.cloudsHidden = true;
         }
         if (mc.currentScreen instanceof GuiContainer) p.player.closeScreen();
+        for (Scene.Actor actor : p.scene.actors) {
+            if (p.stageSky != null || !actor.type.beyond()) continue;
+            p.savedSky = p.world.provider.getSkyRenderer();
+            p.stageSky = new StageSky(p);
+            p.world.provider.setSkyRenderer(p.stageSky);
+        }
         double fromAnchorX = p.player.posX - p.x, fromAnchorZ = p.player.posZ - p.z;
         if ((p.scene.align || p.scene.stand != null) && p.player.getEntityId() == p.subject
                 && fromAnchorX * fromAnchorX + fromAnchorZ * fromAnchorZ < 1) {
@@ -382,10 +432,46 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = p.savedPerspective;
         setRoll(0);
         if (mc.theWorld == p.world) p.sky.restore(p.world, p.elapsed);
+        if (p.stageSky != null) {
+            if (p.world.provider.getSkyRenderer() == p.stageSky) p.world.provider.setSkyRenderer(p.savedSky);
+            actors.calm();
+        }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
         if (tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
+        }
+    }
+
+    /** O céu de sempre e, por cima dele, o que é grande e distante demais para os limites do jogo. */
+    private final class StageSky extends IRenderHandler {
+        private final Playback playback;
+
+        StageSky(Playback playback) {
+            this.playback = playback;
+        }
+
+        @Override
+        public void render(float partialTicks, WorldClient world, Minecraft minecraft) {
+            if (playback.savedSky != null) {
+                playback.savedSky.render(partialTicks, world, minecraft);
+            } else {
+                // Sem céu próprio, o jogo desenha o dele quando não há um renderizador.
+                world.provider.setSkyRenderer(null);
+                try {
+                    minecraft.renderGlobal.renderSky(partialTicks);
+                } finally {
+                    world.provider.setSkyRenderer(this);
+                }
+            }
+            if (active != playback) return;
+            try {
+                actors.drawBeyond(minecraft, playback.scene, time(partialTicks), animation(partialTicks),
+                        playback.effort.view(partialTicks), playback.camera, playback.x, playback.y, playback.z,
+                        playback.yaw);
+            } catch (RuntimeException e) {
+                fail(e);
+            }
         }
     }
 
@@ -394,7 +480,7 @@ public final class ClientDirector {
         for (Scene.Event e : active.scene.events) {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
-                mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(e.sound), (float) e.pitch));
+                mc.getSoundHandler().playSound(new SceneSound(new ResourceLocation(e.sound), (float) e.volume, (float) e.pitch));
             } else if (e.type == Scene.Type.LIGHTNING) {
                 strike(e);
             }
@@ -452,8 +538,9 @@ public final class ClientDirector {
         if (active == null) return;
         try {
             int flare = active.game == null ? -1 : active.game.lit();
-            actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare, active.x,
-                    active.y, active.z, active.yaw);
+            actors.draw(mc, active.scene, time(event.partialTicks), animation(event.partialTicks), flare,
+                    active.effort.view(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
+                    active.x, active.y, active.z, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
@@ -474,8 +561,11 @@ public final class ClientDirector {
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
-            performer.before(active.scene, time(event.partialRenderTick), event.entityPlayer, event.renderer,
-                    active.yaw);
+            if (!performer.before(active.scene, time(event.partialRenderTick), event.partialRenderTick,
+                    event.entityPlayer, event.renderer, active.yaw)) {
+                event.setCanceled(true);
+                modelMod.restore();
+            }
         } catch (RuntimeException e) {
             fail(e);
         }
@@ -543,6 +633,11 @@ public final class ClientDirector {
                 if (mc.currentScreen == null) {
                     CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.canSkip()
                             ? GameSettings.getKeyDisplayString(skipKey.getKeyCode()) : null);
+                    if (active.sustaining()) {
+                        Entity holder = active.world.getEntityByID(active.subject);
+                        EffortOverlay.draw(mc, active.effort.view(event.renderTickTime), active.locked(), active.pressing,
+                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge);
+                    }
                     if (active.game != null) MinigameOverlay.draw(mc, active.game, event.renderTickTime);
                 }
             }
@@ -554,7 +649,7 @@ public final class ClientDirector {
 
     /** Posição na linha do tempo; parada durante uma pausa. */
     private double time(float partial) {
-        if (active.holding()) return active.gates.get(active.resolved).t;
+        if (active.holding()) return active.heldAt();
         return Math.min(active.scene.duration, active.elapsed + (double) partial);
     }
 
@@ -585,6 +680,13 @@ public final class ClientDirector {
         if (p.holding()) {
             // Um leve balanço para a pausa não parecer travamento.
             double clock = time + p.held, ramp = Math.min(1, p.holdAge / 20.0);
+            if (p.sustaining()) {
+                // O peso do planeta: quanto mais perto de cair, mais a tela treme.
+                double strain = ramp * (0.35 + 1.1 * p.effort.view(0).danger);
+                yaw += strain * Math.sin(clock * 2.9);
+                pitch += strain * Math.sin(clock * 3.7 + 1.3);
+                roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);
+            }
             yaw += 0.35 * ramp * Math.sin(clock * 0.07);
             pitch += 0.2 * ramp * Math.sin(clock * 0.05 + 1.3);
         }

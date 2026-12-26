@@ -27,6 +27,7 @@ final class Offering {
     /**
      * Consome a oferta.
      *
+     * @param am2 para apagar também o círculo, ou nulo se ele fica montado
      * @param reagents quanto tirar de cada item solto
      * @param takeOrb tira um item da mão (no criativo não)
      * @return o registro do que saiu
@@ -63,7 +64,7 @@ final class Offering {
             // A pilha vazia é retirada da mão pelo próprio tratamento do clique.
             held.stackSize--;
         }
-        offering.setTag("circulo", takeCircle(am2, world, x, y, z));
+        if (am2 != null) offering.setTag("circulo", takeCircle(am2, world, x, y, z));
         return offering;
     }
 

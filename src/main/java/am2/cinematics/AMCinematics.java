@@ -3,10 +3,12 @@ package am2.cinematics;
 import am2.cinematics.network.Net;
 import am2.cinematics.ritual.FusionReward;
 import am2.cinematics.ritual.FusionRitual;
+import am2.cinematics.ritual.OrathionRitual;
 import am2.cinematics.server.CinemaCommand;
 import am2.cinematics.server.CinematicServer;
 import am2.cinematics.server.FirstBookTrigger;
 import am2.cinematics.server.GuardianVictoryTrigger;
+import am2.cinematics.server.OrathionCommand;
 import am2.cinematics.server.SceneStore;
 import am2.cinematics.server.WorldFusionTrigger;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -36,18 +38,25 @@ public final class AMCinematics {
     public static CommonProxy proxy = new CommonProxy();
     public static Logger log = LogManager.getLogger("AM2.5 Cinematics");
 
-    private static boolean loaded, triggersEnabled, firstBookEnabled, worldFusionEnabled, guardiansEnabled, ritualEnabled;
-    private static int ritualLevel;
+    private static boolean loaded, triggersEnabled, firstBookEnabled, worldFusionEnabled, guardiansEnabled, ritualEnabled,
+            orathionEnabled;
+    private static int ritualLevel, orathionLevel;
     private static FirstBookTrigger firstBook;
     private static WorldFusionTrigger worldFusion;
     private static GuardianVictoryTrigger guardians;
     private static FusionRitual ritual;
+    private static OrathionRitual orathion;
 
     private AMCinematics() {}
 
     /** O ritual novo, ou nulo se estiver desligado ou indisponível. */
     public static FusionRitual ritual() {
         return ritual;
+    }
+
+    /** O chamado do Orathion, ou nulo se estiver desligado ou indisponível. */
+    public static OrathionRitual orathion() {
+        return orathion;
     }
 
     public static void preInit(FMLPreInitializationEvent event) {
@@ -73,6 +82,10 @@ public final class AMCinematics {
                 "Troca o ritual de World Fusion pelo difícil: agachado, clique na esmeralda com o "
                         + "Orbe Infinito vermelho");
         ritualLevel = config.getInt("nivelMinimo", "ritual", 50, 1, 99, "Nível mágico exigido pelo ritual novo");
+        orathionEnabled = config.getBoolean("ativado", "orathion", true,
+                "Permite chamar o Orathion: agachado, clique na esmeralda do World Fusion com o Compêndio Arcano");
+        orathionLevel = config.getInt("nivelMinimo", "orathion", 99, 1, 99,
+                "Nível mágico exigido de quem chama o Orathion (quem aceita ajudar não precisa)");
         if (config.hasChanged()) config.save();
         SceneStore.init(configDirectory);
         // O cliente sempre sabe tocar as cenas; quem decide se elas acontecem é o servidor.
@@ -125,18 +138,25 @@ public final class AMCinematics {
             MinecraftForge.EVENT_BUS.register(ritual);
             FMLCommonHandler.instance().bus().register(ritual);
         }
+        if (triggersEnabled && orathionEnabled) {
+            orathion = new OrathionRitual(reward, orathionLevel);
+            MinecraftForge.EVENT_BUS.register(orathion);
+            FMLCommonHandler.instance().bus().register(orathion);
+        }
     }
 
     public static void serverStarting(FMLServerStartingEvent event) {
         if (!loaded) return;
         CinematicServer.INSTANCE.reset();
         event.registerServerCommand(new CinemaCommand());
+        event.registerServerCommand(new OrathionCommand());
     }
 
     public static void serverStopping() {
         if (!loaded) return;
         // Antes de limpar as sessões: os rituais em andamento precisam se encerrar.
         if (ritual != null) ritual.shutdown();
+        if (orathion != null) orathion.shutdown();
         CinematicServer.INSTANCE.reset();
         if (firstBook != null) firstBook.reset();
         if (worldFusion != null) worldFusion.reset();

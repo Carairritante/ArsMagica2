@@ -29,6 +29,7 @@ final class ActorRenderer {
 
     private final ModelBook book = new ModelBook();
     private final RitualRenderer ritual = new RitualRenderer();
+    private final OrathionStage orathion = new OrathionStage();
     private final Scene.ActorKey key = new Scene.ActorKey();
     private final double[] offset = new double[3];
     private double anim;
@@ -38,6 +39,17 @@ final class ActorRenderer {
         ritual.prepare(world, anchorY);
     }
 
+    /** Junto com o céu: o que fica atrás de todos os blocos. */
+    void drawBeyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
+            double y, double z, float yaw) {
+        orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
+    }
+
+    /** O céu da arena volta ao normal. */
+    void calm() {
+        orathion.calm();
+    }
+
     /**
      * Chamar em RenderWorldLastEvent, com a matriz da câmera ativa.
      *
@@ -45,8 +57,8 @@ final class ActorRenderer {
      * @param anim relógio do que se mexe sozinho; segue andando nas pausas
      * @param flare direção da vela em destaque num minigame, ou -1
      */
-    void draw(Minecraft mc, Scene scene, double time, double anim, int flare, double x, double y, double z,
-            float yaw) {
+    void draw(Minecraft mc, Scene scene, double time, double anim, int flare, Effort.View effort, Entity subject,
+            float partial, double x, double y, double z, float yaw) {
         this.anim = anim;
         ritual.flare(flare);
         float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
@@ -67,6 +79,7 @@ final class ActorRenderer {
             for (Scene.Event event : scene.events) {
                 if (event.type == Scene.Type.RUNES) drawRunes(mc, event, time, x, y, z, yaw);
             }
+            orathion.near(mc, scene, time, anim, effort, subject, partial, x, y, z, yaw);
         } finally {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightX, lightY);
             GL11.glPopAttrib();
@@ -81,7 +94,7 @@ final class ActorRenderer {
 
     private void draw(Minecraft mc, Scene.Actor actor, double time, double x, double y, double z, float yaw) {
         // Veias e olhos vão junto com o corpo (BodyPerformer); a noite é do céu (SkyClock).
-        if (!actor.type.placed()) return;
+        if (!actor.type.placed() || OrathionStage.owns(actor.type)) return;
         if (!actor.sample(time, key) || key.scale <= 0.001 || key.alpha <= 0.01) return;
         Scene.rotate(key.pos, yaw, offset);
         GL11.glPushMatrix();

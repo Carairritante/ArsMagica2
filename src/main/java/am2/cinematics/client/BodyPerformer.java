@@ -9,6 +9,7 @@ import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -21,6 +22,9 @@ import org.lwjgl.opengl.GL11;
  * no jogador é devolvido logo depois de ele ser desenhado.
  */
 final class BodyPerformer {
+    /** Altura do meio do corpo, em volta do qual ele gira. */
+    private static final double MIDDLE = 0.95;
+
     private final VeinModel veins = new VeinModel();
     private final LimbBender bender = new LimbBender();
     private final Method skin = ReflectionHelper.findMethod(Render.class, null,
@@ -31,13 +35,20 @@ final class BodyPerformer {
     private EntityPlayer posed;
     private ModelBiped model;
     private float pitch, prevPitch, headYaw, prevHeadYaw, bodyYaw, prevBodyYaw;
+    private float limbSwing, limbAmount, prevLimbAmount;
     private boolean lifted;
 
-    /** Antes de o jogador ser desenhado (RenderPlayerEvent.Pre). */
-    void before(Scene scene, double time, EntityPlayer player, RenderPlayer renderer, float sceneYaw) {
+    /**
+     * Antes de o jogador ser desenhado (RenderPlayerEvent.Pre).
+     *
+     * @return falso se ele não deve aparecer agora
+     */
+    boolean before(Scene scene, double time, float partial, EntityPlayer player, RenderPlayer renderer,
+            float sceneYaw) {
         restore();
         lifted = false;
-        if (!Pose.sample(scene.pose, time, pose)) return;
+        if (!Pose.sample(scene.pose, time, pose)) return true;
+        if (pose.hidden) return false;
         posed = player;
         model = renderer.modelBipedMain;
         pitch = player.rotationPitch;
@@ -46,6 +57,9 @@ final class BodyPerformer {
         prevHeadYaw = player.prevRotationYawHead;
         bodyYaw = player.renderYawOffset;
         prevBodyYaw = player.prevRenderYawOffset;
+        limbSwing = player.limbSwing;
+        limbAmount = player.limbSwingAmount;
+        prevLimbAmount = player.prevLimbSwingAmount;
         // O corpo olha para a frente da cena, inclusive na tela de quem só assiste.
         player.renderYawOffset = player.prevRenderYawOffset = sceneYaw;
 
@@ -60,12 +74,32 @@ final class BodyPerformer {
         // Os braços originais saem; os articulados são desenhados em during().
         model.bipedRightArm.isHidden = true;
         model.bipedLeftArm.isHidden = true;
-        if (pose.lift > 0.001) {
-            // Flutuar é só deslocar o desenho; a sombra fica no chão.
+        if (pose.kick > 0.001) {
+            // As pernas são as do jogo, correndo no lugar.
+            player.limbSwing = (float) (time * 1.15);
+            player.limbSwingAmount = player.prevLimbSwingAmount = (float) pose.kick;
+        }
+        boolean moved = pose.lift > 0.001 || pose.lean != 0 || pose.roll != 0 || pose.turn != 0
+                || pose.move[0] != 0 || pose.move[1] != 0 || pose.move[2] != 0;
+        if (moved) {
+            // Levar o corpo é só deslocar o desenho; a sombra fica no chão.
+            double[] offset = new double[3];
+            Scene.rotate(pose.move, sceneYaw, offset);
+            double px = player.lastTickPosX + (player.posX - player.lastTickPosX) * partial - RenderManager.renderPosX;
+            double py = player.lastTickPosY + (player.posY - player.lastTickPosY) * partial - player.yOffset
+                    - RenderManager.renderPosY + MIDDLE;
+            double pz = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial - RenderManager.renderPosZ;
             GL11.glPushMatrix();
-            GL11.glTranslated(0, pose.lift, 0);
+            GL11.glTranslated(px + offset[0], py + offset[1] + pose.lift, pz + offset[2]);
+            GL11.glRotated(-sceneYaw, 0, 1, 0);
+            GL11.glRotated(-pose.turn, 0, 1, 0);
+            GL11.glRotated(pose.lean, 1, 0, 0);
+            GL11.glRotated(pose.roll, 0, 0, 1);
+            GL11.glRotated(sceneYaw, 0, 1, 0);
+            GL11.glTranslated(-px, -py, -pz);
             lifted = true;
         }
+        return true;
     }
 
     /** Desfaz a flutuação; chamar só em RenderPlayerEvent.Post. */
@@ -108,6 +142,9 @@ final class BodyPerformer {
         posed.prevRotationYawHead = prevHeadYaw;
         posed.renderYawOffset = bodyYaw;
         posed.prevRenderYawOffset = prevBodyYaw;
+        posed.limbSwing = limbSwing;
+        posed.limbSwingAmount = limbAmount;
+        posed.prevLimbSwingAmount = prevLimbAmount;
         model.bipedRightArm.isHidden = false;
         model.bipedLeftArm.isHidden = false;
         posed = null;

@@ -1,0 +1,75 @@
+{
+  "duration": 430,
+  "letterbox": 0.12,
+  "collide": false,
+  "hideGear": true,
+  "stand": [0, 0, -28],
+  "camera": [
+    {"t": 0, "pos": [3, 1.6, -38], "look": [0, 74, 104], "fov": 74},
+    {"t": 62, "pos": [2, 1.8, -36], "look": [0, 78, 104], "fov": 70},
+    {"t": 63, "pos": [-26, 80, 40], "look": [0, 82, 104], "fov": 56, "cut": true},
+    {"t": 122, "pos": [-18, 86, 34], "look": [0, 84, 104], "fov": 60},
+    {"t": 123, "pos": [6, 3, -52], "look": [0, 96, 100], "fov": 90, "cut": true},
+    {"t": 236, "pos": [-4, 5, -56], "look": [0, 104, 100], "fov": 92},
+    {"t": 237, "pos": [2.2, 1.5, -25.4], "look": [0, 2.6, -28], "fov": 58, "cut": true},
+    {"t": 262, "pos": [1.9, 1.3, -25.7], "look": [0, 1.3, -28], "fov": 50, "ease": "inOut"},
+    {"t": 300, "pos": [1.5, 1.4, -25.9], "look": [0, 1.35, -28], "fov": 46},
+    {"t": 301, "pos": [0.8, 1.3, -33], "look": [0, 26, 40], "fov": 78, "cut": true},
+    {"t": 430, "pos": [0.6, 3.4, -37], "look": [0, 40, 44], "fov": 82, "ease": "inOut"}
+  ],
+  "pose": [
+    {"t": 0, "w": 1, "head": -20, "tremor": 1, "lean": 0, "move": [0, 0, 0], "right": [-120, 0, 14, -30], "left": [-120, 0, -14, -30]},
+    {"t": 40, "head": -46, "tremor": 0.3, "right": [-6, 0, 8, -16], "left": [-6, 0, -8, -16]},
+    {"t": 232, "head": -50},
+    {"t": 242, "right": [-70, -8, 0, -20]},
+    {"t": 254, "head": 6, "right": [-52, -10, 0, -30]},
+    {"t": 300, "head": 14, "right": [-41, -14, 0, -39]},
+    {"t": 322, "head": -38, "right": [-10, -8, 0, -20]},
+    {"t": 430}
+  ],
+  "actors": [
+    {"type": "colossus", "keys": [
+      {"t": 0, "pos": [0, -40, 110], "yaw": 180, "slump": 0.9, "drain": 1, "pull": 0.2, "gazey": -20},
+      {"t": 56, "slump": 1, "gazey": 6},
+      {"t": 70, "death": 0.05},
+      {"t": 122, "death": 0.4, "gazey": 24},
+      {"t": 226, "death": 1}
+    ]},
+    {"type": "planet", "meta": 0, "color": "8CFFC0", "keys": [{"t": 0, "pos": [0, 150, 300], "scale": 40, "pulse": 0}, {"t": 226}, {"t": 240, "pulse": 0.3}, {"t": 430, "pulse": 0.2}]},
+    {"type": "planet", "meta": 1, "color": "FF8A4A", "keys": [{"t": 0, "pos": [150, 160, 230], "scale": 16, "pulse": 0}, {"t": 140}, {"t": 146, "pulse": 1}, {"t": 170, "pulse": 0.45}, {"t": 430}]},
+    {"type": "planet", "meta": 2, "color": "A8ECFF", "keys": [{"t": 0, "pos": [-120, 210, 240], "scale": 14, "pulse": 0}, {"t": 156}, {"t": 162, "pulse": 1}, {"t": 186, "pulse": 0.45}, {"t": 430}]},
+    {"type": "planet", "meta": 3, "color": "FFD28A", "keys": [{"t": 0, "pos": [200, 90, 260], "scale": 24, "pulse": 0}, {"t": 172}, {"t": 178, "pulse": 1}, {"t": 202, "pulse": 0.45}, {"t": 430}]},
+    {"type": "planet", "meta": 4, "color": "C77DFF", "keys": [{"t": 0, "pos": [-200, 90, 250], "scale": 20, "pulse": 0}, {"t": 188}, {"t": 194, "pulse": 1}, {"t": 218, "pulse": 0.45}, {"t": 430}]},
+    {"type": "planet", "meta": 6, "color": "6AA8FF", "keys": [{"t": 0, "pos": [70, 240, 260], "scale": 22, "pulse": 0}, {"t": 204}, {"t": 210, "pulse": 1}, {"t": 234, "pulse": 0.45}, {"t": 430}]},
+    {"type": "strands", "meta": 1, "keys": [{"t": 124, "pos": [0, 0, 0], "open": 0, "alpha": 0.9}, {"t": 142, "open": 1}, {"t": 162, "alpha": 0}]},
+    {"type": "strands", "meta": 2, "keys": [{"t": 140, "pos": [0, 0, 0], "open": 0, "alpha": 0.9}, {"t": 158, "open": 1}, {"t": 178, "alpha": 0}]},
+    {"type": "strands", "meta": 3, "keys": [{"t": 156, "pos": [0, 0, 0], "open": 0, "alpha": 0.9}, {"t": 174, "open": 1}, {"t": 194, "alpha": 0}]},
+    {"type": "strands", "meta": 4, "keys": [{"t": 172, "pos": [0, 0, 0], "open": 0, "alpha": 0.9}, {"t": 190, "open": 1}, {"t": 210, "alpha": 0}]},
+    {"type": "strands", "meta": 6, "keys": [{"t": 188, "pos": [0, 0, 0], "open": 0, "alpha": 0.9}, {"t": 206, "open": 1}, {"t": 224, "alpha": 0}]},
+    {"type": "book", "keys": [
+      {"t": 226, "pos": [0.35, 11, -27.2], "scale": 0.7, "open": 0.6, "tilt": 60, "yaw": -200},
+      {"t": 246, "pos": [0.35, 2.2, -27.4], "open": 0.2, "tilt": 30, "yaw": -20},
+      {"t": 253, "attach": "right_hand", "pos": [0, 0.1, 0.07], "scale": 0.55, "open": 0, "tilt": 25, "yaw": 0},
+      {"t": 430}
+    ]},
+    {"type": "glow", "color": "FFD76A", "keys": [
+      {"t": 226, "pos": [0.35, 11, -27.2], "scale": 1.6, "alpha": 0.7}, {"t": 246, "pos": [0.35, 2.2, -27.4], "scale": 1}, {"t": 266, "attach": "right_hand", "pos": [0, 0.1, 0], "scale": 0.4, "alpha": 0}
+    ]}
+  ],
+  "events": [
+    {"t": 0, "type": "fade", "from": 1, "to": 1, "duration": 20, "color": "FFFFFF"},
+    {"t": 20, "type": "fade", "from": 1, "to": 0, "duration": 36, "color": "FFFFFF"},
+    {"t": 52, "type": "sound", "name": "arsmagica2:orathion.unravel", "volume": 1},
+    {"t": 70, "type": "shake", "duration": 150, "strength": 0.6},
+    {"t": 144, "type": "sound", "name": "arsmagica2:orathion.world_lit", "volume": 1},
+    {"t": 160, "type": "sound", "name": "arsmagica2:orathion.world_lit", "volume": 1, "pitch": 1.12},
+    {"t": 176, "type": "sound", "name": "arsmagica2:orathion.world_lit", "volume": 1, "pitch": 1.26},
+    {"t": 192, "type": "sound", "name": "arsmagica2:orathion.world_lit", "volume": 1, "pitch": 1.5},
+    {"t": 208, "type": "sound", "name": "arsmagica2:orathion.world_lit", "volume": 1, "pitch": 1.68},
+    {"t": 224, "type": "fade", "from": 0.7, "to": 0, "duration": 14, "color": "FFFFFF"},
+    {"t": 247, "type": "sound", "name": "arsmagica2:orathion.book_back", "volume": 1},
+    {"t": 326, "type": "sound", "name": "arsmagica2:orathion.phrase_last", "volume": 1},
+    {"t": 328, "type": "title", "text": "Ele foi só o primeiro a ouvir.", "voice": "unknown", "duration": 82, "y": 0.3},
+    {"t": 408, "type": "fade", "from": 0, "to": 1, "duration": 22, "color": "000000"}
+  ]
+}
