@@ -22,9 +22,6 @@ import org.lwjgl.opengl.GL11;
  * no jogador é devolvido logo depois de ele ser desenhado.
  */
 final class BodyPerformer {
-    /** Altura do meio do corpo, em volta do qual ele gira. */
-    private static final double MIDDLE = 0.95;
-
     private final VeinModel veins = new VeinModel();
     private final LimbBender bender = new LimbBender();
     private final Method skin = ReflectionHelper.findMethod(Render.class, null,
@@ -79,6 +76,11 @@ final class BodyPerformer {
             player.limbSwing = (float) (time * 1.15);
             player.limbSwingAmount = player.prevLimbSwingAmount = (float) pose.kick;
         }
+        if (pose.light > 0) {
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,
+                    (float) Math.max(OpenGlHelper.lastBrightnessX, 240 * pose.light),
+                    (float) Math.max(OpenGlHelper.lastBrightnessY, 240 * pose.light));
+        }
         boolean moved = pose.lift > 0.001 || pose.lean != 0 || pose.roll != 0 || pose.turn != 0
                 || pose.move[0] != 0 || pose.move[1] != 0 || pose.move[2] != 0;
         if (moved) {
@@ -87,7 +89,7 @@ final class BodyPerformer {
             Scene.rotate(pose.move, sceneYaw, offset);
             double px = player.lastTickPosX + (player.posX - player.lastTickPosX) * partial - RenderManager.renderPosX;
             double py = player.lastTickPosY + (player.posY - player.lastTickPosY) * partial - player.yOffset
-                    - RenderManager.renderPosY + MIDDLE;
+                    - RenderManager.renderPosY + Pose.MIDDLE;
             double pz = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial - RenderManager.renderPosZ;
             GL11.glPushMatrix();
             GL11.glTranslated(px + offset[0], py + offset[1] + pose.lift, pz + offset[2]);

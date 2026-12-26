@@ -376,6 +376,7 @@ public final class ClientDirector {
             p.cloudsHidden = true;
         }
         if (mc.currentScreen instanceof GuiContainer) p.player.closeScreen();
+        actors.prepare(p.scene);
         for (Scene.Actor actor : p.scene.actors) {
             if (p.stageSky != null || !actor.type.beyond()) continue;
             p.savedSky = p.world.provider.getSkyRenderer();
@@ -432,9 +433,8 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = p.savedPerspective;
         setRoll(0);
         if (mc.theWorld == p.world) p.sky.restore(p.world, p.elapsed);
-        if (p.stageSky != null) {
-            if (p.world.provider.getSkyRenderer() == p.stageSky) p.world.provider.setSkyRenderer(p.savedSky);
-            actors.calm();
+        if (p.stageSky != null && p.world.provider.getSkyRenderer() == p.stageSky) {
+            p.world.provider.setSkyRenderer(p.savedSky);
         }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();

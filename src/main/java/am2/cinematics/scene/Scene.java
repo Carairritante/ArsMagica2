@@ -433,6 +433,7 @@ public final class Scene {
         key.roll = number(o, "roll", key.roll, -360, 360);
         key.turn = number(o, "turn", key.turn, -360, 360);
         key.kick = number(o, "kick", key.kick, 0, 1);
+        key.light = number(o, "light", key.light, 0, 1);
         key.hidden = bool(o, "hidden", key.hidden);
         arm(o, "right", key.right);
         arm(o, "left", key.left);

@@ -36,6 +36,8 @@ final class OrathionStage {
     private final FloatBuffer projection = BufferUtils.createFloatBuffer(16);
     private final DoubleBuffer plane = BufferUtils.createDoubleBuffer(4);
     private final OrathionBody.Frame frame = new OrathionBody.Frame();
+    /** -1 enquanto desenha a metade de baixo de uma esfera. */
+    private int under = 1;
     private final double[] jag = new double[EDGE];
     private final double[][] stars = new double[90][];
 
@@ -53,7 +55,13 @@ final class OrathionStage {
                 || type == Scene.ActorType.WARD || type == Scene.ActorType.GIFT || type == Scene.ActorType.PAGES;
     }
 
-    void calm() {}
+
+    /** Carrega o corpo antes do primeiro quadro, para a cena não engasgar. */
+    void prepare(Scene scene) {
+        for (Scene.Actor actor : scene.actors) {
+            if (owns(actor.type)) OrathionBody.load();
+        }
+    }
 
     // ---------------------------------------------------------------- atrás do mundo
 
@@ -85,7 +93,7 @@ final class OrathionStage {
             }
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
-                colossus(anim, yaw);
+                colossus(scene, anim, yaw);
             }
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.STRANDS || !place(actor, time, ox, oy, oz, yaw)) continue;
@@ -132,12 +140,17 @@ final class OrathionStage {
             glow(key.scale * (1.1 + 0.5 * key.pulse), 0xFFFFFF, (int) (230 * key.pulse * key.alpha));
         }
         GL11.glRotated(key.tilt - 65, 0, 0, 1);
-        OrathionBody.drawPlanet(actor.meta, key.scale, (float) crack, anim);
+        OrathionBody.drawPlanet(actor.meta, key.scale, (float) crack, anim, (float) key.alpha);
         GL11.glPopMatrix();
     }
 
-    private void colossus(double anim, float yaw) {
+    private void colossus(Scene scene, double anim, float yaw) {
         fill(frame, anim);
+        // O mundo vivo sai da órbita quando a cena tem o dela.
+        frame.pulledPlanet = -1;
+        for (Scene.Actor a : scene.actors) {
+            if (a.type == Scene.ActorType.PLANET && a.meta == 0) frame.pulledPlanet = 0;
+        }
         GL11.glPushMatrix();
         GL11.glTranslated(offset[0], offset[1], offset[2]);
         // A frente do modelo é +z; o yaw 0 do ator olha para a frente da cena.
@@ -437,7 +450,7 @@ final class OrathionStage {
             GL11.glRotated(key.tilt, 1, 0, 0);
             GL11.glRotated(key.get(Channel.ROLL), 0, 1, 0);
             GL11.glScaled(key.scale, key.scale, key.scale);
-            OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP));
+            OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP), (float) key.alpha);
         } finally {
             GL11.glDisable(GL11.GL_CLIP_PLANE0);
             GL11.glPopAttrib();
@@ -447,22 +460,27 @@ final class OrathionStage {
 
     /**
      * O Mana Shield gigante: hexágonos numa cúpula de raio {@code scale}, que cresce do
-     * alto para as bordas com {@code open} e perde placas com as rachaduras.
+     * alto para as bordas com {@code open} e perde placas com as rachaduras. Com
+     * {@code meta} 1 é uma esfera pequena em volta do jogador.
      */
     private void ward(Scene.Actor actor, double anim, Effort.View effort) {
-        double radius = key.scale, cell = Math.PI / 2 / DOME_RINGS;
+        boolean ball = actor.meta == 1;
+        int rings = ball ? 7 : DOME_RINGS;
+        double radius = key.scale, cell = Math.PI / 2 / rings;
         double hurt = Math.min(1, key.get(Channel.CRACK) + effort.danger), strength = key.alpha * (0.45 + 0.55 * effort.grip);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glShadeModel(GL11.GL_SMOOTH);
         Tessellator tess = Tessellator.instance;
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < (ball ? 4 : 2); pass++) {
+            boolean glow = pass % 2 == 1;
+            under = pass > 1 ? -1 : 1;
             additive();
-            if (pass == 0) GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            if (!glow) GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             tess.startDrawing(GL11.GL_TRIANGLES);
-            for (int q = -DOME_RINGS; q <= DOME_RINGS; q++) {
-                for (int r = -DOME_RINGS; r <= DOME_RINGS; r++) {
-                    if (Math.abs(q + r) > DOME_RINGS) continue;
+            for (int q = -rings; q <= rings; q++) {
+                for (int r = -rings; r <= rings; r++) {
+                    if (Math.abs(q + r) > rings) continue;
                     double px = (q + r * 0.5) * cell, pz = r * cell * 0.8660254;
                     double polar = Math.sqrt(px * px + pz * pz);
                     // Cada anel de placas nasce um pouco depois do anterior.
@@ -476,7 +494,7 @@ final class OrathionStage {
                     // O ponto onde o planeta bate fica branco de calor.
                     double heat = Math.max(0, 1 - polar / 0.55) * Math.min(1, key.get(Channel.MOOD));
                     plate(tess, px, pz, cell * 0.555 * (0.6 + 0.4 * born) * (1 - 0.3 * broken), radius, light, heat,
-                            hurt * luck, pass == 1);
+                            hurt * luck, glow);
                 }
             }
             tess.draw();
@@ -520,7 +538,7 @@ final class OrathionStage {
     private double[] dome(double px, double pz, double radius) {
         double polar = Math.min(Math.PI / 2, Math.sqrt(px * px + pz * pz));
         double ring = polar < 1e-6 ? 0 : Math.sin(polar) / Math.sqrt(px * px + pz * pz);
-        return new double[] { offset[0] + px * ring * radius, offset[1] + Math.cos(polar) * radius,
+        return new double[] { offset[0] + px * ring * radius, offset[1] + under * Math.cos(polar) * radius,
                 offset[2] + pz * ring * radius };
     }
 

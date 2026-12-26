@@ -45,9 +45,8 @@ final class ActorRenderer {
         orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
     }
 
-    /** O céu da arena volta ao normal. */
-    void calm() {
-        orathion.calm();
+    void prepare(Scene scene) {
+        orathion.prepare(scene);
     }
 
     /**

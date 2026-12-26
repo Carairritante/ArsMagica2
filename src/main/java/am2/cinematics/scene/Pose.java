@@ -15,6 +15,9 @@ public final class Pose {
     /** Distância do cotovelo até a palma, em pixels do modelo. */
     private static final double FOREARM = 5.5;
 
+    /** Altura do meio do corpo, em volta do qual ele gira. */
+    public static final double MIDDLE = 0.95;
+
     public static final class Key {
         public int t;
         /** 0 = pose normal do jogo, 1 = pose do roteiro. */
@@ -30,6 +33,8 @@ public final class Pose {
         /** Pernas se debatendo (0 a 1) e corpo fora de vista. */
         public double kick;
         public boolean hidden;
+        /** Luz no corpo, para ele não sumir numa cena escura (0 = a do lugar, 1 = cheia). */
+        public double light;
         public final double[] right = new double[4], left = new double[4];
 
         void copy(Key from) {
@@ -42,6 +47,7 @@ public final class Pose {
             turn = from.turn;
             kick = from.kick;
             hidden = from.hidden;
+            light = from.light;
             System.arraycopy(from.move, 0, move, 0, 3);
             System.arraycopy(from.right, 0, right, 0, 4);
             System.arraycopy(from.left, 0, left, 0, 4);
@@ -66,6 +72,7 @@ public final class Pose {
         out.roll = a.roll + (b.roll - a.roll) * u;
         out.turn = a.turn + (b.turn - a.turn) * u;
         out.kick = a.kick + (b.kick - a.kick) * u;
+        out.light = a.light + (b.light - a.light) * u;
         out.hidden = time >= b.t ? b.hidden : a.hidden;
         for (int n = 0; n < 3; n++) out.move[n] = a.move[n] + (b.move[n] - a.move[n]) * u;
         for (int n = 0; n < 4; n++) {
@@ -101,10 +108,17 @@ public final class Pose {
         carry(key, out);
     }
 
-    /** Leva junto o que está preso a um corpo que flutua ou foi levado (sem contar a inclinação). */
+    /** Leva junto o que está preso a um corpo que gira, flutua ou foi levado. */
     private static void carry(Key key, double[] out) {
         if (key == null) return;
-        out[1] += key.lift;
+        // Nos eixos do desenho, em que x cresce para a esquerda da cena.
+        double[] p = { -out[0], out[1] - MIDDLE, out[2] };
+        rotateZ(p, key.roll);
+        rotateX(p, key.lean);
+        rotateY(p, -key.turn);
+        out[0] = -p[0];
+        out[1] = p[1] + MIDDLE + key.lift;
+        out[2] = p[2];
         for (int n = 0; n < 3; n++) out[n] += key.move[n];
     }
 
