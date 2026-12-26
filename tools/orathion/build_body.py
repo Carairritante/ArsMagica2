@@ -185,7 +185,7 @@ def build_body():
     # ---- the universe inside
     Y2 = np.linspace(-2.4, 10.4, 44); a = np.linspace(0, 2 * np.pi, 120, endpoint=False); P2 = np.zeros((44, 120, 3))
     for i, y in enumerate(Y2):
-        r = robe_profile(y) - .42 + .10 * np.sin(a * 21 + y * .7); P2[i] = np.stack([r * np.sin(a), np.full(120, y), r * np.cos(a) / 1.25], 1)
+        r = robe_profile(y) - .42 - .34 * smooth(9., 0., y) + .10 * np.sin(a * 21 + y * .7); P2[i] = np.stack([r * np.sin(a), np.full(120, y), r * np.cos(a) / 1.25], 1)
     M.grid(P2, COSMOS, closed=True, bone=ROOT, bone1=CHEST, w=smooth(6.5, 10, P2[..., 1]), cloth=.8 * smooth(9., -1., P2[..., 1]))
     # ---- the pointed banner in front, with a gold border and a diamond
     n = 40; t = np.linspace(0, 1, n); y = 8.7 - t * 7.4; half = .42 + .52 * t ** 1.1; half = np.where(t > .84, half * (1 - (t - .84) / .16) + 1e-3, half); zc = robe_profile(y) / 1.25 + .12 + .06 * np.sin(t * 9)

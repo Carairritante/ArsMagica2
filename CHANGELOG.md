@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 25/12/2026 (o corpo do Orathion, o Primeiro Mago)
+
+- Primeira peça do Boss final: a entidade `Orathion` (id 241), com 180 blocos do pé ao alto do elmo. O corpo é liso, fora do estilo de blocos: quatro braços com dedos que dobram, manto aberto para um universo, elmo de seis chifres, cabelo ao vento, um aro de ouro com runas e onze planetas em volta.
+- Nove poses que se misturam (parado, agarrar, lançar, apontar, punho, puxar o planeta, no limite, exausto e morrendo), elmo que vira pó, cabeça que segue o jogador mais próximo, e morte com rachaduras de luz.
+- O corpo é uma malha guardada na placa de vídeo e dobrada lá mesmo (`OrathionRig`, `OrathionBody`, dois shaders). É a primeira vez que o mod usa shaders: sem suporte, aparece uma versão simples e parada.
+- Ele aparece além da distância de visão e segura o próprio chunk enquanto houver jogador a até 512 blocos. `AMChunkLoader` descarta bilhetes de entidade de outra sessão em vez de quebrar ao ler as coordenadas que eles não têm.
+- Ainda não luta, não leva dano e não nasce sozinho: ritual, cenas e arena vêm em outras mudanças. Os sons que ele chama chegam com o PR dos sons.
+- Malha feita por `tools/orathion/build_body.py`. O JAR cresce uns 0,8 MB. Visto num cliente pequeno, com placa de vídeo simulada; o peso num computador de verdade e o Angelica não foram testados.
+
 ## CR-47 — 25/12/2026 (sons novos dos dez Guardiões, feitos de gravações)
 
 - Todos os sons dos dez Guardiões foram refeitos com gravações de verdade: feras, trovões, explosões, pedra, gelo, água, vento, fogo, madeira, sinos e cordas, mais graves, ao contrário e em camadas. Os momentos de cada golpe continuam onde estavam. São mais altos e guardam mais do que um alto-falante de celular consegue tocar.
