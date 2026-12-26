@@ -12,6 +12,11 @@ public final class PlanetWard {
 
     public void sample(Scene.Actor planet, Scene.ActorKey current, int sustain, double time, double anim,
             double push, double danger, float yaw) {
+        sample(planet, current, sustain, time, anim, push, danger, yaw, 0);
+    }
+
+    public void sample(Scene.Actor planet, Scene.ActorKey current, int sustain, double time, double anim,
+            double push, double danger, float yaw, double wave) {
         depth = shift = 0;
         anchor[0] = anchor[2] = 0;
         if (planet == null || !planet.sample(Math.max(0, sustain), reference)) return;
@@ -26,7 +31,8 @@ public final class PlanetWard {
             // Descarregar junto com a subida do planeta, sem depender da duração do roteiro.
             double rise = current.pos[1] - current.scale - (reference.pos[1] - reference.scale);
             double release = Scene.Ease.IN_OUT.at(rise / RIM, null);
-            shift = (6 * Scene.Ease.IN_OUT.at(push, null) - 3.5 * danger - travel * load + shake) * (1 - release);
+            shift = (6 * Scene.Ease.IN_OUT.at(push, null) - 3.5 * danger - travel * load + shake
+                    - 3.8 * wave * (1 - danger)) * (1 - release);
         }
         depth = Math.max(0, RIM - (current.pos[1] + shift - current.scale - TERRAIN));
     }

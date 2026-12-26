@@ -293,10 +293,15 @@ public final class ClientDirector {
     /** O escudo trinca a cada quarto que o planeta avança, e a mana dos amigos soa enquanto chega. */
     private void contestSounds(Effort.View effort) {
         int cracks = (int) (effort.danger * 4);
-        if (cracks > active.cracks) OrathionSounds.scene("shield_crack", 1, (float) (1 - 0.06 * cracks));
+        if (cracks > active.cracks) OrathionSounds.scene("shield_crack", .42F, (float) (1 - 0.06 * cracks));
+        // Um som por pulso, apenas no tick da colisão. A pausa não o repete.
+        int beat = active.held - PlanetPressure.FIRST;
+        if (effort.friends.isEmpty() && beat >= 0 && beat % PlanetPressure.PERIOD == 0 && cracks <= active.cracks) {
+            OrathionSounds.scene("planet_hit", .27F, .78F);
+        }
         active.cracks = cracks;
         if (!effort.fed()) active.giftAge = 0;
-        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", 0.8F, 1);
+        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .32F, 1);
     }
 
     private static boolean isDown(int code) {
@@ -647,7 +652,13 @@ public final class ClientDirector {
         if (e.sound.startsWith(FLIGHT)) {
             OrathionSounds.scene(e.sound, 1, (float) e.pitch);
         } else if (e.sound.startsWith(ORATHION)) {
-            OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
+            float volume = 1;
+            if (active.scene.sustain >= 0) {
+                // A disputa combina o ambiente, o pulso do planeta e os atos dos amigos.
+                boolean quiet = e.t >= active.scene.sustain + 18 && e.t < active.scene.sustain + 31;
+                volume = quiet ? .24F : .48F;
+            }
+            OrathionSounds.scene(e.sound.substring(ORATHION.length()), volume, (float) e.pitch);
         } else {
             sound(e.sound, (float) e.pitch);
         }
@@ -885,9 +896,10 @@ public final class ClientDirector {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
                 PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
             } else lookAt(p, friend, (float) p.partial);
-        } else if (p.sustaining() && p.effort.friends.all.isEmpty() && p.holdAge >= 54 && p.holdAge < 92
+        } else if (p.sustaining() && p.effort.friends.all.isEmpty() && p.holdAge >= 54 && p.holdAge < 132
                 && OrathionStage.worldWard(p.scene) != null) {
-            PlanetWard.profile(sample, p.holdAge + p.partial);
+            if (p.holdAge < 92) PlanetWard.profile(sample, p.holdAge + p.partial);
+            else PlanetPressure.brace(sample, p.holdAge + p.partial);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
@@ -912,7 +924,10 @@ public final class ClientDirector {
             double clock = time + p.held, ramp = Math.min(1, p.holdAge / 20.0);
             if (p.sustaining()) {
                 // O peso do planeta: quanto mais perto de cair, mais a tela treme.
-                double strain = ramp * (0.13 + 0.42 * p.effort.view((float) p.partial).danger);
+                Effort.View effort = p.effort.view(p.partial);
+                double wave = effort.wave(p.scene, time, clock + p.partial);
+                sample.fov += 3.2 * wave;
+                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave);
                 yaw += strain * Math.sin(clock * 2.9);
                 pitch += strain * Math.sin(clock * 3.7 + 1.3);
                 roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);

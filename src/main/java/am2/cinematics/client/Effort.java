@@ -22,13 +22,18 @@ final class Effort {
         /** Fração do quadro, para os relógios dos amigos. */
         float partial;
 
+        double wave(Scene scene, double time, double anim) {
+            if (scene.sustain < 0 || time < scene.sustain || !friends.isEmpty()) return 0;
+            return PlanetPressure.wave(anim - time) * (1 - FriendSpells.ramp(time - scene.sustain, 0, 9));
+        }
+
         /** Corpo e efeitos amostram o mesmo instante, inclusive enquanto a cena está parada. */
         Pose.Key body(Scene scene, double time, double anim, Pose.Key out) {
             if (!Pose.sample(scene.pose, time, out)) return null;
             double held = anim - time, released = time - scene.sustain;
             if (scene.sustain < 0 || held <= 0 || released < 0 || released >= 9) return out;
             if (PlanetPressure.planted(out)) {
-                PlanetPressure.apply(out, held, released, danger, grip, push, support, pulse);
+                PlanetPressure.apply(out, held, released, danger, grip, push, support, pulse, wave(scene, time, anim));
             } else if (released == 0) {
                 // Roteiros locais anteriores, sem alvos para as solas.
                 double ramp = Math.max(0, Math.min(1, held / 20)), breath = Math.sin(anim * 0.13) + 0.5 * Math.sin(anim * 0.31 + 1);
@@ -69,7 +74,8 @@ final class Effort {
         released = message.released;
         push = message.push;
         danger = message.danger;
-        grip = message.held ? 1 : 0.35;
+        // Antes do primeiro comando existe uma janela de graça. Evitar uma falsa falha.
+        grip = message.held || (push == 0 && danger == 0) ? 1 : .35;
     }
 
     void tick() {
@@ -88,7 +94,7 @@ final class Effort {
         before.grip = now.grip;
         now.push += (push - now.push) * FOLLOW;
         now.danger += (danger - now.danger) * FOLLOW;
-        now.grip += (grip - now.grip) * FOLLOW;
+        now.grip += (grip - now.grip) * (grip < now.grip ? .35 : FOLLOW);
     }
 
     View view(float partial) {

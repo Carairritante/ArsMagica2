@@ -98,7 +98,7 @@ final class OrathionStage {
 
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
     void tick(Scene scene, double time, boolean sustaining) {
-        if (sustaining) OrathionSounds.loop("hold", 1, 1);
+        if (sustaining) OrathionSounds.loop("hold", .42F, 1);
         for (Scene.Actor actor : scene.actors) {
             if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.SKYRIFT && actor.type != Scene.ActorType.COLOSSUS
                     || !actor.sample(time, key)) continue;
@@ -154,7 +154,7 @@ final class OrathionStage {
             rubble(mc, scene, time, anim, effort, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
-                colossus(scene, anim, yaw);
+                colossus(scene, anim, yaw, effort.wave(scene, time, anim));
             }
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.STRANDS || !place(actor, time, ox, oy, oz, yaw)) continue;
@@ -265,7 +265,7 @@ final class OrathionStage {
     /** O céu e o passe próximo podem ser desenhados separadamente. Amostrar sem acumular carga. */
     private void press(Scene scene, double time, double anim, Effort.View effort, float yaw) {
         Scene.Actor falling = blockWorld(scene, time);
-        screen.surface.sample(falling, other, scene.sustain, time, anim, effort.push, effort.danger, yaw);
+        screen.surface.sample(falling, other, scene.sustain, time, anim, effort.push, effort.danger, yaw, effort.wave(scene, time, anim));
     }
 
     /** Com o planeta em cima, sobra uma fresta no horizonte: a luz entra azul de um lado e em brasa do outro. */
@@ -333,7 +333,9 @@ final class OrathionStage {
         additive();
         double thick = (0.25 + 0.6 * force + 2.6 * burst * burst) * (outside(ox, oy, oz) ? 2.2 : 1) * (1 + 0.08 * Math.sin(anim * 1.7));
         if (close) {
-            thick = Math.min(.48, thick * .6);
+            thick = Math.min(.38, thick * .54);
+            light *= .8;
+            if (time > scene.sustain + 20) light *= 1 - .45 * FriendSpells.ramp(time - scene.sustain, 20, 30);
             if (effort.helped() && effort.cast.onStage() != null) {
                 light *= .68;
                 thick *= .75;
@@ -345,7 +347,8 @@ final class OrathionStage {
                 for (int n = 0; n < 3; n++) start[n] += line[0][n] - palms[n];
                 start[1] -= .46;
                 double[] mid = { start[0], start[1] + .21, start[2] };
-                ribbon(new double[][] { start, mid, line[0] }, .09, 0x93EEFF, 210 * light, anim, side, false);
+                double strand = side == 0 ? 1 : 1 - .91 * PlanetPressure.slip(effort.grip);
+                ribbon(new double[][] { start, mid, line[0] }, .085, 0x93EEFF, 210 * light * strand, anim, side, false);
             }
         }
         ribbon(line, thick * 3, 0x2FA8FF, (110 - 40 * burst) * light, anim, 1, false);
@@ -699,8 +702,8 @@ final class OrathionStage {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
     }
 
-    private void colossus(Scene scene, double anim, float yaw) {
-        fill(frame, anim);
+    private void colossus(Scene scene, double anim, float yaw, double wave) {
+        fill(frame, anim, wave);
         // O mundo vivo sai da órbita quando a cena tem o dela.
         frame.pulledPlanet = -1;
         for (Scene.Actor a : scene.actors) {
@@ -715,7 +718,7 @@ final class OrathionStage {
         GL11.glPopMatrix();
     }
 
-    private void fill(OrathionBody.Frame f, double anim) {
+    private void fill(OrathionBody.Frame f, double anim, double wave) {
         f.reach = (float) key.get(Channel.REACH);
         f.pull = (float) key.get(Channel.PULL);
         f.drain = (float) key.get(Channel.DRAIN);
@@ -725,6 +728,10 @@ final class OrathionStage {
         f.gazeX = (float) key.get(Channel.GAZEX);
         f.gazeY = (float) key.get(Channel.GAZEY);
         f.alpha = (float) key.alpha;
+        // A malha do gigante e os quatro feixes precisam das mesmas palmas.
+        f.reach += .36F * wave;
+        f.pull *= 1 - .18F * wave;
+        f.gazeY -= 6 * wave;
         f.time = anim;
     }
 
@@ -749,7 +756,7 @@ final class OrathionStage {
         if (centre == null) return;
         for (Scene.Actor a : scene.actors) {
             if (a.type != Scene.ActorType.COLOSSUS || !place(a, time, ox, oy, oz, yaw)) continue;
-            fill(frame, anim);
+            fill(frame, anim, effort.wave(scene, time, anim));
             double turn = Math.toRadians(yaw + key.yaw), sin = Math.sin(turn), cos = Math.cos(turn);
             additive();
             boolean giving = actor.meta != 0;
@@ -862,6 +869,10 @@ final class OrathionStage {
         }
         hands(scene, 0, time, anim, ox, oy, oz, yaw);
         lifted(mc, scene, time, anim, ox, oy, oz, yaw);
+        if (scene.sustain >= 0 && scene.stand != null && time >= scene.sustain && time < scene.sustain + 9
+                && effort.friends.isEmpty()) {
+            fissures(scene, time, anim, effort, ox, oy, oz, yaw);
+        }
         for (Scene.Actor actor : scene.actors) {
             if (!actor.type.placed() || actor.type.beyond() || !owns(actor.type)
                     || !place(actor, time, ox, oy, oz, yaw)) continue;
@@ -879,6 +890,33 @@ final class OrathionStage {
             else if (actor.type == Scene.ActorType.GIFT) gifts(mc, scene, time, anim, effort, subject, partial, yaw);
             else if (actor.type == Scene.ActorType.PAGES) pages(anim);
         }
+    }
+
+    /** Riscos locais nascem nas solas. Sem alterações de blocos ou partículas persistentes. */
+    private void fissures(Scene scene, double time, double anim, Effort.View effort, double ox, double oy, double oz, float yaw) {
+        double pressure = Math.min(1, .7 * effort.wave(scene, time, anim) + effort.danger
+                + .55 * PlanetPressure.slip(effort.grip)) * (1 - FriendSpells.ramp(time - scene.sustain, 0, 9));
+        if (pressure < .02 || !PlanetPressure.planted(effort.body(scene, time, anim, pose))) return;
+        additive();
+        for (int side : new int[]{-1, 1}) {
+            double[] foot = side > 0 ? pose.rightFoot.target : pose.leftFoot.target;
+            for (int branch = -1; branch <= 1; branch++) {
+                double[][] points = new double[6][3];
+                for (int i = 0; i < points.length; i++) {
+                    double u = i / 5., r = (.22 + 1.16 * pressure) * u;
+                    double[] p = points[i];
+                    p[0] = scene.stand[0] + foot[0] + side * r;
+                    p[1] = scene.stand[1] + .026;
+                    p[2] = scene.stand[2] + foot[2] + branch * r + .09 * u * Math.sin(7 * branch + 4 * i);
+                    Scene.rotate(p, yaw, p);
+                    p[0] += ox;
+                    p[1] += oy;
+                    p[2] += oz;
+                }
+                ribbon(points, .045, 0x81DEFF, 220 * pressure, anim, branch, false);
+            }
+        }
+        GL11.glDepthMask(true);
     }
 
     /** O espaço rasgado: {@code scale} é a meia altura e {@code open} a largura; dentro, o lugar de onde ele olha. */

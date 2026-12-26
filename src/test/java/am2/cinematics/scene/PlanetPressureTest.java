@@ -119,4 +119,64 @@ public class PlanetPressureTest {
             inFrame(c, new double[] {mark[0], 0, mark[1]}, new double[] {0, 1, 0}, .79);
         }
     }
+
+    @Test public void rearFootStepsAndTheHipLeadsTheRelease() throws Exception {
+        Scene s = planet();
+        RigSample rig = new RigSample();
+        for (int i = 2590; i <= 2680; ++i) planted(at(s, i / 10.), rig);
+        assertTrue(at(s, 265).rightFoot.target[1] > .04);
+        assertEquals(0, at(s, 268).rightFoot.target[1], EPS);
+        Pose.Key start = at(s, 364), drive = at(s, 366), chest = at(s, 368), snap = at(s, 369);
+        assertTrue(start.rootDrop - drive.rootDrop > 2);
+        assertTrue(drive.waist > 30 && chest.waist < 8);
+        assertTrue(drive.right[Pose.ELBOW] < -76 && chest.right[Pose.ELBOW] < -40);
+        assertTrue(snap.right[Pose.ELBOW] > -10);
+        assertTrue(chest.rootDrop - snap.rootDrop < .4);
+    }
+
+    @Test public void oneHandGivesWayAndPressureDoesNotMoveTheSoles() throws Exception {
+        Scene s = planet();
+        RigSample rig = new RigSample();
+        Pose.Key steady = at(s, 338), loose = at(s, 338);
+        PlanetPressure.apply(steady, 47, 0, .2, 1, .26, 0, 0);
+        PlanetPressure.apply(loose, 47, 0, .2, .35, .26, 0, 0);
+        planted(steady, rig);
+        double before = rig.points[RigSample.HAND + RigSample.LEFT][1];
+        planted(loose, rig);
+        assertTrue(loose.rootDrop - steady.rootDrop > 1);
+        assertTrue(before - rig.points[RigSample.HAND + RigSample.LEFT][1] > .18);
+        assertTrue(rig.points[RigSample.HAND][1] - rig.points[RigSample.HAND + RigSample.LEFT][1] > .15);
+        for (int t = 0; t < 160; ++t) {
+            double wave = PlanetPressure.wave(t);
+            assertTrue(wave >= 0 && wave <= 1);
+            Pose.Key k = at(s, 338);
+            PlanetPressure.apply(k, t, 0, 1, .35, 0, 0, 0, wave);
+            planted(k, rig);
+            if (t >= 92 && t < 132) {
+                Scene.Sample c = new Scene.Sample();
+                PlanetPressure.brace(c, t);
+                for (double[] point : rig.points) inFrame(c, s.stand, point, .79);
+            }
+        }
+        assertEquals(0, PlanetPressure.wave(0), EPS);
+        for (int t = 30; t <= 33; t++) assertEquals(1, PlanetPressure.wave(t), EPS);
+        assertEquals(0, PlanetPressure.wave(45), EPS);
+    }
+
+    @Test public void lastShotShowsKneeAndPalmBeforeFade() throws Exception {
+        Scene s = planet();
+        RigSample rig = new RigSample();
+        Scene.Sample c = new Scene.Sample();
+        for (int t = 405; t < 432; t++) {
+            s.sample(t, c);
+            planted(at(s, t), rig);
+            for (double[] point : rig.points) inFrame(c, s.stand, point, .88);
+            if (t < 416) continue;
+            assertTrue(rig.points[RigSample.KNEE][1] < .08);
+            assertTrue(rig.points[RigSample.KNEE + RigSample.LEFT][1] > .2);
+            assertTrue(rig.points[RigSample.HAND][1] > 0 && rig.points[RigSample.HAND][1] < .1);
+        }
+        for (Scene.Event event : s.events) if (event.type == Scene.Type.FADE)
+            assertTrue(event.t >= 432 || event.t + event.duration <= 405);
+    }
 }

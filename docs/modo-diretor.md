@@ -141,3 +141,21 @@ O feixe abre um disco horizontal sob o planeta que cai. A borda permanece a 62 b
 | 369–408 | Extensão e recuperação | inOut | Abertura no 373, retorno ao plano e dissipação |
 
 Use `/amdiretor planeta 293` para comparar 309, 310, 318, 332, 373 e 390. O relógio do diretor pula a disputa interativa. Para ver a pressão progressiva use `/orathion treino planeta` e segure Usar item. Confira a volta à pose do jogador e a barra durante o plano lateral. Repita com `/orathion treino ajuda:veterano,terra` para verificar o reforço e os pilares. Em instalações com JSON editado, confira se o arquivo local contém o contato no tick 310 antes do teste.
+
+## Etapa 6 · Disputa solo e exaustão
+
+O roteiro mantém os 442 ticks e a sustentação no 338. Durante a disputa, o servidor continua decidindo vitória, derrota e consumo. Os pulsos extras são visuais e sonoros. A animação de entrada e a recuperação também se aplicam quando há aliados sem veterano. O desfecho do corte usa a cena própria.
+
+| Ticks | Ação e pose | Curva | Câmera e efeitos |
+|---|---|---|---|
+| 259–275 | Transferir peso à esquerda, levantar o pé de trás no 265 e firmar no 268 | inOut e easeOutCubic | Três quartos. Feixe a partir do 275 |
+| 329–335 | Ceder sob o planeta com ambos os pés firmes | easeOutCubic | Poeira nas duas solas, pausa de três ticks |
+| Disputa a partir do 338 | Tranco nos quatro braços de Orathion, queda da barreira, recuo do peito e dos cotovelos | inOut | Primeiro pico no tick 30 da disputa. Repetir a cada 44 ticks. O perfil de 54 a 91 dá lugar ao rosto do mago de 92 a 131 |
+| 364–372 | Subir o quadril até 366, abrir o peito até 368, disparar as palmas no 369 | inOut e easeOutCubic | Reduzir brilho e volume durante o preparo. Pausa de três ticks |
+| 373–404 | Repelir o planeta enquanto os ombros descem | spring e easeOutCubic | Plano aberto até a saída do planeta |
+| 405–442 | Apoiar o joelho direito e a mão no 416, respirar e levantar o olhar | easeOutCubic e inOut | Som de pedra, poeira e tremor. O branco começa no 432 |
+
+1. Na cópia de teste, conferir se a cena instalada inclui a pose do tick 366 e a câmera do 405. Preservar roteiros locais personalizados.
+2. Usar `/orathion treino planeta` e segurar Usar item. Soltar por um segundo e retomar. Conferir a queda da mão esquerda, a perda de luz daquele fluxo e as fissuras junto aos pés. A janela de graça inicial não deve simular perda de força.
+3. Usar `/amdiretor planeta 364` para conferir a ordem da extensão e `/amdiretor planeta 405` para o apoio final. A disputa depende do treino interativo.
+4. Conferir volume na cópia do modpack e comparar com o treino de aliados. A redução do ganho de reprodução não substitui a medição dos picos da mistura.
