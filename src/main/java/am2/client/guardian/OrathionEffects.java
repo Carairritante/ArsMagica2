@@ -130,8 +130,9 @@ public final class OrathionEffects {
 		if (now != phase) {
 			phase = now;
 			if (now == 1) shownHealth = 0D;
-			if (now > 0) OrathionSky.setMood(now == 1 ? .2F : now == 2 ? .5F : 1F);
 		}
+		// every tick, because a scene that ends leaves the sky calm
+		if (now > 0) OrathionSky.setMood(now == 1 ? .2F : now == 2 ? .5F : 1F);
 		if (boss == null) return;
 		double share = boss.getHealth() / Math.max(1F, boss.getMaxHealth());
 		shownHealth += Math.max(-.004D, Math.min(.02D, share - shownHealth));

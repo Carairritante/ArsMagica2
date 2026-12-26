@@ -41,8 +41,8 @@ public class OrathionFightEvents {
 		OrathionFight f = fight(hit);
 		if (f == null || event.source == DamageSource.outOfWorld) return;
 		Entity by = event.source.getEntity();
-		// who has fallen neither hits nor is hit, and the echoes do not fight one another
+		// who has fallen neither hits nor is hit, and only the players hurt an echo
 		if (f.isFallen(hit) || by instanceof EntityPlayer && f.isFallen((EntityLivingBase)by)
-				|| f.isEcho(hit) && by instanceof EntityLivingBase && !(by instanceof EntityPlayer)) event.setCanceled(true);
+				|| f.isEcho(hit) && !(by instanceof EntityPlayer)) event.setCanceled(true);
 	}
 }

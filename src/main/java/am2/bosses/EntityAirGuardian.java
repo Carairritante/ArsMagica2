@@ -14,6 +14,7 @@ import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
 import am2.playerextensions.ExtendedProperties;
+import am2.worldgen.orathion.OrathionRealm;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -302,7 +303,7 @@ public class EntityAirGuardian extends AM2Boss implements IArenaBoss{
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
-		if (posY < AirRules.LOWEST && !arena.isOpen()){
+		if (posY < AirRules.LOWEST && !arena.isOpen() && !OrathionRealm.isRealm(worldObj)){
 			AirShow.send(this, AirShow.GONE, posX, posY, posZ);
 			setDead();
 			return;

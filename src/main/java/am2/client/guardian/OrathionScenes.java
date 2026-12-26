@@ -31,6 +31,11 @@ final class OrathionScenes {
 		t.addVertex(x + dx * from - dz * right, y, z + dz * from + dx * right);
 	}
 
+	/** Less light from what is on top of the camera: who is hit still has to see the way out. */
+	private static double soft(double x, double y, double z) {
+		return .22D + .78D * GuardianShapes.clamp((Math.sqrt(x * x + y * y + z * z) - 4D) / 14D);
+	}
+
 	/** A beam bright along its middle that fades to the sides. Inside a batch of quads. */
 	private static void glow(Tessellator t, double[] a, double[] b, double halfA, double halfB, float[] tint, double white, double alpha) {
 		double[] s = GuardianShapes.unit(GuardianShapes.cross(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, a));
@@ -392,11 +397,11 @@ final class OrathionScenes {
 			EntityOrathion boss = OrathionEffects.boss();
 			double cx = place(px, x) - cam[0], cy = y + .06D - cam[1], cz = place(pz, z) - cam[2], r = am2.bosses.orathion.fight.OrathionRules.GAZE_RADIUS;
 			GuardianDraw.ring(t, cx, cy, cz, r * .9D, r, burns ? GOLD : GuardianDraw.DANGER, .4D, .9D, .9D);
-			GuardianDraw.ring(t, cx, cy, cz, 0, r, burns ? GuardianDraw.EMBER : GuardianDraw.DANGER, .2D, burns ? .9D : .2D, .3D);
-			if (burns) GuardianDraw.wall(t, cx, cy, cz, r * .5D, r * .9D, 4.5D, GOLD, .4D, .7D, frame());
+			GuardianDraw.ring(t, cx, cy, cz, 0, r, burns ? GuardianDraw.EMBER : GuardianDraw.DANGER, .2D, burns ? .9D * soft(cx, cy, cz) : .2D, .3D);
+			if (burns) GuardianDraw.wall(t, cx, cy, cz, r * .5D, r * .9D, 4.5D, GOLD, .4D, .7D * soft(cx, cy, cz), frame());
 			if (boss == null) return;
 			Vec3 face = boss.getFace();
-			double flick = .9D + .1D * Math.sin(GuardianDraw.now() * 50D);
+			double flick = (.9D + .1D * Math.sin(GuardianDraw.now() * 50D)) * soft(cx, cy, cz);
 			t.startDrawingQuads();
 			for (int eye = -1; eye <= 1; eye += 2) {
 				double[] a = {face.xCoord + eye * 3.2D - cam[0], face.yCoord + 1D - cam[1], face.zCoord + 1D - cam[2]}, b = {cx + eye * .5D, cy, cz};
@@ -415,7 +420,7 @@ final class OrathionScenes {
 		@Override
 		void stars(Tessellator t, double[] cam, double[][] view) {
 			if (!burns) return;
-			GuardianDraw.colour(t, GOLD, .5D, .9D);
+			GuardianDraw.colour(t, GOLD, .5D, .9D * soft(place(px, x) - cam[0], y - cam[1], place(pz, z) - cam[2]));
 			GuardianDraw.sprite(t, view, place(px, x) - cam[0], y + .8D - cam[1], place(pz, z) - cam[2], 5.5D, age() * 3D);
 		}
 	}

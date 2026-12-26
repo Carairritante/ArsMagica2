@@ -92,6 +92,7 @@ public final class OrathionFight {
 	private final List<Integer> deck = new ArrayList<Integer>();
 	private EntityOrathionLimb core;
 	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
+	private int lastLaw;
 	private Law law = Law.NONE;
 	private SpellElement lawElement = SpellElement.NONE;
 	private boolean over, inScene, lastCall, goldenFirst;
@@ -278,6 +279,13 @@ public final class OrathionFight {
 		}
 	}
 
+	/** Never the same Law twice in a row. */
+	private Law nextLaw() {
+		int next = lastLaw == 0 ? 1 + random.nextInt(3) : 1 + (lastLaw + random.nextInt(2)) % 3;
+		lastLaw = next;
+		return Law.values()[next];
+	}
+
 	/** Every attack, Guardian and Law goes away at once. */
 	private void clear() {
 		for (Attack a : attacks) a.stop();
@@ -317,7 +325,7 @@ public final class OrathionFight {
 		// the next ones come when the first are beaten
 		if (waveIn == -2 && echoes.count() == 0) waveIn = 200;
 		if (phase != 2 && law == Law.NONE && lawIn > 0 && --lawIn == 0) {
-			attacks.add(new OrathionAttacks.Decree(this, Law.values()[1 + random.nextInt(3)]));
+			attacks.add(new OrathionAttacks.Decree(this, nextLaw()));
 			lawIn = phase == 1 ? 260 : 420;
 		}
 		for (Attack a : attacks) if (!(a instanceof OrathionAttacks.Decree)) {
