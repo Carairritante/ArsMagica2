@@ -68,6 +68,8 @@ public final class ClientDirector {
     private static final int PENDING_TIMEOUT = 100;
     /** Atraso tolerado para um som ainda tocar (a cena sempre chega alguns ticks depois). */
     private static final int LATE_SOUND_TICKS = 10;
+    /** De quanto em quanto tempo soa a mana que os amigos entregam. */
+    private static final int GIFT_TICKS = 30;
     /** Estes sons são estéreo e tocam no volume cheio. */
     private static final String ORATHION = "arsmagica2:orathion.";
     private static final Object DISCONNECTED = new Object();
@@ -102,7 +104,11 @@ public final class ClientDirector {
         int demo = -1;
         /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
         final Effort effort = new Effort();
+        /** Trincas já ouvidas no escudo e há quantos ticks os amigos dão mana. */
+        int cracks, giftAge;
         boolean freed, pressing;
+        /** Quem está em cena é desenhado mesmo com o corpo longe de onde o jogador está de verdade. */
+        Entity unculled;
         IRenderHandler savedSky, stageSky;
 
         /** Parada enquanto o jogador-âncora sustenta o Mana Shield gigante. */
@@ -203,6 +209,7 @@ public final class ClientDirector {
         // Reafirma os bloqueios caso o jogo ou outro mod os tenha trocado.
         active.player.movementInput = active.idleInput;
         mc.gameSettings.thirdPersonView = 0;
+        keepDrawn(active);
         if (!mc.isGamePaused()) {
             playDueEvents();
             spawnParticles();
@@ -240,11 +247,21 @@ public final class ClientDirector {
     /** O botão de lançar magia alimenta o escudo; o servidor desconta a mana e decide. */
     private void sustain() {
         active.effort.tick();
+        contestSounds(active.effort.view(1));
         boolean pressing = mc.currentScreen == null && isDown(mc.gameSettings.keyBindUseItem.getKeyCode());
         // Repete de vez em quando, para uma mensagem perdida na troca de estado não travar ninguém.
         if (pressing == active.pressing && active.holdAge % 10 != 1) return;
         active.pressing = pressing;
         Net.channel.sendToServer(new HoldMessage(active.session, pressing));
+    }
+
+    /** O escudo trinca a cada quarto que o planeta avança, e a mana dos amigos soa enquanto chega. */
+    private void contestSounds(Effort.View effort) {
+        int cracks = (int) (effort.danger * 4);
+        if (cracks > active.cracks) OrathionSounds.scene("shield_crack", 1, (float) (1 - 0.06 * cracks));
+        active.cracks = cracks;
+        if (effort.helpers.length == 0) active.giftAge = 0;
+        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", 0.8F, 1);
     }
 
     private static boolean isDown(int code) {
@@ -408,6 +425,7 @@ public final class ClientDirector {
         p.player.movementInput = p.idleInput;
         mc.mouseHelper = p.frozenMouse;
         mc.gameSettings.thirdPersonView = 0;
+        keepDrawn(p);
         try {
             pose(p, p.elapsed);
             mc.renderViewEntity = p.camera;
@@ -415,6 +433,21 @@ public final class ClientDirector {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
         }
+    }
+
+    /** O jogo corta quem está fora da tela pela posição de verdade, que a pose da cena não muda. */
+    private static void keepDrawn(Playback p) {
+        Entity subject = p.world.getEntityByID(p.subject);
+        if (subject == p.unculled) return;
+        releaseDrawn(p);
+        if (subject == null || subject.ignoreFrustumCheck) return;
+        subject.ignoreFrustumCheck = true;
+        p.unculled = subject;
+    }
+
+    private static void releaseDrawn(Playback p) {
+        if (p.unculled != null) p.unculled.ignoreFrustumCheck = false;
+        p.unculled = null;
     }
 
     private boolean isStillValid() {
@@ -427,6 +460,7 @@ public final class ClientDirector {
         Playback p = active;
         if (p == null) return;
         active = null;
+        releaseDrawn(p);
         returnLook();
         performer.restore();
         modelMod.restore();
