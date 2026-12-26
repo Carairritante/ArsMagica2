@@ -67,6 +67,8 @@ public final class Scene {
         CRACK,
         /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
         BLOCKS,
+        /** ward: a coluna de mana que sai das mãos de quem segura (0 a 1). */
+        BEAM,
         /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
         /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */

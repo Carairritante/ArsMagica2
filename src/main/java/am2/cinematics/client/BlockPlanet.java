@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL20;
  * não tem shaders, {@link #ready} é falso e a cena segue com o planeta liso.
  */
 final class BlockPlanet {
-    private static final String SHADERS = "/assets/arsmagica2/shaders/orathion_blocks.";
+    private static final String SHADERS = "/assets/arsmagica2/shaders/";
     private static final String[] ATTRIBUTES = { "aPos", "aUv", "aColor", "aInfo" };
     /** Quando a frente passa deste ângulo, todos os blocos já assentaram. */
     private static final double WHOLE = 3.6;
@@ -81,7 +81,7 @@ final class BlockPlanet {
         BlockWorld done = built;
         if (done == null) return false;
         try {
-            if (program == 0) program = compile();
+            if (program == 0) program = compile("orathion_blocks", ATTRIBUTES);
         } catch (IOException e) {
             LogManager.getLogger("AM2").error("O planeta do Orathion fica liso", e);
             failed = true;
@@ -278,11 +278,11 @@ final class BlockPlanet {
         GL20.glUniformMatrix4(at(name), false, sixteen);
     }
 
-    private static int compile() throws IOException {
+    static int compile(String name, String... attributes) throws IOException {
         int id = GL20.glCreateProgram();
         for (int i = 0; i < 2; i++) {
-            InputStream in = BlockPlanet.class.getResourceAsStream(SHADERS + (i == 0 ? "vert" : "frag"));
-            if (in == null) throw new IOException("falta o shader dos blocos");
+            InputStream in = BlockPlanet.class.getResourceAsStream(SHADERS + name + (i == 0 ? ".vert" : ".frag"));
+            if (in == null) throw new IOException("falta o shader " + name);
             ByteArrayOutputStream text = new ByteArrayOutputStream();
             try {
                 byte[] part = new byte[4096];
@@ -296,7 +296,7 @@ final class BlockPlanet {
             if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == 0) throw new IOException(GL20.glGetShaderInfoLog(shader, 4000));
             GL20.glAttachShader(id, shader);
         }
-        for (int i = 0; i < ATTRIBUTES.length; i++) GL20.glBindAttribLocation(id, i, ATTRIBUTES[i]);
+        for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
         GL20.glLinkProgram(id);
         if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) throw new IOException(GL20.glGetProgramInfoLog(id, 4000));
         return id;

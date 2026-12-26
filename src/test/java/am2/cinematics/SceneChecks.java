@@ -26,7 +26,10 @@ public final class SceneChecks {
             if (actor.type == Scene.ActorType.WARD) require(actor.sample(scene.sustain, shield), "escudo em cena");
         }
         require(shield.open == 1, "o escudo já cobre a arena");
-        require(Math.abs(world.pos[1] - world.scale - shield.scale) < 3, "o planeta encosta no alto do escudo");
+        // A tela tem 0,49 da largura em altura e fica 13 blocos abaixo do mar do planeta (WorldScreen).
+        double pressed = world.pos[1] - world.scale - 13;
+        require(shield.scale > 150, "o escudo fecha em volta do mundo, não do jogador");
+        require(pressed < 0.3 * shield.scale && pressed > 3, "o planeta afunda a tela sem encostar na arena");
         for (Scene.Event e : scene.events) {
             require(e.type != Scene.Type.FADE || scene.sustain < e.t || scene.sustain >= e.t + e.duration,
                     "um clarão parado na tela durante a pausa");

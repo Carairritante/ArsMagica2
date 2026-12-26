@@ -28,7 +28,8 @@ void main() {
 	vec3 to = uTouch.xyz - vPos;
 	float near = uTouch.w / (1. + dot(to, to) * .0016);
 	light += vec3(.18, .48, .85) * near * (.55 + .45 * max(dot(vNormal, normalize(to)), 0.));
-	light *= vColor.a;
+	// with the glare of the shield behind it, the ground above the player is in shadow
+	light *= vColor.a * (1. - .52 * min(1., uTouch.w));
 	// where it breaks, lava shows among burnt blocks and lights the ones beside it
 	float open = max(0., uCracks - .18) * 1.25, hot = smoothstep(1. - open * .5, 1. - open * .5 + .04, vCrack) * step(.181, uCracks);
 	float warm = smoothstep(.80 - open * .60, 1., vCrack) * min(1., open * 3.);
