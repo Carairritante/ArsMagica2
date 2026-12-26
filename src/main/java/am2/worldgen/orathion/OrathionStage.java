@@ -50,10 +50,23 @@ public final class OrathionStage {
 		return plan;
 	}
 
-	/** Columns of 16 x 16 x (TOP - BOTTOM), by chunk. */
+	/** False for a lone island, which has no disc to keep clear. */
+	private final boolean whole;
+	/** 16 x 16 x 128 blocks, by chunk. */
 	private final Map<Long, byte[]> chunks = new HashMap<Long, byte[]>();
 
+	/** One island alone, with its tower, to be seen from very far. */
+	OrathionStage(int r, int seed, int height){
+		whole = false;
+		island(0, 80, 0, r, seed, height > 0, height);
+	}
+
+	Iterable<Map.Entry<Long, byte[]>> parts(){
+		return chunks.entrySet();
+	}
+
 	private OrathionStage(){
+		whole = true;
 		rocks();
 		// The two big islands of the picture, one on each side, and the smaller ones behind them.
 		island(-110, 82, -30, 17, 11, true, 25);
@@ -112,10 +125,10 @@ public final class OrathionStage {
 
 	private void put(int x, int y, int z, byte id){
 		if (y < BOTTOM || y >= TOP) return;
-		if (id != AIR && y > CLEAR_Y && x * x + z * z < CLEAR_RADIUS * CLEAR_RADIUS) return;
+		if (id != AIR && whole && y > CLEAR_Y && x * x + z * z < CLEAR_RADIUS * CLEAR_RADIUS) return;
 		long key = key(x >> 4, z >> 4);
 		byte[] part = chunks.get(key);
-		if (part == null) chunks.put(key, part = new byte[16 * 16 * (TOP - BOTTOM)]);
+		if (part == null) chunks.put(key, part = new byte[1 << 15]);
 		part[index(x, y, z)] = id;
 	}
 

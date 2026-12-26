@@ -86,6 +86,7 @@ public final class OrathionSky extends IRenderHandler {
 			wrath(seen);
 			stars(seen);
 			planets(seen);
+			OrathionFarIslands.draw(partialTicks, seen);
 		}
 		GL11.glPopAttrib();
 		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
@@ -182,7 +183,7 @@ public final class OrathionSky extends IRenderHandler {
 		float warm = random.nextFloat();
 		float r = bright * (warm < .3F ? .72F : 1), g = bright * (warm < .3F ? .84F : warm > .8F ? .82F : .95F), l = bright * (warm > .8F ? .62F : 1);
 		boolean big = random.nextInt(26) == 0;
-		double size = big ? .42 + .35 * random.nextDouble() : .055 + .11 * Math.pow(random.nextDouble(), 3);
+		double size = big ? .42 + .35 * random.nextDouble() : .075 + .14 * Math.pow(random.nextDouble(), 3);
 		// A small star is a diamond; a big one has four long points.
 		int points = big ? 8 : 4;
 		for (int i = 0; i < points; i++){

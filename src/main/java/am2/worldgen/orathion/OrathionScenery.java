@@ -14,6 +14,7 @@ import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.util.Random;
 
@@ -24,6 +25,8 @@ public final class OrathionScenery {
 	private static final int REACH = OrathionRealm.ARENA_RADIUS + 1, SIDE = 2 * REACH + 1;
 
 	private int circle = -1, circleSlot;
+	/** Whether the figure being drawn is the soft light around the lines, and not the lines. */
+	private boolean glow;
 	private final boolean[] solid = new boolean[SIDE * SIDE];
 	private long lastLook;
 
@@ -74,9 +77,9 @@ public final class OrathionScenery {
 
 	// ---------------------------------------------------------------- clouds
 
-	private static final double[] LAYERS = { 45, 48.5, 52, 55, 58, 61, 64 };
+	private static final double[] LAYERS = { 47, 54, 59.5, 64 };
 
-	/** Seven torn sheets, one over the other: from the disc they look like one thick sea. */
+	/** Four torn sheets, one over the other: from the disc they look like one thick sea. */
 	private static void clouds(double x, double y, double z){
 		OpenGlHelper.glBlendFunc(770, 771, 1, 0);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
@@ -95,7 +98,7 @@ public final class OrathionScenery {
 
 	private static void tint(Tessellator t, float height, float alpha, float haze){
 		float mood = OrathionSky.mood();
-		float r = OrathionArt.mix(.30F, .62F, height), g = OrathionArt.mix(.17F, .44F, height), b = OrathionArt.mix(.50F, .86F, height);
+		float r = OrathionArt.mix(.40F, .80F, height), g = OrathionArt.mix(.25F, .62F, height), b = OrathionArt.mix(.60F, .97F, height);
 		r = OrathionArt.mix(r, .86F * (.45F + .55F * height), mood);
 		g = OrathionArt.mix(g, .36F * (.45F + .55F * height), mood);
 		b = OrathionArt.mix(b, .30F * (.45F + .55F * height), mood);
@@ -106,9 +109,9 @@ public final class OrathionScenery {
 	private static void sheet(int layer, double x, double y, double z, double reach){
 		double high = LAYERS[layer], time = OrathionSky.seconds();
 		float height = layer / (LAYERS.length - 1F), near = OrathionArt.smooth(.2F, 4, (float)Math.abs(y - high));
-		float thick = (1 - .42F * height) * near;
+		float thick = (1 - .62F * height) * near;
 		if (thick <= 0) return;
-		double scale = 1 / (118.0 + 17 * layer), u0 = layer * .37 + time * (.0011 + .0004 * layer), v0 = layer * .61 + time * .0007;
+		double scale = 1 / (150.0 + 21 * layer), u0 = layer * .37 + time * (.0011 + .0004 * layer), v0 = layer * .61 + time * .0007, co = Math.cos(layer * 2.4), si = Math.sin(layer * 2.4);
 		Tessellator t = Tessellator.instance;
 		double[] rings = { 0, .1, .22, .36, .52, .68, .84, 1 };
 		for (int k = 0; k < rings.length - 1; k++){
@@ -119,7 +122,8 @@ public final class OrathionScenery {
 					double r = rings[k + e] * reach, px = x + sin * r, pz = z + cos * r;
 					float f = (float)rings[k + e];
 					tint(t, height, thick * (1 - f * f) * .92F, f * .85F);
-					t.addVertexWithUV(px, high + .8 * Math.sin(px * .05 + time * .2 + layer) * Math.cos(pz * .043), pz, px * scale + u0, pz * scale + v0);
+					// Each sheet is turned its own way: the same shapes at several heights would look like a zoom.
+					t.addVertexWithUV(px, high + .8 * Math.sin(px * .05 + time * .2 + layer) * Math.cos(pz * .043), pz, (px * co - pz * si) * scale + u0, (px * si + pz * co) * scale + v0);
 				}
 			}
 			t.draw();
@@ -185,7 +189,8 @@ public final class OrathionScenery {
 		for (int pass = 0; pass < 2; pass++){
 			GL11.glNewList(circle + pass, GL11.GL_COMPILE);
 			Tessellator.instance.startDrawingQuads();
-			figure(pass == 0 ? 2.6 : 1);
+			glow = pass == 0;
+			figure();
 			Tessellator.instance.draw();
 			GL11.glEndList();
 		}
@@ -195,11 +200,14 @@ public final class OrathionScenery {
 		if (circle < 0) return;
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
-		GL11.glPolygonOffset(-1, -2);
+		GL11.glPolygonOffset(-2, -6);
 		float beat = (float)(.5 + .5 * Math.sin(OrathionSky.seconds() * 1.3)), mood = OrathionSky.mood();
-		OpenGlHelper.glBlendFunc(770, 1, 1, 0);
-		GL11.glColor4f(1, .56F - .2F * mood, .14F, .20F + .10F * beat + .2F * mood);
+		float light = .34F + .16F * beat + .3F * mood;
+		GL14.glBlendColor(light, light * (1 - .3F * mood), light, 1);
+		GL11.glBlendFunc(GL11.GL_CONSTANT_COLOR, GL11.GL_ONE);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
 		GL11.glCallList(circle);
+		GL11.glShadeModel(GL11.GL_FLAT);
 		OpenGlHelper.glBlendFunc(770, 771, 1, 0);
 		GL11.glColor4f(1, .84F - .22F * mood, .46F - .2F * mood, .86F + .10F * beat);
 		GL11.glCallList(circle + 1);
@@ -212,31 +220,31 @@ public final class OrathionScenery {
 			{ 0,3,2,3, 1,3,1,0, 0,0,2,1 }, { 0,0,2,3, 0,3,2,0, 1,0,1,1 }, { 0,0,0,3, 2,0,2,3, 0,2,2,1 }, { 0,1,1,3, 1,3,2,1, 1,3,1,0 },
 			{ 0,3,0,1, 0,1,2,1, 2,3,2,0 }, { 0,0,2,1, 2,1,0,2, 0,2,2,3 }, { 1,0,0,1, 0,1,1,2, 1,2,2,1, 1,2,1,3 }, { 0,0,0,3, 0,3,2,3, 0,0,1,1 } };
 
-	private void figure(double wide){
-		ring(0, 0, 40, .34 * wide);
-		ring(0, 0, 38.9, .16 * wide);
-		ring(0, 0, 34.2, .20 * wide);
-		ring(0, 0, 33.4, .13 * wide);
-		ring(0, 0, 21.5, .15 * wide);
-		ring(0, 0, 12, .22 * wide);
-		ring(0, 0, 11.2, .12 * wide);
+	private void figure(){
+		ring(0, 0, 40, .34);
+		ring(0, 0, 38.9, .16);
+		ring(0, 0, 34.2, .20);
+		ring(0, 0, 33.4, .13);
+		ring(0, 0, 21.5, .15);
+		ring(0, 0, 12, .22);
+		ring(0, 0, 11.2, .12);
 		// Ten long letters, one for each element, and small ones between them.
-		for (int i = 0; i < 60; i++) rune(RUNES[(i * 7 + i / 12) % RUNES.length], i * Math.PI / 30, 36.5, i % 6 == 0 ? .92 : .56, .15 * wide);
+		for (int i = 0; i < 60; i++) rune(RUNES[(i * 7 + i / 12) % RUNES.length], i * Math.PI / 30, 36.5, i % 6 == 0 ? .92 : .56, .15);
 		// The star with ten points, drawn in one stroke, and the two triangles inside it.
-		star(10, 3, 33.4, 0, .17 * wide);
-		star(3, 1, 21.5, 0, .19 * wide);
-		star(3, 1, 21.5, Math.PI / 3, .19 * wide);
+		star(10, 3, 33.4, 0, .17);
+		star(3, 1, 21.5, 0, .19);
+		star(3, 1, 21.5, Math.PI / 3, .19);
 		for (int i = 0; i < 10; i++){
 			double turn = i * Math.PI / 5, x = Math.sin(turn) * 27.6, z = Math.cos(turn) * 27.6;
-			ring(x, z, 2.5, .15 * wide);
-			rune(RUNES[(i * 5 + 1) % RUNES.length], turn, 27.6, .8, .15 * wide);
+			ring(x, z, 2.5, .15);
+			rune(RUNES[(i * 5 + 1) % RUNES.length], turn, 27.6, .8, .15);
 		}
 		for (int i = 0; i < 24; i++){
 			double turn = i * Math.PI / 12, from = i % 2 == 0 ? 8.6 : 10;
-			line(Math.sin(turn) * from, Math.cos(turn) * from, Math.sin(turn) * 11.2, Math.cos(turn) * 11.2, .12 * wide);
+			line(Math.sin(turn) * from, Math.cos(turn) * from, Math.sin(turn) * 11.2, Math.cos(turn) * 11.2, .12);
 		}
-		ring(0, 0, 4, .16 * wide);
-		star(5, 2, 8.6, 0, .13 * wide);
+		ring(0, 0, 4, .16);
+		star(5, 2, 8.6, 0, .13);
 	}
 
 	private void star(int points, int jump, double r, double turn, double wide){
@@ -280,7 +288,22 @@ public final class OrathionScenery {
 		int cx = (int)Math.floor((x0 + x1 + x2 + x3) / 4 + .5) + REACH, cz = (int)Math.floor((z0 + z1 + z2 + z3) / 4 + .5) + REACH;
 		if (cx < 0 || cz < 0 || cx >= SIDE || cz >= SIDE || !solid[cx * SIDE + cz]) return;
 		Tessellator t = Tessellator.instance;
-		double y = FLOOR + .012;
+		double y = FLOOR + .015;
+		if (glow){
+			// Each side of the line fades to nothing a little way off.
+			double wx = x1 - x0, wz = z1 - z0, n = .62 / Math.max(1e-6, Math.sqrt(wx * wx + wz * wz));
+			double ux = x2 - x3, uz = z2 - z3, m = .62 / Math.max(1e-6, Math.sqrt(ux * ux + uz * uz));
+			double ax = (x0 + x1) / 2 + .5, az = (z0 + z1) / 2 + .5, bx = (x2 + x3) / 2 + .5, bz = (z2 + z3) / 2 + .5;
+			for (int side = -1; side <= 1; side += 2){
+				t.setColorOpaque_F(1, .52F, .12F);
+				t.addVertex(ax, y, az);
+				t.addVertex(bx, y, bz);
+				t.setColorOpaque_F(0, 0, 0);
+				t.addVertex(bx + side * ux * m, y, bz + side * uz * m);
+				t.addVertex(ax + side * wx * n, y, az + side * wz * n);
+			}
+			return;
+		}
 		t.addVertex(x0 + .5, y, z0 + .5);
 		t.addVertex(x1 + .5, y, z1 + .5);
 		t.addVertex(x2 + .5, y, z2 + .5);

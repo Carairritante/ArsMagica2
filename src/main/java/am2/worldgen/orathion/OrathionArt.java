@@ -137,16 +137,31 @@ final class OrathionArt {
 		}
 		if (y < .05F){
 			// The sea of clouds that never ends, seen from above; far away it is only haze.
-			float depth = Math.max(.02F, -y), far = 1 / (depth + .05F);
-			float px = x * far * .9F, pz = z * far * .9F;
-			float bank = fbm(px + 3, 0, pz, 21, 6), light = bank - fbm(px + 3.18F, .1F, pz + .18F, 21, 6);
-			float shape = smooth(.34F, .70F, bank);
-			float near = smooth(.03F, .22F, depth) * smooth(.05F, -.02F, y);
+			float depth = Math.max(.03F, -y);
+			float px = 1.5F * x / depth, pz = 1.5F * z / depth;
+			float bank = lumps(px, pz), light = bank - lumps(px + .16F, pz + .16F);
+			float shape = smooth(.22F, .80F, bank);
+			float near = smooth(.035F, .20F, depth);
 			for (int k = 0; k < 3; k++){
-				float cloud = mix(k == 0 ? .125F : k == 1 ? .070F : .245F, k == 0 ? .47F : k == 1 ? .335F : .66F, shape) + 1.1F * light * (k == 1 ? .8F : 1);
+				float cloud = mix(k == 0 ? .185F : k == 1 ? .110F : .310F, k == 0 ? .52F : k == 1 ? .385F : .68F, shape) + .45F * light * (k == 1 ? .8F : 1);
 				c[k] = mix(c[k], cloud, near);
 			}
 		}
+	}
+
+	/** Noise folded upwards: round heaps with dark creases between them, like clouds from above. */
+	private static float lumps(float x, float z){
+		float sum = 0, size = .5F, all = 0, bent = 1.1F * (fbm(x * .5F, 3, z * .5F, 22, 3) - .5F);
+		x += bent;
+		z -= bent;
+		for (int o = 0; o < 5; o++){
+			sum += size * Math.abs(2 * noise(x, o * 3.3F, z, 23 + o) - 1);
+			all += size;
+			size *= .52F;
+			x = x * 2.03F + 7.1F;
+			z = z * 2.03F + 5.3F;
+		}
+		return .55F * clamp(1.7F * sum / all) + .45F * smooth(.3F, .7F, fbm(x * .02F, 1, z * .02F, 24, 3));
 	}
 
 	// ---------------------------------------------------------------- the clouds near the disc
@@ -159,25 +174,35 @@ final class OrathionArt {
 			for (int i = 0; i < CLOUD; i++){
 				float u = 6F * i / CLOUD, v = 6F * j / CLOUD;
 				float bu = tiled(u, v, 31, 3) - .5F, bv = tiled(u, v, 32, 3) - .5F;
-				thick[j * CLOUD + i] = tiled(u + 1.3F * bu, v + 1.3F * bv, 33, 6);
+				float heaps = clamp(1.75F * folded(u + .8F * bu, v + .8F * bv, 34, 6));
+				thick[j * CLOUD + i] = .5F * heaps + .5F * smooth(.28F, .72F, tiled(u + 1.1F * bu, v + 1.1F * bv, 33, 4));
 			}
 		for (int j = 0; j < CLOUD; j++)
 			for (int i = 0; i < CLOUD; i++){
-				float t = thick[j * CLOUD + i], beside = thick[(j + 5 & CLOUD - 1) * CLOUD + (i + 5 & CLOUD - 1)];
-				float light = clamp(.62F + 2.6F * (t - beside) + .35F * (t - .5F));
-				out[j * CLOUD + i] = (int)(255 * smooth(.40F, .74F, t)) << 24 | rgb(mix(.42F, 1, light), mix(.32F, .96F, light), mix(.62F, 1, light)) & 0xffffff;
+				float t = thick[j * CLOUD + i], beside = thick[(j + 8 & CLOUD - 1) * CLOUD + (i + 8 & CLOUD - 1)];
+				float light = clamp(.46F + 2.6F * (t - beside) + 1.2F * (t - .45F));
+				out[j * CLOUD + i] = (int)(255 * smooth(.30F, .60F, t)) << 24 | rgb(mix(.42F, 1, light), mix(.32F, .96F, light), mix(.62F, 1, light)) & 0xffffff;
 			}
 		return out;
 	}
 
 	private static float tiled(float u, float v, int seed, int count){
+		return tiled(u, v, seed, count, false);
+	}
+
+	private static float folded(float u, float v, int seed, int count){
+		return tiled(u, v, seed, count, true);
+	}
+
+	private static float tiled(float u, float v, int seed, int count, boolean fold){
 		float sum = 0, size = .5F, all = 0;
 		int period = 6;
 		for (int o = 0; o < count; o++){
 			int i = (int)Math.floor(u), j = (int)Math.floor(v);
 			float a = smooth(0, 1, u - i), b = smooth(0, 1, v - j);
 			int i0 = Math.floorMod(i, period), i1 = Math.floorMod(i + 1, period), j0 = Math.floorMod(j, period), j1 = Math.floorMod(j + 1, period);
-			sum += size * mix(mix(hash(i0, j0, o, seed), hash(i1, j0, o, seed), a), mix(hash(i0, j1, o, seed), hash(i1, j1, o, seed), a), b);
+			float n = mix(mix(hash(i0, j0, o, seed), hash(i1, j0, o, seed), a), mix(hash(i0, j1, o, seed), hash(i1, j1, o, seed), a), b);
+			sum += size * (fold ? Math.abs(2 * n - 1) : n);
 			all += size;
 			size *= .5F;
 			u *= 2;
