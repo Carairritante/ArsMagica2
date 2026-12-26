@@ -133,8 +133,8 @@ def build(name, layers, lufs, seconds, space='room', over=.35, seed=0, fade=.35,
         x[:48] *= np.linspace(0, 1, 48)[:, None]
     path = os.path.join(OUT, name + '.ogg')
     encode(x, path)
-    # two channels come out of the ogg with higher tops than they went in, and the game would cut those
-    for _ in range(4 if wide else 0):
+    # the tops can come out of the ogg higher than they went in, most of all with two channels, and the game would cut those
+    for _ in range(4):
         top = np.abs(np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4')).max()
         if top <= .99: break
         x = x * .95 / top

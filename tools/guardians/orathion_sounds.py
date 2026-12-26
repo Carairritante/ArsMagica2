@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sounds of Orathion, the First Mage. He has no mouth: nothing here is a voice. What is his is gold that groans, breath that only
+"""The sounds of Orathion, the First Mage. He has no mouth: nothing here is a voice. What is his is gold that groans (a gate, from after it has slammed), breath that only
 goes in, a brass so low that it is felt, and one bell, a tubular bell with the fifth over it, whenever he is meant. How, and what it
 needs: recorded.py. Seconds in the comments are what the scenes are timed to: change them only together with the scenes."""
 from recorded import S, air, chord, main, sound, sub
@@ -33,7 +33,7 @@ sound(O + 'rift_open', [
       lufs=-7, seconds=5.2, over=.45, **SCENE)
 # out of the tear, larger than it: 3 s of cloth, gold and air
 sound(O + 'hand_reach', [
-    S('whoosh_big/deep', -7, 0, .1, pan=[-.4, .3]), S('pass/flyby', -9, -2, 0, cut=[.3, 1.9], fade_in=.3, fade_out=.7), S('gate/metal', -11, -3, .1, cut=[.2, 1.4], fade_in=.3, fade_out=.5), S('knuckles/crack', -11, -2, .5, cut=[0, .5], events=dict(count=3, gap=.6, loose=.3), pan=.25),
+    S('whoosh_big/deep', -7, 0, .1, pan=[-.4, .3]), S('pass/flyby', -9, -2, 0, cut=[.3, 1.9], fade_in=.3, fade_out=.7), S('gate/metal', -11, -3, .1, cut=[.56, 1.6], fade_in=.3, fade_out=.5), S('knuckles/crack', -11, -2, .5, cut=[0, .5], events=dict(count=3, gap=.6, loose=.3), pan=.25),
     S('cloth/flag', -10, -5, .4, seed=1, events=dict(count=2, gap=1.1), pan=-.3), S('swell/gong', -9, -4, 0, cut=[1.4, 3.1], fade_in=1, fade_out=.8), S('rumble/quake', -4, -3, 0, dur=2.6, fade_in=.6, fade_out=.7), S('rocket/launch', -6, -9, 0, cut=[.8, 2.9], fade_in=1, fade_out=.8)],
       lufs=-9, seconds=3.6, over=.45, **SCENE)
 # five fingers, one after the other within a tenth of a second
@@ -49,7 +49,7 @@ sound(O + 'struggle', [
 # pulled over the ground towards the tear, faster and faster, into it at 4.0 s
 sound(O + 'drag', [
     S('slide/sweep', -10, -9, 0, events=dict(count=9, gap=.46, faster=.93, softer=-1.2)), S('break/rock', -4, -14, .2, events=dict(count=7, gap=.58, faster=.9, loose=.4, softer=-1.7), pan=.3), S('step/pebbles', -6, -11, 0, cut=[0, 1.2], events=dict(count=3, gap=1.2, softer=-4), pan=-.3), S('heart/beat', -3, -7, .2, cut=[0, .34], events=dict(count=7, gap=.62, faster=.9, softer=-1)),
-    S('wind/gale', -3, -4, 0, cut=[2, 6], level=[[0, -18], [3.9, 4]], fade_in=.4, fade_out=.05), S('riser/shepard', -4, -8, 0, ends=4.0, cut=[.6, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 3.6], level=[[0, -14], [3.9, 0]], fade_out=.05), *drawn(4.0, -1), S('explosion/far', -6, -2, 4.0, cut=[0, 1], fade_out=.8)],
+    S('wind/gale', -3, -4, 0, cut=[2, 6], level=[[0, -18], [3.9, 4]], fade_in=.4, fade_out=.05), S('riser/shepard', -4, -8, 0, ends=4.0, cut=[.6, 3.7]), S('rocket/launch', -4, -6, 0, cut=[.5, 3.6], level=[[0, -14], [3.9, 0]], fade_out=.05), *drawn(4.0, -1), S('explosion/near', -7, 5, 4.0), S('impact/suck', -5, 1, 3.5)],
       lufs=-8.5, seconds=5.0, fade=.6, wide=True, space='hall')
 # the mana message: it gathers in the hand, leaves at .5 s, and is heard going to four sides
 sound(O + 'call', [
@@ -64,7 +64,7 @@ sound(O + 'rift_close', [
 # he is there: from .8 s, all of him
 sound(O + 'presence', [
     *drawn(.8, -2), S('braam/brass', -10, 0, .8, cut=[.45, 3], fade_out=2, bend=[[0, 0], [4, -1]]), S('gong/hit', -11, 0, .8, cut=[0, 6], fade_out=4), S('swell/gong', -12, -4, 1.0, cut=[.8, 3.6], fade_in=1, fade_out=2.4), *bell(-1, .8, long=5),
-    S('gate/metal', -14, -5, 1.6, cut=[.2, 1.9], fade_in=.5, fade_out=1.4, pan=-.4), S('explosion/huge', -8, -1, .8, cut=[0, 2.6], fade_out=2.4), S('glass/clink', -2, -17, 1.8, scatter=dict(rate=6, rate_to=2, dur=3.6, pitch=9, gain=9, pan=.9)), sub(58, 26, 3.4, -2, .8)],
+    S('gate/metal', -14, -5, 1.6, cut=[.56, 1.9], fade_in=.5, fade_out=1.4, pan=-.4), S('explosion/huge', -8, -1, .8, cut=[0, 2.6], fade_out=2.4), S('glass/clink', -2, -17, 1.8, scatter=dict(rate=6, rate_to=2, dur=3.6, pitch=9, gain=9, pan=.9)), sub(58, 26, 3.4, -2, .8)],
       lufs=-7.5, seconds=7.4, over=.5, fade=1.5, **SCENE)
 # gold letters burn into the sky
 sound(O + 'phrase', *[[
@@ -92,12 +92,12 @@ sound(O + 'refuse', [
 # four arms go up and everything he ever took goes into them, until 4.0 s
 sound(O + 'gather', [
     S('rise/breath', -8, 0, cut=[0, 1.5], ends=4.0), S('swell/gong', -5, -4, cut=[0, 3], fade_in=2.6, ends=4.0), S('roll/timpani', -5, -3, cut=[1.6, 4.5], ends=4.0), S('sparkle/magic', -5, -8, .3, cut=[0, 2.7], level=[[0, -14], [3.6, 0]], fade_out=.05, spin=dict(rate=[1, 6], depth=.5, shape='smooth')),
-    S('gate/metal', -12, -10, .1, cut=[.2, 2], fade_in=.4, fade_out=.8, pan=-.3), S('cloth/flag', -9, -13, .4, events=dict(count=3, gap=1, softer=-2), pan=.4), S('pad/strings', -12, -5, 0, fade_in=2.4, fade_out=.1), S('thunder/crack', -4, -2, reverse=True, cut=[.2, 2], fade_in=1.5, ends=4.0), S('cymbal/reverse', -6, -3, cut=[.1, 1.5], ends=4.0), S('scream/person', -20, -11, reverse=True, cut=[.2, .9], fade_in=1, lowpass=1500, ends=4.0)],
+    S('gate/metal', -12, -10, .1, cut=[.56, 2], fade_in=.4, fade_out=.8, pan=-.3), S('cloth/flag', -9, -13, .4, events=dict(count=3, gap=1, softer=-2), pan=.4), S('pad/strings', -12, -5, 0, fade_in=2.4, fade_out=.1), S('thunder/crack', -4, -2, reverse=True, cut=[.2, 2], fade_in=1.5, ends=4.0), S('cymbal/reverse', -6, -3, cut=[.1, 1.5], ends=4.0), S('scream/person', -20, -11, reverse=True, cut=[.2, .9], fade_in=1, lowpass=1500, ends=4.0)],
       lufs=-8.5, seconds=4.05, fade=.05, **SCENE)
 # the beams take hold, the world comes off its place at 1.0 s with everything that was on it
 sound(O + 'pull', [
     S('laser/beam', -12, -4, 0, dur=2.6, fade_in=.1, fade_out=1), S('chain/rattle', -11, -5, .1, events=dict(count=2, gap=.45), pan=-.3), S('tree/fall', -12, 0, .7, cut=[.6, 3], fade_out=1.5), S('break/rock', -10, 0, 1.0, events=dict(count=6, gap=.5, loose=.5, softer=1), pan=.3), S('explosion/huge', -7, 0, 1.0),
-    S('ship_horn/blast', -12, -7, 1.0, cut=[.2, 2.2], fade_in=.3, fade_out=1.6, bend=[[0, -3], [3, -9]]), S('rumble/quake', -6, -1, .8, dur=3.6, fade_in=.3, fade_out=1.4), S('gate/metal', -16, -4, 1.2, cut=[.2, 1.8], fade_out=1), sub(62, 27, 3, -1, 1.0), S('wind/gale', -6, -8, 1.2, cut=[1, 3.6], fade_in=.6, fade_out=1.6)],
+    S('ship_horn/blast', -12, -7, 1.0, cut=[.2, 2.2], fade_in=.3, fade_out=1.6, bend=[[0, -3], [3, -9]]), S('rumble/quake', -6, -1, .8, dur=3.6, fade_in=.3, fade_out=1.4), S('gate/metal', -16, -4, 1.2, cut=[.56, 1.8], fade_out=1), sub(62, 27, 3, -1, 1.0), S('wind/gale', -6, -8, 1.2, cut=[1, 3.6], fade_in=.6, fade_out=1.6)],
       lufs=-7, seconds=5.6, over=.5, fade=1, **SCENE)
 # it fills the sky for 8 s and stops: the next thing heard is the shield
 sound(O + 'planet_near', [
@@ -119,7 +119,7 @@ sound(O + 'shield_crack', *[[
     lufs=-9, seconds=1.8, wide=True, space='hall')
 # a friend's mana arrives at .7 s: warm, the only thing here that rises and is not swallowed
 sound(O + 'gift', *[[
-    S('pass/air', -2, -2, 0, cut=[0, 1.2], pan=[(-.9, .9)[s], 0]), S('heal/glow', -3, 0, .1), *chord('note/harp', (0, 4, 7, 12) if s else (0, 5, 9, 12), -3, .3, .1, cut=[0, 1.6], fade_out=1.3), S('magic/cast', 0, -2, .5, cut=[.1, 1.1]), S('pad/strings', -5, -9, .3, fade_in=.5, fade_out=1), S('heart/beat', -3, -5, .7, cut=[0, .75])] for s in (0, 1)],
+    S('pass/air', -2, -2, 0, cut=[0, 1.2], pan=[(-.9, .9)[s], 0]), S('heal/glow', -3, 0, .1), *chord('note/harp', (0, 4, 7, 12) if s else (0, 5, 9, 12), -3, .3, .1, cut=[0, 1.6], fade_out=1.3), S('magic/cast', 0, -2, .5, cut=[.1, 1.1]), S('pad/strings', -5, -9, .3, fade_in=.5, fade_out=1), S('heart/beat', -3, 0, .7, cut=[0, .75]), S('bass_drum/orchestral', -2, -1, .7, cut=[0, 1], fade_out=.8)] for s in (0, 1)],
     lufs=-11, seconds=2.6, **SCENE)
 # a golden page enters the shield; the scene plays it five times, each higher
 sound(O + 'page', [
@@ -139,7 +139,7 @@ sound(O + 'pierce', [
 
 # he cracks at once and comes apart from 1 to 8 s; what he ate leaves him, and it rises
 sound(O + 'unravel', [
-    S('ice/crack', -12, 0, 0, seed=1, cut=[0, 1.0], events=dict(count=3, gap=1.3, softer=2), pan=-.3), S('gate/metal', -17, -1, .1, cut=[.2, 2.2], fade_out=1), S('gong/hit', -14, -2, 0, cut=[0, 6.5], fade_out=4), S('glass/clink', -4, -7, 1, scatter=dict(rate=4, rate_to=26, dur=6.4, pitch=10, gain=10, pan=1)),
+    S('ice/crack', -12, 0, 0, seed=1, cut=[0, 1.0], events=dict(count=3, gap=1.3, softer=2), pan=-.3), S('gate/metal', -17, -1, .1, cut=[.56, 2.2], fade_out=1), S('gong/hit', -14, -2, 0, cut=[0, 6.5], fade_out=4), S('glass/clink', -4, -7, 1, scatter=dict(rate=4, rate_to=26, dur=6.4, pitch=10, gain=10, pan=1)),
     S('sigh/person', -11, -3, 1.4, events=dict(count=5, gap=1.2, loose=.5, softer=1), pan=.5), S('sigh/person', -6, -6, 2.0, seed=1, events=dict(count=5, gap=1.1, loose=.5, softer=1), pan=-.5), S('pad/strings', -12, -5, 2, fade_in=1.6, fade_out=1.8), S('pad/strings', -5, -6, 3.6, fade_in=1.4, fade_out=1.6), S('pad/strings', 0, -6, 5.2, fade_in=1.2, fade_out=1.6),
     S('sparkle/magic', -2, -9, 1.5, cut=[0, 6.5], fade_in=3, fade_out=2), S('wind/open', 2, -9, 1, cut=[0, 7], fade_in=3, fade_out=2), *drawn(8.0, -7)[:1]],
       lufs=-9, seconds=9.4, over=.25, fade=1.6, **SCENE)
@@ -149,25 +149,25 @@ sound(O + 'world_lit', [
       lufs=-10.5, seconds=3.2, over=.25, **SCENE)
 # the Compendium comes back: it falls, is caught at .3 s, and something in it is still breathing at 1.6 s
 sound(O + 'book_back', [
-    S('page/turn', 1, -5, 0, cut=[0, .4], fade_out=.1), S('book/shut', -4, 0, .3), S('thump/book', -4, 0, .3), S('hands/rub', -4, -11, .34, cut=[0, .4], fade_out=.2), S('gasp/breath', -14, -7, 1.6, reverse=True, lowpass=1800), S('note/tubular_bell', -12, -13, 1.9, cut=[0, 1.8], fade_out=1.6)],
-      lufs=-13, seconds=3.8, over=.3, fade=.8, wide=True, space='hall')
+    S('page/turn', 1, -5, 0, cut=[0, .4], fade_out=.1), S('book/shut', -4, 0, .3), S('thump/book', -4, 0, .3), S('hands/rub', -4, -11, .34, cut=[0, .4], fade_out=.2), S('gasp/breath', -14, -25, 1.6, reverse=True, lowpass=1800), S('note/tubular_bell', -12, -24, 1.9, cut=[0, 1.8], fade_out=1.6)],
+      lufs=-18, seconds=3.8, over=.3, fade=.8, wide=True, space='hall')
 
 # ================================================================ his body, heard from where it is
 
 sound(O + 'idle',
-      [S('gate/metal', -17, 0, 0, cut=[.2, 1.5], fade_in=.6, fade_out=1.2), S('swell/gong', -12, -4, .2, cut=[1, 2.4], fade_in=.8, fade_out=1.2), S('gasp/breath', -15, -3, .6, reverse=True, fade_in=.5, lowpass=1800), S('glass/clink', -5, -13, .3, scatter=dict(rate=4, dur=2.4, pitch=8, gain=8))],
+      [S('gate/metal', -17, 0, 0, cut=[.56, 1.6], fade_in=.6, fade_out=1.2), S('swell/gong', -12, -4, .2, cut=[1, 2.4], fade_in=.8, fade_out=1.2), S('gasp/breath', -15, -3, .6, reverse=True, fade_in=.5, lowpass=1800), S('glass/clink', -5, -13, .3, scatter=dict(rate=4, dur=2.4, pitch=8, gain=8))],
       [S('door/creak', -17, 0, .1, cut=[.3, 1.4], fade_in=.5, fade_out=1), S('cloth/flag', -13, -3, 0), S('rumble/quake', -7, -5, 0, dur=2.6, fade_in=.8, fade_out=1), S('note/singing_bowl', -12, -6, .3, cut=[0, 1.8], fade_in=.5, fade_out=1.4)],
       [S('gasp/breath', -17, 0, .2, reverse=True, lowpass=2200), S('rise/breath', -10, -4, 0, cut=[.3, 1.2], fade_out=.4), S('swing/creak', -16, -4, .4, cut=[.3, 1.4], fade_in=.4, fade_out=.8), S('note/tubular_bell', -14, -10, .8, cut=[0, 1.6], fade_out=1.4)],
       lufs=-12, seconds=4.0, space='cathedral', fade=1)
 sound(O + 'hurt', *[[
-    S('gong/hit', -8 - s, -9, 0, cut=[.1, 1.4], fade_out=1.2), S('anvil/strike', -9 + s, 0, 0, seed=s % 2, cut=[0, 1], fade_out=.7), S('glass/break', -6 - s, -4, .02, seed=s), S('punch/body', -9, -1, 0, seed=s), S('gasp/breath', -12, -6, .05, cut=[0, .6], fade_out=.2, lowpass=2200)] for s in (0, 1, 2)],
+    S('gong/hit', -8 - s, -9, 0, cut=[.1, 1.4], fade_out=1.2), S('anvil/strike', -9 + s, 0, 0, seed=s % 2, cut=[0, 1], fade_out=.7), S('glass/break', -6 - s, -4, 0, seed=s, cut=[.06, .8]), S('punch/body', -9, 1, 0, seed=s, cut=[(.06, .06, 0)[s], .7]), S('gasp/breath', -12, -6, .05, cut=[.15, .7], fade_out=.2, lowpass=2200)] for s in (0, 1, 2)],
     lufs=-10, seconds=1.6, space='hall')
 # a crack runs through the helm and a piece of gold falls for a long time
 sound(O + 'helm', [
     S('ice/crack', -10, 0, 0, seed=1, cut=[0, 1], fade_out=.2), S('gate/metal', -10, -1, 0, cut=[1.2, 2.3], fade_out=.6), S('anvil/strike', -9, 0, 0), S('gong/hit', -6, -3, 0, cut=[0, 3], fade_out=2.4), S('explosion/near', -5, -2, 0), S('metal/drop', -12, -3, 1.3), S('metal/drop', -9, -8, 2.0, seed=1), S('thunder/crack', -3, -5, 0, seed=1, cut=[.12, 1.8], fade_out=1.2), sub(100, 34, .9, -4)],
       lufs=-7.5, seconds=4.0, space='cathedral')
 sound(O + 'arm', *[[
-    S('whoosh_big/' + w, -9, 0, 0), S('cloth/flag', -12, -3, .1, seed=s), S('gate/metal', -14 - s, -7, 0, cut=[.2, 1], fade_in=.3, fade_out=.6), S('pass/flyby', -10, -5, 0, cut=[.6, 1.8], fade_in=.3, fade_out=.6)] for s, w in enumerate(('cape', 'deep', 'gust'))],
+    S('whoosh_big/' + w, -9, 0, 0), S('cloth/flag', -12, -3, .1, seed=s), S('gate/metal', -14 - s, -11, .1, cut=[.56, 1.3], fade_in=.6, fade_out=.6), S('pass/flyby', -10, -5, 0, cut=[.6, 1.8], fade_in=.3, fade_out=.6)] for s, w in enumerate(('cape', 'deep', 'gust'))],
     lufs=-11, seconds=2.4, space='hall')
 sound(O + 'cast', *[[
     S('rise/breath', -4, -2, cut=[.6, 1.5], ends=.7), S('explosion/near', -7, 0, .7), S('magic/cast', -9, 0, .1), S('braam/hit', -8, -5, .7, fade_out=.8), S('note/tubular_bell', -12 + 2 * s, -3, .7, cut=[0, 2], fade_out=1.7), S('thunder/crack', -2, -4, .7, seed=1 + s, cut=[.15, 1.6], fade_out=1), sub(90, 34, .8, -3, .7)] for s in (0, 1)],
@@ -200,7 +200,7 @@ sound(O + 'far',
       [S('note/tubular_bell', -14, 0, 0, cut=[0, 4], fade_out=3, lowpass=1600), S('note/church_bell', -14, -7, .05, cut=[0, 3.4], fade_out=2.8, lowpass=1200)],
       [S('page/turn', -15, 0, .1, lowpass=2600), S('cloth/flag', -15, -6, .5, lowpass=1800)],
       [S('break/rock', -10, 0, .1, events=dict(count=4, gap=.45, loose=.7, softer=3), lowpass=1800), S('explosion/far', -9, -6, 0, lowpass=700)],
-      [S('gate/metal', -20, 0, 0, cut=[.2, 1.4], fade_in=.8, fade_out=1.6, lowpass=1600), S('wolf/howl', -19, -9, .4, cut=[.5, 1.7], fade_in=1, fade_out=1.4, lowpass=900)],
+      [S('gate/metal', -20, 0, 0, cut=[.56, 1.6], fade_in=.8, fade_out=1.6, lowpass=1600), S('wolf/howl', -19, -9, .4, cut=[.5, 1.7], fade_in=1, fade_out=1.4, lowpass=900)],
       lufs=-17, seconds=5.0, space='cathedral', fade=1.5)
 
 # ================================================================ what goes on for as long as it takes: OrathionSounds.loop
