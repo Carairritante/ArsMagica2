@@ -18,11 +18,11 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
  * Who the Arsenal of Kings leaves alone. All of it is decided before any damage or any power: whoever may not be
  * hit by its caster is not touched.
  */
-final class ArsenalProtect {
+public final class ArsenalProtect {
 	private ArsenalProtect(){}
 
 	/** The rules that cannot change in the few seconds a rain lasts, and cost a call to the protection mods. */
-	static boolean mayHit(EntityPlayerMP caster, EntityLivingBase target){
+	public static boolean mayHit(EntityPlayerMP caster, EntityLivingBase target){
 		if (!stillHittable(caster, target)) return false;
 		if (SpellImmunity.protects(target)) return false;
 		if (caster.isOnSameTeam(target)) return false;
@@ -53,7 +53,7 @@ final class ArsenalProtect {
 	}
 
 	/** A pet of anyone. */
-	static boolean tamed(EntityLivingBase target){
+	public static boolean tamed(EntityLivingBase target){
 		if (target instanceof EntityTameable && ((EntityTameable)target).isTamed()) return true;
 		if (target instanceof EntityHorse && ((EntityHorse)target).isTame()) return true;
 		if (target instanceof IEntityOwnable){

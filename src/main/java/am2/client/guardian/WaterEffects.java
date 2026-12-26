@@ -17,6 +17,10 @@ final class WaterEffects {
 
 	/** v: which of WaterShow it is, a place, and what else there is. */
 	static void show(Minecraft mc, int id, int seed, double[] v){
+		if ((int)v[0] >= WaterShow.ORB_BURST){
+			TideScenes.show(mc, id, v);
+			return;
+		}
 		World world = mc.theWorld;
 		EntityWaterGuardian boss = WaterScenes.boss(id);
 		float[] tint = WaterBody.tint(boss);

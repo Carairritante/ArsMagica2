@@ -146,7 +146,7 @@ a licença e os créditos originais foram preservados.
 - [Ferramentas de verificação](tools/verification/README.md)
 
 Esta manutenção inclui proteções para Lunar, AoE e Zone, progressão gradual de
-Solar/Lunar, limites de conjuração para Lightning Strike, Explosion e Dig, redução
+Solar/Lunar, menos pulsos de Zone e Wave com Lightning Strike, Explosion e Dig, redução
 de partículas e limite de **128 blocos para o percurso da Wave**, preservando sua
 largura. Bless permanece habilitado.
 

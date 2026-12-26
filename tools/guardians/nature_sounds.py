@@ -1,339 +1,92 @@
 #!/usr/bin/env python3
-"""Synthesises the Nature Guardian's sounds. Needs numpy and ffmpeg. Nothing is sampled: noise, sines and filters.
-His voice is wood that groans, leaves in the wind and a blade of steel, with a choir of dryads far behind.
-
-usage: nature_sounds.py   (writes assets/arsmagica2/sounds/guardian/nature/*.ogg, mono so that they have a place in the world)
-"""
-import os
-import subprocess
-import numpy as np
-
-RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds/guardian/nature')
-rnd = np.random.default_rng(41)
-
-
-def T(s): return np.arange(int(s * RATE)) / RATE
-
-
-def noise(s, low, high, slope=0.0):
-    """Noise between two frequencies; a slope above 0 is darker."""
-    n = int(s * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    spec = np.fft.rfft(rnd.standard_normal(n))
-    gain = 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4) / np.maximum(f, 30) ** slope
-    x = np.fft.irfft(spec * gain, n)
-    return x / np.abs(x).max()
-
-
-def tone(f, phase=0.0):
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE + phase)
-
-
-def env(t, attack, decay): return np.minimum(1, t / attack) * np.exp(-np.maximum(0, t - attack) / decay)
-
-
-def put(into, sound, at, gain=1.0):
-    i = int(at * RATE)
-    n = min(len(sound), len(into) - i)
-    if n > 0: into[i:i + n] += sound[:n] * gain
-
-
-def boom(s, start=95, end=32, drop=0.09, decay=0.5):
-    t = T(s)
-    return tone(end + (start - end) * np.exp(-t / drop)) * env(t, .003, decay)
-
-
-def glass(f, s=.9, decay=.25):
-    """A thin glass that is struck: partials that do not agree."""
-    t = T(s)
-    return sum(tone(np.full(len(t), min(f * r, 15000)), r) * env(t, .001, decay / r ** .7) * g for r, g in ((1, 1), (2.76, .5), (5.4, .25), (8.9, .1)))
-
-
-def splinters(s, count, low=1800, high=6500, tight=2.2):
-    x = np.zeros(int(s * RATE))
-    for _ in range(count): put(x, glass(rnd.uniform(low, high), .4, .07), s * .85 * rnd.random() ** tight, rnd.uniform(.1, .5))
-    return x
-
-
-def leaves(s, count, bright=1.0):
-    """Many dry leaves: short breaths of high noise, never together."""
-    x = np.zeros(int(s * RATE))
-    for _ in range(count):
-        d = rnd.uniform(.03, .13)
-        t = T(d)
-        put(x, noise(d, 1800 * bright, 9000) * np.sin(np.pi * np.minimum(1, t / d)) ** 2, s * .92 * rnd.random(), rnd.uniform(.15, .8))
-    return x
-
-
-def creak(s, a, b, rough=34):
-    """Wood that bends: little slips of a rubbed fibre, each one a knock on a hollow trunk."""
-    x = np.zeros(int(s * RATE))
-    at = 0.0
-    while at < s - .05:
-        k = at / s
-        f = a * (b / a) ** k * rnd.uniform(.93, 1.07)
-        t = T(.05)
-        put(x, sum(tone(np.full(len(t), f * r)) * env(t, .0008, .010 / r ** .5) * g for r, g in ((1, 1), (2.3, .55), (3.9, .3), (6.1, .15))), at, rnd.uniform(.5, 1) * np.sin(np.pi * min(1, k * .9 + .08)))
-        at += 1 / (rough * (1 + 1.4 * k) * rnd.uniform(.6, 1.5))
-    return x
-
-
-def crackle(s, count, tight=2.0):
-    """Roots and twigs that snap."""
-    x = np.zeros(int(s * RATE))
-    for _ in range(count):
-        t = T(.06)
-        f = rnd.uniform(300, 1500)
-        put(x, noise(.06, f, f * 5) * env(t, .0006, .009) + .5 * tone(np.full(len(t), f)) * env(t, .0006, .012), s * .9 * rnd.random() ** tight, rnd.uniform(.2, 1))
-    return x
-
-
-def steel(f, s=1.0, decay=.3):
-    """A long blade that rings."""
-    t = T(s)
-    return sum(tone(np.full(len(t), min(f * r, 15000)), r) * env(t, .0012, decay / r ** .5) * g for r, g in ((1, 1), (1.51, .7), (2.27, .6), (3.43, .45), (4.9, .3), (7.1, .2)))
-
-
-def choir(s, notes, open_=lambda k: k):
-    """Voices with no words."""
-    t = T(s)
-    k = t / s
-    x = np.zeros(len(t))
-    for f, g in notes:
-        for d in (-.006, 0, .007):
-            p = 2 * np.pi * np.cumsum(f * (1 + d) * (1 + .004 * np.sin(2 * np.pi * 5.3 * t + f + d * 900))) / RATE
-            x += g * sum(np.sin(p * n) * np.exp(-((f * n - 480 - 500 * open_(k)) / 420) ** 2) + .25 * np.sin(p * n) / n ** 1.6 for n in range(1, 9))
-    return x / np.abs(x).max()
-
-
-def sweep(s, a, b, wide=.5, power=1.0):
-    """Noise whose pitch goes from a to b."""
-    t = T(s)
-    k = (t / s) ** power
-    f = a * (b / a) ** k
-    p = 2 * np.pi * np.cumsum(f) / RATE
-    slow = noise(s, 1, max(30, min(a, b) * wide * .5))
-    quad = noise(s, 1, max(30, min(a, b) * wide * .5))
-    x = slow * np.cos(p) + quad * np.sin(p)
-    return x / np.abs(x).max()
-
-
-def room(x, seconds=1.1, wet=.28):
-    n = int(seconds * RATE)
-    tail = noise(seconds, 90, 2400, .3) * np.exp(-np.arange(n) / RATE / (seconds * .28))
-    size = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(tail, size), size)
-    y /= np.abs(y).max() + 1e-9
-    out = np.concatenate([x, np.zeros(n)])
-    return out + wet * np.abs(x).max() * y
-
-
-def save(name, x, drive=1.6, peak=.95):
-    x = np.tanh(x / np.abs(x).max() * drive)
-    x *= peak / np.abs(x).max()
-    fade = min(len(x), int(.08 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-c:a', 'libvorbis', '-q:a', '4', os.path.join(OUT, name + '.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
-
-
-def sweep_():
-    x = np.zeros(int(.8 * RATE))
-    put(x, sweep(.34, 700, 4200, .7, .7) * np.sin(np.pi * (T(.34) / .34) ** .7) ** 2, 0, 1.0)
-    put(x, steel(1240, .6, .14), .07, .28)
-    put(x, boom(.35, 150, 55, .05, .1), .06, .6)
-    put(x, leaves(.5, 22), .1, .5)
-    save('sweep', room(x, .5, .2), 1.7, .9)
-
-
-def crescent():
-    x = np.zeros(int(1.2 * RATE))
-    put(x, sweep(.9, 2600, 420, .7) * env(T(.9), .01, .35), 0, .9)
-    put(x, boom(.8, 130, 38, .08, .28), 0, .9)
-    put(x, crackle(.9, 40, 1.0), .03, .5)
-    save('crescent', room(x, .6, .22), 1.8, .9)
-
-
-def throw():
-    x = np.zeros(int(.9 * RATE))
-    put(x, sweep(.4, 300, 3200, .7) * env(T(.4), .05, .16), 0, .9)
-    put(x, steel(880, .8, .25), .04, .4)
-    save('throw', room(x, .6, .22), 1.6, .9)
-
-
-def whirl():
-    """One turn of something long and heavy."""
-    s = .55
-    t = T(s)
-    x = noise(s, 180, 2600, .2) * np.sin(np.pi * t / s) ** 2 * (.7 + .3 * np.sin(2 * np.pi * 9 * t))
-    x += .5 * sweep(s, 500, 1500, .5) * np.sin(np.pi * t / s) ** 3
-    save('whirl', room(x, .3, .15), 1.4, .85)
-
-
-def clang():
-    x = np.zeros(int(1.6 * RATE))
-    put(x, steel(523, 1.5, .5), 0, .8)
-    put(x, steel(784, 1.2, .35), .004, .5)
-    put(x, noise(.15, 600, 9000) * env(T(.15), .001, .03), 0, .9)
-    put(x, boom(.8, 170, 45, .05, .2), 0, 1.0)
-    save('clang', room(x, .9, .28), 1.9, .92)
-
-
-def grow():
-    x = np.zeros(int(1.0 * RATE))
-    put(x, creak(.8, 190, 420, 46), 0, .8)
-    put(x, leaves(.8, 34, 1.2), .1, .6)
-    for i, f in enumerate((587.3, 740, 880, 1174.7)): put(x, glass(f, .6, .16), .2 + .07 * i, .16)
-    save('grow', room(x, .6, .25), 1.4, .85)
-
-
-def ground():
-    x = np.zeros(int(1.4 * RATE))
-    put(x, noise(1.2, 30, 260) * np.sin(np.pi * T(1.2) / 1.2), 0, 1.0)
-    put(x, crackle(1.1, 60, 1.0), .05, .55)
-    put(x, boom(.7, 80, 30, .1, .25), 0, .9)
-    save('ground', room(x, .5, .2), 1.7, .9)
-
-
-def root():
-    x = np.zeros(int(.9 * RATE))
-    put(x, boom(.6, 160, 42, .05, .18), 0, 1.0)
-    put(x, crackle(.5, 34, 2.4), 0, 1.0)
-    put(x, noise(.25, 200, 3500) * env(T(.25), .001, .06), 0, .7)
-    save('root', room(x, .4, .2), 1.9, .92)
-
-
-def bloom():
-    s = 2.0
-    x = np.zeros(int(s * RATE))
-    put(x, boom(1.2, 110, 36, .1, .4), 0, .9)
-    put(x, choir(1.8, ((293.7, .5), (440, .45), (587.3, .35), (740, .25))) * env(T(1.8), .08, .7), 0, .9)
-    put(x, leaves(1.2, 60, 1.2), .05, .5)
-    for i, f in enumerate((587.3, 740, 880, 1108.7, 1480)): put(x, glass(f, 1.2, .35), .08 + .09 * i, .25)
-    save('bloom', room(x, 1.2, .35), 1.6, .9)
-
-
-def free():
-    """The voice of one dryad, and she is gone."""
-    s = 1.7
-    t = T(s)
-    x = choir(s, ((587.3, .6), (880, .4), (1174.7, .2))) * np.sin(np.pi * np.minimum(1, t / s) ** .5) ** 1.5
-    for i, f in enumerate((880, 1108.7, 1318.5, 1760)): put(x, glass(f, 1.0, .3), .05 + .1 * i, .28)
-    put(x, leaves(1.0, 30, 1.3), .1, .3)
-    save('free', room(x, 1.2, .4), 1.2, .85)
-
-
-def leaves_():
-    x = np.zeros(int(.6 * RATE))
-    put(x, leaves(.45, 34), 0, 1.0)
-    put(x, boom(.2, 150, 80, .04, .05), 0, .4)
-    save('leaves', room(x, .3, .15), 1.3, .8)
-
-
-def harvest():
-    """Silence, one very long blade, and the field falls."""
-    s = 3.0
-    x = np.zeros(int(s * RATE))
-    put(x, sweep(.45, 9000, 500, .6) * env(T(.45), .002, .15), 0, 1.0)
-    put(x, steel(660, 2.4, .8), 0, .5)
-    put(x, steel(990, 1.8, .5), .01, .3)
-    put(x, boom(2.2, 150, 26, .09, .7), .06, 1.4)
-    put(x, noise(1.0, 60, 4000, .2) * env(T(1.0), .002, .25), .06, .9)
-    put(x, crackle(1.6, 90, 1.6), .08, .6)
-    put(x, leaves(2.4, 120), .3, .5)
-    save('harvest', room(x, 1.6, .35), 2.1)
-
-
-def block():
-    x = np.zeros(int(.6 * RATE))
-    put(x, steel(392, .5, .09), 0, .5)
-    put(x, creak(.12, 260, 200, 90), 0, .7)
-    put(x, boom(.35, 190, 70, .03, .08), 0, 1.0)
-    put(x, noise(.08, 500, 5000) * env(T(.08), .001, .015), 0, .8)
-    save('block', room(x, .3, .18), 1.7, .88)
-
-
-def shatter():
-    x = np.zeros(int(2.0 * RATE))
-    put(x, noise(.4, 250, 9000) * env(T(.4), .001, .09), 0, 1.0)
-    put(x, boom(1.4, 140, 32, .09, .4), 0, 1.1)
-    put(x, crackle(1.4, 90, 2.6), 0, 1.0)
-    put(x, steel(466, 1.6, .45), .005, .4)
-    put(x, splinters(1.2, 30, 1400, 5000), .02, .5)
-    save('shatter', room(x, 1.1, .3), 2.0)
-
-
-def stagger():
-    s = 1.8
-    x = np.zeros(int(s * RATE))
-    put(x, creak(1.4, 210, 70, 40), 0, 1.0)
-    put(x, boom(1.0, 95, 28, .12, .35), .25, 1.1)
-    put(x, choir(1.4, ((146.8, .5), (174.6, .4)), lambda k: 1 - k) * env(T(1.4), .02, .5), 0, .6)
-    put(x, leaves(1.4, 40), .2, .4)
-    save('stagger', room(x, .8, .26), 1.7, .9)
-
-
-def charge():
-    x = np.zeros(int(1.1 * RATE))
-    put(x, sweep(.8, 160, 1500, .8) * env(T(.8), .04, .35), 0, 1.0)
-    put(x, boom(.7, 90, 34, .1, .25), 0, 1.0)
-    for i in range(5): put(x, boom(.2, 130, 60, .03, .05), .12 * i, .7)
-    put(x, creak(.6, 120, 240, 50), 0, .4)
-    save('charge', room(x, .5, .2), 1.8, .9)
-
-
-def gather():
-    s = 2.7
-    t = T(s)
-    k = t / s
-    x = choir(s, ((98, .5), (146.8, .45), (233.1, .35), (293.7, .3))) * k ** 1.3
-    x += sweep(s, 160, 3600, .7, 1.4) * .5 * k ** 2
-    x += creak(s, 90, 300, 30) * .5 * np.sin(np.pi * k) + leaves(s, 160) * .5 * k
-    save('gather', x * np.minimum(1, (s - t) / .06), 1.5, .92)
-
-
-def open_():
-    """The bud bursts: wood, wind, and all of them at once."""
-    s = 2.8
-    x = np.zeros(int(s * RATE))
-    put(x, boom(2.2, 130, 28, .1, .7), 0, 1.3)
-    put(x, noise(.6, 100, 6000) * env(T(.6), .001, .12), 0, .9)
-    put(x, crackle(1.2, 80, 2.6), 0, .8)
-    put(x, choir(2.6, ((146.8, .5), (220, .5), (293.7, .4), (370, .35), (587.3, .25)), lambda k: 1 - k) * env(T(2.6), .02, .8), 0, 1.1)
-    put(x, leaves(2.2, 140), .1, .5)
-    save('open', room(x, 1.5, .35), 2.0)
-
-
-def rise():
-    """The bud opens at 98 ticks: 4.9 s."""
-    s = 5.7
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    swell = np.clip(t / 4.6, 0, 1) ** 1.3 * np.clip((4.86 - t) / .06, 0, 1)
-    put(x, choir(s, ((73.4, .5), (110, .5), (146.8, .4), (185, .3), (293.7, .2))) * (.18 + .82 * swell) * np.minimum(1, t / .5) * np.clip((s - t) / .8, 0, 1), 0, .9)
-    for i in range(5): put(x, glass(587.3 * 2 ** ((0, 4, 7, 12, 16)[i] / 12), 1.4, .4), .15 + .25 * i, .3)
-    put(x, creak(3.4, 60, 190, 26), 1.0, .9)
-    put(x, noise(3.6, 28, 170) * np.sin(np.pi * T(3.6) / 3.6), .9, .8)
-    put(x, crackle(3.2, 90, 1.0), 1.1, .35)
-    put(x, sweep(1.2, 220, 5200, .6) * (T(1.2) / 1.2) ** 2.4, 3.65, .7)
-    save('rise', room(x, 1.0, .3), 1.6, .9)
-
-
-def dying():
-    """150 ticks: the wood groans, winter, silence; at 116 ticks (5.8 s) spring, all at once."""
-    s = 8.4
-    t = T(s)
-    x = np.zeros(int(s * RATE))
-    put(x, creak(2.4, 230, 60, 34), 0, 1.0)
-    put(x, leaves(3.2, 110), .5, .5)
-    put(x, noise(4.6, 350, 1400, .2) * np.sin(np.pi * T(4.6) / 4.6) ** 2 * (.6 + .4 * np.sin(2 * np.pi * .7 * T(4.6))), .8, .35)
-    put(x, sweep(1.3, 260, 6000, .6) * (T(1.3) / 1.3) ** 2.5, 4.45, .7)
-    put(x, boom(1.8, 110, 28, .14, .7), 5.8, 1.3)
-    put(x, choir(2.5, ((293.7, .5), (370, .4), (440, .45), (587.3, .4), (880, .25))) * env(T(2.5), .03, 1.0), 5.8, 1.1)
-    for i, f in enumerate((587.3, 740, 880, 1174.7, 1480, 1760)): put(x, glass(f, 1.5, .5), 5.85 + i * .09, .28)
-    save('dying', room(x, 1.6, .34), 1.7)
-
-
-for make in (sweep_, crescent, throw, whirl, clang, grow, ground, root, bloom, free, leaves_, harvest, block, shatter, stagger, charge, gather, open_, rise, dying): make()
+"""The Nature Guardian's sounds: wood that bends and breaks, leaves, roots, chains and a scythe. How, and what it needs: recorded.py."""
+from recorded import S, air, chord, main, sound, sub
+
+G, M = 'guardian/nature/', 'mob/natureguardian/'
+
+CREAK, SWAY = [.4, 1.0], [.1, .6] # where the floorboard and the swing creak
+
+sound(G + 'block', *[[
+    S('hit/wood', -5 - s, 0, 0), S('clash/sword', -4, -1, 0, fade_out=.2), S('break/crate', -4, -3, 0, seed=s, cut=[0, .4], fade_out=.1), S('step/leaves', 0, -7, .03, seed=s)] for s in (0, 1)],
+    lufs=-10, seconds=.9)
+sound(G + 'bloom', [
+    S('leather/grab', -6, -2, 0, events=dict(count=4, gap=.14)), S('explosion/small', -7, -1, .1), S('step/leaves', -3, -2, .1, scatter=dict(rate=14, rate_to=4, dur=1.6, pitch=5, gain=8)), *chord('note/marimba', (-12, -5, 0, 4, 7), -5, .1, .09), S('pad/strings', -5, -8, .1, fade_in=.3, fade_out=1), S('swell/air', 2, -6, 0, cut=[.1, 2.6], fade_out=1.2)],
+      lufs=-9, seconds=3.2, space='hall')
+sound(G + 'charge', [
+    S('horse/trot', -6, 0, 0, fade_out=.2), S('horse/neigh', -9, -2, 0, cut=[.5, 1.3], fade_in=.05, fade_out=.4), S('step/leaves', -3, -2, 0, events=dict(count=6, gap=.22, loose=.4)), S('twigs/snap', -5, -3, .1, cut=[0, 1.0]), S('whoosh/low', 1, -3, 0, cut=[.05, 1.0], fade_out=.4)],
+      lufs=-9.5, seconds=1.6)
+sound(G + 'clang', *[[
+    S('clash/sword', -7, 0, 0), S('hit/metal', -7 - s, 0, 0), S('anvil/strike', -5 - s, -4, 0), S('explosion/near', -4, -3, 0), S('chain/rattle', -5, -6, .15, cut=[.1, 1.4], fade_out=.6), S('note/church_bell', -3 - s, -9, 0, cut=[0, 1.8], fade_out=1.5), sub(100, 38, .6, -5)] for s in (0, 2)],
+    lufs=-8, seconds=2.5, space='hall')
+sound(G + 'crescent', *[[
+    S('sword/swing', -4 - s, 0, 0, seed=s), S('swish/zing', -5, -2, 0), S('whoosh_big/jet', -1, -1, 0, cut=[.3, 1.2], fade_out=.4), S('step/leaves', 0, -4, .1, seed=s), S('wind/trees', 1, -5, .05, cut=[5, 6.5], fade_out=1)] for s in (0, 2)],
+    lufs=-10, seconds=1.6)
+sound(G + 'free', [
+    S('twigs/snap', -5, 0, 0, seed=1, cut=[0, .5]), S('break/crate', -5, -1, 0), S('wings/flap', -4, -2, .1, fade_out=.5), *chord('note/marimba', (0, 4, 7, 12), -5, .15, .1), S('chirp/robin', -5, -8, .5, fade_out=.4), S('sigh/person', -2, -6, .2, fade_out=.4)],
+      lufs=-10, seconds=2.6, space='hall')
+sound(G + 'gather', [
+    S('floor/creak', -8, 0, .1, cut=CREAK, events=dict(count=4, gap=.75, faster=.8, softer=1.5)), S('swing/creak', -7, -2, 0, cut=[.1, 1.2], fade_out=.2), S('wind/trees', 0, -1, 0, cut=[3.4, 6.0], fade_in=2, fade_out=.05), S('rise/breath', -2, -1, cut=[0, 1.5], ends=2.7), S('step/leaves', -2, -6, 0, scatter=dict(rate=5, rate_to=24, dur=2.5, pitch=5, gain=8)), S('tree/fall', -4, -3, reverse=True, cut=[.05, 1.0], fade_in=.8, ends=2.7)],
+      lufs=-9, seconds=2.75, fade=.05)
+sound(G + 'ground', [
+    S('break/rock', -8, 0, 0, events=dict(count=4, gap=.35, loose=.5)), S('floor/creak', -9, -1, .1, cut=CREAK, events=dict(count=2, gap=.7)), S('rumble/quake', 0, -3, 0, dur=1.8, fade_in=.1, fade_out=.8), S('twigs/snap', -7, -3, 0, seed=1), S('step/mud', -5, -3, .1, events=dict(count=5, gap=.27, loose=.5))],
+      lufs=-9.5, seconds=1.9, over=.45)
+sound(G + 'grow', [
+    S('floor/creak', -5, 0, 0, cut=CREAK, events=dict(count=2, gap=.55)), S('leather/grab', -4, -2, 0, events=dict(count=6, gap=.2, faster=.95)), S('step/leaves', 0, -4, 0, scatter=dict(rate=8, rate_to=18, dur=1.2, pitch=5, gain=8)), S('rise/air', -4, -6, 0)],
+      lufs=-10.5, seconds=1.6)
+# the long edge of the scythe first, the weight .06 s after it, and a wood that falls
+sound(G + 'harvest', [
+    S('sword/draw', -4, 0, 0, cut=[.1, 1.0], fade_out=.4), S('sword/swing', -7, 0, 0, seed=1), S('whoosh_big/jet', -5, 0, 0, cut=[.3, 1.36]), S('explosion/huge', -2, -1, .06, cut=[0, 3], fade_out=1.8), S('tree/fall', -5, -1, .1, cut=[.05, 2.9], fade_out=1), S('thunder/crack', -3, -4, .06, seed=1, cut=[.12, 2.4], fade_out=1.5), S('wind/trees', 0, -5, .2, cut=[5, 8.8], fade_out=2.4), S('clash/sword', -9, -5, 0), sub(80, 28, 1.6, -3, .06)],
+      lufs=-7, seconds=4.6, space='hall', over=.4)
+sound(G + 'leaves', *[[
+    S('step/leaves', 1 - s, 0, 0, seed=s % 2), S('step/leaves', 4, -4, .12, seed=1), S('twigs/snap', 0, -7, .02, seed=s % 2, cut=[0, .3]), S('cloth/rustle', -2, -5, 0)] for s in (0, 2)],
+    lufs=-11.5, seconds=.9)
+sound(G + 'open', [
+    S('tree/fall', -6, 0, 0, cut=[.05, 2.9], fade_out=1), S('cow/moo', -12, 0, .05, cut=[1.2, 2.3], fade_in=.1, fade_out=1, lowpass=2800), S('bear/growl', -9, -2, .05, cut=[2.8, 4.0], fade_out=.8), S('braam/brass', -4, -5, 0, cut=[.55, 2.6], fade_out=1.6), S('explosion/near', -5, -1, 0), S('wind/trees', 0, -4, .2, cut=[5, 8.8], fade_in=.3, fade_out=2.4), *chord('note/marimba', (-12, -5, 0), -7, .05, .1)],
+      lufs=-7, seconds=4.3, space='cathedral')
+# a bud creaks from 1.0 to 4.4 s, holds at 4.86 s, and opens
+sound(G + 'rise', [
+    S('wind/trees', -2, -2, 0, cut=[4, 8.3], fade_in=2, fade_out=.05), S('floor/creak', -8, 0, 1.0, cut=CREAK, events=dict(count=7, gap=.62, faster=.95, softer=.6)), S('swing/creak', -9, -3, .4, cut=[0, 2.3], fade_out=.3), S('break/rock', -9, -5, .3, events=dict(count=6, gap=.8, softer=.6, loose=.5)), S('step/leaves', -2, -8, .3, scatter=dict(rate=3, rate_to=20, dur=4.4, pitch=5, gain=8)),
+    S('rise/breath', -1, 0, cut=[.2, 1.5], ends=4.86), S('tree/fall', -5, -2, reverse=True, cut=[.05, 1.1], fade_in=.8, ends=4.86), S('explosion/near', -4, 1, 4.9), S('tree/fall', -4, 0, 4.9, cut=[.05, 1.2], fade_out=.5), S('wings/flap', -12, -3, 4.95, cut=[0, .4], fade_out=.2), *chord('note/marimba', (-12, -5), -5, 4.95, .1)],
+      lufs=-8, seconds=6.7, space='hall')
+sound(G + 'root', *[[
+    S('break/rock', -6, 0, 0, seed=s), S('break/crate', -5, -1, .03, seed=s), S('twigs/snap', -6 - s, -2, .02, seed=s, cut=[0, .5]), S('whoosh/plank', -5, -3, 0), S('step/mud', -4, -4, .05), sub(110, 42, .4, -5)] for s in (0, 1)],
+    lufs=-9.5, seconds=1.3)
+sound(G + 'shatter', [
+    S('break/crate', -4, 0, 0), S('break/crate', -8, -1, .1, seed=1), S('hit/metal', -7, -2, 0), S('glass/break', -8, -4, 0), S('chain/rattle', -4, -4, .2, fade_out=.6), S('explosion/near', -4, -1, 0), S('twigs/snap', -3, -7, .3, scatter=dict(rate=3, rate_to=1, dur=1.8, pitch=5, gain=8)), sub(100, 32, .8, -3)],
+      lufs=-7.5, seconds=3.1, space='hall')
+sound(G + 'stagger', [
+    S('cow/moo', -7, 0, 0, cut=[1.6, 2.4], fade_in=.05, fade_out=.8, lowpass=3000), S('bear/growl', -7, -2, .05, cut=[3.2, 4.4], fade_out=.6), S('tree/fall', -3, -1, 0, cut=[.05, 1.4], fade_out=.6), S('hit/wood', -8, -2, 0), S('step/leaves', -3, -6, .2, scatter=dict(rate=9, rate_to=3, dur=1.6, pitch=5, gain=8))],
+      lufs=-9, seconds=2.6, space='hall')
+sound(G + 'sweep', *[[
+    S('sword/swing', -6 - s, 0, 0, seed=s), S('whoosh/heavy', 0, -1, 0, cut=[.15, .7]), S('swish/zing', -7, -4, 0), S('chain/rattle', -2, -7, .1, cut=[.1, .8], fade_out=.3), S('step/leaves', -1, -6, .15, seed=s)] for s in (0, 1)],
+    lufs=-10, seconds=1.3)
+sound(G + 'throw', [
+    S('whoosh/spin', 3, 0, 0, cut=[.5, 2.0], fade_out=.4), S('sword/swing', -5, 0, 0, seed=1), S('whoosh/heavy', 0, -1, 0, cut=[.15, .7]), S('chain/rattle', -1, -5, .05, cut=[.1, 1.4], fade_out=.4), S('bear/growl', -4, -5, 0, cut=[3.0, 3.6], fade_out=.3)],
+      lufs=-9.5, seconds=1.5)
+sound(G + 'whirl', *[[
+    S('whoosh/pipe', -5 - s, 0, 0), S('whoosh/heavy', 2, 0, 0, cut=[.15, .7]), S('sword/swing', -7, -2, .15, seed=s)] for s in (0, 2)],
+    lufs=-11.5, seconds=.85)
+# he groans, winter takes him from .8 s, a breath from 4.45 s, and spring bursts at 5.8 s
+sound(G + 'dying', [
+    S('cow/moo', -11, 0, 0, cut=[1.3, 2.4], fade_in=.05, fade_out=1.6, lowpass=2600), S('bear/growl', -10, -2, .1, cut=[2.8, 4.4], fade_out=1.8), S('wind/window', -1, -1, .8, cut=[.6, 5.2], fade_in=1, fade_out=.3), S('ice/crack', -5, -3, 1.6, seed=1, cut=[.1, 1.0], fade_out=.2, events=dict(count=4, gap=.8)), S('floor/creak', -9, -3, 1.2, cut=CREAK, events=dict(count=4, gap=.95)),
+    S('rise/breath', -1, 0, cut=[.1, 1.5], ends=5.75), S('explosion/huge', -3, 1, 5.8, cut=[0, 2.6], fade_out=1.6), S('tree/fall', -4, 0, 5.8, cut=[.05, 2.8], fade_out=1), S('step/leaves', -2, -1, 5.9, scatter=dict(rate=20, rate_to=4, dur=3, pitch=6, gain=8)), S('pad/strings', -5, -4, 5.9, fade_in=.3, fade_out=1.5), S('chirp/robin', -4, -9, 7.6, events=dict(count=2, gap=.9), fade_out=.3), S('forest/morning', 0, -4, 6.8, cut=[0, 3.1], fade_in=.8, fade_out=1.4)],
+      lufs=-7, seconds=10.0, space='hall')
+
+sound(M + 'idle',
+      [S('cow/moo', -14, 0, 0, cut=[1.4, 2.1], fade_in=.3, fade_out=.8, lowpass=2400), S('floor/creak', -8, -3, .2, cut=CREAK), S('step/leaves', -2, -8, .1, scatter=dict(rate=6, dur=1.4, pitch=5, gain=8))],
+      [S('bear/growl', -10, 0, 0, cut=[2.8, 3.8], fade_in=.3, fade_out=.8), S('swing/creak', -5, -4, 0, cut=SWAY), S('wind/trees', 0, -7, 0, cut=[5, 7], fade_in=.3, fade_out=1)],
+      lufs=-12, seconds=2.4, space='hall')
+sound(M + 'attack', *[[
+    S('bear/growl', -5, 0, 0, cut=[2.9 + .4 * s, 3.5 + .4 * s], fade_out=.3), S('hit/wood', -7, -3, .05), S('horse/neigh', -10, -4, 0, cut=[.6, 1.0], fade_in=.05, fade_out=.3), S('swing/heavy', -4, -2, 0)] for s in (0, 1)],
+    lufs=-9, seconds=1.1)
+sound(M + 'hit', *[[
+    S('hit/wood', -4 - s, 0, 0), S('break/crate', -3, -1, 0, seed=s % 2, cut=[0, .4], fade_out=.1), S('bear/growl', -4, -2, .03, cut=[2.7 + .3 * s, 3.1 + .3 * s], fade_out=.2), S('step/leaves', 0, -7, .03, seed=s % 2)] for s in (1, 2, 3)],
+    lufs=-11, seconds=.8)
+sound(M + 'death', [
+    S('cow/moo', -10, 0, 0, cut=[1.3, 2.4], fade_in=.03, fade_out=1.4, lowpass=2800), S('bear/growl', -8, -1, 0, cut=[2.8, 4.2], fade_out=1.2), S('tree/fall', -4, -1, .3, cut=[.05, 2.6], fade_out=.6), S('step/leaves', -2, -6, .8, scatter=dict(rate=9, rate_to=3, dur=1.8, pitch=5, gain=8))],
+      lufs=-8, seconds=3.2, space='hall')
+sound(M + 'whirlloop', [
+    S('whoosh/heavy', -1, 0, 0, cut=[.05, .7], events=dict(count=8, gap=.4137)), S('whoosh/pipe', -6, -3, .2, events=dict(count=7, gap=.4137)), S('wind/trees', 1, -5, 0, cut=[5, 8.5], fade_in=.05, fade_out=.05)],
+      lufs=-11, seconds=3.31, fade=.03)
+
+main()

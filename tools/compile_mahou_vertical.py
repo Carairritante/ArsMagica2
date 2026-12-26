@@ -11,7 +11,7 @@ DEST = ROOT / 'src/main/resources/assets/arsmagica2'
 VARIANTS = ['none', 'arcane', 'water', 'fire', 'earth', 'air', 'lightning',
             'ice', 'nature', 'life', 'ender', 'lightning_lunar', 'blizzard',
             'firestorm', 'starfall', 'storm_lightning']
-# Same geometry as another variant: only that one's mesh is kept (MahouVerticalCastingVFX.mesh).
+# Same faces as another variant: only that one's .uv is kept (MahouVerticalCastingVFX.faces).
 SHARED = {'blizzard': 'nature', 'lightning_lunar': 'life', 'starfall': 'ender'}
 
 
@@ -72,11 +72,23 @@ def bake(model):
     return struct.pack('>4sii', b'MHV1', 1, sum(counts)) + mesh
 
 
+def split(mesh):
+    """The cubes, equal in every variant, and where each face sits in the atlas (u0, v0, u1, v1)."""
+    geometry, faces, at = bytearray(struct.pack('>4sii', b'MHV2', 2, 896)), bytearray(), 12
+    while at < len(mesh):
+        geometry += mesh[at:at + 9]; at += 9
+        for _ in range(6):
+            corners = [mesh[at + 20 * i:at + 20 * i + 20] for i in range(4)]; at += 80
+            for corner in corners: geometry += corner[:12]
+            faces += corners[0][12:] + corners[2][12:]
+    return bytes(geometry), bytes(faces)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--models', type=Path, required=True)
     args = parser.parse_args()
-    report, bake_hash = {}, {}
+    report, bake_hash, geometries = {}, {}, set()
     for variant in VARIANTS:
         name = 'firestorm_mahou_vertical_3d.bbmodel' if variant == 'firestorm' else f'mahou_vertical_{variant}.bbmodel'
         source = args.models / name
@@ -87,9 +99,13 @@ def main():
         mesh = bake(model)
         assert variant not in SHARED or bake_hash[SHARED[variant]] == hashlib.sha256(mesh).hexdigest(), variant
         bake_hash[variant] = hashlib.sha256(mesh).hexdigest()
-        for relative, payload in [(f'models/mahou_vertical/{variant}.mesh', mesh),
+        geometry, faces = split(mesh)
+        geometries.add(geometry)
+        assert len(geometries) == 1, f'{variant} has other cubes: it needs its own geometry file'
+        for relative, payload in [('models/mahou_vertical/geometry.mesh', geometry),
+                                  (f'models/mahou_vertical/{variant}.uv', faces),
                                   (f'textures/mahou_vertical/{variant}.png', atlas)]:
-            if relative.endswith('.mesh') and variant in SHARED: continue
+            if relative.endswith('.uv') and variant in SHARED: continue
             path = DEST / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(payload)
         report[variant] = {'source': name, 'source_sha256': hashlib.sha256(data).hexdigest(),
                            'mesh_sha256': hashlib.sha256(mesh).hexdigest(),

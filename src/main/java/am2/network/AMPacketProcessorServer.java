@@ -59,8 +59,14 @@ public class AMPacketProcessorServer{
 				am2.spell.telekinesis.ArcaneHand.action(player, hand.getByte(), hand.getInt());
 				break;
 			}
+			case AMPacketIDs.ARCHMAGE_DOMAIN:
+				am2.armor.archmage.ArchmagePower.open(player);
+				break;
 			case AMPacketIDs.SLASH_DRAW:
 				am2.spell.slash.SlashCasting.draw(player, new AMDataReader(remaining, false));
+				break;
+			case AMPacketIDs.ENDER_STEP:
+				am2.armor.ender.EnderBoots.ask(player);
 				break;
 			case AMPacketIDs.WING_BEAT:
 				am2.spell.flight.WingSync.jumped(player);

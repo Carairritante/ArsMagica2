@@ -1,238 +1,62 @@
 #!/usr/bin/env python3
-"""Synthesises the Air Guardian's sounds. Needs numpy and ffmpeg. Nothing is sampled: noise, sines and filters.
-Its voice is wind that whistles through something hollow, with small bells of porcelain in it.
+"""The Air Guardian's sounds: gales, wings, thrown blades of wind and a falcon. How, and what it needs: recorded.py."""
+from recorded import S, air, chord, main, sound, sub
 
-usage: air_sounds.py   (writes assets/arsmagica2/sounds/guardian/air/*.ogg, mono so that they have a place in the world)
-"""
-import os
-import subprocess
-import numpy as np
+G = 'guardian/air/'
 
-RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds/guardian/air')
-rnd = np.random.default_rng(41)
+sound(G + 'gust', *[[ # also what he says when he waits
+    S('whoosh_big/gust', -2 + 2 * s, 0, 0, cut=[.1, 1.3], fade_out=.4), S('wind/window', 3 - 2 * s, -3, 0, cut=[1.1 + .3 * s, 2.6 + .3 * s], fade_in=.3, fade_out=.6), S('wings/flap', -10, -4, .15, cut=[0, .35], fade_out=.2), S('whoosh/airy', -6, -4, .2)] for s in (0, 1, 2)],
+    lufs=-12, seconds=1.3)
+sound(G + 'whirl', [
+    S('whoosh/rope', 0, 0, 0, events=dict(count=5, gap=.4, softer=-.8)), S('wind/window', 3, -1, 0, cut=[1.1, 3.6], fade_in=.3, fade_out=.8, spin=dict(rate=[3, 6], depth=.6, shape='smooth')), S('swell/air', 0, -4, 0, cut=[.1, 2.2], fade_out=.8), S('step/leaves', 0, -10, .1, scatter=dict(rate=8, dur=1.6, pitch=4, gain=8))],
+      lufs=-10, seconds=2.2)
+sound(G + 'blade', *[[
+    S('sword/swing', 0 - s, 0, 0, seed=s), S('swish/zing', -2, -2, 0), S('whoosh_fast/whistle', -3, -1, 0), S('whoosh/airy', -3, -2, .08), S('knife/swish', -5, -4, .03)] for s in (1, 2)],
+    lufs=-10.5, seconds=1.05)
+sound(G + 'draw', [
+    S('sword/draw', -2, 0, 0, cut=[.02, 1.2], fade_out=.4), S('whoosh_fast/reverse', -4, -2, .1), S('note/triangle', -10, -13, .35, cut=[0, 1.2], fade_out=.8), S('rise/air', 0, -5, 0, fade_out=.3)],
+      lufs=-9.5, seconds=1.25)
+sound(G + 'step', *[[
+    S('whoosh_fast/crisp', -2 - s, 0, 0), S('swish/fast', -3, -1, .02), S('cloth/flag', -2, -4, .02, seed=s, cut=[.1, .5], fade_out=.2), S('blow/puff', -5, -3, .1, cut=[0, .6], fade_out=.3), sub(110, 45, .3, -7, .05)] for s in (0, 1)],
+    lufs=-11, seconds=1.0)
+# the edge first, the weight .05 s after it
+sound(G + 'cut', [
+    S('sword/swing', -2, 0, 0, seed=1), S('swish/zing', -5, -1, 0), S('whip/crack', -4, -1, 0, cut=[.18, .8], fade_out=.3), S('pass/flyby', 2, -3, 0, cut=[1.2, 3], fade_out=1), S('explosion/near', -4, -3, .05), S('wind/window', 4, -5, .1, cut=[1.2, 3.2], fade_out=1.3), S('note/triangle', -12, -14, 0, cut=[0, 1.6], fade_out=1.4), sub(105, 35, .7, -3, .05)],
+      lufs=-8, seconds=2.2, space='hall')
+# he turns faster and faster for 7.2 s
+sound(G + 'spin', [
+    S('whoosh/heavy', 3, 0, .1, events=dict(count=24, gap=.55, faster=.945, softer=.1)), S('whoosh/rope', 0, -3, 0, events=dict(count=20, gap=.6, faster=.935)), S('wind/gale', 2, -1, 0, cut=[1.3, 9.4], fade_in=2, fade_out=.8, spin=dict(rate=[1.8, 8], depth=.6, shape='smooth')), S('wind/window', 4, -3, 0, cut=[.6, 9.6], fade_in=2, fade_out=.8), S('swell/air', -5, -4, 0, cut=[0, 4.8], fade_out=.8), S('step/leaves', -1, -12, .5, scatter=dict(rate=4, rate_to=14, dur=6, pitch=5, gain=8))],
+      lufs=-8.5, seconds=7.2)
+sound(G + 'burst', [
+    S('explosion/near', -2, 0, 0), S('whoosh_big/jet', -4, 0, 0, cut=[.35, 1.36]), S('wind/gale', 0, -1, .05, cut=[1.6, 4.2], fade_out=1.8), S('thunder/crack', 1, -4, 0, seed=1, cut=[.12, 1.8], fade_out=1.2), S('explosion/far', -2, -3, 0, seed=1, fade_out=1), S('cloth/flag', -7, -5, .1, events=dict(count=3, gap=.35, softer=-2)), sub(95, 30, 1, -3)],
+      lufs=-7, seconds=3.1, space='hall', over=.4)
+sound(G + 'soar', [
+    S('wings/flap', -13, 0, 0, cut=[0, .3], fade_out=.15, events=dict(count=3, gap=.38, softer=-1)), S('cloth/flag', -8, -1, 0, cut=[.1, .7], events=dict(count=3, gap=.38, softer=-1)), S('whoosh_big/cape', -2, -1, 0), S('rise/air', -3, -3, 0), S('wind/window', 4, -5, .2, cut=[1.0, 2.8], fade_in=.4, fade_out=.8)],
+      lufs=-10, seconds=2.0)
+# a falcon cries, and falls for a second
+sound(G + 'dive', [
+    S('parrot/squawk', 3, 0, 0, cut=[.52, 1.05], fade_out=.2, bend=[[0, 2], [.45, -4]]), S('crow/caw', 5, -5, .02, cut=[.05, .5], fade_out=.2), S('pass/flyby', 4, 0, 0, cut=[.4, 2.0], fade_out=.3), S('whoosh/pass', 0, -2, .25, cut=[.1, 1.2], fade_out=.3), S('wind/gale', 5, -4, .2, cut=[1.2, 2.8], fade_in=.5, fade_out=.2)],
+      lufs=-7.5, seconds=1.4)
+# three blows of it, at 1.5, 4.1 and 6.9 s
+sound(G + 'storm', [
+    S('wind/gale', -2, 0, 0, cut=[0, 8.3], fade_in=1, fade_out=2), S('wind/gale', 3, -2, 0, seed=1, cut=[8, 19], fade_in=1.5, fade_out=2), S('wind/window', 1, -2, 0, cut=[0, 9.8], fade_in=.8, fade_out=2),
+    *[S('whoosh/long', -2, 0, t - 1.4, cut=[.2, 2.0], fade_out=.5) for t in (1.5, 4.1, 6.9)], *[S('explosion/far', -3, 0, t, seed=1, cut=[0, 2], fade_out=1) for t in (1.5, 4.1, 6.9)], S('thunder/distant', 1, -4, 1.5, cut=[.2, 7], fade_out=2), S('step/leaves', -2, -13, 0, scatter=dict(rate=9, dur=8.5, pitch=5, gain=9))],
+      lufs=-8.5, seconds=9.4, space='hall')
+sound(G + 'feather', *[[ # also his hurt
+    S('wings/flap', -6 - s, 0, 0, seed=s, cut=[0, .4], fade_out=.2), S('parrot/squawk', -1 - 2 * s, -3, .02, cut=[.55, .95], fade_out=.2), S('punch/body', -2, -4, 0, seed=s), S('whoosh_fast/sleeve', 0, -3, 0), S('cloth/rustle', 0, -7, .15, fade_out=.3)] for s in (0, 1, 2)],
+    lufs=-11, seconds=1.1)
+# the wind climbs until 4.15 s, with bells that swing in it from 2 s, and opens
+sound(G + 'rise', [
+    S('wind/gale', 0, 0, 0, cut=[14, 18.1], fade_in=4, fade_out=.05), S('wind/window', 2, -2, 0, cut=[.1, 4.7], fade_in=4, fade_out=.05), S('swell/air', 0, -4, cut=[.0, 3.2], fade_in=2, ends=4.15), S('riser/air', 0, -10, ends=4.15), S('rise/breath', 0, -1, cut=[0, 1.5], ends=4.15), S('wings/flap', -13, -2, 1.2, cut=[0, .3], events=dict(count=6, gap=.55, faster=.9, softer=1)),
+    S('note/wind_chime', -4, -11, 2.0, cut=[0, 2], fade_out=1.4, events=dict(count=4, gap=.4)), S('thunder/crack', 0, -5, reverse=True, cut=[.2, 1.2], fade_in=.8, ends=4.15)],
+      lufs=-9, seconds=4.2, space='hall', fade=0.05)
+sound(G + 'open', [
+    S('explosion/near', -4, -1, 0), S('parrot/squawk', -6, -1, .05, cut=[.52, 1.1], fade_out=.2), S('elephant/trumpet', 0, -3, .05, seed=2, cut=[0, 1.1], fade_out=.6), S('wind/gale', 0, 0, .05, cut=[1.4, 5.2], fade_in=.1, fade_out=2.6), S('cloth/flag', -9, -1, .1, cut=[.1, .8], events=dict(count=3, gap=.5, softer=-1)), S('whoosh_big/jet', -5, -1, 0, cut=[.35, 1.36]), *chord('note/hand_bell', (-12, -5, 2), -13, .05, .12, cut=[0, 3.5], fade_out=2.5), sub(85, 30, 1.2, -3)],
+      lufs=-7, seconds=4.0, space='cathedral')
+# he falls out of the sky, hangs, and the wind takes him away
+sound(G + 'dying', [
+    S('parrot/squawk', -4, -1, .05, cut=[.52, 1.1], fade_out=.2, bend=[[0, 0], [.8, -9]]), S('elephant/trumpet', -4, -3, .05, seed=2, glide=-14), S('downlifter/air_fall', -2, -3, 0), S('pass/flyby', -3, 0, 0, cut=[.8, 3], fade_out=1), S('wind/window', 1, -1, 0, cut=[1.0, 6.4], fade_out=1.6), S('cloth/flag', -9, -3, .3, events=dict(count=6, gap=.5, softer=-1.5)),
+    S('explosion/far', -3, -3, 1.9, seed=1, fade_out=1), S('rise/air', -6, -2, 2.9), S('swell/air', 0, -2, 2.4, cut=[.0, 2.9], fade_in=1, fade_out=.9), *chord('note/wind_chime', (-9, -4), -12, 3.2, .5, cut=[0, 2], fade_out=1.4)],
+      lufs=-7.5, seconds=5.4, space='cathedral')
 
-
-def T(s): return np.arange(int(s * RATE)) / RATE
-
-
-def noise(s, low, high, slope=0.0):
-    """Noise between two frequencies; a slope above 0 is darker."""
-    n = int(s * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    spec = np.fft.rfft(rnd.standard_normal(n))
-    gain = 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4) / np.maximum(f, 30) ** slope
-    x = np.fft.irfft(spec * gain, n)
-    return x / np.abs(x).max()
-
-
-def env(t, attack, decay): return np.minimum(1, t / attack) * np.exp(-np.maximum(0, t - attack) / decay)
-
-
-def hump(s, peak=.5, sharp=2.0):
-    """Swells and dies away, highest at a share of its time."""
-    k = T(s) / s
-    return np.where(k < peak, np.sin(np.pi / 2 * k / peak), np.cos(np.pi / 2 * (k - peak) / (1 - peak))) ** sharp
-
-
-def put(into, sound, at, gain=1.0):
-    i = int(at * RATE)
-    n = min(len(sound), len(into) - i)
-    if n > 0: into[i:i + n] += sound[:n] * gain
-
-
-def boom(s, start=95, end=32, drop=0.09, decay=0.5):
-    t = T(s)
-    return np.sin(2 * np.pi * np.cumsum(end + (start - end) * np.exp(-t / drop)) / RATE) * env(t, .003, decay)
-
-
-def bell(f, s=.9, decay=.25):
-    """Thin porcelain that is struck."""
-    t = T(s)
-    return sum(np.sin(2 * np.pi * min(f * r, 15000) * t + r) * env(t, .001, decay / r ** .8) * g for r, g in ((1, 1), (2.32, .45), (4.25, .2), (6.6, .1)))
-
-
-def wind(f, wide=.35):
-    """Noise around a pitch that is given for every sample: air that is in a hurry."""
-    s = len(f) / RATE
-    p = 2 * np.pi * np.cumsum(f) / RATE
-    slow, quad = noise(s, 1, max(25, f.min() * wide)), noise(s, 1, max(25, f.min() * wide))
-    x = slow * np.cos(p) + quad * np.sin(p)
-    return x / np.abs(x).max()
-
-
-def sweep(s, a, b, wide=.5, power=1.0): return wind(a * (b / a) ** ((T(s) / s) ** power), wide)
-
-
-def howl(s, f, move=.25, rate=.9):
-    """The wind in a chimney: a whistle that wanders, over its own breath."""
-    t = T(s)
-    bend = f * (1 + move * np.sin(2 * np.pi * rate * t + 1) + .4 * move * np.sin(2 * np.pi * rate * 2.7 * t))
-    return wind(bend, .06) * .8 + wind(bend * 2.02, .1) * .25 + noise(s, 150, 2200, .4) * .5
-
-
-def room(x, seconds=1.1, wet=.28):
-    n = int(seconds * RATE)
-    tail = noise(seconds, 90, 3200, .3) * np.exp(-np.arange(n) / RATE / (seconds * .28))
-    size = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(tail, size), size)
-    y /= np.abs(y).max() + 1e-9
-    return np.concatenate([x, np.zeros(n)]) + wet * np.abs(x).max() * y
-
-
-def save(name, x, drive=1.6, peak=.95):
-    x = np.tanh(x / np.abs(x).max() * drive)
-    x *= peak / np.abs(x).max()
-    fade = min(len(x), int(.08 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-c:a', 'libvorbis', '-q:a', '4', os.path.join(OUT, name + '.ogg')], input=(x * 32767).astype('<i2').tobytes(), check=True)
-
-
-def of(s): return np.zeros(int(s * RATE))
-
-
-def gust():
-    x = of(.8)
-    put(x, sweep(.6, 1500, 320, .8) * hump(.6, .15), 0, 1)
-    put(x, noise(.5, 200, 3000) * hump(.5, .2), 0, .5)
-    put(x, boom(.3, 120, 60, .04, .09), 0, .5)
-    save('gust', room(x, .5, .2), 1.6, .9)
-
-
-def whirl():
-    """Around and around, coming nearer each time."""
-    s = 1.7
-    t = T(s)
-    x = wind(520 + 260 * np.sin(2 * np.pi * 3.4 * t), .3) * (.55 + .45 * np.sin(2 * np.pi * 3.4 * t)) * hump(s, .3, 1.2)
-    put(x, noise(s, 200, 1800, .3) * hump(s, .3), 0, .4)
-    save('whirl', room(x, .5, .2), 1.4, .85)
-
-
-def blade():
-    x = of(.6)
-    put(x, sweep(.32, 6200, 1100, .5) * env(T(.32), .006, .09), 0, 1)
-    put(x, bell(2093, .5, .12), 0, .28)
-    put(x, sweep(.2, 700, 2400) * hump(.2, .8), 0, .4)
-    save('blade', room(x, .45, .2), 1.6, .9)
-
-
-def draw():
-    """A blade that is half out of its sheath, and all the air that waits for it."""
-    x = of(.75)
-    put(x, sweep(.6, 500, 3600, .4, 1.6) * hump(.6, .85), 0, .9)
-    put(x, bell(2794, .7, .2), .02, .4)
-    save('draw', room(x, .5, .25), 1.3, .85)
-
-
-def step():
-    x = of(.5)
-    put(x, sweep(.28, 700, 5600, .8) * hump(.28, .3), 0, 1)
-    put(x, boom(.3, 160, 60, .03, .08), 0, .8)
-    save('step', room(x, .5, .2), 1.7, .9)
-
-
-def cut():
-    x = of(1.4)
-    put(x, sweep(.24, 9500, 1700, .5) * env(T(.24), .002, .07), 0, 1)
-    put(x, bell(2637, 1.0, .3), 0, .4)
-    put(x, bell(3951, .9, .22), .015, .25)
-    put(x, sweep(.5, 1800, 350, .8) * hump(.5, .1), .05, .6)
-    put(x, boom(.9, 140, 38, .06, .24), .04, .9)
-    save('cut', room(x, .8, .25), 2.0)
-
-
-def spin():
-    """Seven seconds of a hurricane that turns faster and faster."""
-    s = 7.2
-    t = T(s)
-    k = t / s
-    turns = 2 * np.pi * np.cumsum(1.6 + 3.2 * k) / RATE
-    x = wind((300 + 420 * k) * (1 + .3 * np.sin(turns)), .3) * (.6 + .4 * np.sin(turns))
-    x += .8 * howl(s, 610, .2, .5) * (.4 + .6 * k)
-    x += .7 * noise(s, 60, 700, .4) * (.7 + .3 * np.sin(turns + 1))
-    save('spin', x * np.minimum(1, t / 1.0) * np.minimum(1, (s - t) / .25) * (.55 + .45 * k), 1.6, .92)
-
-
-def burst():
-    x = of(1.9)
-    put(x, boom(1.4, 130, 30, .09, .45), 0, 1.1)
-    put(x, sweep(1.1, 3200, 240, .9) * hump(1.1, .06), 0, 1)
-    put(x, noise(.4, 300, 9000) * env(T(.4), .001, .08), 0, .8)
-    save('burst', room(x, 1.2, .3), 2.1)
-
-
-def soar():
-    x = of(1.2)
-    put(x, sweep(.9, 260, 4200, .7, .8) * hump(.9, .4), 0, 1)
-    put(x, boom(.5, 60, 130, .2, .16), 0, .6)
-    for i, f in enumerate((784, 1175, 1568)): put(x, bell(f, .7, .2), .06 * i, .22)
-    save('soar', room(x, .8, .25), 1.5, .9)
-
-
-def dive():
-    """A falcon's cry, and it falls."""
-    s = .75
-    t = T(s)
-    x = of(1.0)
-    f = 3400 * np.exp(-t * 1.4) * (1 + .02 * np.sin(2 * np.pi * 31 * t))
-    cry = sum(np.sin(2 * np.pi * np.cumsum(f * n) / RATE) / n ** 1.4 for n in (1, 2, 3)) * hump(s, .12, 1)
-    put(x, cry * (.75 + .25 * noise(s, 100, 900)), 0, .45)
-    put(x, sweep(.9, 900, 3600, .6, 1.5) * hump(.9, .85), 0, .9)
-    save('dive', room(x, .4, .25), 1.5, .92)
-
-
-def storm():
-    """Nine seconds and a half inside of it."""
-    s = 9.4
-    t = T(s)
-    slow = .75 + .25 * np.sin(2 * np.pi * .43 * t)
-    x = 1.1 * noise(s, 40, 420, .5) * slow + .8 * howl(s, 430, .3, .37) + .5 * howl(s, 830, .22, .61) * (1.4 - slow)
-    x += .45 * noise(s, 900, 5000) * (.5 + .5 * np.sin(2 * np.pi * .43 * t + 2))
-    for at in (1.5, 4.1, 6.9): put(x, noise(1.6, 30, 260, .3) * env(T(1.6), .03, .5), at, 1.3)
-    save('storm', x * np.minimum(1, t / 1.4) * np.minimum(1, (s - t) / .5), 1.6, .92)
-
-
-def feather():
-    x = of(.6)
-    put(x, bell(1661, .5, .13), 0, .7)
-    put(x, bell(2489, .4, .09), .03, .4)
-    put(x, sweep(.25, 2600, 1000) * hump(.25, .2), 0, .45)
-    save('feather', room(x, .5, .28), 1.3, .85)
-
-
-def rise():
-    """Four seconds and a bit: the clouds come, turn, and close."""
-    s = 4.15
-    t = T(s)
-    k = t / s
-    turns = 2 * np.pi * np.cumsum(.8 + 4 * k ** 2) / RATE
-    x = noise(s, 50, 600, .4) * (.4 + .6 * k) + howl(s, 390, .3, .5) * (.4 + .5 * k)
-    x += .9 * wind((240 + 900 * k ** 2) * (1 + .25 * np.sin(turns)), .3) * k * (.6 + .4 * np.sin(turns))
-    for i, f in enumerate((523, 587, 784, 880, 1047, 1175, 1568, 1760)): put(x, bell(f, 1.2, .35), 2.0 + .19 * i, .28)
-    save('rise', x * np.minimum(1, t / .5) * np.minimum(1, (s - t) / .05), 1.5, .92)
-
-
-def open_():
-    s = 2.6
-    x = of(s)
-    put(x, boom(2.0, 125, 33, .1, .6), 0, 1)
-    put(x, sweep(1.8, 4200, 260, .9, .7) * hump(1.8, .04), 0, .9)
-    for i, f in enumerate((392, 587, 784, 1175, 1568)): put(x, bell(f, 2.4, .9), .015 * i, .4)
-    put(x, howl(2.4, 520, .15, .8) * hump(2.4, .15), 0, .5)
-    save('open', room(x, 1.4, .35), 1.9)
-
-
-def dying():
-    """The last breath of the wind: it falls in pitch, holds, and rises for the last time."""
-    s = 5.4
-    t = T(s)
-    k = t / s
-    f = 760 * np.where(k < .5, 1 - 1.1 * k, .45 + 1.4 * np.maximum(0, k - .5) ** 1.5)
-    x = (wind(f, .06) + .4 * wind(f * 2.02, .1)) * (.35 + .65 * k) + .5 * noise(s, 80, 900, .4) * (.3 + .7 * k)
-    for i, n in enumerate((1568, 1318, 1175, 1047, 880, 784, 659, 587)): put(x, bell(n, 1.4, .45), 1.0 + .3 * i, .3)
-    save('dying', x * np.minimum(1, t / .3) * np.minimum(1, (s - t) / .1), 1.5, .92)
-
-
-for make in (gust, whirl, blade, draw, step, cut, spin, burst, soar, dive, storm, feather, rise, open_, dying): make()
+main()

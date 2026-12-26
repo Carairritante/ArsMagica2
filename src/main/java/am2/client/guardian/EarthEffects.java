@@ -115,6 +115,10 @@ public final class EarthEffects {
 	}
 
 	private static void show(Minecraft mc, int kind, int id, int seed, double[] v){
+		if (kind >= am2.bosses.ender.EnderShow.FIRST){
+			EnderEffects.show(mc, kind, id, seed, v);
+			return;
+		}
 		if (kind <= FireShow.LAST){
 			FireEffects.show(mc, kind, id, seed, v);
 			return;
@@ -135,6 +139,10 @@ public final class EarthEffects {
 			AirEffects.show(mc, id, seed, v);
 			return;
 		}
+		if (kind == am2.armor.archmage.ArchmageShow.KIND){
+			ArchmageAura.show(mc, id, seed, v);
+			return;
+		}
 		if (kind == 70){
 			LightningEffects.show(mc, id, seed, v);
 			return;
@@ -145,6 +153,10 @@ public final class EarthEffects {
 		}
 		if (kind >= ArcaneShow.FIRST){
 			ArcaneEffects.show(mc, kind, id, seed, v);
+			return;
+		}
+		if (kind == EarthShow.ARMOR){
+			EarthArmorEffects.show(mc, id, seed, v);
 			return;
 		}
 		EntityEarthGuardian boss = boss(id);
@@ -249,6 +261,7 @@ public final class EarthEffects {
 	/** The barrier stands until a dying Guardian bursts. */
 	static boolean dying(Entity e){
 		return e instanceof EntityEarthGuardian && ((EntityEarthGuardian)e).getDyingTicks() < EarthRules.DIE_BURST
+				|| e instanceof am2.bosses.EntityEnderGuardian && ((am2.bosses.EntityEnderGuardian)e).getDyingTicks() < am2.bosses.ender.EnderRules.DIE_BURST
 				|| e instanceof EntityWinterGuardian && ((EntityWinterGuardian)e).getDyingTicks() < WinterRules.DIE_BURST
 				|| e instanceof am2.bosses.EntityNatureGuardian && ((am2.bosses.EntityNatureGuardian)e).getDyingTicks() < am2.bosses.nature.NatureRules.DIE_BURST
 				|| e instanceof EntityWaterGuardian && ((EntityWaterGuardian)e).getDyingTicks() < WaterRules.DIE_BURST
@@ -295,6 +308,7 @@ public final class EarthEffects {
 			if (s.age() > s.life) it.remove();
 		}
 		arenas();
+		EarthArmorEffects.tick(world);
 		// a scene may add others while it is asked
 		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
@@ -315,7 +329,13 @@ public final class EarthEffects {
 
 	@SubscribeEvent
 	public void screen(RenderGameOverlayEvent.Pre event){
-		if (event.type == RenderGameOverlayEvent.ElementType.ALL) GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+		if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+		GuardianScreen.draw(Minecraft.getMinecraft(), event.resolution, event.partialTicks);
+	}
+
+	@SubscribeEvent
+	public void screen(RenderGameOverlayEvent.Post event){
+		if (event.type == RenderGameOverlayEvent.ElementType.HOTBAR) ArchmageAura.screen(Minecraft.getMinecraft(), event.resolution);
 	}
 
 	@SubscribeEvent

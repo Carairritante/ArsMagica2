@@ -47,7 +47,7 @@ public class EntityAIDispel extends EntityAIBase{
 		boltTicks++;
 		if (boltTicks == 16){
 			if (!host.worldObj.isRemote)
-				host.worldObj.playSoundAtEntity(host, ((IArsMagicaBoss)host).getAttackSound(), 1.0f, 1.0f);
+				host.worldObj.playSoundAtEntity(host, ((IArsMagicaBoss)host).getAttackSound(), 4.0f, 1.0f);
 			SpellHelper.instance.applyStackStage(NPCSpells.instance.dispel, host, host, host.posX, host.posY, host.posZ, 0, host.worldObj, false, false, 0);
 		}
 		if (boltTicks >= 23){

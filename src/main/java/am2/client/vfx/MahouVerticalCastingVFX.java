@@ -5,6 +5,7 @@ import am2.api.spell.enums.Affinity;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -27,15 +28,18 @@ public final class MahouVerticalCastingVFX {
         final int[] lists = new int[3];
         CachedMesh(String variant) throws IOException {
             texture = new ResourceLocation("arsmagica2", "textures/mahou_vertical/" + variant + ".png");
-            mesh = MahouCastingMesh.read(Minecraft.getMinecraft().getResourceManager().getResource(
-                    new ResourceLocation("arsmagica2", "models/mahou_vertical/" + mesh(variant) + ".mesh")).getInputStream());
+            mesh = MahouCastingMesh.read(open("geometry.mesh"), open(faces(variant) + ".uv"));
+        }
+        private static InputStream open(String file) throws IOException {
+            return Minecraft.getMinecraft().getResourceManager().getResource(
+                    new ResourceLocation("arsmagica2", "models/mahou_vertical/" + file)).getInputStream();
         }
     }
 
     private MahouVerticalCastingVFX() {}
 
-    /** Three variants have the geometry of another one, with their own atlas. */
-    static String mesh(String variant) {
+    /** Three variants have the faces of another one, with their own atlas. */
+    static String faces(String variant) {
         if (variant.equals("blizzard")) return "nature";
         if (variant.equals("lightning_lunar")) return "life";
         return variant.equals("starfall") ? "ender" : variant;

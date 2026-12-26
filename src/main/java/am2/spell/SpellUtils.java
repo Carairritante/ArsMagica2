@@ -420,7 +420,7 @@ public class SpellUtils implements ISpellUtils{
 		}else if (armorSet == ArsMagicaArmorMaterial.BATTLEMAGE.getMaterialID()){
 			baseDuration *= 1.1f;
 		}else if (armorSet == ArsMagicaArmorMaterial.ARCHMAGE.getMaterialID()){
-			baseDuration *= 2f;
+			baseDuration *= am2.armor.archmage.ArchmageRules.DURATION;
 		}
 		return baseDuration;
 	}

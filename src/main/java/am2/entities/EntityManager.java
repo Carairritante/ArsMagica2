@@ -121,6 +121,7 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(EntityRecallPortal.class, RecallPortalID, 102, AMCore.instance, 96, updateFrequency, false);
 		EntityRegistry.registerModEntity(EntityNatureGuardian.class, NatureGuardianMobID, 97, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(am2.bosses.nature.EntityNatureBlossom.class, "NatureBlossom", 232, AMCore.instance, updateDistance, updateFrequency, false);
+		EntityRegistry.registerModEntity(am2.armor.water.EntityWaterCopy.class, "WaterOrbsCopy", 240, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityArcaneGuardian.class, ArcaneGuardianMobID, 95, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityEarthGuardian.class, EarthGuardianMobID, 94, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
@@ -156,6 +157,7 @@ public class EntityManager implements IEntityManager{
 		RenderingRegistry.registerEntityRenderingHandler(EntityManaElemental.class, new RenderManaElemental());
 		RenderingRegistry.registerEntityRenderingHandler(EntityManaVortex.class, new RenderManaVortex());
 		RenderingRegistry.registerEntityRenderingHandler(EntityWaterElemental.class, new RenderWaterElemental());
+		RenderingRegistry.registerEntityRenderingHandler(am2.armor.water.EntityWaterCopy.class, new am2.client.guardian.RenderWaterCopy());
 
 		RenderingRegistry.registerEntityRenderingHandler(EntityLightMage.class, new RenderMage());
 		RenderingRegistry.registerEntityRenderingHandler(EntityDarkMage.class, new RenderMage());

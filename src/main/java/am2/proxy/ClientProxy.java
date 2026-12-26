@@ -116,6 +116,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForge.EVENT_BUS.post(new RegisterSkillTreeIcons(SpellIconManager.instance));
 		MinecraftForge.EVENT_BUS.register(new AMClientEventHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.worldgen.orathion.OrathionScenery());
+		MinecraftForge.EVENT_BUS.register(new am2.client.guardian.TideClient());
 		am2.client.portal.PortalPhoto portalPhoto = new am2.client.portal.PortalPhoto();
 		MinecraftForge.EVENT_BUS.register(portalPhoto);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(portalPhoto);
@@ -136,6 +137,7 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new am2.soulbound.TrueSoulboundClientHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.armor.ArmorClientEventHandler());
 		FMLCommonHandler.instance().bus().register(new am2.armor.ArmorClientEventHandler());
+		MinecraftForge.EVENT_BUS.register(new am2.client.guardian.FireHelmClient());
 		MinecraftForge.EVENT_BUS.register(new RitualArchitectRenderer());
 		MinecraftForge.EVENT_BUS.register(new am2.compass.client.AstralCompassHudRenderer());
 		((ParticleManagerClient)particleManager).registerEventHandlers();
@@ -160,6 +162,7 @@ public class ClientProxy extends CommonProxy{
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(guardianEffects);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.guardian.ArcaneEffects());
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.client.guardian.FireEffects());
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new am2.client.guardian.EnderBootsClient());
 		am2.client.phase.PhaseRenderer phaseRenderer = new am2.client.phase.PhaseRenderer();
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(phaseRenderer);
 		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(phaseRenderer);
@@ -187,8 +190,9 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.winterGuardianArm, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.airGuardianLower, CustomItemRenderer.instance);
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.fireEars, CustomItemRenderer.instance);
-		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.waterGuardianOrbs, CustomItemRenderer.instance);
+		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.waterGuardianOrbs, new am2.client.guardian.TideItemRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.earthGuardianArmor, CustomItemRenderer.instance);
+		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.enderBoots, new am2.client.guardian.EnderBootsItemRenderer());
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.wardingCandle, CustomItemRenderer.instance);
 
 		MinecraftForgeClient.registerItemRenderer(ItemsCommonProxy.boxOfIllusions, new RenderItemBoxOfIllusions());

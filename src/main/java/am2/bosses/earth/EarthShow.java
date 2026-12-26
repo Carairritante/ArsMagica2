@@ -34,6 +34,10 @@ public final class EarthShow {
 	public static final int ANSWER = 17;
 	/** x, y, z, direction x, z, how far the fissure got before a wall stopped it, 0 when the fist never fell */
 	public static final int STOPPED = 18;
+	/** The chestplate it leaves behind, worn by a player. x, y, z, one of the ARMOR_ ones, three numbers of its own, 1 while its heart burns */
+	public static final int ARMOR = 19;
+	/** direction x, z, which blow of the row; for a plate: where the blow came from and how many are left; landing: how far it reaches, 0, how far they fell */
+	public static final int ARMOR_PUNCH = 0, ARMOR_METEOR = 1, ARMOR_BREAKS = 2, ARMOR_GROWS = 3, ARMOR_LANDS = 4, ARMOR_WAKES = 5;
 	/** From 40 on the kinds are of the Arcane Guardian. */
 
 	private static final double REACH = 96.0D;

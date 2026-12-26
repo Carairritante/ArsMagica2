@@ -1555,7 +1555,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 						}else if (armorSet == ArsMagicaArmorMaterial.BATTLEMAGE.getMaterialID()){
 							regenTicks *= 0.95;
 						}else if (armorSet == ArsMagicaArmorMaterial.ARCHMAGE.getMaterialID()){
-							regenTicks *= 0.5;
+							regenTicks *= am2.armor.archmage.ArchmageRules.REGEN;
 						}
 
 						if (SkillData.For(player).isEntryKnown(SkillTreeManager.instance.getSkillTreeEntry(SkillManager.instance.getSkill("ManaRegenIII")))){
@@ -1610,8 +1610,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 		boolean flipped = getIsFlipped();
 
 		if (entity instanceof EntityPlayer){
-			ItemStack boots = ((EntityPlayer)entity).inventory.armorInventory[0];
-			if (boots == null || boots.getItem() != ItemsCommonProxy.enderBoots)
+			if (!am2.armor.ender.EnderBoots.worn((EntityPlayer)entity))
 				setIsFlipped(false);
 		}
 

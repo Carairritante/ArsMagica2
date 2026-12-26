@@ -630,6 +630,8 @@ public class AMGuiHelper{
 	}
 
 	public static void flipView(float f){
+		// a camera that is not in the eyes of the player stays as it is
+		if (Minecraft.getMinecraft().renderViewEntity != Minecraft.getMinecraft().thePlayer) return;
 		float flip = ExtendedProperties.For(Minecraft.getMinecraft().thePlayer).getFlipRotation();
 		float lastFlip = ExtendedProperties.For(Minecraft.getMinecraft().thePlayer).getPrevFlipRotation();
 		GL11.glRotatef(lastFlip + (flip - lastFlip) * f, 0, 0, 1);
@@ -649,7 +651,7 @@ public class AMGuiHelper{
 
 		float flip = ExtendedProperties.For(entity).getFlipRotation();
 		float prevFlip = ExtendedProperties.For(entity).getPrevFlipRotation();
-		if (flip > 0){
+		if (flip > 0 && Minecraft.getMinecraft().renderViewEntity == entity){
 			float smoothedFlip = prevFlip + ((flip - prevFlip) * f);
 			GL11.glTranslatef(0, (entity.height * (smoothedFlip / 180f)) - 0.1f, 0);
 		}

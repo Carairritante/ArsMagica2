@@ -240,18 +240,8 @@ public class ItemsCommonProxy{
 		BoundArmor = (new BoundArmor(ArmorMaterial.IRON, ArsMagicaArmorMaterial.BOUND, ArmorHelper.getArmorRenderIndex("bound"), 1)).setUnlocalizedAndTextureName("arsmagica2:bound_chest").setCreativeTab(itemTab);
 		BoundLeggings = (new BoundArmor(ArmorMaterial.IRON, ArsMagicaArmorMaterial.BOUND, ArmorHelper.getArmorRenderIndex("bound"), 2)).setUnlocalizedAndTextureName("arsmagica2:bound_legs").setCreativeTab(itemTab);
 		BoundBoots = (new BoundArmor(ArmorMaterial.IRON, ArsMagicaArmorMaterial.BOUND, ArmorHelper.getArmorRenderIndex("bound"), 3)).setUnlocalizedAndTextureName("arsmagica2:bound_boots").setCreativeTab(itemTab);
-		archmageHood = (new AMArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 0)).setUnlocalizedAndTextureName("arsmagica2:helmet_archmage").setCreativeTab(itemTab).setMaxDamage(0);
-		archmageArmor = new AMArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 1) {
-			public void onArmorTick(World world, EntityPlayer player, ItemStack itemStack){
-				if (player.ticksExisted % 20 == 0 && player instanceof EntityLivingBase){
-					float abs = ((EntityLivingBase)player).getAbsorptionAmount();
-					if (abs < 38){ // 2 rows of hearts
-						abs++;
-						if (!world.isRemote) ((EntityLivingBase)player).setAbsorptionAmount(abs);
-					}
-				}
-			}
-		}.setUnlocalizedAndTextureName("arsmagica2:chest_archmage").setCreativeTab(itemTab).setMaxDamage(0);
+		archmageHood = (new am2.armor.archmage.ItemArchmageArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 0)).setUnlocalizedAndTextureName("arsmagica2:helmet_archmage").setCreativeTab(itemTab).setMaxDamage(0);
+		archmageArmor = (new am2.armor.archmage.ItemArchmageArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 1)).setUnlocalizedAndTextureName("arsmagica2:chest_archmage").setCreativeTab(itemTab).setMaxDamage(0);
 		stormSawtoothSeeds = (ItemSeeds)(new ItemSeeds(BlocksCommonProxy.stormSawtooth, Blocks.soul_sand) {
 			@Override
 			public EnumPlantType getPlantType(IBlockAccess world, int x, int y, int z)
@@ -261,8 +251,8 @@ public class ItemsCommonProxy{
 		}.setUnlocalizedName("arsmagica2:sawtoothseeds").setTextureName("arsmagica2:sawtoothseeds").setPotionEffect(PotionHelper.blazePowderEffect).setCreativeTab(itemTab));
 		imbuedMoonflowerSeeds = (ItemSeeds)((new ItemSeeds(BlocksCommonProxy.imbuedMoonflower, Blocks.farmland)).setUnlocalizedName("arsmagica2:moonflowerseeds").setTextureName("arsmagica2:moonflowerseeds").setCreativeTab(itemTab));
 		rainRockroseSeeds = (ItemSeeds)((new ItemSeeds(BlocksCommonProxy.rainRockrose, Blocks.farmland)).setUnlocalizedName("arsmagica2:rockroseseeds").setTextureName("arsmagica2:rockroseseeds").setCreativeTab(itemTab));
-		archmageLeggings = (new AMArmor( ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 2)).setUnlocalizedAndTextureName("arsmagica2:legs_archmage").setCreativeTab(itemTab).setMaxDamage(0);
-		archmageBoots = (new AMArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 3)).setUnlocalizedAndTextureName("arsmagica2:boots_archmage").setCreativeTab(itemTab).setMaxDamage(0);
+		archmageLeggings = (new am2.armor.archmage.ItemArchmageArmor( ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 2)).setUnlocalizedAndTextureName("arsmagica2:legs_archmage").setCreativeTab(itemTab).setMaxDamage(0);
+		archmageBoots = (new am2.armor.archmage.ItemArchmageArmor(ArmorMaterial.DIAMOND, ArsMagicaArmorMaterial.ARCHMAGE, ArmorHelper.getArmorRenderIndex("archmage"), 3)).setUnlocalizedAndTextureName("arsmagica2:boots_archmage").setCreativeTab(itemTab).setMaxDamage(0);
 		wizardChalk = new ItemChalk().setUnlocalizedAndTextureName("arsmagica2:wizardChalk").setCreativeTab(itemTab);
 		ritualArchitect = (ItemRitualArchitect)new ItemRitualArchitect().setUnlocalizedAndTextureName("arsmagica2:ritualArchitect").setCreativeTab(itemTab);
 		astralCompass = (ItemAstralCompass)new ItemAstralCompass().setUnlocalizedAndTextureName("arsmagica2:astral_compass").setCreativeTab(itemTab);

@@ -17,12 +17,6 @@
 	    "misc/craftingaltar/component_added"
 	  ]
 	},
-	"misc.event.magic_unlocked": {
-	  "category": "ambient",
-	  "sounds": [
-	    "misc/event/magic_unlocked"
-	  ]
-	},
 	"misc.event.magic_level_up": {
 	  "category": "ambient",
 	  "sounds": [
@@ -58,23 +52,26 @@
 	"mob.arcaneguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/arcaneguardian/hit"
+	    "mob/arcaneguardian/hit1",
+	    "mob/arcaneguardian/hit2",
+	    "mob/arcaneguardian/hit3"
 	  ]
 	},
 	"mob.arcaneguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/arcaneguardian/idle"
+	    "mob/arcaneguardian/idle1",
+	    "mob/arcaneguardian/idle2"
 	  ]
 	},
 	"mob.arcaneguardian.spell": {
 	  "category": "hostile",
 	  "sounds": [
 	    "mob/arcaneguardian/spell1",
-		"mob/arcaneguardian/spell2",
-		"mob/arcaneguardian/spell3",
-		"mob/arcaneguardian/spell4",
-		"mob/arcaneguardian/spell5"
+	    "mob/arcaneguardian/spell2",
+	    "mob/arcaneguardian/spell3",
+	    "mob/arcaneguardian/spell4",
+	    "mob/arcaneguardian/spell5"
 	  ]
 	},
 	"mob.earthguardian.death": {
@@ -86,13 +83,16 @@
 	"mob.earthguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/earthguardian/hit"
+	    "mob/earthguardian/hit1",
+	    "mob/earthguardian/hit2",
+	    "mob/earthguardian/hit3"
 	  ]
 	},
 	"mob.earthguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/earthguardian/idle"
+	    "mob/earthguardian/idle1",
+	    "mob/earthguardian/idle2"
 	  ]
 	},
 	"mob.earthguardian.attack": {
@@ -110,13 +110,17 @@
 	"mob.enderguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/hit"
+	    "mob/enderguardian/hit1",
+	    "mob/enderguardian/hit2",
+	    "mob/enderguardian/hit3"
 	  ]
 	},
 	"mob.enderguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/idle"
+	    "mob/enderguardian/idle1",
+	    "mob/enderguardian/idle2",
+	    "mob/enderguardian/idle3"
 	  ]
 	},
 	"mob.enderguardian.attack": {
@@ -128,13 +132,15 @@
 	"mob.enderguardian.flap": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/flap"
+	    "mob/enderguardian/flap1",
+	    "mob/enderguardian/flap2"
 	  ]
 	},
 	"mob.enderguardian.roar": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/enderguardian/roar"
+	    "mob/enderguardian/roar1",
+	    "mob/enderguardian/roar2"
 	  ]
 	},
 	"mob.fireguardian.death": {
@@ -146,31 +152,22 @@
 	"mob.fireguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/fireguardian/hit"
+	    "mob/fireguardian/hit1",
+	    "mob/fireguardian/hit2",
+	    "mob/fireguardian/hit3"
 	  ]
 	},
 	"mob.fireguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/fireguardian/idle"
+	    "mob/fireguardian/idle1",
+	    "mob/fireguardian/idle2"
 	  ]
 	},
 	"mob.fireguardian.attack": {
 	  "category": "hostile",
 	  "sounds": [
 	    "mob/fireguardian/attack"
-	  ]
-	},
-	"mob.fireguardian.flamethrower": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/fireguardian/flamethrower"
-	  ]
-	},
-	"mob.fireguardian.nova": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/fireguardian/nova"
 	  ]
 	},
 	"mob.hecate.death": {
@@ -202,13 +199,16 @@
 	"mob.lifeguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/lifeguardian/hit"
+	    "mob/lifeguardian/hit1",
+	    "mob/lifeguardian/hit2",
+	    "mob/lifeguardian/hit3"
 	  ]
 	},
 	"mob.lifeguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/lifeguardian/idle"
+	    "mob/lifeguardian/idle1",
+	    "mob/lifeguardian/idle2"
 	  ]
 	},
 	"mob.lifeguardian.summon": {
@@ -232,54 +232,16 @@
 	"mob.lightningguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/lightningguardian/hit"
+	    "mob/lightningguardian/hit1",
+	    "mob/lightningguardian/hit2",
+	    "mob/lightningguardian/hit3"
 	  ]
 	},
 	"mob.lightningguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/lightningguardian/idle"
-	  ]
-	},
-	"mob.lightningguardian.attack": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/attack"
-	  ]
-	},
-	"mob.lightningguardian.static": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/static"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_start": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_start"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_1": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_1"
-	  ]
-	},
-	"mob.lightningguardian.lightning_rod_2": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/lightningguardian/lightning_rod_2"
-	  ]
-	},
-	"mob.moo.attack": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/moo/attack1",
-		"mob/moo/attack2",
-		"mob/moo/attack3",
-		"mob/moo/attack4",
-		"mob/moo/attack5",
-		"mob/moo/attack6"
+	    "mob/lightningguardian/idle1",
+	    "mob/lightningguardian/idle2"
 	  ]
 	},
 	"mob.moo.death": {
@@ -320,19 +282,23 @@
 	"mob.natureguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/natureguardian/hit"
+	    "mob/natureguardian/hit1",
+	    "mob/natureguardian/hit2",
+	    "mob/natureguardian/hit3"
 	  ]
 	},
 	"mob.natureguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/natureguardian/idle"
+	    "mob/natureguardian/idle1",
+	    "mob/natureguardian/idle2"
 	  ]
 	},
 	"mob.natureguardian.attack": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/natureguardian/attack"
+	    "mob/natureguardian/attack1",
+	    "mob/natureguardian/attack2"
 	  ]
 	},
 	"mob.natureguardian.whirlloop": {
@@ -350,7 +316,8 @@
 	"mob.waterguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/waterguardian/idle"
+	    "mob/waterguardian/idle1",
+	    "mob/waterguardian/idle2"
 	  ]
 	},
 	"mob.winterguardian.death": {
@@ -362,25 +329,23 @@
 	"mob.winterguardian.hit": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/winterguardian/hit"
+	    "mob/winterguardian/hit1",
+	    "mob/winterguardian/hit2",
+	    "mob/winterguardian/hit3"
 	  ]
 	},
 	"mob.winterguardian.idle": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/winterguardian/idle"
+	    "mob/winterguardian/idle1",
+	    "mob/winterguardian/idle2"
 	  ]
 	},
 	"mob.winterguardian.attack": {
 	  "category": "hostile",
 	  "sounds": [
-	    "mob/winterguardian/attack"
-	  ]
-	},
-	"mob.winterguardian.launch_arm": {
-	  "category": "hostile",
-	  "sounds": [
-	    "mob/winterguardian/launch_arm"
+	    "mob/winterguardian/attack1",
+	    "mob/winterguardian/attack2"
 	  ]
 	},
 	
@@ -772,13 +737,15 @@
 	"guardian.fire.bolt": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/fire/bolt"
+			"guardian/fire/bolt1",
+			"guardian/fire/bolt2"
 		]
 	},
 	"guardian.fire.hit": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/fire/hit"
+			"guardian/fire/hit1",
+			"guardian/fire/hit2"
 		]
 	},
 	"guardian.fire.claw": {
@@ -802,7 +769,8 @@
 	"guardian.fire.impact": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/fire/impact"
+			"guardian/fire/impact1",
+			"guardian/fire/impact2"
 		]
 	},
 	"guardian.fire.burrow": {
@@ -880,13 +848,15 @@
 	"guardian.nature.sweep": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/sweep"
+			"guardian/nature/sweep1",
+			"guardian/nature/sweep2"
 		]
 	},
 	"guardian.nature.crescent": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/crescent"
+			"guardian/nature/crescent1",
+			"guardian/nature/crescent2"
 		]
 	},
 	"guardian.nature.throw": {
@@ -898,13 +868,15 @@
 	"guardian.nature.whirl": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/whirl"
+			"guardian/nature/whirl1",
+			"guardian/nature/whirl2"
 		]
 	},
 	"guardian.nature.clang": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/clang"
+			"guardian/nature/clang1",
+			"guardian/nature/clang2"
 		]
 	},
 	"guardian.nature.grow": {
@@ -922,7 +894,8 @@
 	"guardian.nature.root": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/root"
+			"guardian/nature/root1",
+			"guardian/nature/root2"
 		]
 	},
 	"guardian.nature.bloom": {
@@ -940,7 +913,8 @@
 	"guardian.nature.leaves": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/leaves"
+			"guardian/nature/leaves1",
+			"guardian/nature/leaves2"
 		]
 	},
 	"guardian.nature.harvest": {
@@ -952,7 +926,8 @@
 	"guardian.nature.block": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/nature/block"
+			"guardian/nature/block1",
+			"guardian/nature/block2"
 		]
 	},
 	"guardian.nature.shatter": {
@@ -1012,7 +987,8 @@
 	"guardian.water.cut": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/water/cut"
+			"guardian/water/cut1",
+			"guardian/water/cut2"
 		]
 	},
 	"guardian.water.drank": {
@@ -1060,13 +1036,16 @@
 	"guardian.water.hit": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/water/hit"
+			"guardian/water/hit1",
+			"guardian/water/hit2"
 		]
 	},
 	"guardian.water.hurt": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/water/hurt"
+			"guardian/water/hurt1",
+			"guardian/water/hurt2",
+			"guardian/water/hurt3"
 		]
 	},
 	"guardian.water.melt": {
@@ -1078,7 +1057,8 @@
 	"guardian.water.needle": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/water/needle"
+			"guardian/water/needle1",
+			"guardian/water/needle2"
 		]
 	},
 	"guardian.water.open": {
@@ -1114,7 +1094,9 @@
 	"guardian.air.gust": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/air/gust"
+			"guardian/air/gust1",
+			"guardian/air/gust2",
+			"guardian/air/gust3"
 		]
 	},
 	"guardian.air.whirl": {
@@ -1126,7 +1108,8 @@
 	"guardian.air.blade": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/air/blade"
+			"guardian/air/blade1",
+			"guardian/air/blade2"
 		]
 	},
 	"guardian.air.draw": {
@@ -1138,7 +1121,8 @@
 	"guardian.air.step": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/air/step"
+			"guardian/air/step1",
+			"guardian/air/step2"
 		]
 	},
 	"guardian.air.cut": {
@@ -1180,7 +1164,9 @@
 	"guardian.air.feather": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/air/feather"
+			"guardian/air/feather1",
+			"guardian/air/feather2",
+			"guardian/air/feather3"
 		]
 	},
 	"guardian.air.rise": {
@@ -1210,25 +1196,30 @@
 	"guardian.arcane.lance": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/lance"
+			"guardian/arcane/lance1",
+			"guardian/arcane/lance2"
 		]
 	},
 	"guardian.arcane.hit": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/hit"
+			"guardian/arcane/hit1",
+			"guardian/arcane/hit2",
+			"guardian/arcane/hit3"
 		]
 	},
 	"guardian.arcane.rune": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/rune"
+			"guardian/arcane/rune1",
+			"guardian/arcane/rune2"
 		]
 	},
 	"guardian.arcane.cut": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/cut"
+			"guardian/arcane/cut1",
+			"guardian/arcane/cut2"
 		]
 	},
 	"guardian.arcane.counter": {
@@ -1252,13 +1243,15 @@
 	"guardian.arcane.burst": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/burst"
+			"guardian/arcane/burst1",
+			"guardian/arcane/burst2"
 		]
 	},
 	"guardian.arcane.crack": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/crack"
+			"guardian/arcane/crack1",
+			"guardian/arcane/crack2"
 		]
 	},
 	"guardian.arcane.shatter": {
@@ -1315,6 +1308,88 @@
 			"guardian/arcane/dying"
 		]
 	},
+	"guardian.ender.rise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/rise"
+		]
+	},
+	"guardian.ender.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/step1",
+			"guardian/ender/step2"
+		]
+	},
+	"guardian.ender.claw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/claw1",
+			"guardian/ender/claw2",
+			"guardian/ender/claw3"
+		]
+	},
+	"guardian.ender.pearl": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pearl1",
+			"guardian/ender/pearl2"
+		]
+	},
+	"guardian.ender.tear": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/tear"
+		]
+	},
+	"guardian.ender.dash": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/dash"
+		]
+	},
+	"guardian.ender.hole": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/hole"
+		]
+	},
+	"guardian.ender.hands": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/hands"
+		]
+	},
+	"guardian.ender.eye": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/eye"
+		]
+	},
+	"guardian.ender.blast": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/blast"
+		]
+	},
+	"guardian.ender.shatter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/shatter"
+		]
+	},
+	"guardian.ender.pull": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pull"
+		]
+	},
+	"guardian.ender.gaze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/gaze"
+		]
+	},
 	"guardian.winter.rise": {
 		"category": "hostile",
 		"sounds": [
@@ -1330,7 +1405,8 @@
 	"guardian.winter.spikes": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/winter/spikes"
+			"guardian/winter/spikes1",
+			"guardian/winter/spikes2"
 		]
 	},
 	"guardian.winter.charge": {
@@ -1396,13 +1472,15 @@
 	"guardian.winter.whoosh": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/earth/whoosh"
+			"guardian/earth/whoosh1",
+			"guardian/earth/whoosh2"
 		]
 	},
 	"guardian.winter.impact": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/earth/impact"
+			"guardian/earth/impact1",
+			"guardian/earth/impact2"
 		]
 	},
 	"guardian.winter.shatter": {
@@ -1420,7 +1498,8 @@
 	"guardian.winter.stagger": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/arcane/crack"
+			"guardian/arcane/crack1",
+			"guardian/arcane/crack2"
 		]
 	},
 	"guardian.lightning.rise": {
@@ -1432,13 +1511,16 @@
 	"guardian.lightning.drum": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/lightning/drum"
+			"guardian/lightning/drum1",
+			"guardian/lightning/drum2"
 		]
 	},
 	"guardian.lightning.bolt": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/lightning/bolt"
+			"guardian/lightning/bolt1",
+			"guardian/lightning/bolt2",
+			"guardian/lightning/bolt3"
 		]
 	},
 	"guardian.lightning.roar": {
@@ -1456,7 +1538,8 @@
 	"guardian.lightning.mark": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/lightning/mark"
+			"guardian/lightning/mark1",
+			"guardian/lightning/mark2"
 		]
 	},
 	"guardian.lightning.static": {
@@ -1492,7 +1575,8 @@
 	"guardian.lightning.step": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/lightning/step"
+			"guardian/lightning/step1",
+			"guardian/lightning/step2"
 		]
 	},
 	"guardian.lightning.judge": {
@@ -1528,13 +1612,15 @@
 	"guardian.earth.impact": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/earth/impact"
+			"guardian/earth/impact1",
+			"guardian/earth/impact2"
 		]
 	},
 	"guardian.earth.crack": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/earth/crack"
+			"guardian/earth/crack1",
+			"guardian/earth/crack2"
 		]
 	},
 	"guardian.earth.gather": {
@@ -1546,7 +1632,8 @@
 	"guardian.earth.whoosh": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/earth/whoosh"
+			"guardian/earth/whoosh1",
+			"guardian/earth/whoosh2"
 		]
 	},
 	"guardian.earth.shatter": {
@@ -1588,13 +1675,15 @@
 	"guardian.life.thread": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/thread"
+			"guardian/life/thread1",
+			"guardian/life/thread2"
 		]
 	},
 	"guardian.life.snap": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/snap"
+			"guardian/life/snap1",
+			"guardian/life/snap2"
 		]
 	},
 	"guardian.life.soul": {
@@ -1612,25 +1701,29 @@
 	"guardian.life.seed": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/seed"
+			"guardian/life/seed1",
+			"guardian/life/seed2"
 		]
 	},
 	"guardian.life.bloom": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/bloom"
+			"guardian/life/bloom1",
+			"guardian/life/bloom2"
 		]
 	},
 	"guardian.life.feather": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/feather"
+			"guardian/life/feather1",
+			"guardian/life/feather2"
 		]
 	},
 	"guardian.life.strike": {
 		"category": "hostile",
 		"sounds": [
-			"guardian/life/strike"
+			"guardian/life/strike1",
+			"guardian/life/strike2"
 		]
 	},
 	"guardian.life.beat": {
