@@ -36,6 +36,8 @@ public final class Pose {
         /** Luz no corpo, para ele não sumir numa cena escura (0 = a do lugar, 1 = cheia). */
         public double light;
         public final double[] right = new double[4], left = new double[4];
+        /** Chega a este ponto em velocidade constante ("ease": "linear"), em vez de parar nele. */
+        public boolean even;
 
         void copy(Key from) {
             weight = from.weight;
@@ -63,7 +65,7 @@ public final class Pose {
         while (i + 2 < keys.size() && keys.get(i + 1).t <= time) i++;
         Key a = keys.get(i), b = keys.get(Math.min(i + 1, keys.size() - 1));
         double u = b.t == a.t ? 0 : Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t)));
-        u = u * u * (3 - 2 * u);
+        if (!b.even) u = u * u * (3 - 2 * u);
         out.weight = a.weight + (b.weight - a.weight) * u;
         out.head = a.head + (b.head - a.head) * u;
         out.tremor = a.tremor + (b.tremor - a.tremor) * u;

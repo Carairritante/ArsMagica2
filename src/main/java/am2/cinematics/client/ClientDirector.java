@@ -14,6 +14,7 @@ import am2.cinematics.network.StopMessage;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.Scene;
+import am2.spell.flight.WingClient;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -71,7 +72,7 @@ public final class ClientDirector {
     /** De quanto em quanto tempo soa a mana que os amigos entregam. */
     private static final int GIFT_TICKS = 30;
     /** Estes sons são estéreo e tocam no volume cheio. */
-    private static final String ORATHION = "arsmagica2:orathion.";
+    private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
@@ -440,12 +441,17 @@ public final class ClientDirector {
         Entity subject = p.world.getEntityByID(p.subject);
         if (subject == p.unculled) return;
         releaseDrawn(p);
+        // As asas dele são as da cena; as de verdade, se abertas, esperam ela acabar.
+        for (Scene.Actor actor : p.scene.actors) {
+            if (actor.type == Scene.ActorType.WINGS) WingClient.stage(p.subject);
+        }
         if (subject == null || subject.ignoreFrustumCheck) return;
         subject.ignoreFrustumCheck = true;
         p.unculled = subject;
     }
 
     private static void releaseDrawn(Playback p) {
+        WingClient.stage(-1);
         if (p.unculled != null) p.unculled.ignoreFrustumCheck = false;
         p.unculled = null;
     }
@@ -519,7 +525,9 @@ public final class ClientDirector {
         for (Scene.Event e : active.scene.events) {
             if (e.t <= active.lastSoundTick || e.t > active.elapsed) continue;
             if (e.type == Scene.Type.SOUND) {
-                if (e.sound.startsWith(ORATHION)) {
+                if (e.sound.startsWith(FLIGHT)) {
+                    OrathionSounds.scene(e.sound, 1, (float) e.pitch);
+                } else if (e.sound.startsWith(ORATHION)) {
                     OrathionSounds.scene(e.sound.substring(ORATHION.length()), 1, (float) e.pitch);
                 } else {
                     sound(e.sound, (float) e.pitch);
@@ -640,6 +648,10 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerAfter(RenderPlayerEvent.Post event) {
+        if (isSubject(event.entityPlayer)) {
+            performer.wings(active.scene, time(event.partialRenderTick), animation(event.partialRenderTick),
+                    event.entityPlayer, event.partialRenderTick);
+        }
         performer.land();
         performer.restore();
         modelMod.restore();

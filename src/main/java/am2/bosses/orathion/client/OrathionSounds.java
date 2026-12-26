@@ -48,7 +48,7 @@ public final class OrathionSounds {
 		FMLCommonHandler.instance().bus().register(instance);
 	}
 
-	/** Heard everywhere at the same loudness and from no side: what belongs to a scene. */
+	/** Heard everywhere at the same loudness and from no side: what belongs to a scene. A name with ":" is taken as it is. */
 	public static void scene(String name, float volume, float pitch){
 		Minecraft.getMinecraft().getSoundHandler().playSound(new Once(name, volume, pitch));
 	}
@@ -108,7 +108,7 @@ public final class OrathionSounds {
 	/** Has no place. The game's own (func_147674_a) plays at a quarter of the volume. */
 	private static final class Once extends PositionedSound {
 		Once(String name, float volume, float pitch){
-			super(new ResourceLocation(PREFIX + name));
+			super(new ResourceLocation(name.indexOf(':') < 0 ? PREFIX + name : name));
 			this.volume = volume;
 			field_147663_c = pitch;
 			field_147666_i = ISound.AttenuationType.NONE;

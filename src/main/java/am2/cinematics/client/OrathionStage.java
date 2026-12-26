@@ -28,6 +28,10 @@ final class OrathionStage {
     private static final double NEAR = 0.5, FAR = 3000;
     /** O coração dele, no modelo. */
     private static final double CORE_Y = 104, CORE_Z = 16;
+    /** {@code meta} da mão que ainda está longe demais para os limites do jogo. */
+    private static final int FAR_HAND = 1;
+    /** Fim da manga do modelo do braço, em blocos na escala 1, com o pulso na origem. */
+    private static final double SHOULDER_Y = -67, SHOULDER_RADIUS = 7.9;
     private static final int EDGE = 40, STRAND_STEPS = 36, DOME_RINGS = 15;
     private static final int[] FRIENDS = { 0xFF5A78, 0xFFC23C, 0x5CFF8A, 0xC77DFF, 0x4DF0E0, 0xFF8AE0 };
     private static final int[] STRAND_COLORS = { 0xFFFFFF, 0xC77DFF, 0x7FE0FF, 0xE08CFF, 0x9FB4FF };
@@ -41,6 +45,7 @@ final class OrathionStage {
     /** -1 enquanto desenha a metade de baixo de uma esfera. */
     private int under = 1;
     private final double[] jag = new double[EDGE];
+    private final SkyRift rift = new SkyRift();
     private final double[][] stars = new double[90][];
 
     OrathionStage() {
@@ -69,9 +74,9 @@ final class OrathionStage {
     void tick(Scene scene, double time, boolean sustaining) {
         if (sustaining) OrathionSounds.loop("hold", 1, 1);
         for (Scene.Actor actor : scene.actors) {
-            if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.COLOSSUS
+            if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.SKYRIFT && actor.type != Scene.ActorType.COLOSSUS
                     || !actor.sample(time, key)) continue;
-            if (actor.type == Scene.ActorType.TEAR) OrathionSounds.loop("rift", (float) (0.8 * key.open), 1);
+            if (actor.type != Scene.ActorType.COLOSSUS) OrathionSounds.loop("rift", (float) (0.8 * key.open), 1);
             else OrathionSky.setMood((float) key.get(Channel.MOOD));
         }
     }
@@ -104,6 +109,11 @@ final class OrathionStage {
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             GL11.glDepthMask(true);
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            for (Scene.Actor actor : scene.actors) {
+                if (actor.type != Scene.ActorType.SKYRIFT || !place(actor, time, ox, oy, oz, yaw)) continue;
+                rift.draw(key.get(Channel.REACH), key.open, key.alpha, actor.color, anim, yaw);
+            }
+            hands(scene, FAR_HAND, time, anim, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.PLANET || !place(actor, time, ox, oy, oz, yaw)) continue;
                 planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain);
@@ -318,16 +328,10 @@ final class OrathionStage {
     void near(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity subject, float partial,
             double x, double y, double z, float yaw) {
         double ox = x - RenderManager.renderPosX, oy = y - RenderManager.renderPosY, oz = z - RenderManager.renderPosZ;
-        double[] cut = null;
         for (Scene.Actor actor : scene.actors) {
-            if (actor.type != Scene.ActorType.TEAR || !place(actor, time, ox, oy, oz, yaw)) continue;
-            cut = offset.clone();
-            tear(actor, anim, yaw);
+            if (actor.type == Scene.ActorType.TEAR && place(actor, time, ox, oy, oz, yaw)) tear(actor, anim, yaw);
         }
-        for (Scene.Actor actor : scene.actors) {
-            if (actor.type != Scene.ActorType.HAND || !place(actor, time, ox, oy, oz, yaw)) continue;
-            hand(cut, anim, yaw);
-        }
+        hands(scene, 0, time, anim, ox, oy, oz, yaw);
         for (Scene.Actor actor : scene.actors) {
             if (!actor.type.placed() || actor.type.beyond() || !owns(actor.type)
                     || !place(actor, time, ox, oy, oz, yaw)) continue;
@@ -445,14 +449,34 @@ final class OrathionStage {
         }
     }
 
-    /** A mão que sai do rasgo: o que ainda está do lado de lá não aparece. */
-    private void hand(double[] cut, double anim, float yaw) {
+    /**
+     * As mãos deste passe: com {@code meta} {@link #FAR_HAND} a mão é desenhada junto com o céu. O que ainda
+     * está do lado de lá não aparece: além do plano do rasgo, ou do ponto do céu partido por onde o braço passa.
+     */
+    private void hands(Scene scene, int meta, double time, double anim, double ox, double oy, double oz, float yaw) {
+        double[] cut = null, ahead = new double[3];
+        for (Scene.Actor actor : scene.actors) {
+            boolean sky = actor.type == Scene.ActorType.SKYRIFT;
+            if (!sky && actor.type != Scene.ActorType.TEAR || !place(actor, time, ox, oy, oz, yaw)) continue;
+            cut = offset.clone();
+            double[] way = { 0, 0, 1 };
+            if (sky) {
+                double far = Math.sqrt(key.pos[0] * key.pos[0] + key.pos[1] * key.pos[1] + key.pos[2] * key.pos[2]);
+                if (far > 0) way = new double[] { key.pos[0] / far, key.pos[1] / far, key.pos[2] / far };
+            }
+            Scene.rotate(way, yaw, ahead);
+        }
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.HAND || actor.meta != meta || !place(actor, time, ox, oy, oz, yaw)) continue;
+            hand(cut, ahead, anim, yaw);
+        }
+    }
+
+    private void hand(double[] cut, double[] ahead, double anim, float yaw) {
         GL11.glPushMatrix();
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
             if (cut != null) {
-                double[] ahead = new double[3];
-                Scene.rotate(new double[] { 0, 0, 1 }, yaw, ahead);
                 plane.clear();
                 plane.put(-ahead[0]).put(-ahead[1]).put(-ahead[2]);
                 plane.put(ahead[0] * cut[0] + ahead[1] * cut[1] + ahead[2] * cut[2]).flip();
@@ -468,10 +492,52 @@ final class OrathionStage {
             GL11.glRotated(key.get(Channel.ROLL), 0, 1, 0);
             GL11.glScaled(key.scale, key.scale, key.scale);
             OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP), (float) key.alpha);
+            if (key.get(Channel.ARM) > 0) sleeve(key.get(Channel.ARM), anim);
         } finally {
             GL11.glDisable(GL11.GL_CLIP_PLANE0);
             GL11.glPopAttrib();
             GL11.glPopMatrix();
+        }
+    }
+
+    /** A manga continua para trás do ombro, até o lugar de onde ele estende o braço. */
+    private static void sleeve(double length, double anim) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        Tessellator tess = Tessellator.instance;
+        int sides = 40, rings = 48;
+        for (int r = 0; r < rings; r++) {
+            tess.startDrawing(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= sides; i++) {
+                for (int k = 0; k < 2; k++) {
+                    double v = (r + k) / (double) rings, a = TWO_PI * i / sides, y = SHOULDER_Y - v * length;
+                    double radius = SHOULDER_RADIUS * (1 + 0.5 * v) + 0.3 * Math.sin(a * 9 + y * 0.13);
+                    double cloud = 0.5 + 0.28 * Math.sin(a * 2 + y * 0.11 + anim * 0.01) + 0.22 * Math.sin(a * 5 - y * 0.07);
+                    double facing = 0.55 + 0.45 * Math.cos(a - 0.7);
+                    tess.setColorOpaque_I(blend(blend(0x120530, 0x5A22B8, cloud), 0x8A5CFF, facing * cloud - 0.35));
+                    tess.addVertex(radius * Math.sin(a), y, radius * Math.cos(a));
+                }
+            }
+            tess.draw();
+        }
+        // Uma argola de ouro esconde a emenda, e outras se repetem até o céu.
+        for (double y = SHOULDER_Y + 1; y > SHOULDER_Y - length; y -= 26) {
+            double radius = SHOULDER_RADIUS * (1 + 0.5 * (SHOULDER_Y - y) / length);
+            for (int part = 0; part < 10; part++) {
+                double b0 = TWO_PI * part / 10, b1 = TWO_PI * (part + 1) / 10;
+                tess.startDrawing(GL11.GL_TRIANGLE_STRIP);
+                for (int i = 0; i <= sides; i++) {
+                    double a = TWO_PI * i / sides;
+                    for (int k = 0; k < 2; k++) {
+                        double b = k == 0 ? b0 : b1, out = radius + 0.35 + 0.8 * Math.cos(b);
+                        tess.setColorOpaque_I(blend(0x7A4A10, 0xFFE08A, 0.5 + 0.35 * Math.cos(b - 0.8) + 0.2 * Math.cos(a - 0.7)));
+                        tess.addVertex(out * Math.sin(a), y + 1.3 * Math.sin(b), out * Math.cos(a));
+                    }
+                }
+                tess.draw();
+            }
         }
     }
 
@@ -642,7 +708,7 @@ final class OrathionStage {
 
     // ---------------------------------------------------------------- traços
 
-    private static void additive() {
+    static void additive() {
         ActorRenderer.additive();
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glShadeModel(GL11.GL_SMOOTH);
@@ -659,7 +725,7 @@ final class OrathionStage {
     }
 
     /** Fita voltada para a câmera, que está na origem. {@code flow} faz a luz correr por ela. */
-    private static void ribbon(double[][] line, double width, int color, double alpha, double anim, int seed,
+    static void ribbon(double[][] line, double width, int color, double alpha, double anim, int seed,
             boolean flow) {
         if (alpha < 2) return;
         Tessellator tess = Tessellator.instance;
@@ -690,7 +756,7 @@ final class OrathionStage {
     }
 
     /** Disco de luz num ponto, voltado para a câmera na origem. */
-    private static void star(double[] at, double radius, int color, int alpha) {
+    static void star(double[] at, double radius, int color, int alpha) {
         if (alpha < 2) return;
         double length = Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]);
         if (length < 1e-6) return;

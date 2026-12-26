@@ -37,10 +37,12 @@ public final class Scene {
     public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING }
     public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
         /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
-        TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES;
+        TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
+        /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
+        SKYRIFT, WINGS;
         /** Efeitos presos ao corpo do jogador, sem posição própria. */
         public boolean onBody() {
-            return this == VEINS || this == EYES;
+            return this == VEINS || this == EYES || this == WINGS;
         }
 
         /** Tem um lugar no mundo ({@code pos} ou {@code attach}). */
@@ -50,7 +52,7 @@ public final class Scene {
 
         /** Tão grande e longe que é desenhado junto com o céu, atrás de todos os blocos. */
         public boolean beyond() {
-            return this == COLOSSUS || this == PLANET || this == STRANDS;
+            return this == COLOSSUS || this == PLANET || this == STRANDS || this == SKYRIFT;
         }
     }
     /** Valores extras dos atores do Orathion; no JSON, o nome em minúsculas. */
@@ -63,6 +65,10 @@ public final class Scene {
         CRACK,
         /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
+        /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
+        ARM,
+        /** wings: planando, recolhidas junto do corpo e quebradas (0 a 1). */
+        GLIDE, FOLD, BROKEN,
         /** Céu da arena: 0 calmo, 1 em fúria. */
         MOOD;
 
@@ -126,6 +132,8 @@ public final class Scene {
         public Attach attach = Attach.NONE;
         /** worldveins: posição do pulso que volta (0 = nas pontas, 1 = no centro; -1 = sem pulso). */
         public double pulse = -1;
+        /** Chega a este ponto em velocidade constante ("ease": "linear"), em vez de parar nele. */
+        boolean even;
         final double[] extra = new double[Channel.values().length];
 
         public double get(Channel channel) {
@@ -170,7 +178,7 @@ public final class Scene {
             int i = 0;
             while (i + 2 < keys.size() && keys.get(i + 1).t <= time) i++;
             ActorKey a = keys.get(i), b = keys.get(Math.min(i + 1, keys.size() - 1));
-            double u = b.t == a.t ? 0 : apply(Ease.IN_OUT, Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t))));
+            double u = b.t == a.t ? 0 : apply(b.even ? Ease.LINEAR : Ease.IN_OUT, Math.max(0, Math.min(1, (time - a.t) / (b.t - a.t))));
             // Pontos presos à mão são resolvidos agora, então o ator acompanha o gesto.
             double[] from = resolve(a, time), to = resolve(b, time);
             for (int axis = 0; axis < 3; axis++) out.pos[axis] = mix(from[axis], to[axis], u);
@@ -433,6 +441,7 @@ public final class Scene {
         key.kick = number(o, "kick", key.kick, 0, 1);
         key.light = number(o, "light", key.light, 0, 1);
         key.hidden = bool(o, "hidden", key.hidden);
+        key.even = ease(string(o, "ease", "inOut")) == Ease.LINEAR;
         arm(o, "right", key.right);
         arm(o, "left", key.left);
         return key;
@@ -476,6 +485,8 @@ public final class Scene {
         else if ("ward".equals(name)) type = ActorType.WARD;
         else if ("gift".equals(name)) type = ActorType.GIFT;
         else if ("pages".equals(name)) type = ActorType.PAGES;
+        else if ("skyrift".equals(name)) type = ActorType.SKYRIFT;
+        else if ("wings".equals(name)) type = ActorType.WINGS;
         else throw new IllegalArgumentException("tipo de ator desconhecido: " + name);
 
         JsonArray array = array(o, "keys");
@@ -502,6 +513,7 @@ public final class Scene {
             } else if (type.placed()) {
                 throw new IllegalArgumentException("o primeiro ponto do ator precisa de pos ou attach");
             }
+            key.even = ease(string(k, "ease", "inOut")) == Ease.LINEAR;
             key.scale = number(k, "scale", base.scale, 0, 160);
             key.alpha = number(k, "alpha", base.alpha, 0, 1);
             key.open = number(k, "open", base.open, 0, 1);

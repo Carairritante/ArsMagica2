@@ -2,6 +2,7 @@ package am2.cinematics.client;
 
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
+import am2.spell.flight.WingClient;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import java.lang.reflect.Method;
 import net.minecraft.client.Minecraft;
@@ -102,6 +103,17 @@ final class BodyPerformer {
             lifted = true;
         }
         return true;
+    }
+
+    /** Asas arcanas da cena, presas ao corpo posado; chamar antes de {@link #land}. */
+    void wings(Scene scene, double time, double anim, EntityPlayer player, float partial) {
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.WINGS || !actor.sample(time, key) || key.open <= 0) continue;
+            double lying = posed == player ? Math.max(0, Math.min(1, pose.lean / 70)) : 0;
+            WingClient.drawInScene(player, partial, anim / 20, key.open, key.get(Scene.Channel.BROKEN),
+                    Math.toRadians(actor.spin * time), key.get(Scene.Channel.GLIDE), key.get(Scene.Channel.FOLD),
+                    key.pulse, lying);
+        }
     }
 
     /** Desfaz a flutuação; chamar só em RenderPlayerEvent.Post. */
