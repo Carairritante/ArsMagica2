@@ -46,7 +46,6 @@ public final class OrathionFight {
 
 	/** Scenes before each part, in this order. The camera is theirs; he is the real one. */
 	public static final String[] SCENES = {"orathion_luta_guardioes", "orathion_luta_douradas", "orathion_luta_pagina"};
-	private static final int GOLDEN = 5;
 	private static final List<OrathionFight> ALL = new ArrayList<OrathionFight>();
 
 	/** One thing he does, from its warning to its end. */
@@ -89,14 +88,15 @@ public final class OrathionFight {
 	private final List<Attack> attacks = new ArrayList<Attack>();
 	private final Map<UUID, Fallen> fallen = new HashMap<UUID, Fallen>();
 	private final Map<UUID, Integer> struckAt = new HashMap<UUID, Integer>();
-	private final List<Integer> deck = new ArrayList<Integer>();
+	private OrathionTactics tactics;
+	private Attack lead;
+	private UUID lastTarget;
 	private EntityOrathionLimb core;
 	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
 	private int lastLaw;
 	private Law law = Law.NONE;
 	private SpellElement lawElement = SpellElement.NONE;
-	private boolean over, inScene, lastCall, goldenFirst;
-	private int golden;
+	private boolean over, inScene, lastCall;
 
 	/**
 	 * @param scenes the JSON of the {@link #SCENES}
@@ -187,7 +187,7 @@ public final class OrathionFight {
 				return State.RUNNING;
 			}
 			// he does not reach for the planet while one of the last ten still stands
-			if (echoes.count() == 0) return State.WON;
+			if (lastCall && echoes.count() == 0) return State.WON;
 		}
 		if (lostIn < 0) plan();
 		tell();
@@ -215,9 +215,8 @@ public final class OrathionFight {
 		fallen.clear();
 		phase = next;
 		open = 0;
-		deck.clear();
-		golden = 0;
-		goldenFirst = phase == 2;
+		tactics = new OrathionTactics(phase);
+		lastTarget = null;
 		wave = 0;
 		waveIn = 20;
 		calm = 60;
@@ -293,6 +292,7 @@ public final class OrathionFight {
 	private void clear() {
 		for (Attack a : attacks) a.stop();
 		attacks.clear();
+		lead = null;
 		echoes.dismiss();
 		endLaw();
 		for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
@@ -308,8 +308,20 @@ public final class OrathionFight {
 	// ---------------------------------------------------------------- what he does next
 
 	private void plan() {
-		double share = boss.getHealth() / boss.getMaxHealth();
-		if (phase == 3 && !lastCall && share <= OrathionRules.LAST_CALL && attacks.isEmpty()) {
+		int active = 0;
+		boolean exclusive = false;
+		for (Attack a : attacks) {
+			if (a instanceof OrathionAttacks.Decree) continue;
+			active++;
+			exclusive |= a.alone();
+		}
+		if (active != 1 || (lead != null && lead.over)) lead = null;
+		// Drain the current move before calling the ten. Even a burst to the phase floor
+		// must pass through the call. An old rune must not hold up the transition.
+		if (phase == 3 && !lastCall && boss.getHealth() <= boss.getMaxHealth() * OrathionRules.LAST_CALL) {
+			if (active > 0) return;
+			for (Attack a : attacks) a.stop();
+			attacks.clear();
 			lastCall = true;
 			waveIn = -1;
 			calm = 200;
@@ -320,48 +332,63 @@ public final class OrathionFight {
 			echoes.callAll();
 			return;
 		}
-		if (waveIn > 0 && --waveIn == 0) {
+
+		// Timers can mature during an exclusive attack, but cannot interrupt it.
+		if (waveIn > 0) waveIn--;
+		if (waveIn == -2 && echoes.count() == 0) waveIn = 200;
+		if (phase != 2 && law == Law.NONE && lawIn > 0) lawIn--;
+		if (exclusive || echoes.count() > 4 || open > 0) return;
+		if (waveIn == 0) {
+			if (active > 0) return;
 			boss.setPose(OrathionPose.CAST, 16);
 			echoes.call(phase, wave);
 			calm = Math.max(calm, 70);
-			if (++wave < OrathionEchoes.waves(phase)) waveIn = -2;
+			waveIn = ++wave < OrathionEchoes.waves(phase) ? -2 : -1;
+			return;
 		}
-		// the next ones come when the first are beaten
-		if (waveIn == -2 && echoes.count() == 0) waveIn = 200;
-		if (phase != 2 && law == Law.NONE && lawIn > 0 && --lawIn == 0) {
+		if (phase != 2 && law == Law.NONE && lawIn == 0) {
 			attacks.add(new OrathionAttacks.Decree(this, nextLaw()));
 			lawIn = phase == 1 ? 260 : 420;
+			calm = Math.max(calm, 24);
+			lead = null;
+			return;
 		}
-		for (Attack a : attacks) if (!(a instanceof OrathionAttacks.Decree)) {
-			// near the end the next blow does not wait for the last one to finish
-			if (phase < 3 || a.alone() || a.age < 70 || attacks.size() > 3) return;
+		if (active > 0) {
+			if (lead != null && fallen.isEmpty() && echoes.count() == 0) {
+				int follow = tactics.follow(lead.age);
+				if (follow != OrathionTactics.NONE) {
+					lead = null;
+					attacks.add(move(follow));
+				}
+			}
+			return;
 		}
-		// ten Guardians are enough to look at
-		if (echoes.count() > 4) return;
 		if (--calm > 0) return;
 		boss.setPose(OrathionPose.IDLE, 16);
 		calm = phase == 1 ? 34 : 24;
-		attacks.add(next());
+		lead = choose(standing());
+		attacks.add(lead);
 	}
 
-	private Attack next() {
-		// each Golden spell is met once, in order, with a common blow between them
-		if (phase == 2 && goldenFirst && golden < GOLDEN) {
-			goldenFirst = false;
-			return OrathionAttacks.golden(this, golden++);
+	private Attack choose(List<EntityPlayerMP> players) {
+		int high = 0;
+		double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE;
+		double minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+		for (EntityPlayerMP p : players) {
+			if (p.posY > OrathionRealm.FLOOR_Y + 13D) high++;
+			minX = Math.min(minX, p.posX);
+			maxX = Math.max(maxX, p.posX);
+			minZ = Math.min(minZ, p.posZ);
+			maxZ = Math.max(maxZ, p.posZ);
 		}
-		goldenFirst = true;
-		if (deck.isEmpty()) {
-			for (int i = 0; i < 4; i++) deck.add(i);
-			if (phase == 2) for (int i = 0; i < GOLDEN; i++) deck.add(10 + i);
-			if (phase == 3) {
-				for (int i = 0; i < GOLDEN; i++) deck.add(10 + i);
-				deck.add(20);
-			}
-		}
-		int pick = deck.remove(random.nextInt(deck.size()));
-		if (pick >= 20) return new OrathionAttacks.FullStop(this);
-		return pick >= 10 ? OrathionAttacks.golden(this, pick - 10) : OrathionAttacks.common(this, pick);
+		boolean grouped = players.size() > 1 && Math.hypot(maxX - minX, maxZ - minZ) <= OrathionRules.FIST_RADIUS;
+		return move(tactics.next(random, high * 2 > players.size(), grouped));
+	}
+
+	private Attack move(int pick) {
+		if (pick >= OrathionTactics.STOP) return new OrathionAttacks.FullStop(this);
+		return pick >= OrathionTactics.STORM ? OrathionAttacks.golden(this, pick - OrathionTactics.STORM)
+				: OrathionAttacks.common(this, pick);
 	}
 
 	void add(Attack attack) { attacks.add(attack); }
@@ -480,7 +507,18 @@ public final class OrathionFight {
 	/** Someone to aim at, or null. */
 	EntityPlayerMP anyone() {
 		List<EntityPlayerMP> all = standing();
-		return all.isEmpty() ? null : all.get(random.nextInt(all.size()));
+		if (all.isEmpty()) return null;
+		if (all.size() > 1 && lastTarget != null) {
+			for (Iterator<EntityPlayerMP> it = all.iterator(); it.hasNext(); ) {
+				if (lastTarget.equals(it.next().getUniqueID())) {
+					it.remove();
+					break;
+				}
+			}
+		}
+		EntityPlayerMP chosen = all.get(random.nextInt(all.size()));
+		lastTarget = chosen.getUniqueID();
+		return chosen;
 	}
 
 	/** Everyone standing in a circle on the disc, up to a height. Returns how many were hit. */
