@@ -1,5 +1,6 @@
 package am2.bosses.orathion.fight;
 
+import am2.bosses.AM2Boss;
 import am2.bosses.magic.SpellElement;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.OrathionPose;
@@ -89,6 +90,7 @@ public final class OrathionFight {
 	private final OrathionEchoes echoes = new OrathionEchoes(this);
 	private final List<Attack> attacks = new ArrayList<Attack>();
 	private final Map<UUID, Fallen> fallen = new HashMap<UUID, Fallen>();
+	private final Map<UUID, Integer> hinted = new HashMap<UUID, Integer>();
 	private final Map<UUID, Integer> struckAt = new HashMap<UUID, Integer>();
 	private OrathionTactics tactics;
 	private Attack lead;
@@ -126,7 +128,7 @@ public final class OrathionFight {
 	public void start() {
 		ALL.add(this);
 		countMages();
-		boss.setHealth(boss.getMaxHealth());
+		boss.encounterHealth(boss.getMaxHealth());
 		world.spawnEntityInWorld(boss);
 		core = limb(null, EntityOrathionLimb.Kind.CORE, 0, 0, 0, 0, 0);
 		enter(1);
@@ -208,7 +210,7 @@ public final class OrathionFight {
 		float share = time == 0 ? 1F : boss.getHealth() / boss.getMaxHealth();
 		mages = now;
 		boss.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(OrathionRules.life(mages));
-		boss.setHealth(boss.getMaxHealth() * share);
+		boss.encounterHealth(boss.getMaxHealth() * share);
 	}
 
 	int mages() { return mages; }
@@ -562,14 +564,33 @@ public final class OrathionFight {
 		core.setPosition(c.xCoord, c.yCoord - core.height / 2, c.zCoord - 2D);
 	}
 
+	void magicHint(EntityPlayer by) {
+		if (over || inScene || by.worldObj != world || OrathionRealm.slotOf(by.posX) != slot) return;
+		Integer last = hinted.get(by.getUniqueID());
+		if (last != null && time - last < 100) return;
+		hinted.put(by.getUniqueID(), time);
+		by.addChatMessage(new net.minecraft.util.ChatComponentTranslation("am2.orathion.magicOnly"));
+	}
+
+	void assist(EntityPlayer by, AM2Boss target) {
+		if (over || inScene || !by.isEntityAlive() || by.worldObj != world || !standing().contains(by)
+				|| !target.isEntityAlive() || by.getDistanceSqToEntity(target) > 36D || !by.canEntityBeSeen(target)) return;
+		echoes.assist(target);
+	}
+
 	/** A player hit a limb. */
 	boolean struck(EntityOrathionLimb limb, EntityPlayer by, DamageSource source, float amount) {
-		if (over || inScene || fallen.containsKey(by.getUniqueID()) || !(amount > 0F)) return false;
+		if (over || inScene || fallen.containsKey(by.getUniqueID()) || !(amount > 0F) || Float.isInfinite(amount)) return false;
+		if (!OrathionWeapons.spell(source)) {
+			magicHint(by);
+			return false;
+		}
+		SpellElement element = SpellElement.of(source);
+		if (element == SpellElement.NONE) return false;
 		if (limb.getKind() == EntityOrathionLimb.Kind.REST && (!canHitRest(limb) || !limb.here())) return false;
 		Integer last = struckAt.get(by.getUniqueID());
 		if (last != null && time - last < OrathionRules.HURT_PAUSE) return false;
 		struckAt.put(by.getUniqueID(), time);
-		SpellElement element = SpellElement.of(source);
 		double x = limb.posX, y = limb.posY + limb.height / 2, z = limb.posZ;
 		if (limb.owner != null && limb.owner.struck(limb, by, element)) {
 			OrathionShow.at(world, limb.getEntityId(), OrathionShow.HURT, x, y, z, 0);
@@ -577,7 +598,7 @@ public final class OrathionFight {
 			return true;
 		}
 		if (law == Law.SILENCE && element == lawElement) {
-			boss.setHealth(Math.min(boss.getMaxHealth(), boss.getHealth() + (float)Math.min(amount, OrathionRules.BLOW_CAP)));
+			boss.encounterHealth(Math.min(boss.getMaxHealth(), boss.getHealth() + (float)Math.min(amount, OrathionRules.BLOW_CAP)));
 			return false;
 		}
 		if (law == Law.MIRROR && element != SpellElement.NONE) {
@@ -594,7 +615,7 @@ public final class OrathionFight {
 
 	void lose(double amount) {
 		if (inScene || phase < 1) return;
-		boss.setHealth((float)OrathionRules.after(boss.getHealth(), amount, boss.getMaxHealth(), phase));
+		boss.encounterHealth((float)OrathionRules.after(boss.getHealth(), amount, boss.getMaxHealth(), phase));
 	}
 
 	// ---------------------------------------------------------------- blows on the players

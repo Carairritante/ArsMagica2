@@ -187,6 +187,9 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 
 	@Override
 	public boolean attackEntityFrom(DamageSource par1DamageSource, float par2){
+		// Only summoned echoes use the gate. Their sword assist is already handled before item callbacks.
+		if (moveGate != null && par1DamageSource.getSourceOfDamage() instanceof EntityPlayer
+				&& !am2.bosses.orathion.fight.OrathionWeapons.spell(par1DamageSource)) return false;
 
 		if (par1DamageSource.isUnblockable() && !par1DamageSource.isMagicDamage() && !par1DamageSource.isDamageAbsolute() && !par1DamageSource.canHarmInCreative()) {
 			ReflectionHelper.setPrivateValue(DamageSource.class, par1DamageSource, false, "isUnblockable", "field_76374_o");

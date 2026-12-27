@@ -35,7 +35,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	private ForgeChunkManager.Ticket ticket;
 	private double clock, clockBefore;
 	private int seenPose = -1, blendAge;
-	private boolean fresh = true, tracked, gazeHeld;
+	private boolean fresh = true, tracked, gazeHeld, managedHealth;
 	private final OrathionActing.Fight acting = new OrathionActing.Fight();
 
 	public EntityOrathion(World world) {
@@ -108,7 +108,10 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	}
 
 	/** What OrathionFight tells the screens: part of the fight (0 for none), Law, element, spent, Guardians. */
-	public void setFight(int packed) { dataWatcher.updateObject(FIGHT, packed); }
+	public void setFight(int packed) {
+		managedHealth = (packed & 3) != 0;
+		dataWatcher.updateObject(FIGHT, packed);
+	}
 
 	private int fight() { return dataWatcher.getWatchableObjectInt(FIGHT); }
 
@@ -306,6 +309,19 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 
 	@Override
 	public boolean isInRangeToRenderDist(double distance) { return true; }
+
+	/** Only encounter logic writes his health in combat. Some weapons call setHealth(0) directly. */
+	public void encounterHealth(float value) { super.setHealth(value); }
+
+	@Override
+	public void setHealth(float value) {
+		if (!managedHealth) super.setHealth(value);
+	}
+
+	@Override
+	public void onDeath(DamageSource source) {
+		if (!managedHealth) super.onDeath(source);
+	}
 
 	@Override
 	public boolean attackEntityFrom(DamageSource source, float amount) { return false; }

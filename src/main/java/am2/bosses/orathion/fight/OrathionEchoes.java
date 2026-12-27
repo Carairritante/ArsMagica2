@@ -20,6 +20,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
@@ -40,6 +41,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 	private final EchoCoordination timing = new EchoCoordination();
 	private boolean regroup;
 	private int lastStrike = -1000;
+	private final IdentityHashMap<AM2Boss, SwordSupport> support = new IdentityHashMap<AM2Boss, SwordSupport>();
 	private final List<AM2Boss> alive = new ArrayList<AM2Boss>();
 
 	OrathionEchoes(OrathionFight fight) {
@@ -78,6 +80,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		if (!fight.world.spawnEntityInWorld(echo)) return;
 		echo.coordinateSummon(this);
 		alive.add(echo);
+		support.put(echo, new SwordSupport(echo.getHealth()));
 		regroup = true;
 		OrathionShow.at(fight.world, echo.getEntityId(), OrathionShow.THREAD, echo.posX, echo.posY, echo.posZ);
 	}
@@ -97,11 +100,22 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		}
 	}
 
+	void assist(AM2Boss echo) {
+		SwordSupport pool = support.get(echo);
+		if (pool == null) return;
+		float amount = pool.take(echo.getHealth(), fight.time);
+		if (amount <= 0) return;
+		echo.setHealth(Math.max(1F, echo.getHealth() - amount));
+		OrathionShow.at(fight.world, echo.getEntityId(), OrathionShow.HURT,
+				echo.posX, echo.posY + echo.height / 2D, echo.posZ, amount);
+	}
+
 	void tick(List<EntityPlayerMP> ready) {
 		if (alive.isEmpty()) return;
 		for (Iterator<AM2Boss> it = alive.iterator(); it.hasNext(); ) {
 			AM2Boss echo = it.next();
 			if (echo.isDead) {
+				support.remove(echo);
 				it.remove();
 				regroup = true;
 				continue;
@@ -196,6 +210,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 	/** Its health is gone: he loses the part of himself that he had put in it. */
 	void fell(EntityLivingBase echo) {
 		if (!alive.remove(echo)) return;
+		support.remove(echo);
 		regroup = true;
 		dissolve(echo);
 		fight.lose(OrathionRules.ECHO_PRICE);
@@ -204,6 +219,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 	void dismiss() {
 		for (AM2Boss echo : alive) dissolve(echo);
 		alive.clear();
+		support.clear();
 		timing.clear();
 		lastStrike = -1000;
 		regroup = false;

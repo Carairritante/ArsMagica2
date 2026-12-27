@@ -76,6 +76,7 @@ public final class OrathionRealm {
 		ready = true;
 		Events events = new Events();
 		MinecraftForge.EVENT_BUS.register(events);
+		MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.fight.OrathionWeapons());
 		FMLCommonHandler.instance().bus().register(events);
 	}
 

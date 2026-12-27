@@ -130,6 +130,17 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 
 	// ------------------------------------------------------------------ blows
 
+	// A limb is a hit zone. Its lifetime belongs to the attack, never to an item's execution hook.
+	@Override
+	public void setHealth(float value) {
+		if (fight == null) super.setHealth(value);
+	}
+
+	@Override
+	public void onDeath(DamageSource source) {
+		if (fight == null) super.onDeath(source);
+	}
+
 	@Override
 	public boolean attackEntityFrom(DamageSource source, float amount) {
 		if (worldObj.isRemote || isDead || fight == null || !here()) return false;

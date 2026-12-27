@@ -44,6 +44,7 @@ public final class ArsenalProtect {
 
 	/** What may change between the waves: alive, and nobody in creative or invulnerable. */
 	static boolean stillHittable(EntityPlayerMP caster, EntityLivingBase target){
+		if (am2.bosses.orathion.fight.OrathionWeapons.protectedTarget(target)) return false;
 		if (target == null || target == caster || target.isDead || target.getHealth() <= 0.0F) return false;
 		if (target instanceof EntityPlayer){
 			EntityPlayer player = (EntityPlayer)target;
