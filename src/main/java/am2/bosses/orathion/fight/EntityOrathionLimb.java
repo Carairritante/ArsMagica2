@@ -37,8 +37,23 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	private int warn, stay;
 	/** Its own clock: the world counts ticksExisted by itself, and not always. */
 	private int age;
+	private static final int GAUGE = 20;
+	private int released = -1;
 	private OrathionFight fight;
 	OrathionFight.Attack owner;
+
+	@Override
+	protected void entityInit() {
+		super.entityInit();
+		dataWatcher.addObject(GAUGE, -1); // pending until the server resolves the grab
+	}
+
+	/** Server-only display snapshot, including for clients that start tracking mid-attack. */
+	void signal(int goal, double earned) {
+		dataWatcher.updateObject(GAUGE, OrathionStrike.gauge(goal, earned));
+	}
+
+	public int gauge() { return dataWatcher.getWatchableObjectInt(GAUGE); }
 
 	public EntityOrathionLimb(World world) {
 		super(world);
@@ -91,16 +106,14 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	 * (fingers to +y and palm to +z before them), and how closed it is.
 	 */
 	public double[] hand(float partial) {
-		double age = this.age + partial, leave = OrathionRules.smooth((age - warn - stay) / 22D), drop = OrathionRules.drop(age, warn);
+		double age = this.age + partial, t = age - warn, leave = OrathionRules.smooth((t - stay) / 22D);
 		switch (kind) {
 			case FIST:
-				return new double[]{0, 15.5D + drop + 80D * leave, 0, 180D, 0, 1D};
+				return OrathionStrike.fist(t, leave);
 			case GRASP:
-				return new double[]{0, 23D + drop + 70D * leave, -3D, 180D, 0, .25D + .75D * OrathionRules.smooth((age - warn) / 7D)};
-			case RISE: {
-				double up = OrathionRules.smooth((age - warn) / 5D);
-				return new double[]{0, -34D + 34D * up - 40D * leave, 0, 0, 0, .9D * OrathionRules.smooth((age - warn - 8D) / 10D)};
-			}
+				return OrathionStrike.grasp(t, leave, released < 0 ? 0 : OrathionRules.smooth((age - released) / 6D));
+			case RISE:
+				return OrathionStrike.passage(t, leave);
 			case SWEEP:
 				return new double[]{0, 6D + 30D * leave, -17D, 90D, 90D, .15D};
 			default: {
@@ -129,6 +142,8 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 		prevPosX = lastTickPosX = posX; prevPosY = lastTickPosY = posY; prevPosZ = lastTickPosZ = posZ;
 		motionX = motionY = motionZ = 0D;
 		if (worldObj.isRemote) {
+			// The hand opens on a confirmed rescue or miss, even while its entity is still present.
+			if (kind == Kind.GRASP && age >= warn && gauge() == 0 && released < 0) released = age;
 			if (steps > 0) {
 				setPosition(posX + (toX - posX) / steps, posY + (toY - posY) / steps, posZ + (toZ - posZ) / steps);
 				steps--;

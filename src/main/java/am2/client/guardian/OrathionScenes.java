@@ -3,6 +3,9 @@ package am2.client.guardian;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionBody;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
+import am2.bosses.orathion.fight.OrathionRules;
+import am2.bosses.orathion.fight.OrathionStrike;
+import am2.spell.arsenal.ArsenalRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
@@ -51,8 +54,122 @@ final class OrathionScenes {
 
 	// ---------------------------------------------------------------- warnings
 
+	/** Durations are seconds in EarthEffects. Only Orathion warnings use the local game clock. */
+	abstract static class Warning extends EarthScenes.Scene {
+		private final long start = OrathionEffects.ticks;
+
+		@Override
+		double age() { return (OrathionEffects.ticks - start + (double)OrathionEffects.partial) / 20; }
+
+		@Override
+		boolean warns() { return true; }
+	}
+
+	/** Tip at distance d along the given unit direction, in the current batch. */
+	private static void arrow(Tessellator t, double x, double y, double z, double dx, double dz, double d, double size) {
+		x += dx * d;
+		z += dz * d;
+		for (int side = -1; side <= 1; side += 2) {
+			double a = x - size * (dx + side * dz), b = z - size * (dz - side * dx);
+			t.addVertex(x, y, z);
+			t.addVertex(a, y, b);
+			t.addVertex(a - .38 * size * dx, y, b - .38 * size * dz);
+			t.addVertex(x - .38 * size * dx, y, z - .38 * size * dz);
+		}
+	}
+
+	/** The perimeter never moves. The inner ring contracts to contact. */
+	static final class Landing extends Warning {
+		private final double radius;
+
+		Landing(double x, double y, double z, double radius, double life) {
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.radius = radius;
+			this.life = life;
+			tint = GuardianDraw.DANGER;
+		}
+
+		@Override
+		void seals(Tessellator t, double[] cam) {
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, tint, .12, .76);
+			GuardianDraw.flat(t, x - cam[0], y + .05 - cam[1], z - cam[2], radius, age() * 1.6);
+			t.draw();
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view) {
+			double k = GuardianShapes.clamp(age() / life), r = radius;
+			double cx = x - cam[0], cy = y + .06 - cam[1], cz = z - cam[2];
+			double inner = r * (1 - .92 * OrathionRules.smooth(k));
+			GuardianDraw.ring(t, cx, cy, cz, 0, r, tint, 0, .08 + .22 * k, .31);
+			GuardianDraw.ring(t, cx, cy, cz, r * .955, r, tint, .4, .95, .95);
+			GuardianDraw.ring(t, cx, cy, cz, inner - .26, inner, GOLD, .55, .1, .95);
+			GuardianDraw.wall(t, cx, cy, cz, r, r, .5 + .9 * k, tint, .1, .4, frame());
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, GOLD, .35, .44 + .5 * k);
+			for (int i = 0; i < 8; i++) {
+				double a = i * Math.PI / 4;
+				arrow(t, cx, cy + .02, cz, Math.cos(a), Math.sin(a), .90 * r, .13 * r);
+			}
+			t.draw();
+		}
+	}
+
+	/** A segmented crown at the actual target. One batch, no additional particles or GUI. */
+	static final class Counter extends Warning {
+		private final EntityOrathionLimb limb;
+
+		Counter(EntityOrathionLimb limb) {
+			this.limb = limb;
+			life = 60;
+		}
+
+		@Override
+		void tick(World world) {
+			if (limb.isDead || limb.worldObj != world) life = 0;
+		}
+
+		private static void point(Tessellator t, double[][] v, double x, double y, double z, double a, double r) {
+			double u = Math.cos(a) * r, w = Math.sin(a) * r;
+			t.addVertex(x + v[0][0] * u + v[1][0] * w, y + v[0][1] * u + v[1][1] * w, z + v[0][2] * u + v[1][2] * w);
+		}
+
+		static double fill(double progress, int slot) { return GuardianShapes.clamp(progress - slot); }
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view) {
+			int value = limb.gauge(), count = OrathionStrike.goal(value);
+			if (limb.isDead || !limb.here() || count < 1 || count > 6) return;
+			double p = OrathionEffects.partial, progress = OrathionStrike.earned(value);
+			double cx = limb.prevPosX + p * (limb.posX - limb.prevPosX) - cam[0];
+			double cy = limb.posY + limb.height * .5 - cam[1];
+			double cz = limb.prevPosZ + p * (limb.posZ - limb.prevPosZ) - cam[2];
+			boolean stop = limb.getKind() == EntityOrathionLimb.Kind.STOP;
+			double r = stop ? 14.5 : limb.getKind() == EntityOrathionLimb.Kind.STORM ? 6 : 8;
+			double step = Math.PI * .84 / count, alpha = soft(cx, cy, cz);
+			t.startDrawingQuads();
+			for (int i = 0; i < count; i++) {
+				double start = Math.PI * .92 - step * (i + .06);
+				for (int part = 0; part < 4; part++) {
+					boolean lit = fill(progress, i) * 4 > part;
+					double a = start - step * .22 * part, b = a - step * .22;
+					double outer = r + (lit ? 1.18 : .58);
+					GuardianDraw.colour(t, lit ? GOLD : VIOLET, lit ? .48 : .22, alpha * (lit ? 1 : .68));
+					point(t, view, cx, cy, cz, a, r);
+					point(t, view, cx, cy, cz, a, outer);
+					point(t, view, cx, cy, cz, b, outer);
+					point(t, view, cx, cy, cz, b, r);
+				}
+			}
+			t.draw();
+		}
+	}
+
 	/** A band of the disc that something is about to cross. A thin one is the World Slash: white, and brighter to the end. */
-	static final class Line extends EarthScenes.Scene {
+	static final class Line extends Warning {
 		private final double dx, dz, length, half;
 
 		Line(double x, double y, double z, double dx, double dz, double length, double half, double life) {
@@ -66,9 +183,6 @@ final class OrathionScenes {
 			this.life = life;
 			tint = half < 5D ? GOLD : GuardianDraw.DANGER;
 		}
-
-		@Override
-		boolean warns() { return true; }
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view) {
@@ -89,23 +203,27 @@ final class OrathionScenes {
 				double w = .10D + .30D * k * k;
 				GuardianDraw.colour(t, GuardianDraw.WHITE, 1D, .5D + .5D * k);
 				band(t, cx, cy + .02D, cz, dx, dz, -run, run, -w, w);
+				// Point away from the strike, staying completely inside the damage strip.
+				GuardianDraw.colour(t, GuardianDraw.DANGER, .38, .62 + .32 * k);
+				double offset = 1.21 + .54 * OrathionRules.smooth(k);
+				for (int i = -11; i <= 11; i++) if (Math.abs(i * 8) + .85 < run)
+					for (int side = -1; side <= 1; side += 2)
+						arrow(t, cx + dx * i * 8, cy + .04, cz + dz * i * 8, -side * dz, side * dx, offset, .78);
 				// a curtain of light over the line
 				double tall = 2D + 10D * k;
-				for (int side = 0; side < 2; side++) {
-					GuardianDraw.colour(t, tint, .5D, .35D * k);
-					t.addVertex(cx - dx * run, cy, cz - dz * run);
-					t.addVertex(cx + dx * run, cy, cz + dz * run);
-					GuardianDraw.colour(t, tint, .2D, 0);
-					t.addVertex(cx + dx * run, cy + tall, cz + dz * run);
-					t.addVertex(cx - dx * run, cy + tall, cz - dz * run);
-				}
+				GuardianDraw.colour(t, tint, .5D, .35D * k);
+				t.addVertex(cx - dx * run, cy, cz - dz * run);
+				t.addVertex(cx + dx * run, cy, cz + dz * run);
+				GuardianDraw.colour(t, tint, .2D, 0);
+				t.addVertex(cx + dx * run, cy + tall, cz + dz * run);
+				t.addVertex(cx - dx * run, cy + tall, cz - dz * run);
 			}
 			t.draw();
 		}
 	}
 
 	/** The shadow of his hand under a player. */
-	static final class Hunt extends EarthScenes.Scene {
+	static final class Hunt extends Warning {
 		private final int prey;
 		private final double r;
 
@@ -118,9 +236,6 @@ final class OrathionScenes {
 			this.life = life;
 			tint = VIOLET;
 		}
-
-		@Override
-		boolean warns() { return true; }
 
 		@Override
 		void tick(World world) {
@@ -146,9 +261,16 @@ final class OrathionScenes {
 			double k = GuardianShapes.clamp(age() / life), w = r * (1.5D - .5D * k), cx = x - cam[0], cy = y + .05D - cam[1], cz = z - cam[2];
 			GuardianDraw.ring(t, cx, cy, cz, w * .94D, w, VIOLET, .4D, .9D, .9D);
 			GuardianDraw.wall(t, cx, cy, cz, w, w, .6D + 1.4D * k, VIOLET, .1D, .5D, frame());
-			// the fingers of it
 			t.startDrawingQuads();
 			GuardianDraw.colour(t, VIOLET, .3D, .35D + .4D * k);
+			// Passage rises out of a split in the floor. Only the Colossus chases with fingers.
+			if (r == OrathionRules.PASSAGE_RADIUS) {
+				for (int side = -1; side <= 1; side += 2)
+					band(t, cx, cy + .02, cz, 1, 0, -.75 * w, .75 * w, side * .14, side * (.32 + .82 * (1 - k)));
+				t.draw();
+				return;
+			}
+			// the fingers of it
 			for (int i = 0; i < 5; i++) {
 				double a = -Math.PI / 2 + (i - 2) * .42D;
 				GuardianDraw.line(t, new double[]{cx + Math.cos(a) * w * .25D, cy + .02D, cz + Math.sin(a) * w * .25D}, new double[]{cx + Math.cos(a) * w * .85D, cy + .02D, cz + Math.sin(a) * w * .85D}, .34D, .12D);
@@ -158,7 +280,7 @@ final class OrathionScenes {
 	}
 
 	/** The one place the Arsenal does not reach. */
-	static final class Shelter extends EarthScenes.Scene {
+	static final class Shelter extends Warning {
 		private final double r;
 
 		Shelter(double x, double y, double z, double r, double life) {
@@ -170,10 +292,16 @@ final class OrathionScenes {
 			tint = GOLD;
 		}
 
-		@Override
-		boolean warns() { return true; }
+		private double shown() { return GuardianShapes.hold(age() / life, .015D, .06D); }
 
-		private double shown() { return GuardianShapes.hold(age() / life, .06D, .06D); }
+		// The server sends the shelter lifetime through to twenty ticks after the giant sword.
+		static double volley(double remainingTicks) {
+			double since = 20 + ArsenalRules.IMPACT_TICK - remainingTicks;
+			double delta = Math.abs(since - ArsenalRules.IMPACT_TICK);
+			for (int i = 0; i < ArsenalRules.WAVES; i++)
+				delta = Math.min(delta, Math.abs(since - ArsenalRules.waveTick(i)));
+			return 1 - OrathionRules.smooth(delta / 4);
+		}
 
 		@Override
 		void tick(World world) {
@@ -197,6 +325,15 @@ final class OrathionScenes {
 			double s = shown(), cx = x - cam[0], cy = y + .05D - cam[1], cz = z - cam[2];
 			GuardianDraw.ring(t, cx, cy, cz, r * .95D, r, GOLD, .6D, s, s);
 			GuardianDraw.ring(t, cx, cy, cz, 0, r, GOLD, .2D, .10D * s, .30D * s);
+			// Mint chevrons point inward, unlike the evacuation marks on the cut.
+			double pulse = volley((life - age()) * 20);
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, GuardianDraw.JADE, .22 + .46 * pulse, s);
+			for (int i = 0; i < 8; i++) {
+				double a = i * Math.PI / 4;
+				arrow(t, cx, cy + .05, cz, -Math.cos(a), -Math.sin(a), -.68 * r + .8 * pulse, 1.15);
+			}
+			t.draw();
 			// tall enough to be found from the other side
 			GuardianDraw.wall(t, cx, cy, cz, r, r, 26D, GOLD, .35D, .55D * s, frame());
 			// the dome that keeps them out
@@ -276,7 +413,7 @@ final class OrathionScenes {
 	}
 
 	/** The hole in the air that one of his arms comes through, at the elbow. */
-	static final class Tear extends EarthScenes.Scene {
+	static final class Tear extends Warning {
 		private static final double ARM = 33D, WIDE = 12D;
 		private final EntityOrathionLimb limb;
 
@@ -287,21 +424,13 @@ final class OrathionScenes {
 		}
 
 		@Override
-		boolean warns() { return true; }
-
-		@Override
 		void tick(World world) {
 			if (limb.isDead) life = 0;
 		}
 
 		/** Middle of the hole from the camera, and two directions along it. */
 		private double[][] place(double[] cam) {
-			float partial = (float)GuardianShapes.clamp((GuardianDraw.now() - last) * 20D);
-			if (limb.ticksExisted != seen) {
-				seen = limb.ticksExisted;
-				last = GuardianDraw.now();
-				partial = 0F;
-			}
+			float partial = OrathionEffects.partial;
 			double[] h = limb.hand(partial);
 			double lift = Math.toRadians(h[3]), roll = Math.toRadians(h[4]);
 			// where the fingers point, after the turns the hand is drawn with
@@ -311,8 +440,6 @@ final class OrathionScenes {
 			return new double[][]{{px + h[0] - f[0] * ARM - cam[0], py + h[1] - f[1] * ARM - cam[1], pz + h[2] - f[2] * ARM - cam[2]}, a, b};
 		}
 
-		private double last;
-		private int seen;
 
 		private static double[] rim(double[][] p, double turn, double r) {
 			double c = Math.cos(turn) * r, s = Math.sin(turn) * r;
@@ -334,13 +461,13 @@ final class OrathionScenes {
 
 		@Override
 		void marks(Tessellator t, double[] cam) {
-			double k = limb.out(0F);
+			double k = limb.out(OrathionEffects.partial);
 			if (k > .02D) ring(t, place(cam), 0, WIDE * k, new float[]{.05F, .01F, .12F}, 0, .95D, .85D);
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view) {
-			double k = limb.out(0F);
+			double k = limb.out(OrathionEffects.partial);
 			if (k <= .02D) return;
 			double[][] p = place(cam);
 			ring(t, p, WIDE * k * .90D, WIDE * k, GOLD, .6D, .2D, 1D);
@@ -530,7 +657,7 @@ final class OrathionScenes {
 	}
 
 	/** The Full Stop: a ball of nothing that grows over the disc. */
-	static final class Stop extends EarthScenes.Scene {
+	static final class Stop extends Warning {
 		private final double grows;
 		private double ended = -1D;
 		private boolean closed;
@@ -551,9 +678,6 @@ final class OrathionScenes {
 			life = ended + 1.1D;
 			if (closed) EarthEffects.add(new ArcaneScenes.Shards(x, y, z, 6D, 170, 17D, .7D, 1.7D, GOLD));
 		}
-
-		@Override
-		boolean warns() { return true; }
 
 		private double size() {
 			double k = GuardianShapes.clamp(age() / grows), r = (1D + 11D * GuardianShapes.smooth(k)) * (1 + .02D * Math.sin(age() * 7D));

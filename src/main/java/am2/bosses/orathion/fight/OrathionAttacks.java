@@ -244,6 +244,7 @@ final class OrathionAttacks {
 					at[i] = new double[]{f.cx + Math.cos(a) * 22D, Math.sin(a) * 22D};
 					eyes[i] = f.limb(this, EntityOrathionLimb.Kind.STORM, at[i][0], FLOOR, at[i][1], 30, 0);
 					ids[i] = eyes[i].getEntityId();
+					eyes[i].signal(required(), 0);
 				}
 				f.sound("sky_split", 1.2F);
 			}
@@ -258,6 +259,8 @@ final class OrathionAttacks {
 				if (!any) f.answered();
 			}
 		}
+
+		private int required() { return OrathionRules.STORM_BLOWS - (count > 1 ? 3 : 0); }
 
 		private void blow(int i) {
 			EntityPlayerMP near = f.nearest(at[i][0], at[i][1]);
@@ -309,7 +312,8 @@ final class OrathionAttacks {
 		@Override
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			for (int i = 0; i < count; i++) if (eyes[i] == limb) {
-				if (++blows[i] >= OrathionRules.STORM_BLOWS - (count > 1 ? 3 : 0)) scatter(i);
+				if (++blows[i] >= required()) scatter(i);
+				else limb.signal(required(), blows[i]);
 			}
 			return true;
 		}
@@ -525,6 +529,7 @@ final class OrathionAttacks {
 				held = !f.isFallen(prey) && !prey.capabilities.disableDamage && dx * dx + dz * dz < OrathionRules.GRASP_RADIUS * OrathionRules.GRASP_RADIUS && prey.posY < FLOOR + 16D;
 				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0);
 				f.sound("hand_grab", at[0], at[1], 1F);
+				hand.signal(held ? OrathionRules.GRASP_BLOWS : 0, 0);
 				if (!held) f.answered();
 			}
 			if (held) {
@@ -536,9 +541,13 @@ final class OrathionAttacks {
 					prey.fallDistance = 0F;
 					OrathionFight.push(prey, 0, 0, 0);
 				}
-				if (!held) f.answered();
+				if (!held) {
+					hand.signal(0, 0);
+					f.answered();
+				}
 			}
 			if (age == HUNT + LOCK + HOLD) {
+				hand.signal(0, 0);
 				if (held) {
 					f.hurt(prey, OrathionRules.GRASP);
 					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR + 5D, at[1], 1.2D, 0);
@@ -552,11 +561,12 @@ final class OrathionAttacks {
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			if (!held) return false;
 			if (++blows >= OrathionRules.GRASP_BLOWS) {
+				hand.signal(0, 0);
 				held = false;
 				OrathionShow.at(f.world, 0, OrathionShow.BREAK, at[0], FLOOR + 6D, at[1], 5D);
 				f.sound("shield_crack", at[0], at[1], 1F);
 				f.answered();
-			}
+			} else hand.signal(OrathionRules.GRASP_BLOWS, blows);
 			return true;
 		}
 	}
@@ -632,7 +642,8 @@ final class OrathionAttacks {
 				f.boss.setPose(OrathionPose.PULL_PLANET, 30);
 				OrathionShow.at(f.world, 0, OrathionShow.NAME, f.cx, FLOOR, 0, STOP);
 				OrathionShow.at(f.world, 0, OrathionShow.STOP, f.cx, FLOOR + 12D, -6D, LAST);
-				f.limb(this, EntityOrathionLimb.Kind.STOP, f.cx, FLOOR + 4D, -6D, 30, 0);
+				f.limb(this, EntityOrathionLimb.Kind.STOP, f.cx, FLOOR + 4D, -6D, 30, 0)
+						.signal((int)OrathionRules.STOP_NEEDS, 0);
 				f.sound("pull", 1F);
 			}
 			for (EntityPlayerMP p : f.standing()) if (age > 40 && !p.capabilities.disableDamage && age % 2 == 0) {
@@ -652,6 +663,7 @@ final class OrathionAttacks {
 		@Override
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			closed += OrathionRules.closing(used.add(element));
+			limb.signal((int)OrathionRules.STOP_NEEDS, closed);
 			if (closed >= OrathionRules.STOP_NEEDS && !over) {
 				OrathionShow.at(f.world, 0, OrathionShow.STOP_END, f.cx, FLOOR + 12D, -6D, 1);
 				f.sound("unravel", 1F);

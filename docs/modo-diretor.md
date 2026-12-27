@@ -255,3 +255,21 @@ Na luta, os quatro braços recebem uma camada de movimento nos cotovelos e nos d
 A reação começa quando o cliente observa perda de vida na mesma fase. O pico vai do segundo ao quinto tick, com recuperação até o 16º. Há um intervalo de oito ticks entre inícios de reação. Cura, entrada em cena e troca de fase não disparam o recuo. Perdas de vida por queda de Guardiões também podem aparecer como reação. Atrasos de rede podem alterar o instante percebido por cada jogador.
 
 Conferir em velocidade normal, em câmera lenta e voltando a um mesmo tick. Comparar o enquadramento com e sem tremor e revisar as palmas com os feixes visíveis. Em dois clientes, observar o mesmo golpe, os avisos do chão, o olhar e o alvo do peito. Cenas personalizadas já instaladas podem preservar as chaves antigas de chegada e corte.
+
+## Etapa 13 · Ataques na arena
+
+Use `/orathion treino luta` com permissão de operador numa instalação de teste. Durante a luta, use um comando da tabela por vez. Para testar o agarrão e o dano, o alvo deve estar vulnerável. Os tempos contam desde o primeiro aviso de cada ataque a 20 ticks por segundo. A rede pode atrasar a imagem. A câmera continua livre.
+
+| Comando | Ataque e ticks | O que observar |
+|---|---|---|
+| `/orathion ataque 0` | Punho, 0–32 | A borda fixa tem 11 blocos de raio. O anel interno encolhe, o punho fecha e o pulso chega a 15,5 blocos acima do disco no 32. A pose fica firme até o 35. O impacto gera a onda que se deve pular. Na terceira fase, os demais impactos ocorrem no 58 e no 84. |
+| `/orathion ataque 10` | Tornado, 30–300 | Mire no olho móvel. Cada acerto válido preenche um segmento dourado. Um olho pede seis acertos. Quando há três, cada um pede três e tem seu próprio marcador. |
+| `/orathion ataque 11` | Fim do Mundo, 0–36 por faixa | As setas sugerem sair pelos dois lados, mantendo a linha central branca. Em cruzamentos, confira as duas áreas antes de escolher o caminho. A faixa tem 2,6 blocos de cada lado. |
+| `/orathion ataque 12` | Arsenal, 50–332 | As oito setas verdes apontam para dentro do abrigo de raio 7. Os pulsos acompanham as oito rajadas entre 178 e 248, a cada dez ticks, e a espada gigante no 312. |
+| `/orathion ataque 13` | Mão do Colosso, 0–134 | O desenho dos dedos segue o alvo até o 50. O lugar fica fixo até o 64. Se capturado, o jogador pode receber ajuda ou acertar a mão por dentro. Confira a abertura após cinco acertos válidos, fuga ou fim do prazo. |
+| `/orathion ataque 14` | Passagem Arcana, 0–60 | A fenda acompanha o alvo até o 44. O pulso sobe nos seis ticks anteriores ao impacto, alcança o plano da arena no 60 e permanece ali até o 63. Na fase três, confira também 100 e 140. |
+| `/orathion ataque 20` | Ponto Final, 30–260 | Sobre a esfera há cinco segmentos. Cada elemento novo enche um segmento. Repetir preenche um quarto. Teste uma sequência mista e outra sem completar a tempo. |
+
+O servidor informa a meta e o progresso em quartos pelo campo inteiro 20 do DataWatcher da entidade de cada alvo. Use a mesma versão nos dois lados. O relógio dos avisos de chão, da fenda, da esfera e do abrigo segue os ticks do cliente e a fração de renderização. O servidor continua determinando dano, área, recarga e sucesso. Os indicadores mostram confirmações recebidas e não preveem os acertos.
+
+Compare em dois clientes com entrada tardia, pausa em mundo solo e troca de dimensão. Teste com partículas no mínimo e com e sem Angelica. Confira o contraste em primeira pessoa, os avisos simultâneos e a remoção das marcas ao terminar. A prévia `treino ajuda:veterano,mana,terra,raio` percorre o final cinematográfico e não demonstra estes ataques.

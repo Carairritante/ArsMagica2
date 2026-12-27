@@ -7,7 +7,9 @@ import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionShow;
 import am2.worldgen.orathion.OrathionRealm;
 import am2.worldgen.orathion.OrathionSky;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -19,6 +21,7 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import org.lwjgl.opengl.GL11;
 
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
 
 /** What the fight against Orathion does on the screen: the pictures its server asks for (OrathionShow), his bar and the colour of the sky. */
@@ -45,7 +48,7 @@ public final class OrathionEffects {
 		double x = v[0], y = v[1], z = v[2];
 		switch (kind) {
 			case OrathionShow.AIM:
-				EarthEffects.add(new EarthScenes.Aim(x, y, z, v[3], v[4] / 20D));
+				EarthEffects.add(new OrathionScenes.Landing(x, y, z, v[3], v[4] / 20D));
 				break;
 			case OrathionShow.IMPACT: {
 				double power = v[3];
@@ -110,8 +113,22 @@ public final class OrathionEffects {
 
 	private static String element(int id) { return id > 0 ? say("element." + id) : ""; }
 
+	// Same partial tick as the world render. Do not advance warnings during a single-player pause.
+	static long ticks;
+	static float partial;
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void frame(RenderWorldLastEvent event) {
+		partial = event.partialTicks;
+	}
+
 	@SubscribeEvent
 	public void tick(TickEvent.ClientTickEvent event) {
+		if (event.phase == TickEvent.Phase.START) {
+			partial = 0;
+			if (!Minecraft.getMinecraft().isGamePaused()) ticks++;
+			return;
+		}
 		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc.theWorld != world) {
@@ -122,15 +139,27 @@ public final class OrathionEffects {
 		}
 		if (world == null || !OrathionRealm.isRealm(world)) return;
 		if (boss != null && boss.isDead) boss = null;
+		// An unloaded target may return under the same id. Retain only currently tracked limbs.
+		for (Iterator<Integer> it = LIMBS.iterator(); it.hasNext(); ) {
+			Entity target = world.getEntityByID(it.next());
+			if (!(target instanceof EntityOrathionLimb) || target.isDead) it.remove();
+		}
 		for (Object o : world.loadedEntityList) {
-			if (boss == null && o instanceof EntityOrathion) boss = (EntityOrathion)o;
-			if (!(o instanceof EntityOrathionLimb) || !LIMBS.add(((Entity)o).getEntityId())) continue;
+			if (boss == null && o instanceof EntityOrathion && !((Entity)o).isDead) boss = (EntityOrathion)o;
+			if (!(o instanceof EntityOrathionLimb) || ((Entity)o).isDead || !LIMBS.add(((Entity)o).getEntityId())) continue;
 			EntityOrathionLimb limb = (EntityOrathionLimb)o;
-			if (limb.getKind() == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
-			else if (limb.getKind().hand() && limb.getKind() != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
+			EntityOrathionLimb.Kind kind = limb.getKind();
+			if (kind == EntityOrathionLimb.Kind.STORM || kind == EntityOrathionLimb.Kind.GRASP || kind == EntityOrathionLimb.Kind.STOP)
+				EarthEffects.add(new OrathionScenes.Counter(limb));
+			if (kind == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
+			else if (kind.hand() && kind != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
 		}
 		int now = boss == null ? 0 : boss.getFightPhase();
 		if (now != phase) {
+			if (phase > 0 && now == 0) {
+				for (EarthScenes.Scene s : EarthEffects.showing())
+					if (s instanceof OrathionScenes.Warning) s.life = -1;
+			}
 			phase = now;
 			if (now == 1) shownHealth = 0D;
 		}
