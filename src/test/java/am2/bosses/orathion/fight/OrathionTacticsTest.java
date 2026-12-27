@@ -65,7 +65,7 @@ public class OrathionTacticsTest {
 	@Test public void pairsWaitForRecoveryAndKeepTheNextWarningIntact() {
 		int[] next = {PASSAGE, PLANETS, GRASP, FISTS};
 		int[] when = {116, 120, 116, 126};
-		int[] warning = {60, 40, 64, 32};
+		int[] warning = {60, 40, 50 + ArenaRoutes.gripWarning(2), 32};
 		int[] lastHit = {135, 142, 148, 150};
 		int tested = 0;
 		Random r = new Random(77);

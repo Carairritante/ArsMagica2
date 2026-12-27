@@ -39,6 +39,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 	private final OrathionFight fight;
 	private final EchoCoordination timing = new EchoCoordination();
 	private boolean regroup;
+	private int lastStrike = -1000;
 	private final List<AM2Boss> alive = new ArrayList<AM2Boss>();
 
 	OrathionEchoes(OrathionFight fight) {
@@ -140,11 +141,34 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		}
 	}
 
+	void markFloor(ArenaRoutes routes) {
+		for (AM2Boss echo : alive) {
+			if (echo instanceof EntityEarthGuardian) ((EntityEarthGuardian)echo).getMoves().markFloor(routes);
+			if (echo instanceof EntityWinterGuardian) ((EntityWinterGuardian)echo).getMoves().markFloor(routes);
+			if (echo instanceof EntityFireGuardian) ((EntityFireGuardian)echo).getMoves().markFloor(routes);
+			if (echo instanceof EntityLightningGuardian) ((EntityLightningGuardian)echo).getMoves().markFloor(routes);
+		}
+	}
+
+	boolean windingUp() {
+		for (AM2Boss echo : alive) {
+			if (EchoCoordination.attacking(echo.getCurrentAction())) return true;
+			if (echo instanceof EntityFireGuardian && ((EntityFireGuardian)echo).getMoves().meteorPending()) return true;
+		}
+		return false;
+	}
+
+	int sinceStrike() { return fight.time - lastStrike; }
+
+	@Override
+	public boolean allowRain() { return !fight.protectRoute(); }
+
 	@Override
 	public boolean start(AM2Boss echo, EntityLivingBase target, BossActions action) {
 		if (fight.isOver() || !alive.contains(echo) || !echo.isEntityAlive() || !(target instanceof EntityPlayerMP)
 				|| target != echo.getAttackTarget() || !target.isEntityAlive() || target.worldObj != fight.world
 				|| OrathionRealm.slotOf(target.posX) != fight.slot || fight.isFallen(target)) return false;
+		if (fight.protectRoute() || fight.waitingForStrikeGap()) return false;
 		int focused = 0;
 		boolean largeActive = false;
 		for (AM2Boss other : alive) {
@@ -154,7 +178,9 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 			if (other.getAttackTarget() == target) focused++;
 			if (EchoCoordination.large(current)) largeActive = true;
 		}
-		return timing.begin(fight.time, target.getUniqueID(), action, alive.size(), focused, largeActive);
+		if (!timing.begin(fight.time, target.getUniqueID(), action, alive.size(), focused, largeActive)) return false;
+		if (action == BossActions.STRIKE || action == BossActions.VOLLEY) lastStrike = fight.time;
+		return true;
 	}
 
 	/** They jump, dash and are thrown: the disc is all the ground there is. */
@@ -179,6 +205,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		for (AM2Boss echo : alive) dissolve(echo);
 		alive.clear();
 		timing.clear();
+		lastStrike = -1000;
 		regroup = false;
 	}
 

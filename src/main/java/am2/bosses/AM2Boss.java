@@ -117,6 +117,7 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	/** Optional server-side coordination for the short-lived Guardians summoned in a fight. */
 	public interface MoveGate {
 		boolean start(AM2Boss guardian, EntityLivingBase target, BossActions action);
+		boolean allowRain();
 	}
 
 	private MoveGate moveGate;
@@ -125,6 +126,10 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	public final void coordinateSummon(MoveGate gate){
 		targetTasks.taskEntries.clear();
 		moveGate = gate;
+	}
+
+	public final boolean mayShedFire(){
+		return moveGate == null || moveGate.allowRain();
 	}
 
 	public final boolean mayStartMove(EntityLivingBase target, BossActions action){

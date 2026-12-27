@@ -66,6 +66,8 @@ public final class OrathionFight {
 		/** Whether nothing else may start meanwhile. */
 		boolean alone() { return false; }
 
+		boolean protectsRoute() { return false; }
+
 		/** Taken away before its time: gives back what it holds. */
 		void stop() {}
 	}
@@ -90,6 +92,10 @@ public final class OrathionFight {
 	private final Map<UUID, Integer> struckAt = new HashMap<UUID, Integer>();
 	private OrathionTactics tactics;
 	private Attack lead;
+	private int pending = OrathionTactics.NONE;
+	private boolean pair;
+	private int pendingSince;
+	private double[] refuge;
 	private UUID lastTarget;
 	private EntityOrathionLimb core;
 	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
@@ -294,6 +300,10 @@ public final class OrathionFight {
 		for (Attack a : attacks) a.stop();
 		attacks.clear();
 		lead = null;
+		pending = OrathionTactics.NONE;
+		refuge = null;
+		pair = false;
+		pendingSince = 0;
 		echoes.dismiss();
 		endLaw();
 		for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
@@ -323,6 +333,9 @@ public final class OrathionFight {
 			if (active > 0) return;
 			for (Attack a : attacks) a.stop();
 			attacks.clear();
+			pending = OrathionTactics.NONE;
+			pair = false;
+			refuge = null;
 			lastCall = true;
 			waveIn = -1;
 			calm = 200;
@@ -339,6 +352,13 @@ public final class OrathionFight {
 		if (waveIn == -2 && echoes.count() == 0) waveIn = 200;
 		if (phase != 2 && law == Law.NONE && lawIn > 0) lawIn--;
 		if (exclusive || echoes.count() > 4 || open > 0) return;
+		if (pair && active == 0) {
+			pair = false;
+			int ticks = standing().size() == 1 ? 44 : 32;
+			setOpen(ticks);
+			boss.setPose(OrathionPose.EXHAUSTED, 12);
+			return;
+		}
 		if (waveIn == 0) {
 			if (active > 0) return;
 			boss.setPose(OrathionPose.CAST, 16);
@@ -359,19 +379,81 @@ public final class OrathionFight {
 				int follow = tactics.follow(lead.age);
 				if (follow != OrathionTactics.NONE) {
 					lead = null;
+					pair = true;
 					attacks.add(move(follow));
 				}
 			}
 			return;
 		}
-		if (--calm > 0) return;
+		if (calm > 0 && --calm > 0) return;
+		List<EntityPlayerMP> players = standing();
+		if (players.isEmpty()) return;
+		if (pending == OrathionTactics.NONE) {
+			pending = choose(players);
+			pendingSince = time;
+		}
+		// Drawing the card is silent. Its warning and attack clock start only after approval.
+		if (routeMove(pending)) {
+			// An unreachable player (e.g. off the disc) must not stall a phase forever.
+			if (time - pendingSince >= 200) {
+				pending = OrathionTactics.NONE;
+				calm = 24;
+				return;
+			}
+			if (echoes.windingUp()) return;
+			ArenaRoutes routes = floor();
+			if (pending == OrathionTactics.ARSENAL) {
+				for (EntityPlayerMP p : players) routes.player(p.posX, p.posZ);
+				refuge = routes.shelter(random.nextDouble() * 2 * Math.PI, OrathionAttacks.FIRST_VOLLEY);
+				if (refuge == null) return;
+			} else {
+				int warning = ArenaRoutes.gripWarning(players.size());
+				for (EntityPlayerMP p : players) {
+					double[] aim = onDisc(p.posX, p.posZ, 3D);
+					if (!routes.escape(p.posX, p.posZ, aim[0], aim[1], warning)) return;
+				}
+			}
+		} else if (pending <= OrathionTactics.GAZE && echoes.count() > 0) {
+			// A short Guardian strike leads into the boss's telegraph, never both on the same beat.
+			int gap = players.size() == 1 ? 24 : 14;
+			if (echoes.sinceStrike() < gap) return;
+		}
 		boss.setPose(OrathionPose.IDLE, 16);
 		calm = phase == 1 ? 34 : 24;
-		lead = choose(standing());
+		lead = move(pending);
 		attacks.add(lead);
+		pending = OrathionTactics.NONE;
 	}
 
-	private Attack choose(List<EntityPlayerMP> players) {
+	private static boolean routeMove(int id) {
+		return id == OrathionTactics.ARSENAL || id == OrathionTactics.GRASP;
+	}
+
+	boolean protectRoute() {
+		if (routeMove(pending) || open > 0) return true;
+		for (Attack attack : attacks) if (attack.protectsRoute()) return true;
+		return false;
+	}
+
+	boolean waitingForStrikeGap() {
+		return pending >= 0 && pending <= OrathionTactics.GAZE;
+	}
+
+	ArenaRoutes floor() {
+		ArenaRoutes routes = new ArenaRoutes(cx);
+		echoes.markFloor(routes);
+		return routes;
+	}
+
+	double[] takeShelter() {
+		double[] result = refuge;
+		refuge = null;
+		return result;
+	}
+
+	int gripWarning() { return ArenaRoutes.gripWarning(standing().size()); }
+
+	private int choose(List<EntityPlayerMP> players) {
 		int high = 0;
 		double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE;
 		double minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
@@ -383,7 +465,7 @@ public final class OrathionFight {
 			maxZ = Math.max(maxZ, p.posZ);
 		}
 		boolean grouped = players.size() > 1 && Math.hypot(maxX - minX, maxZ - minZ) <= OrathionRules.FIST_RADIUS;
-		return move(tactics.next(random, high * 2 > players.size(), grouped));
+		return tactics.next(random, high * 2 > players.size(), grouped);
 	}
 
 	private Attack move(int pick) {
@@ -405,6 +487,7 @@ public final class OrathionFight {
 
 	/** A Golden spell of his failed: he pays, and is spent for a while with a hand on the disc. */
 	void answered() {
+		pair = false; // Spent already grants a longer opening.
 		lose(OrathionRules.ANSWER_PRICE);
 		for (Attack a : attacks) if (a instanceof OrathionAttacks.Spent && !a.over) return;
 		attacks.add(new OrathionAttacks.Spent(this));

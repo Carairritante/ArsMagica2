@@ -1,6 +1,7 @@
 package am2.bosses.earth;
 
 import am2.bosses.BossActions;
+import am2.bosses.orathion.fight.ArenaRoutes;
 import am2.bosses.EntityEarthGuardian;
 import am2.bosses.magic.SpellElement;
 import am2.buffs.BuffList;
@@ -73,6 +74,10 @@ public final class EarthMoves {
 	/** Blows taken since it began to gather the boulder. */
 	private int hurt;
 	private int judgementReady;
+
+	public void markFloor(ArenaRoutes routes) {
+		for (Stone s : stones) routes.mark(s.x, s.z, EarthRules.RAIN_RADIUS, s.left, s.left);
+	}
 
 	public EarthMoves(EntityEarthGuardian boss){
 		this.boss = boss;

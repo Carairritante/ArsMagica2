@@ -14,7 +14,7 @@ Na terceira fase, o aviso do segundo golpe pode começar antes de terminar o pri
 |---|---:|---:|---:|
 | Punhos → Passagem Arcana | 135 | 117 | 177 |
 | Varredura → Chuva de planetas | até 142 | 121 | 161 |
-| Chuva de planetas → Mão do Colosso | 148 | 117 | 181 |
+| Chuva de planetas → Mão do Colosso | 148 | 117 | 201 no solo ou 199 em grupo, sem atraso |
 | Olhar → Punhos | 150 | 127 | 159 |
 
 O Corte, o Arsenal e o Ponto Final ficam fora das duplas. Uma nova onda de Guardiões aguarda o fim do ataque em curso. Uma Lei já em vigor pode continuar. Na janela de exaustão, o chefe não inicia outro ataque.

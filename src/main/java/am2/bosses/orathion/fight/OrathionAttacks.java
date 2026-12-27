@@ -30,6 +30,7 @@ import java.util.UUID;
 final class OrathionAttacks {
 	/** Names shown on the screen (OrathionShow.NAME); the first five are the Golden spells, in the order he uses them. */
 	static final int STORM = 0, CUT = 1, ARSENAL = 2, COLOSSUS = 3, PASSAGE = 4, STOP = 5, ALL_TEN = 6;
+	static final int FIRST_VOLLEY = ArsenalRules.CHANNEL_TICKS + ArsenalRules.waveTick(0);
 	private static final int FLOOR = OrathionRealm.FLOOR_Y;
 
 	private OrathionAttacks() {}
@@ -436,7 +437,11 @@ final class OrathionAttacks {
 
 		Arsenal(OrathionFight f) {
 			super(f);
+			shelter = f.takeShelter();
 		}
+
+		@Override
+		boolean protectsRoute() { return !over; }
 
 		@Override
 		boolean alone() { return true; }
@@ -445,11 +450,11 @@ final class OrathionAttacks {
 		void tick() {
 			if (age == 0) {
 				f.boss.setPose(OrathionPose.PULL_PLANET, 40);
-				double side = f.random.nextBoolean() ? 1 : -1;
-				shelter = new double[]{f.cx + side * (33D + 3D * f.random.nextDouble()), -8D + 20D * f.random.nextDouble()};
+				// Operator-forced casts bypass the planner but still need a visible destination.
+				if (shelter == null) shelter = new double[]{f.cx + 34D, 0};
 				begin();
+				OrathionShow.at(f.world, 0, OrathionShow.SHELTER, shelter[0], FLOOR, shelter[1], OrathionRules.SHELTER_RADIUS, IMPACT + 20);
 			}
-			if (age == 50) OrathionShow.at(f.world, 0, OrathionShow.SHELTER, shelter[0], FLOOR, shelter[1], OrathionRules.SHELTER_RADIUS, IMPACT - 50 + 20);
 			if (age == CHARGE) {
 				send(new AMDataWriter().add((byte)1).add(f.boss.getEntityId()));
 				f.boss.setPose(OrathionPose.POINT, 14);
@@ -495,7 +500,8 @@ final class OrathionAttacks {
 
 	/** The Hand of the Colossus closes on a player and carries them up. Blows on it, from inside too, open it. */
 	private static final class Grasp extends OrathionFight.Attack {
-		private static final int HUNT = 50, LOCK = 14, HOLD = 70;
+		private static final int HUNT = 50, HOLD = 70;
+		private int lock, locked = -1;
 		private EntityPlayerMP prey;
 		private EntityOrathionLimb hand;
 		private double[] at;
@@ -505,6 +511,9 @@ final class OrathionAttacks {
 		Grasp(OrathionFight f) {
 			super(f);
 		}
+
+		@Override
+		boolean protectsRoute() { return !over && (locked < 0 || age <= locked + lock); }
 
 		@Override
 		void tick() {
@@ -517,14 +526,31 @@ final class OrathionAttacks {
 				f.boss.setPose(OrathionPose.REACH, 24);
 				OrathionShow.at(f.world, prey.getEntityId(), OrathionShow.HUNT, prey.posX, FLOOR, prey.posZ, OrathionRules.GRASP_RADIUS, HUNT);
 			}
-			if (age == HUNT) {
+			if (!f.standing().contains(prey)) {
+				if (hand != null) hand.signal(0, 0);
+				held = false;
+				over = true;
+				return;
+			}
+			if (age >= HUNT && locked < 0) {
 				at = f.onDisc(prey.posX, prey.posZ, 3D);
-				OrathionShow.at(f.world, 0, OrathionShow.AIM, at[0], FLOOR, at[1], OrathionRules.GRASP_RADIUS, LOCK);
-				hand = f.limb(this, EntityOrathionLimb.Kind.GRASP, at[0], FLOOR, at[1], LOCK, HOLD);
+				lock = f.gripWarning();
+				if (!f.floor().escape(prey.posX, prey.posZ, at[0], at[1], lock)) {
+					if (age - HUNT >= 60) {
+						over = true;
+						return;
+					}
+					if ((age - HUNT) % 5 == 0) OrathionShow.at(f.world, prey.getEntityId(), OrathionShow.HUNT,
+							prey.posX, FLOOR, prey.posZ, OrathionRules.GRASP_RADIUS, 5);
+					return;
+				}
+				locked = age;
+				OrathionShow.at(f.world, 0, OrathionShow.AIM, at[0], FLOOR, at[1], OrathionRules.GRASP_RADIUS, lock);
+				hand = f.limb(this, EntityOrathionLimb.Kind.GRASP, at[0], FLOOR, at[1], lock, HOLD);
 				f.sound("hand_reach", 1.1F);
 			}
-			if (age < HUNT + LOCK) return;
-			if (age == HUNT + LOCK) {
+			if (locked < 0 || age < locked + lock) return;
+			if (age == locked + lock) {
 				double dx = prey.posX - at[0], dz = prey.posZ - at[1];
 				held = !f.isFallen(prey) && !prey.capabilities.disableDamage && dx * dx + dz * dz < OrathionRules.GRASP_RADIUS * OrathionRules.GRASP_RADIUS && prey.posY < FLOOR + 16D;
 				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0);
@@ -546,7 +572,7 @@ final class OrathionAttacks {
 					f.answered();
 				}
 			}
-			if (age == HUNT + LOCK + HOLD) {
+			if (age == locked + lock + HOLD) {
 				hand.signal(0, 0);
 				if (held) {
 					f.hurt(prey, OrathionRules.GRASP);

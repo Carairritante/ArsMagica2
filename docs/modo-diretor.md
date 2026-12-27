@@ -265,8 +265,8 @@ Use `/orathion treino luta` com permissão de operador numa instalação de test
 | `/orathion ataque 0` | Punho, 0–32 | A borda fixa tem 11 blocos de raio. O anel interno encolhe, o punho fecha e o pulso chega a 15,5 blocos acima do disco no 32. A pose fica firme até o 35. O impacto gera a onda que se deve pular. Na terceira fase, os demais impactos ocorrem no 58 e no 84. |
 | `/orathion ataque 10` | Tornado, 30–300 | Mire no olho móvel. Cada acerto válido preenche um segmento dourado. Um olho pede seis acertos. Quando há três, cada um pede três e tem seu próprio marcador. |
 | `/orathion ataque 11` | Fim do Mundo, 0–36 por faixa | As setas sugerem sair pelos dois lados, mantendo a linha central branca. Em cruzamentos, confira as duas áreas antes de escolher o caminho. A faixa tem 2,6 blocos de cada lado. |
-| `/orathion ataque 12` | Arsenal, 50–332 | As oito setas verdes apontam para dentro do abrigo de raio 7. Os pulsos acompanham as oito rajadas entre 178 e 248, a cada dez ticks, e a espada gigante no 312. |
-| `/orathion ataque 13` | Mão do Colosso, 0–134 | O desenho dos dedos segue o alvo até o 50. O lugar fica fixo até o 64. Se capturado, o jogador pode receber ajuda ou acertar a mão por dentro. Confira a abertura após cinco acertos válidos, fuga ou fim do prazo. |
+| `/orathion ataque 12` | Arsenal, 0–332 | As oito setas verdes apontam para dentro do abrigo de raio 7. Os pulsos acompanham as oito rajadas entre 178 e 248, a cada dez ticks, e a espada gigante no 312. |
+| `/orathion ataque 13` | Mão do Colosso, 0–154 no solo ou 0–152 em grupo, sem atraso | O desenho dos dedos segue o alvo até o 50. A marca fixa dura 34 ticks no solo ou 32 em grupo. A perseguição pode durar até 60 ticks extras se a saída estiver bloqueada. Se capturado, o jogador pode receber ajuda ou acertar a mão por dentro. Confira a abertura após cinco acertos válidos, fuga ou fim do prazo. |
 | `/orathion ataque 14` | Passagem Arcana, 0–60 | A fenda acompanha o alvo até o 44. O pulso sobe nos seis ticks anteriores ao impacto, alcança o plano da arena no 60 e permanece ali até o 63. Na fase três, confira também 100 e 140. |
 | `/orathion ataque 20` | Ponto Final, 30–260 | Sobre a esfera há cinco segmentos. Cada elemento novo enche um segmento. Repetir preenche um quarto. Teste uma sequência mista e outra sem completar a tempo. |
 
@@ -279,3 +279,7 @@ Compare em dois clientes com entrada tardia, pausa em mundo solo e troca de dime
 Na chegada, confira o olhar silencioso. O jogo ignora a antiga frase de abertura também em cópias locais do roteiro original. As legendas reconhecidas acompanham o idioma do cliente e os textos personalizados continuam intactos. A dublagem experimental ficou fora desta compilação.
 
 Use `/orathion treino luta` e confira o símbolo de cada magia com `/orathion ataque 10` a `14` e `20`. Os efeitos de conjuração começam nos ticks 5, 35, 14, 12, 33 e 3 após o anúncio. O punho acende faíscas no contato. Observe o som de confirmação ao atingir o Tornado, a Mão e o Ponto Final. Compare os níveis de partículas e teste a troca de dimensão.
+
+## Luta automática
+
+Consulte a [seleção de ataques](orathion-etapa-15.md), a [coordenação dos Guardiões](orathion-etapa-16.md) e as [rotas de esquiva e janelas de contra-ataque](orathion-etapa-17.md).

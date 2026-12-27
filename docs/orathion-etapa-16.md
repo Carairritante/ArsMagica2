@@ -29,6 +29,6 @@ Em cópia de teste, use `/orathion treino luta`. Deixe as ondas acontecerem natu
 4. Na chamada dos dez, observe a mistura de ataques de área. Anote o tick, as duas ações e a rota de saída disponível quando houver sobreposição.
 5. Confira a transição de fase, a vitória após a queda dos Guardiões e a saída antecipada. Teste também um Guardião do ritual comum fora da dimensão de Orathion.
 
-## Proposta para a etapa 17
+## Etapa seguinte
 
-Coordenar os golpes do próprio Orathion com os perigos que permanecem no piso. Primeiro testar o abrigo do Arsenal durante uma chuva de pedras e a rota de fuga da Mão do Colosso durante uma área persistente. Se uma combinação bloquear todas as saídas, adiar a segunda ameaça antes de anunciá-la. Preservar o destino de cada aviso já visível e medir a margem de fuga no solo e em dupla. Esta proposta ainda não está implementada.
+A [etapa 17](orathion-etapa-17.md) coordena os avisos do Arsenal e da Mão com os perigos que permanecem no piso.
