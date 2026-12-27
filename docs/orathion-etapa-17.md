@@ -27,3 +27,5 @@ Sem rota, o chefe aguarda antes do anúncio e descarta a escolha após 200 ticks
 Os testes isolados cobrem áreas ativas em horários diferentes, bordas opostas, 360 direções de fuga e bloqueio por fogo. A validação visual e de rede exige uma partida no Minecraft.
 
 Implementação e testes desta etapa por OpenAI Codex.
+
+Na [etapa 18](orathion-etapa-18.md), a abertura para contra-ataque ganha uma mão ao alcance do jogador, marca de contato e contagem regressiva.

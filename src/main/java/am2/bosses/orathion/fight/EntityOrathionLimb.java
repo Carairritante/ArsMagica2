@@ -92,6 +92,7 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 
 	/** Whether it is where a blow can reach it. */
 	public boolean here() {
+		if (kind == Kind.REST && fight != null && !fight.canHitRest(this)) return false;
 		return age >= warn && (stay <= 0 || age <= warn + stay);
 	}
 
@@ -118,8 +119,11 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 				return new double[]{0, 6D + 30D * leave, -17D, 90D, 90D, .15D};
 			default: {
 				// palm up on the ground, spent
-				double down = 1D - OrathionRules.smooth(age / 14D);
-				return new double[]{0, 3.5D + 50D * down + 40D * leave, -16D, 88D, 180D, .45D};
+				double down = 1D - OrathionRules.smooth(age / Math.max(1, warn));
+				double settle = OrathionRules.smooth(t / 3D) * (1D - OrathionRules.smooth((t - 3D) / 5D));
+				// Place the centre of the palm (7.25 blocks from the wrist) over the hit box.
+				return new double[]{0, 3.5D + 26D * down + .65D * settle + 40D * leave, -7.25D,
+						88D - 10D * down + 3D * settle, 180D, .25D + .30D * down + .25D * leave};
 			}
 		}
 	}

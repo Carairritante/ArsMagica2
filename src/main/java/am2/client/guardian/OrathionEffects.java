@@ -4,6 +4,7 @@ import am2.bosses.magic.SpellElement;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionLines;
 import am2.bosses.orathion.client.OrathionSounds;
+import am2.bosses.orathion.fight.CounterWindow;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionShow;
@@ -144,6 +145,7 @@ public final class OrathionEffects {
 		if (mc.theWorld != world) {
 			world = mc.theWorld;
 			boss = null;
+			spentSince = -1D;
 			phase = 0;
 			LIMBS.clear();
 		}
@@ -179,7 +181,10 @@ public final class OrathionEffects {
 		double share = boss.getHealth() / Math.max(1F, boss.getMaxHealth());
 		shownHealth += Math.max(-.004D, Math.min(.02D, share - shownHealth));
 		if (!boss.isSpent()) spentSince = -1D;
-		else if (spentSince < 0) spentSince = GuardianDraw.now();
+		else if (spentSince < 0) {
+			spentSince = GuardianDraw.now();
+			OrathionSounds.confirm();
+		}
 	}
 
 	// ---------------------------------------------------------------- his bar
@@ -206,6 +211,12 @@ public final class OrathionEffects {
 			boolean spent = boss.isSpent();
 			double beat = spent ? .5D + .5D * Math.sin((now - spentSince) * 12D) : 0;
 			fill(x0, 17, x0 + (x1 - x0) * share, 22, .45 + .5 * beat, .16 + .7 * beat, .85, 1, 1, .74 + .2 * beat, .26 + .6 * beat, 1);
+			// Shrink towards the centre. The server snapshot also works for a late observer.
+			if (spent) {
+				double middle = width / 2D, reach = half * CounterWindow.fraction(boss.counterState());
+				fill(x0, 25, x1, 27, .05, .02, .10, .88, .05, .02, .10, .88);
+				fill(middle - reach, 25, middle + reach, 27, 1, .64, .16, 1, 1, .96, .58, 1);
+			}
 			// where each part of the fight ends
 			for (int i = 1; i <= 2; i++) {
 				double x = x0 + (x1 - x0) * OrathionRules.end(i);
@@ -225,7 +236,12 @@ public final class OrathionEffects {
 		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + boss.getFightPhase()), width, 3, 0xFFD76A);
 		int y = 28;
 		if (boss.isSpent()) {
-			centre(font, say("spent"), width, y, 0xFFFFFF);
+			int state = boss.counterState();
+			String cue = !CounterWindow.present(state) ? "core" : CounterWindow.ready(state) ? "ready" : "fall";
+			if (boss.getLaw() == 3 && !"fall".equals(cue)) cue = "mirror";
+			int tenths = (CounterWindow.left(state) + 1) / 2;
+			String seconds = tenths / 10 + ("pt".equals(OrathionSounds.language()) ? "," : ".") + tenths % 10;
+			centre(font, say("counter." + cue) + "  §6" + seconds + " s", width, y, 0xFFFFFF);
 			y += 11;
 		}
 		if (boss.getLaw() > 0) {

@@ -118,6 +118,8 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 
 	public int getLawElement() { return fight() >> 4 & 15; }
 
+	public int counterState() { return fight(); }
+
 	public boolean isSpent() { return (fight() >> 8 & 1) != 0; }
 
 	public int getGuardians() { return fight() >> 9 & 15; }

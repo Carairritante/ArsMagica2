@@ -3,6 +3,7 @@ package am2.client.guardian;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionBody;
 import am2.bosses.orathion.client.OrathionSounds;
+import am2.bosses.orathion.fight.CounterWindow;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionStrike;
@@ -443,6 +444,41 @@ final class OrathionScenes {
 			if (limb.isDead) life = 0;
 		}
 
+		/** Four brackets at the footprint, plus a draining crown above the knuckles. */
+		private void counterMark(Tessellator t, double[] cam, double[][] view) {
+			EntityOrathion boss = OrathionEffects.boss();
+			if (boss == null || limb.isDead || !CounterWindow.present(boss.counterState())) return;
+			int state = boss.counterState();
+			boolean ready = CounterWindow.ready(state) && limb.here();
+			double x = limb.posX - cam[0], y = limb.posY - cam[1], z = limb.posZ - cam[2];
+			double rest = CounterWindow.fraction(state);
+			double radius = ready ? 6.5 : 7.5;
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, ready ? GOLD : VIOLET, .48, ready ? .94 : .72);
+			for (int i = 0; i < 4; i++) {
+				double angle = i * Math.PI * .5;
+				double dx = Math.cos(angle), dz = Math.sin(angle);
+				for (int side = -1; side <= 1; side += 2) {
+					double end = side * radius;
+					band(t, x, y + .12, z, dx, dz, radius - .32, radius, Math.min(end, end - 2.1 * side), Math.max(end, end - 2.1 * side));
+				}
+			}
+			// A second shape distinguishes contact even without colour.
+			if (ready) {
+				GuardianDraw.colour(t, GOLD, .65, soft(x, y + 7, z));
+				for (int i = 0; i < 16; i++) {
+					double part = GuardianShapes.clamp(rest * 16 - i);
+					if (part == 0) break;
+					double a = Math.PI * (.18 + .04 * i), b = a + .034 * Math.PI * part;
+					Counter.point(t, view, x, y + 6, z, a, 5.8);
+					Counter.point(t, view, x, y + 6, z, a, 6.6);
+					Counter.point(t, view, x, y + 6, z, b, 6.6);
+					Counter.point(t, view, x, y + 6, z, b, 5.8);
+				}
+			}
+			t.draw();
+		}
+
 		/** Middle of the hole from the camera, and two directions along it. */
 		private double[][] place(double[] cam) {
 			float partial = OrathionEffects.partial;
@@ -482,6 +518,7 @@ final class OrathionScenes {
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view) {
+			if (limb.getKind() == EntityOrathionLimb.Kind.REST) counterMark(t, cam, view);
 			double k = limb.out(OrathionEffects.partial);
 			if (k <= .02D) return;
 			double[][] p = place(cam);

@@ -714,7 +714,7 @@ final class OrathionAttacks {
 
 	/** After a Golden spell fails: his hand lies on the disc and his light is bare. The time to hit him. */
 	static final class Spent extends OrathionFight.Attack {
-		private static final int LAST = 120;
+		private static final int LAST = CounterWindow.LONG;
 
 		Spent(OrathionFight f) {
 			super(f);
@@ -727,9 +727,8 @@ final class OrathionAttacks {
 		void tick() {
 			if (age == 0) {
 				f.boss.setPose(OrathionPose.EXHAUSTED, 20);
-				f.limb(this, EntityOrathionLimb.Kind.REST, f.cx + (f.random.nextBoolean() ? 12D : -12D), FLOOR, -18D, 16, LAST - 16);
+				f.openCounter(this, LAST);
 				f.sound("fall", 1F);
-				f.setOpen(LAST);
 			}
 			if (age >= LAST) over = true;
 		}

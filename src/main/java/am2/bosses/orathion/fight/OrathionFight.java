@@ -97,7 +97,8 @@ public final class OrathionFight {
 	private int pendingSince;
 	private double[] refuge;
 	private UUID lastTarget;
-	private EntityOrathionLimb core;
+	private EntityOrathionLimb core, resting;
+	private int openSpan;
 	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
 	private int lastLaw;
 	private Law law = Law.NONE;
@@ -181,7 +182,7 @@ public final class OrathionFight {
 		} else lostIn = -1;
 		if (lostIn >= 0 && --lostIn < 0) return State.LOST;
 		moveCore();
-		if (open > 0) open--;
+		if (open > 0 && --open == 0) resting = null;
 		echoes.tick(ready);
 		for (Attack a : new ArrayList<Attack>(attacks)) {
 			a.age++;
@@ -297,6 +298,9 @@ public final class OrathionFight {
 
 	/** Every attack, Guardian and Law goes away at once. */
 	private void clear() {
+		if (resting != null) resting.setDead();
+		resting = null;
+		open = openSpan = 0;
 		for (Attack a : attacks) a.stop();
 		attacks.clear();
 		lead = null;
@@ -307,13 +311,18 @@ public final class OrathionFight {
 		echoes.dismiss();
 		endLaw();
 		for (Object o : new ArrayList<Object>(world.loadedEntityList)) {
-			if (o instanceof EntityOrathionLimb && o != core && ((EntityOrathionLimb)o).owner != null && OrathionRealm.slotOf(((EntityOrathionLimb)o).posX) == slot) ((EntityOrathionLimb)o).setDead();
+			if (!(o instanceof EntityOrathionLimb) || o == core) continue;
+			EntityOrathionLimb part = (EntityOrathionLimb)o;
+			if ((part.owner != null || part.getKind() == EntityOrathionLimb.Kind.REST)
+					&& OrathionRealm.slotOf(part.posX) == slot) part.setDead();
 		}
 	}
 
 	/** What everyone sees over the screen: part, Law, element, spent, Guardians standing. */
 	private void tell() {
-		boss.setFight(phase | law.ordinal() << 2 | lawElement.ordinal() << 4 | (open > 0 ? 1 << 8 : 0) | Math.min(15, echoes.count()) << 9);
+		boolean hand = resting != null && !resting.isDead;
+		boss.setFight(phase | law.ordinal() << 2 | lawElement.ordinal() << 4 | Math.min(15, echoes.count()) << 9
+				| CounterWindow.pack(open, openSpan, hand, hand && resting.here()));
 	}
 
 	// ---------------------------------------------------------------- what he does next
@@ -330,7 +339,7 @@ public final class OrathionFight {
 		// Drain the current move before calling the ten. Even a burst to the phase floor
 		// must pass through the call. An old rune must not hold up the transition.
 		if (phase == 3 && !lastCall && boss.getHealth() <= boss.getMaxHealth() * OrathionRules.LAST_CALL) {
-			if (active > 0) return;
+			if (active > 0 || open > 0) return;
 			for (Attack a : attacks) a.stop();
 			attacks.clear();
 			pending = OrathionTactics.NONE;
@@ -354,8 +363,7 @@ public final class OrathionFight {
 		if (exclusive || echoes.count() > 4 || open > 0) return;
 		if (pair && active == 0) {
 			pair = false;
-			int ticks = standing().size() == 1 ? 44 : 32;
-			setOpen(ticks);
+			openCounter(null, standing().size() == 1 ? CounterWindow.SOLO : CounterWindow.GROUP);
 			boss.setPose(OrathionPose.EXHAUSTED, 12);
 			return;
 		}
@@ -493,7 +501,29 @@ public final class OrathionFight {
 		attacks.add(new OrathionAttacks.Spent(this));
 	}
 
-	void setOpen(int ticks) { open = Math.max(open, ticks); }
+	/** One shared target. All damage still goes through struck(), including the Laws and hit cooldown. */
+	void openCounter(Attack owner, int ticks) {
+		if (ticks <= open) return;
+		if (resting != null) resting.setDead();
+		resting = null;
+		openSpan = open = ticks;
+		List<EntityPlayerMP> ready = standing();
+		double[][] positions = new double[ready.size()][2];
+		for (int i = 0; i < ready.size(); i++) {
+			positions[i][0] = ready.get(i).posX - cx;
+			positions[i][1] = ready.get(i).posZ;
+		}
+		double[] at = CounterWindow.landing(positions, OrathionRealm.ARENA_RADIUS - .25D);
+		if (at == null) return;
+		int fall = CounterWindow.fall(ticks);
+		EntityOrathionLimb hand = new EntityOrathionLimb(this, owner, EntityOrathionLimb.Kind.REST,
+				cx + at[0], OrathionRealm.FLOOR_Y, at[1], fall, ticks - fall);
+		if (world.spawnEntityInWorld(hand)) resting = hand;
+	}
+
+	boolean canHitRest(EntityOrathionLimb hand) {
+		return hand == resting && !hand.isDead && open > 0 && !over && !inScene;
+	}
 
 	// ---------------------------------------------------------------- Laws
 
@@ -535,6 +565,7 @@ public final class OrathionFight {
 	/** A player hit a limb. */
 	boolean struck(EntityOrathionLimb limb, EntityPlayer by, DamageSource source, float amount) {
 		if (over || inScene || fallen.containsKey(by.getUniqueID()) || !(amount > 0F)) return false;
+		if (limb.getKind() == EntityOrathionLimb.Kind.REST && (!canHitRest(limb) || !limb.here())) return false;
 		Integer last = struckAt.get(by.getUniqueID());
 		if (last != null && time - last < OrathionRules.HURT_PAUSE) return false;
 		struckAt.put(by.getUniqueID(), time);
