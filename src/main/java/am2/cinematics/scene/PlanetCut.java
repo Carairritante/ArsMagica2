@@ -48,6 +48,14 @@ public final class PlanetCut {
         return Math.max(0, (open - CONTACT) / (1 - CONTACT));
     }
 
+    /** Meia abertura angular atingida pela onda, em radianos. */
+    public static double span(double open) {
+        return ARC + (Math.PI - ARC) * wrap(open);
+    }
+
+    public static double roll(double split) { return Math.min(70, split * .16); }
+    public static double turn(double split) { return Math.min(60, split * .12); }
+
     public static double width(double radius, double open) {
         double peak = radius * .028;
         return open < CONTACT ? .06 + (peak - .06) * open / CONTACT : peak * (1 - .56 * wrap(open));
@@ -59,7 +67,7 @@ public final class PlanetCut {
         int steps = run > 0 ? 96 : 40;
         double[][] line = new double[steps + 1][3];
         double r = radius * 1.012;
-        double span = ARC + (Math.PI - ARC) * run;
+        double span = span(open);
         for (int i = 0; i <= steps; i++) {
             double u = 2.0 * i / steps - 1, a = span * u;
             double down = r * Math.cos(a);

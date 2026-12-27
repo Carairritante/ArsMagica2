@@ -208,3 +208,16 @@ Há dois relógios. Em `/amdiretor disputa`, o tempo local começa quando o rote
 Use **G** para conferir as solas e **V** para isolar o corpo. Com **N**, compare o enquadramento sem tremor. O volume da sustentação baixa brevemente antes das batidas na partida. Para ouvir essa camada, entre em `/orathion treino planeta`. O ensaio local toca os ataques isolados. A redução de volume se aplica ao escudo, preservando o ambiente e os outros sons do jogo.
 
 Teste uma vez sem soltar e outra soltando por um segundo após a primeira batida. A postura e os efeitos devem acompanhar a força real em ambas. Compare com `/orathion treino ajuda:veterano,mana,terra,raio`. Os acréscimos de esforço e o golpe sonoro final são exclusivos do solo. Os fragmentos são desenhos temporários. A arena, a mana e os tempos da luta continuam sob controle do servidor.
+
+## Etapa 10 · Fragmentação do planeta
+
+No Criativo solo sem LAN, use o diretor para pausar, avançar e voltar pelos mesmos quadros. A posição das lascas acompanha o tick da cena. O teste pressupõe os roteiros originais de Orathion e o planeta de blocos carregado.
+
+| Ensaio | O que observar |
+|---|---|
+| `/amdiretor corte 184` | No 185, as primeiras lascas saem do ponto de contato. Até o 197, as duas frentes percorrem a crosta. Nenhuma lasca deve aparecer à frente da onda. |
+| `/amdiretor corte 199` | Entre 199 e 202, a abertura das metades fica em dez blocos. As placas continuam girando. Confira os rastros junto ao miolo e o deslizamento na barreira. |
+| `/amdiretor corte 212` | As placas perdem o brilho e diminuem. No 226 o quadro está livre dos fragmentos, antes do retorno à arena no 227. |
+| `/amdiretor planeta 369` | Depois do empurrão, no plano aberto de 373 a 404, uma faixa da crosta se solta por baixo. O planeta continua inteiro. O retorno ao mago no 405 deve estar limpo. |
+
+Repita com `/orathion treino planeta` e `/orathion treino ajuda:veterano,mana,terra,raio`. Compare o ramo solo e o corte do veterano em 4:3 e 16:9. Confira na placa de vídeo com e sem Angelica se o lado distante fica oculto pelo planeta e se o céu e as texturas voltam ao normal. As peças existem apenas no desenho do cliente. Nenhum bloco da arena deve cair, gerar itens ou causar dano.

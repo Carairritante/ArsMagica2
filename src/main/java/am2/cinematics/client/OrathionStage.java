@@ -66,6 +66,7 @@ final class OrathionStage {
     private final WorldScreen screen = new WorldScreen();
     private final FriendSpells spells = new FriendSpells(screen);
     private final Pose.Key friendPose = new Pose.Key();
+    private PlanetFragments fragments;
     private int coreProgram;
     /** A cena que terminou espera pela próxima com o mesmo mundo de blocos. */
     private boolean keepBlocks;
@@ -98,6 +99,7 @@ final class OrathionStage {
         }
         // Depois do planeta e do corte ainda vem uma cena com o mesmo mundo.
         keepBlocks = scene.sustain >= 0 || split;
+        fragments = PlanetFragments.prepare(scene);
     }
 
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
@@ -155,6 +157,7 @@ final class OrathionStage {
                 planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain, yaw);
             }
             rubble(mc, scene, time, anim, effort, ox, oy, oz, yaw);
+            fragments(mc, scene, time, effort, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
                 colossus(scene, anim, yaw, effort.wave(scene, time, anim));
@@ -425,8 +428,8 @@ final class OrathionStage {
         for (int side = -1; side <= 1; side += 2) {
             GL11.glPushMatrix();
             GL11.glTranslated(side * nx * split / 2, side * ny * split / 2, 0);
-            GL11.glRotated(-side * Math.min(70, split * 0.16), 0, 0, 1);
-            GL11.glRotated(side * Math.min(60, split * 0.12), 0, 1, 0);
+            GL11.glRotated(-side * PlanetCut.roll(split), 0, 0, 1);
+            GL11.glRotated(side * PlanetCut.turn(split), 0, 1, 0);
             blocks.draw(key.scale, 1, crack, anim, key.alpha, key.open, new double[] { side * nx, side * ny, 0, 0.5 });
             GL11.glScaled(size, size, size);
             core(nx, ny, side, anim);
@@ -504,6 +507,83 @@ final class OrathionStage {
             if (turnsToBlocks(a) && a.sample(time, other) && other.get(Channel.BLOCKS) > 0.5) return a;
         }
         return null;
+    }
+
+    /** Duas chamadas de desenho para o conjunto inteiro, com o próprio planeta ocultando o lado distante. */
+    private void fragments(Minecraft mc, Scene scene, double time, Effort.View effort, double ox, double oy,
+            double oz, float yaw) {
+        if (fragments == null || time < fragments.start || time >= fragments.end
+                || fragments.solo && !effort.friends.isEmpty() || !blocks.ready()
+                || blockWorld(scene, time) == null || other.alpha <= 0) return;
+        Scene.Actor ward = worldWard(scene);
+        double wide = ward != null && ward.sample(time, key) && key.alpha > .01 ? key.scale * key.open : 0;
+        double shift = fragments.solo ? screen.surface.shift() : 0;
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        try {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            BlockPlanet.cubes(mc);
+            for (PlanetFragments.Piece p : fragments.pieces) {
+                if (p == null || !p.sample(time, shift)) continue;
+                Scene.rotate(p.head, yaw, p.head);
+                Scene.rotate(p.tail, yaw, p.tail);
+                p.deflect(screen.surface, wide);
+                locate(p.head, ox, oy, oz);
+                locate(p.tail, ox, oy, oz);
+                double[] h = p.head;
+                double distance = Math.sqrt(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);
+                p.width *= other.alpha * SoloEffort.ease(distance, 35, 105);
+                if (p.width < .05) continue;
+                double turn = p.turn - Math.toRadians(yaw);
+                BlockPlanet.cube(h, p.width, turn, p.turn * .61, p.heavy ? Blocks.stone : Blocks.cobblestone,
+                        0, 0xFFE2C7, p.heat);
+                if (p.heavy) {
+                    // Duas faces presas no mesmo eixo formam uma placa irregular que gira inteira.
+                    double dx = p.width * Math.cos(turn), dz = -p.width * Math.sin(turn);
+                    for (int side = -1; side <= 1; side += 2) {
+                        chip[0] = h[0] + side * .65 * dx;
+                        chip[1] = h[1];
+                        chip[2] = h[2] + side * .65 * dz;
+                        BlockPlanet.cube(chip, p.width * (side < 0 ? .76 : .53), turn, p.turn * .61,
+                                Blocks.cobblestone, 0, 0xC8A28E, p.heat * .65);
+                    }
+                }
+            }
+            Tessellator tess = Tessellator.instance;
+            tess.draw();
+            additive();
+            tess.startDrawingQuads();
+            for (PlanetFragments.Piece p : fragments.pieces) {
+                if (p == null || p.width < .05 || p.heat < .02) continue;
+                trail(tess, p.head, p.tail, p.width, p.heat);
+            }
+            tess.draw();
+        } finally {
+            GL11.glPopAttrib();
+        }
+    }
+
+    private static void locate(double[] point, double ox, double oy, double oz) {
+        point[0] += ox;
+        point[1] += oy;
+        point[2] += oz;
+    }
+
+    /** Fita afilada na direção da velocidade projetada, sem criar listas de vértices. */
+    private static void trail(Tessellator tess, double[] h, double[] t, double width, double heat) {
+        double x = h[1] * t[2] - h[2] * t[1], y = h[2] * t[0] - h[0] * t[2], z = h[0] * t[1] - h[1] * t[0];
+        double length = Math.sqrt(x * x + y * y + z * z);
+        if (length < .001) return;
+        for (int i = 0; i < 2; i++) {
+            double w = width * (i == 0 ? .92 : .38) / length;
+            int color = i == 0 ? 0xFF581B : 0xFFDE8A;
+            tess.setColorRGBA_I(color, (int) (heat * (i == 0 ? 140 : 215)));
+            tess.addVertex(h[0] - w * x, h[1] - w * y, h[2] - w * z);
+            tess.addVertex(h[0] + w * x, h[1] + w * y, h[2] + w * z);
+            tess.setColorRGBA_I(color, 0);
+            w *= .14;
+            tess.addVertex(t[0] + w * x, t[1] + w * y, t[2] + w * z);
+            tess.addVertex(t[0] - w * x, t[1] - w * y, t[2] - w * z);
+        }
     }
 
     private static final net.minecraft.block.Block[] CRUST = { Blocks.grass, Blocks.dirt, Blocks.stone, Blocks.grass,
