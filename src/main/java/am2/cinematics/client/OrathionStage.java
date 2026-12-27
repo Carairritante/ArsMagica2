@@ -314,14 +314,17 @@ final class OrathionStage {
         double[] hands = new double[3], stand = new double[3], centre = new double[3];
         Pose.Key body = effort.body(scene, time, anim, pose);
         if (scene.stand != null) Scene.rotate(scene.stand, yaw, stand);
-        boolean planted = scene.sustain >= 0 && PlanetPressure.planted(body);
+        boolean fixed = PlanetPressure.planted(body);
+        boolean planted = scene.sustain >= 0 && fixed;
         double[] palms = new double[3];
-        if (planted) {
-            PlanetPressure.center(body, hands);
+        if (planted) PlanetPressure.center(body, hands);
+        else Pose.hand(body, true, hands);
+        // Na ruptura, só a palma direita ainda alimenta a coluna. O veterano tem outra faixa.
+        if (planted || fixed && scene.second.isEmpty()) {
             Scene.rotate(hands, yaw, palms);
             stand[0] += palms[0];
             stand[2] += palms[2];
-        } else Pose.hand(body, true, hands);
+        }
         Scene.rotate(key.pos, yaw, centre);
         double base = stand[1] + hands[1];
         boolean close = planted && !outside(ox, oy, oz);

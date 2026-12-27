@@ -221,3 +221,20 @@ No Criativo solo sem LAN, use o diretor para pausar, avançar e voltar pelos mes
 | `/amdiretor planeta 369` | Depois do empurrão, no plano aberto de 373 a 404, uma faixa da crosta se solta por baixo. O planeta continua inteiro. O retorno ao mago no 405 deve estar limpo. |
 
 Repita com `/orathion treino planeta` e `/orathion treino ajuda:veterano,mana,terra,raio`. Compare o ramo solo e o corte do veterano em 4:3 e 16:9. Confira na placa de vídeo com e sem Angelica se o lado distante fica oculto pelo planeta e se o céu e as texturas voltam ao normal. As peças existem apenas no desenho do cliente. Nenhum bloco da arena deve cair, gerar itens ou causar dano.
+
+## Etapa 11 · Os dois finais de Orathion
+
+A cena `morte` mostra a vitória do mago e dura 430 ticks. A cena `derrota` dura 190 ticks. Os dois roteiros mantêm os sons e as falas nos ticks originais. O livro em cena é um ator visual. O roteiro não entrega um item nem altera a progressão.
+
+| Ensaio | O que observar |
+|---|---|
+| `/amdiretor morte 0` | O mago começa curvado na posição final do solo. Os pés ficam no chão enquanto ele levanta o tronco. Orathion tenta resistir no 52 e perde a postura. |
+| `/amdiretor morte 123` | Confira a chegada dos feixes e a luz dos mundos nos ticks 144, 160, 176, 192 e 208. Cada mundo tem um pulso e um som. |
+| `/amdiretor morte 237` | O livro e o brilho descem juntos. O som marca a chegada à palma direita no 247. A pose se mantém até 250, o cotovelo cede até 253 e o braço volta a subir. O livro com meta 1 usa apenas o movimento do roteiro. |
+| `/amdiretor morte 319` | A voz começa no 326. A frase aparece no 328 e o mago ergue o olhar. No 350, o plano abre para o céu. |
+| `/amdiretor derrota 0` | A palma esquerda baixa primeiro. A direita sustenta o feixe. A barreira estala no 18 e desaparece até o 36. |
+| `/amdiretor derrota 36` | Compare 43, 44 e 47. O contato usa a margem de 13 blocos do relevo da barreira. O escurecimento começa no 48 e a frase de Orathion aparece no 90. |
+
+No Criativo solo sem LAN, use **G** para conferir as solas e **N** para comparar sem tremor. Volte de 253 a 246 e avance de novo para verificar o contato. Reproduza com os efeitos ligados em 4:3 e 16:9. Para conferir som, entrada e saída, use `/orathion treino morte` e `/orathion treino derrota` numa instância de testes. Repita após o solo e após o corte com veterano. Verifique a restauração de câmera, corpo e controles nos dois clientes.
+
+Se a instalação usa cenas editadas, compare os arquivos locais em `config/amcinematics/scenes` com os recursos do JAR. O carregador preserva versões personalizadas. Confira a existência das novas chaves do livro no 247 e da colisão no 44.
