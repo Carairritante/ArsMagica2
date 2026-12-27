@@ -5,6 +5,8 @@ package am2.bosses.orathion;
  * them at 0 is the boss at rest. Shared by the entity, the cinematics and the server's anchors.
  */
 public class OrathionFrame {
+	/** Optional visual layer. Null for authoritative anchors and unmodified poses. */
+	public OrathionActing acting;
 	/** Front right arm stretched out, hand open to grab. */
 	public float reach;
 	/** All arms raised, pulling the planet with mana. */

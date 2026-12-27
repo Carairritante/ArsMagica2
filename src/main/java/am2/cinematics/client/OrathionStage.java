@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.bosses.orathion.OrathionRig;
 import am2.bosses.orathion.client.OrathionBody;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.ritual.FriendRole;
@@ -35,8 +36,9 @@ import org.lwjgl.opengl.GL20;
 final class OrathionStage {
     private static final double TWO_PI = Math.PI * 2;
     private static final double NEAR = 0.5, FAR = 3000;
-    /** O coração dele, no modelo. */
-    private static final double CORE_Y = 104, CORE_Z = 16;
+    private static final double[] CORE = { 0, 10.75, 1.75 };
+    private final OrathionRig origins = new OrathionRig();
+    private boolean originsReady;
     /** {@code meta} da mão que ainda está longe demais para os limites do jogo. */
     private static final int FAR_HAND = 1;
     /** Barreira sob o planeta e reforço paralelo do veterano. */
@@ -160,8 +162,9 @@ final class OrathionStage {
             fragments(mc, scene, time, effort, ox, oy, oz, yaw);
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.COLOSSUS || !place(actor, time, ox, oy, oz, yaw)) continue;
-                colossus(scene, anim, yaw, effort.wave(scene, time, anim));
+                colossus(scene, time, anim, yaw, effort.wave(scene, time, anim));
             }
+            originsReady = false;
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.STRANDS || !place(actor, time, ox, oy, oz, yaw)) continue;
                 strands(scene, actor, time, anim, effort, ox, oy, oz, yaw);
@@ -804,8 +807,8 @@ final class OrathionStage {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
     }
 
-    private void colossus(Scene scene, double anim, float yaw, double wave) {
-        fill(frame, anim, wave);
+    private void colossus(Scene scene, double time, double anim, float yaw, double wave) {
+        OrathionDirection.sample(frame, scene, key, time, anim, wave);
         // O mundo vivo sai da órbita quando a cena tem o dela.
         frame.pulledPlanet = -1;
         for (Scene.Actor a : scene.actors) {
@@ -820,23 +823,6 @@ final class OrathionStage {
         GL11.glPopMatrix();
     }
 
-    private void fill(OrathionBody.Frame f, double anim, double wave) {
-        f.reach = (float) key.get(Channel.REACH);
-        f.pull = (float) key.get(Channel.PULL);
-        f.drain = (float) key.get(Channel.DRAIN);
-        f.slump = (float) key.get(Channel.SLUMP);
-        f.death = (float) key.get(Channel.DEATH);
-        f.planets = (float) key.get(Channel.PLANETS);
-        f.gazeX = (float) key.get(Channel.GAZEX);
-        f.gazeY = (float) key.get(Channel.GAZEY);
-        f.alpha = (float) key.alpha;
-        // A malha do gigante e os quatro feixes precisam das mesmas palmas.
-        f.reach += .36F * wave;
-        f.pull *= 1 - .18F * wave;
-        f.gazeY -= 6 * wave;
-        f.time = anim;
-    }
-
     /**
      * A mana dele: feixes que saem das palmas, prendem o planeta e o arrastam. {@code open} é
      * o alcance e o {@code meta} do ator diz qual planeta. Os outros mundos, que ele já comeu,
@@ -845,7 +831,7 @@ final class OrathionStage {
     private void strands(Scene scene, Scene.Actor actor, double time, double anim, Effort.View effort, double ox,
             double oy, double oz, float yaw) {
         double reach = key.open, alpha = key.alpha;
-        double[] world = new double[3], palm = new double[3], centre = null;
+        double[] world = new double[3], centre = null;
         double radius = 0;
         for (Scene.Actor a : scene.actors) {
             if (a.type != Scene.ActorType.PLANET || a.meta != actor.meta || !a.sample(time, other)) continue;
@@ -858,20 +844,20 @@ final class OrathionStage {
         if (centre == null) return;
         for (Scene.Actor a : scene.actors) {
             if (a.type != Scene.ActorType.COLOSSUS || !place(a, time, ox, oy, oz, yaw)) continue;
-            fill(frame, anim, effort.wave(scene, time, anim));
+            // Todos os feixes do quadro saem do primeiro colosso visível.
+            if (!originsReady) {
+                OrathionDirection.sample(frame, scene, key, time, anim, effort.wave(scene, time, anim));
+                origins.compute(frame);
+                originsReady = true;
+            }
             double turn = Math.toRadians(yaw + key.yaw), sin = Math.sin(turn), cos = Math.cos(turn);
             additive();
             boolean giving = actor.meta != 0;
             for (int arm = 0; arm < (giving ? 1 : 4); arm++) {
-                if (giving) {
-                    palm[0] = 0;
-                    palm[1] = CORE_Y;
-                    palm[2] = CORE_Z;
-                } else {
-                    OrathionBody.palm(frame, arm, palm);
-                }
-                double px = palm[0] * key.scale, pz = palm[2] * key.scale;
-                double[] from = { offset[0] + px * cos - pz * sin, offset[1] + palm[1] * key.scale,
+                double[] palm = giving ? OrathionRig.apply(origins.body[OrathionRig.CHEST], CORE) : origins.palm(arm);
+                double scale = key.scale * OrathionRig.BLOCKS_PER_UNIT;
+                double px = palm[0] * scale, pz = palm[2] * scale;
+                double[] from = { offset[0] + px * cos - pz * sin, offset[1] + palm[1] * scale,
                         offset[2] + px * sin + pz * cos };
                 double pulse = 1 + 0.2 * Math.sin(anim * 0.9 + arm);
                 star(from, 9 * pulse, 0xC77DFF, (int) (200 * alpha));

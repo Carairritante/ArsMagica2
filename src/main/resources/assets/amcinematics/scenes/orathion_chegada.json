@@ -26,9 +26,9 @@
     {"t": 216, "pos": [1.2, 1.9, -32.2], "look": [0, 3, 0], "fov": 70, "cut": true},
     {"t": 251, "pos": [1, 1.7, -32.6], "look": [0, 20, 60], "fov": 72, "ease": "inOut"},
     {"t": 311, "pos": [0.8, 1.2, -33.2], "look": [0, 78, 104], "fov": 78, "ease": "inOut"},
-    {"t": 331, "pos": [0.8, 1.1, -33.4], "look": [0, 84, 104], "fov": 78},
+    {"t": 331, "pos": [0.8, 1.1, -33.4], "look": [0, 84, 104], "fov": 78, "ease": "inOut"},
     {"t": 332, "pos": [-92, 46, -84], "look": [4, 48, 44], "fov": 66, "cut": true},
-    {"t": 377, "pos": [-78, 58, -92], "look": [4, 52, 44], "fov": 64},
+    {"t": 377, "pos": [-78, 58, -92], "look": [4, 52, 44], "fov": 64, "ease": "inOut"},
     {"t": 378, "pos": [15, 93, 44], "look": [0, 98.5, 100], "fov": 48, "cut": true},
     {"t": 453, "pos": [6, 98, 56], "look": [0, 98.5, 100], "fov": 42, "ease": "inOut"},
     {"t": 454, "pos": [1.6, 1.4, -31.6], "look": [0, 40, 60], "fov": 74, "cut": true},
@@ -143,10 +143,14 @@
     ]},
     {"type": "colossus", "keys": [
       {"t": 221, "pos": [0, -235, 110], "yaw": 180, "scale": 1, "alpha": 1, "planets": 0, "gazey": 0},
-      {"t": 319, "pos": [0, -40, 110], "planets": 0.4, "gazey": 10},
-      {"t": 377, "planets": 1, "gazey": 22},
-      {"t": 403, "gazey": 32, "mood": 0.15},
-      {"t": 491}
+      {"t": 319, "pos": [0, -40, 110], "planets": 0.4, "gazey": 10, "ease": "inOut"},
+      {"t": 377, "planets": 1, "gazex": -6, "gazey": 15, "ease": "inOut"},
+      {"t": 387, "gazex": 13, "gazey": -7, "ease": "easeInOutQuint"},
+      {"t": 390, "ease": "inOut"},
+      {"t": 403, "gazex": 12, "gazey": -4, "mood": 0.15, "ease": "easeOutCubic"},
+      {"t": 451, "gazex": 8, "gazey": -1, "ease": "inOut"},
+      {"t": 471, "gazex": 0, "gazey": -36, "ease": "easeInOutQuint"},
+      {"t": 491, "gazey": -34, "ease": "inOut"}
     ]}
   ],
   "events": [

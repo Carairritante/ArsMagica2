@@ -36,6 +36,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 	private double clock, clockBefore;
 	private int seenPose = -1, blendAge;
 	private boolean fresh = true, tracked, gazeHeld;
+	private final OrathionActing.Fight acting = new OrathionActing.Fight();
 
 	public EntityOrathion(World world) {
 		super(world);
@@ -199,6 +200,7 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		f.bare = before.bare + (now.bare - before.bare) * partial;
 		f.pulledPlanet = now.pulledPlanet;
 		f.time = fresh ? worldObj.getTotalWorldTime() + partial : clockBefore + (clock - clockBefore) * partial;
+		if (worldObj.isRemote) acting.apply(f, partial);
 		return f;
 	}
 
@@ -256,6 +258,8 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		if (!worldObj.isRemote && ticksExisted % 10 == 0) stayLoaded(watchPlayer());
 		updateClock();
 		updateFrame();
+		if (worldObj.isRemote) acting.tick(getFightPhase(), getHealth(), getPose(),
+				dataWatcher.getWatchableObjectFloat(GAZE_X) - now.gazeX, dataWatcher.getWatchableObjectFloat(GAZE_Y) - now.gazeY);
 	}
 
 	/** From the far side of the arena his chunk is out of view: it would unload, and he with it. */

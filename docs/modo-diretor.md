@@ -238,3 +238,20 @@ A cena `morte` mostra a vitória do mago e dura 430 ticks. A cena `derrota` dura
 No Criativo solo sem LAN, use **G** para conferir as solas e **N** para comparar sem tremor. Volte de 253 a 246 e avance de novo para verificar o contato. Reproduza com os efeitos ligados em 4:3 e 16:9. Para conferir som, entrada e saída, use `/orathion treino morte` e `/orathion treino derrota` numa instância de testes. Repita após o solo e após o corte com veterano. Verifique a restauração de câmera, corpo e controles nos dois clientes.
 
 Se a instalação usa cenas editadas, compare os arquivos locais em `config/amcinematics/scenes` com os recursos do JAR. O carregador preserva versões personalizadas. Confira a existência das novas chaves do livro no 247 e da colisão no 44.
+
+## Etapa 12 · Atuação de Orathion
+
+Na luta, os quatro braços recebem uma camada de movimento nos cotovelos e nos dedos. O ombro acompanha a rotação do peito. A mão dianteira direita lidera o punho e a esquerda lidera o gesto de apontar. O segundo braço entra quatro ticks depois, seguido pelos traseiros nos ticks 7 e 10. A ordem se inverte entre os lados ao apontar. Os alvos do combate permanecem nos pontos calculados pelo servidor.
+
+| Ensaio | O que observar |
+|---|---|
+| `/amdiretor chegada 377` | Orathion vira o rosto para a câmera no 387, sustenta o olhar até o 390 e baixa a cabeça na direção do mago entre 451 e 471. |
+| `/amdiretor planeta 97` | Compare a preparação, a puxada no 108 e a recuperação. No 310, os braços absorvem o choque da barreira. No 401, observe a reação ao retorno do planeta. |
+| `/amdiretor corte 34` | A carga muda gradualmente até o plano do 45. Veja o contrapeso dos braços de trás na puxada do 66. Repita no 199 e no 278 para conferir o corte e a perda de força. |
+| `/amdiretor morte 50` | O peito recua com o som no 52. A partir do 124, os feixes de devolução saem da luz no peito enquanto o tronco desaba. |
+| `/amdiretor derrota 16` | A ruptura e o impacto voltam a carregar os braços nos ticks 18 e 44. |
+| `/orathion treino luta` | Compare as fases, a mão que aponta e o punho. Ao acertar o chefe, confira recuo e recuperação sem mudar a área dos avisos. Compare com vários ataques consecutivos. |
+
+A reação começa quando o cliente observa perda de vida na mesma fase. O pico vai do segundo ao quinto tick, com recuperação até o 16º. Há um intervalo de oito ticks entre inícios de reação. Cura, entrada em cena e troca de fase não disparam o recuo. Perdas de vida por queda de Guardiões também podem aparecer como reação. Atrasos de rede podem alterar o instante percebido por cada jogador.
+
+Conferir em velocidade normal, em câmera lenta e voltando a um mesmo tick. Comparar o enquadramento com e sem tremor e revisar as palmas com os feixes visíveis. Em dois clientes, observar o mesmo golpe, os avisos do chão, o olhar e o alvo do peito. Cenas personalizadas já instaladas podem preservar as chaves antigas de chegada e corte.

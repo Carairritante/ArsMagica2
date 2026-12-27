@@ -67,6 +67,12 @@ public final class OrathionRig {
 		body[CHEST] = chest;
 		double yaw = clamp(f.gazeX, 55) + 1.5 * Math.sin(t / 310) * life, pitch = -clamp(f.gazeY, 40) + 26 * f.slump - 9 * f.pull - 16 * f.death - 5 * f.reach + 1.2 * Math.sin(t / 190) * life;
 		body[HEAD] = mul(chest, about(0, 12.5, -.05, mul(rotate(0, yaw), rotate(1, pitch))));
+		// Rotate about the actual battle targets. Keep the unmodified chest for the wrist targets.
+		OrathionActing action = f.acting;
+		if (action != null) {
+			body[CHEST] = mul(chest, about(0, 10.75, 1.7, mul(rotate(0, action.turn), rotate(1, action.lean))));
+			body[HEAD] = mul(body[HEAD], about(0, 13.85, 1.4, mul(rotate(0, action.look), rotate(1, action.nod))));
+		}
 		body[HELM] = body[HEAD];
 		body[HALO] = mul(body[ROOT], translate(0, .12 * Math.sin(t / 140) - 1.0 * f.slump, -.55 * f.slump));
 		body[RUNES] = mul(body[HALO], about(0, 15.3, -2, rotate(2, f.time * .12 % 360)));
@@ -87,7 +93,10 @@ public final class OrathionRig {
 		p[0] += .12 * k * Math.sin(t / 150 + s) + shake * Math.sin(t * .61 + s);
 		p[1] += .26 * k * Math.sin(t / 125 + s * 1.3) + shake * Math.sin(t * .47 + s * 2);
 		p[2] += .14 * k * Math.sin(t / 180 + s * .7);
-		double[] shoulder = apply(chest, SHOULDER[i]), wrist = apply(chest, new double[]{p[0], p[1], p[2]}), hint = apply(chest, new double[]{p[3], p[4], p[5]});
+		double swivel = f.acting == null ? 0 : f.acting.arm(i, p);
+		double[] shoulder = apply(body[CHEST], SHOULDER[i]);
+		double[] wrist = apply(chest, new double[]{p[0], p[1], p[2]});
+		double[] hint = apply(body[CHEST], new double[]{p[3], p[4], p[5]});
 		boolean left = (i & 1) == 1;
 		double size = i < 2 ? 1 : BACK_SCALE, a = L1 * size, b = L2 * size;
 		double[] dir = sub(wrist, shoulder);
@@ -97,6 +106,7 @@ public final class OrathionRig {
 		double along = (a * a - b * b + dist * dist) / (2 * dist), off = Math.sqrt(Math.max(0, a * a - along * along));
 		double[] pole = sub(hint, shoulder);
 		pole = unit(sub(pole, scaled(dir, dot(pole, dir))));
+		if (swivel != 0) pole = turn(rotate(dir, swivel), pole);
 		double[] elbow = add(shoulder, add(scaled(dir, along), scaled(pole, off)));
 		double[] hinge = cross(pole, dir);
 		arms[i][UPPER] = bone(shoulder, hinge, unit(sub(elbow, shoulder)), size, stretch, left, 0);
