@@ -423,6 +423,8 @@ public final class Scene {
                 events.add(parseEvent(element.getAsJsonObject(), duration));
             }
         }
+        // Older installs keep a local copy of the arrival. Retire the stock line in memory only.
+        if (duration == 491) removeLegacyGreeting(events);
         List<Pose.Key> pose = parsePoses(root, "pose", duration);
 
         double[] stand = null;
@@ -443,6 +445,24 @@ public final class Scene {
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
                 root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
                 parsePoses(root, "second", duration));
+    }
+
+    private static void removeLegacyGreeting(List<Event> events) {
+        boolean found = false;
+        for (int i = events.size() - 1; i >= 0; i--) {
+            Event e = events.get(i);
+            if (e.type != Type.TITLE || e.voice != Voice.ORATHION || e.t != 389 || !e.subtitle.isEmpty()) continue;
+            if ("Enfim, maduro.".equals(e.text) || "At last… ripe.".equals(e.text)) {
+                events.remove(i);
+                found = true;
+            }
+        }
+        if (!found) return;
+        for (int i = events.size() - 1; i >= 0; i--) {
+            Event e = events.get(i);
+            if (e.type == Type.SOUND && e.t == 387 && "arsmagica2:orathion.phrase".equals(e.sound))
+                events.remove(i);
+        }
     }
 
     private static List<Pose.Key> parsePoses(JsonObject root, String name, int duration) {

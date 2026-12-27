@@ -2,6 +2,7 @@ package am2.client.guardian;
 
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionBody;
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionStrike;
@@ -122,6 +123,9 @@ final class OrathionScenes {
 	static final class Counter extends Warning {
 		private final EntityOrathionLimb limb;
 
+		private int last;
+		private double flash = -10;
+
 		Counter(EntityOrathionLimb limb) {
 			this.limb = limb;
 			life = 60;
@@ -129,7 +133,16 @@ final class OrathionScenes {
 
 		@Override
 		void tick(World world) {
-			if (limb.isDead || limb.worldObj != world) life = 0;
+			if (limb.isDead || limb.worldObj != world) {
+				life = 0;
+				return;
+			}
+			int current = limb.gauge();
+			if (OrathionStrike.goal(last) > 0 && OrathionStrike.earned(current) > OrathionStrike.earned(last)) {
+				flash = age();
+				OrathionSounds.confirm();
+			}
+			last = current;
 		}
 
 		private static void point(Tessellator t, double[][] v, double x, double y, double z, double a, double r) {
@@ -156,8 +169,10 @@ final class OrathionScenes {
 				for (int part = 0; part < 4; part++) {
 					boolean lit = fill(progress, i) * 4 > part;
 					double a = start - step * .22 * part, b = a - step * .22;
-					double outer = r + (lit ? 1.18 : .58);
-					GuardianDraw.colour(t, lit ? GOLD : VIOLET, lit ? .48 : .22, alpha * (lit ? 1 : .68));
+					double pulse = lit && i == (int)Math.ceil(progress) - 1
+							? 1 - OrathionRules.smooth((age() - flash) / .36) : 0;
+					double outer = r + (lit ? 1.18 + .68 * pulse : .58);
+					GuardianDraw.colour(t, lit ? GOLD : VIOLET, lit ? .48 + .5 * pulse : .22, alpha * (lit ? 1 : .68));
 					point(t, view, cx, cy, cz, a, r);
 					point(t, view, cx, cy, cz, a, outer);
 					point(t, view, cx, cy, cz, b, outer);

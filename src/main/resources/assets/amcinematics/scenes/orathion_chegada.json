@@ -171,8 +171,6 @@
     {"t": 214, "type": "fade", "from": 0.8, "to": 0, "duration": 12, "color": "BFEAFF"},
     {"t": 214, "type": "shake", "duration": 10, "strength": 2},
     {"t": 237, "type": "sound", "name": "arsmagica2:orathion.presence"},
-    {"t": 253, "type": "shake", "duration": 70, "strength": 0.8},
-    {"t": 387, "type": "sound", "name": "arsmagica2:orathion.phrase"},
-    {"t": 389, "type": "title", "text": "Enfim, maduro.", "voice": "orathion", "duration": 62, "y": 0.7}
+    {"t": 253, "type": "shake", "duration": 70, "strength": 0.8}
   ]
 }

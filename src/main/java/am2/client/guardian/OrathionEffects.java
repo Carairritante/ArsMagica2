@@ -2,6 +2,8 @@ package am2.client.guardian;
 
 import am2.bosses.magic.SpellElement;
 import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.client.OrathionLines;
+import am2.bosses.orathion.client.OrathionSounds;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionShow;
@@ -52,6 +54,10 @@ public final class OrathionEffects {
 				break;
 			case OrathionShow.IMPACT: {
 				double power = v[3];
+				if (v[4] > 0) {
+					OrathionSounds.slam();
+					EarthEffects.add(new OrathionSparks(x, y, z));
+				}
 				EarthEffects.add(new EarthScenes.Blow(x, y, z, power, GOLD));
 				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 6D + 8D * power, 10 + (int)(4 * power), GOLD, 4D));
 				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3D + 4D * power));
@@ -105,6 +111,10 @@ public final class OrathionEffects {
 				for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.streak(x + GuardianBits.jitter(3), y + GuardianBits.jitter(3), z + GuardianBits.jitter(3), GuardianBits.jitter(12), 3 + GuardianBits.jitter(9), GuardianBits.jitter(12), .5D, .09D, i % 3 == 0 ? VIOLET : GOLD);
 				break;
 			case OrathionShow.NAME:
+				String cue = OrathionLines.spell((int)v[3]);
+				if (cue != null) {
+					EarthEffects.add(new OrathionSeal((int)v[3], cue));
+				}
 				GuardianScreen.name(say("name." + (int)v[3]), say("name." + (int)v[3] + ".text"), GOLD);
 				break;
 			default:

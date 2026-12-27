@@ -1,11 +1,13 @@
 package am2.cinematics.client;
 
 import am2.cinematics.scene.Scene;
+import am2.bosses.orathion.client.OrathionLines;
+import am2.bosses.orathion.client.OrathionSounds;
 import net.minecraft.client.gui.FontRenderer;
 import org.lwjgl.opengl.GL11;
 
 /**
- * As frases que surgem no céu. Orathion não fala: as dele se acendem em ouro, letra
+ * As frases que surgem no céu. As de Orathion se acendem em ouro, letra
  * por letra. A última frase da luta não é dele, e usa outra letra e outra cor.
  */
 final class SkyWords {
@@ -19,7 +21,9 @@ final class SkyWords {
         // A letra fina do jogo, que nenhuma outra tela do mod usa.
         if (!orathion) font.setUnicodeFlag(true);
         try {
-            String[] rows = e.subtitle.isEmpty() ? new String[] { e.text } : new String[] { e.text, e.subtitle };
+            OrathionLines line = OrathionLines.find(e.text, e.subtitle, !orathion);
+            String[] rows = line != null ? line.rows(OrathionSounds.language())
+                    : e.subtitle.isEmpty() ? new String[] { e.text } : new String[] { e.text, e.subtitle };
             double shown = local * (orathion ? 0.9 : 0.55);
             for (int row = 0; row < rows.length; row++) {
                 float scale = orathion ? row == 0 ? 2.4F : 1.4F : 2.2F;

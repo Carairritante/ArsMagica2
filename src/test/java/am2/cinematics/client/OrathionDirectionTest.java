@@ -24,6 +24,24 @@ public class OrathionDirectionTest {
         return Math.hypot(a[0] - b[0], Math.hypot(a[1] - b[1], a[2] - b[2]));
     }
 
+    @Test public void silentArrivalAlsoAppliesToOldLocalScripts() throws Exception {
+        Scene arrival = read("chegada");
+        for (Scene.Event e : arrival.events) {
+            assertTrue(e.type != Scene.Type.TITLE);
+            assertTrue(!"arsmagica2:orathion.phrase".equals(e.sound));
+        }
+        String json = new String(Files.readAllBytes(Paths.get(
+                "src/main/resources/assets/amcinematics/scenes/orathion_chegada.json")), Scene.UTF8);
+        String old = json.replace("\"events\": [", "\"events\": ["
+                + "{\"t\":387,\"type\":\"sound\",\"name\":\"arsmagica2:orathion.phrase\"},"
+                + "{\"t\":389,\"type\":\"title\",\"text\":\"Enfim, maduro.\",\"voice\":\"orathion\",\"duration\":62},");
+        assertTrue(!json.equals(old));
+        int expected = arrival.events.size();
+        assertTrue(Scene.parse(old).events.size() == expected);
+        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "At last… ripe.")).events.size() == expected);
+        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "Fala personalizada")).events.size() == expected + 2);
+    }
+
     @Test public void arrivalLooksIntoTheCloseUpThenDownToTheMage() throws Exception {
         Scene s = read("chegada");
         Scene.Sample camera = new Scene.Sample();

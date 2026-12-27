@@ -273,3 +273,9 @@ Use `/orathion treino luta` com permissão de operador numa instalação de test
 O servidor informa a meta e o progresso em quartos pelo campo inteiro 20 do DataWatcher da entidade de cada alvo. Use a mesma versão nos dois lados. O relógio dos avisos de chão, da fenda, da esfera e do abrigo segue os ticks do cliente e a fração de renderização. O servidor continua determinando dano, área, recarga e sucesso. Os indicadores mostram confirmações recebidas e não preveem os acertos.
 
 Compare em dois clientes com entrada tardia, pausa em mundo solo e troca de dimensão. Teste com partículas no mínimo e com e sem Angelica. Confira o contraste em primeira pessoa, os avisos simultâneos e a remoção das marcas ao terminar. A prévia `treino ajuda:veterano,mana,terra,raio` percorre o final cinematográfico e não demonstra estes ataques.
+
+## Etapa 14 · Alertas e impactos de Orathion
+
+Na chegada, confira o olhar silencioso. O jogo ignora a antiga frase de abertura também em cópias locais do roteiro original. As legendas reconhecidas acompanham o idioma do cliente e os textos personalizados continuam intactos. A dublagem experimental ficou fora desta compilação.
+
+Use `/orathion treino luta` e confira o símbolo de cada magia com `/orathion ataque 10` a `14` e `20`. Os efeitos de conjuração começam nos ticks 5, 35, 14, 12, 33 e 3 após o anúncio. O punho acende faíscas no contato. Observe o som de confirmação ao atingir o Tornado, a Mão e o Ponto Final. Compare os níveis de partículas e teste a troca de dimensão.
