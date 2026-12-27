@@ -193,3 +193,18 @@ Compare **V** ligado e desligado, pause e volte quadro a quadro. Buscar um tick 
 Em `/orathion treino ajuda:veterano,mana,terra,raio`, confira a tela dourada independente, a ajuda e o corte de mão vazia. Os pulsos periódicos são exclusivos do solo. Compare com e sem Angelica e registre o pico da saída sem normalizar. Confira também a passagem para o lançamento, a perda da disputa e o encerramento do som ao sair.
 
 Os efeitos ward_fracture e ward_surge usam tomadas originais geradas com Sound e pós-processamento digital. O ward_pulse combina uma camada curta da fissura com percussão sintetizada. Os três são Ogg Vorbis estéreo de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.
+
+## Etapa 9 · Esforço do mago no solo
+
+Há dois relógios. Em `/amdiretor disputa`, o tempo local começa quando o roteiro para no tick 338. Em `/amdiretor planeta`, o tempo é o do roteiro de 442 ticks. A disputa real dura de acordo com a entrada aceita pelo servidor.
+
+| Como conferir | O que observar |
+|---|---|
+| `/amdiretor disputa 25` | Reproduza até o pulso no 30. Os joelhos cedem e os antebraços vibram em ritmos diferentes. Compare com o pulso no 162. |
+| `/amdiretor disputa 92` | Até o 105 a câmera acompanha o rosto. Ao soltar no 96 a mão esquerda perde altura. No 106 a câmera volta a mostrar a folha por baixo. |
+| `/amdiretor disputa 140` | Veja as doze lascas próximas aos pés e a mana que escapa pelos braços. O pulso seguinte ocorre no 162. Pause e recue para comparar a mesma pose. |
+| `/amdiretor planeta 356` | Compare a base no 364, a onda junto ao chão no 366, os cotovelos no 367 e a descarga no 369. A pose permanece firme até 372 e o plano muda no 373. |
+
+Use **G** para conferir as solas e **V** para isolar o corpo. Com **N**, compare o enquadramento sem tremor. O volume da sustentação baixa brevemente antes das batidas na partida. Para ouvir essa camada, entre em `/orathion treino planeta`. O ensaio local toca os ataques isolados. A redução de volume se aplica ao escudo, preservando o ambiente e os outros sons do jogo.
+
+Teste uma vez sem soltar e outra soltando por um segundo após a primeira batida. A postura e os efeitos devem acompanhar a força real em ambas. Compare com `/orathion treino ajuda:veterano,mana,terra,raio`. Os acréscimos de esforço e o golpe sonoro final são exclusivos do solo. Os fragmentos são desenhos temporários. A arena, a mana e os tempos da luta continuam sob controle do servidor.

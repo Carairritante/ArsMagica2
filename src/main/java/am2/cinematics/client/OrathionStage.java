@@ -6,6 +6,7 @@ import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.scene.PlanetCut;
 import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.Scene.Channel;
 import am2.worldgen.orathion.OrathionFarIslands;
@@ -50,6 +51,9 @@ final class OrathionStage {
 
     private final Scene.ActorKey key = new Scene.ActorKey(), other = new Scene.ActorKey();
     private final Pose.Key pose = new Pose.Key();
+    private final RigSample soloRig = new RigSample();
+    private final double[] chip = new double[3];
+    private final double[][] stream = new double[15][3], shock = new double[41][3];
     private final double[] offset = new double[3];
     private final FloatBuffer projection = BufferUtils.createFloatBuffer(16);
     private final DoubleBuffer plane = BufferUtils.createDoubleBuffer(4);
@@ -97,8 +101,7 @@ final class OrathionStage {
     }
 
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
-    void tick(Scene scene, double time, boolean sustaining) {
-        if (sustaining) OrathionSounds.loop("hold", .16F, 1);
+    void tick(Scene scene, double time) {
         for (Scene.Actor actor : scene.actors) {
             if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.SKYRIFT && actor.type != Scene.ActorType.COLOSSUS
                     || !actor.sample(time, key)) continue;
@@ -671,7 +674,8 @@ final class OrathionStage {
     }
 
     /** O mundo é tão grande que puxa a arena: pedras do chão sobem em volta de quem está embaixo dele. */
-    private void lifted(Minecraft mc, Scene scene, double time, double anim, double ox, double oy, double oz, float yaw) {
+    private void lifted(Minecraft mc, Scene scene, double time, double anim, double ox, double oy, double oz,
+            float yaw, Effort.View effort) {
         if (scene.sustain < 0 || blockWorld(scene, time) == null) return;
         double force = Math.min(1, (other.get(Channel.BLOCKS) - 0.5) * 2), high = 24, wide = 0;
         double[] middle = { 0, 0, 0 };
@@ -684,6 +688,20 @@ final class OrathionStage {
         }
         if (force <= 0.01) return;
         BlockPlanet.cubes(mc);
+        if (wide > 0 && time >= scene.sustain && scene.stand != null && effort.friends.isEmpty()
+                && !outside(ox, oy, oz)) {
+            double released = time - scene.sustain;
+            double strength = soloEnergy(scene, time, anim, effort);
+            // Compartilha o lote dos blocos distantes e não abre nenhuma entidade de partícula.
+            if (strength > .02) for (int i = 0; i < 12; i++) {
+                SoloEffort.shard(chip, i, anim, strength, released);
+                placeLocal(chip, scene.stand, ox, oy, oz, yaw);
+                double distance = Math.sqrt(chip[0] * chip[0] + chip[1] * chip[1] + chip[2] * chip[2]);
+                double size = (.045 + .018 * (i % 4)) * strength * FriendSpells.ramp(distance, .7, 1.5);
+                if (size > .002) BlockPlanet.cube(chip, size, anim * .09 + i, anim * .06,
+                        i % 3 == 0 ? Blocks.end_stone : Blocks.obsidian, 0, 0xA9D9FF, .12 * strength);
+            }
+        }
         for (int i = 0; i < 34; i++) {
             double clock = anim / (80 + i % 6 * 16) + i * 0.618034, beat = Math.floor(clock), u = clock - beat;
             Random random = new Random((long) beat * 6131L + i * 15485863L);
@@ -869,7 +887,11 @@ final class OrathionStage {
             if (actor.type == Scene.ActorType.TEAR && place(actor, time, ox, oy, oz, yaw)) tear(actor, anim, yaw);
         }
         hands(scene, 0, time, anim, ox, oy, oz, yaw);
-        lifted(mc, scene, time, anim, ox, oy, oz, yaw);
+        lifted(mc, scene, time, anim, ox, oy, oz, yaw, effort);
+        if (scene.sustain >= 0 && time >= scene.sustain && scene.stand != null && effort.friends.isEmpty()
+                && !outside(ox, oy, oz) && worldWard(scene) != null) {
+            streams(scene, time, anim, effort, ox, oy, oz, yaw);
+        }
         if (scene.sustain >= 0 && scene.stand != null && time >= scene.sustain && time < scene.sustain + 9
                 && effort.friends.isEmpty()) {
             fissures(scene, time, anim, effort, ox, oy, oz, yaw);
@@ -891,6 +913,56 @@ final class OrathionStage {
             else if (actor.type == Scene.ActorType.GIFT) gifts(mc, scene, time, anim, effort, subject, partial, yaw);
             else if (actor.type == Scene.ActorType.PAGES) pages(anim);
         }
+    }
+
+    private static void placeLocal(double[] p, double[] stand, double ox, double oy, double oz, float yaw) {
+        for (int n = 0; n < 3; n++) p[n] += stand[n];
+        Scene.rotate(p, yaw, p);
+        p[0] += ox;
+        p[1] += oy;
+        p[2] += oz;
+    }
+
+    private static double soloEnergy(Scene scene, double time, double anim, Effort.View effort) {
+        double released = time - scene.sustain;
+        if (released >= 9 && !SoloEffort.launchScene(scene)) return 0;
+        return SoloEffort.energy(anim - time, released, effort.danger, effort.grip, effort.wave(scene, time, anim));
+    }
+
+    private void streams(Scene scene, double time, double anim, Effort.View effort, double ox, double oy,
+            double oz, float yaw) {
+        double strength = soloEnergy(scene, time, anim, effort);
+        if (strength < .02 || !PlanetPressure.planted(effort.body(scene, time, anim, pose))) return;
+        double age = time - scene.sustain - SoloEffort.LAUNCH;
+        double burst = SoloEffort.ease(age, -.8, 1.5);
+        soloRig.sample(pose);
+        additive();
+        if (age >= -3 && age < 4) {
+            // O chão responde à extensão das pernas antes da descarga pelas mãos.
+            double u = (age + 3) / 7, radius = .32 + 2.7 * u * (2 - u);
+            for (int i = 0; i < shock.length; i++) {
+                double a = TWO_PI * i / (shock.length - 1);
+                double[] q = shock[i];
+                q[0] = radius * Math.cos(a);
+                q[1] = .035 + .07 * u;
+                q[2] = radius * Math.sin(a);
+                placeLocal(q, scene.stand, ox, oy, oz, yaw);
+            }
+            ribbon(shock, .058, 0x87DEFF, 154 * Math.sin(Math.PI * u), anim, 3, true);
+        }
+        for (int side = 0; side < 2; side++) {
+            int offset = side * RigSample.LEFT;
+            double[] elbow = soloRig.points[RigSample.ELBOW + offset], palm = soloRig.points[RigSample.HAND + offset];
+            for (int i = 0; i < stream.length; i++) {
+                SoloEffort.stream(stream[i], elbow, palm, side, i / (stream.length - 1.), anim, strength, burst);
+                placeLocal(stream[i], scene.stand, ox, oy, oz, yaw);
+            }
+            double pulse = .78 + .22 * Math.sin(anim * .54 + side);
+            int color = blend(0x62DBFF, 0xFF9956, effort.danger);
+            ribbon(stream, .065 + .045 * burst, color, 96 * strength * pulse, anim, side, true);
+            ribbon(stream, .016 + .012 * burst, 0xCCF9FF, 205 * strength * pulse, anim, side, true);
+        }
+        GL11.glDepthMask(true);
     }
 
     /** Riscos locais nascem nas solas. Sem alterações de blocos ou partículas persistentes. */

@@ -48,7 +48,10 @@ final class DirectorReview {
     int sceneTick() { return shield == null ? clock.tick() : scene().sustain; }
 
     boolean pose(double t, Pose.Key key) {
-        return shield == null ? Pose.sample(scene().pose, t, key) : shield.pose(scene(), t, key);
+        if (shield != null) return shield.pose(scene(), t, key);
+        if (!Pose.sample(scene().pose, t, key)) return false;
+        if (SoloEffort.launchScene(scene())) SoloEffort.launch(key, t - scene().sustain);
+        return true;
     }
 
     private void step(int direction) {

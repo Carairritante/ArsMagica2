@@ -17,6 +17,7 @@ import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
+import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
 import am2.spell.flight.WingClient;
 import am2.worldgen.orathion.OrathionRealm;
@@ -87,6 +88,8 @@ public final class ClientDirector {
 
     /** O último mundo visto, e os ticks de tela preta que faltam. */
     private World seenWorld;
+    private final RigSample closeRig = new RigSample();
+    private final Pose.Key closePose = new Pose.Key();
     private int veil;
 
     private static final class Playback {
@@ -257,7 +260,7 @@ public final class ClientDirector {
             playDueEvents();
             active.effort.friends.tick(friendSounds);
             spawnParticles();
-            actors.tick(active.scene, time(0), active.sustaining());
+            actors.tick(active.scene, time(0));
             if (active.holding()) {
                 hold();
             } else {
@@ -315,6 +318,7 @@ public final class ClientDirector {
     }
 
     private void contestSounds(Effort.View effort) {
+        OrathionSounds.loop("hold", SoloEffort.holdGain(active.held, effort.friends.isEmpty()), 1);
         wardSound(effort, active.held);
         if (!effort.fed()) active.giftAge = 0;
         else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .19F, 1);
@@ -675,6 +679,13 @@ public final class ClientDirector {
                 strike(e);
             }
         }
+        int launch = active.scene.sustain + SoloEffort.LAUNCH;
+        if (active.lastSoundTick < launch && active.elapsed == launch && active.effort.friends.all.isEmpty()
+                && (active.review == null || active.review.effects && active.reviewSoundDelay[WardStress.HIT] == 0)
+                && SoloEffort.launchScene(active.scene)) {
+            OrathionSounds.scene("ward_pulse", .38F, .82F);
+            if (active.review != null) active.reviewSoundDelay[WardStress.HIT] = 8;
+        }
         active.lastSoundTick = active.elapsed;
     }
 
@@ -939,7 +950,14 @@ public final class ClientDirector {
                 && OrathionStage.worldWard(p.scene) != null) {
             if (age < 92) PlanetWard.profile(sample, age);
             else if (age >= 106) PlanetWard.underside(sample, age);
-            else PlanetPressure.brace(sample, age);
+            else {
+                Effort.View v = p.effortAt(p.partial);
+                Pose.Key key = v.body(p.scene, time, time + age, closePose);
+                if (p.scene.stand != null && PlanetPressure.planted(key)) {
+                    closeRig.sample(key);
+                    SoloEffort.closeUp(sample, age, p.scene.stand, closeRig.points[RigSample.NECK], v.danger);
+                } else PlanetPressure.brace(sample, age);
+            }
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);

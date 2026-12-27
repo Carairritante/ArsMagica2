@@ -56,8 +56,8 @@ final class ActorRenderer {
         arena.start(scene, world, x, y, z, yaw);
     }
 
-    void tick(Scene scene, double time, boolean sustaining) {
-        orathion.tick(scene, time, sustaining);
+    void tick(Scene scene, double time) {
+        orathion.tick(scene, time);
         arena.tick(time);
     }
 

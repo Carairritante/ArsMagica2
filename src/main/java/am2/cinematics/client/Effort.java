@@ -46,9 +46,14 @@ final class Effort {
         Pose.Key body(Scene scene, double time, double anim, Pose.Key out) {
             if (!Pose.sample(scene.pose, time, out)) return null;
             double held = anim - time, released = time - scene.sustain;
-            if (scene.sustain < 0 || held <= 0 || released < 0 || released >= 9) return out;
+            if (scene.sustain < 0 || released < 0) return out;
+            if (friends.isEmpty() && released > SoloEffort.LAUNCH - 13 && released < SoloEffort.LAUNCH
+                    && SoloEffort.launchScene(scene)) SoloEffort.launch(out, released);
+            if (held <= 0 || released >= 9) return out;
             if (PlanetPressure.planted(out)) {
-                PlanetPressure.apply(out, held, released, danger, grip, push, support, pulse, wave(scene, time, anim));
+                double wave = wave(scene, time, anim);
+                PlanetPressure.apply(out, held, released, danger, grip, push, support, pulse, wave);
+                if (friends.isEmpty()) SoloEffort.brace(out, held, released, danger, grip, wave);
             } else if (released == 0) {
                 // Roteiros locais anteriores, sem alvos para as solas.
                 double ramp = Math.max(0, Math.min(1, held / 20)), breath = Math.sin(anim * 0.13) + 0.5 * Math.sin(anim * 0.31 + 1);
