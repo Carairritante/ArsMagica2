@@ -44,6 +44,10 @@ public class EntityAINatureMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = NatureRules.pause(boss.isEnraged());
 		boss.getMoves().begin(next, target);

@@ -62,6 +62,10 @@ public class EntityAIArcaneMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = ArcaneRules.pause(boss.isEnraged());
 		boss.drift(0, 0);

@@ -1,6 +1,7 @@
 package am2.bosses.orathion.fight;
 
 import am2.bosses.AM2Boss;
+import am2.bosses.BossActions;
 import am2.bosses.EntityAirGuardian;
 import am2.bosses.EntityArcaneGuardian;
 import am2.bosses.EntityEarthGuardian;
@@ -25,7 +26,7 @@ import java.util.List;
  * The ten Guardians he calls back as echoes: they fight as they always did, with less health, and
  * leave nothing behind. They come in waves, the blue orbs first, and all ten together near the end.
  */
-final class OrathionEchoes {
+final class OrathionEchoes implements AM2Boss.MoveGate {
 	static final int WATER = 0, EARTH = 1, AIR = 2, ARCANE = 3, LIFE = 4, LIGHTNING = 5, NATURE = 6, WINTER = 7, FIRE = 8, ENDER = 9, COUNT = 10;
 	/** Orb of each: blue, green, red. */
 	private static final int[] TIER = {0, 0, 1, 1, 1, 1, 2, 2, 2, 2};
@@ -36,6 +37,8 @@ final class OrathionEchoes {
 	private static final double EDGE = OrathionRealm.ARENA_RADIUS - 4;
 
 	private final OrathionFight fight;
+	private final EchoCoordination timing = new EchoCoordination();
+	private boolean regroup;
 	private final List<AM2Boss> alive = new ArrayList<AM2Boss>();
 
 	OrathionEchoes(OrathionFight fight) {
@@ -72,7 +75,9 @@ final class OrathionEchoes {
 		echo.setLocationAndAngles(fight.cx + x, OrathionRealm.FLOOR_Y, z, (float)Math.toDegrees(Math.atan2(x, -z)), 0F);
 		echo.rotationYawHead = echo.renderYawOffset = echo.rotationYaw;
 		if (!fight.world.spawnEntityInWorld(echo)) return;
+		echo.coordinateSummon(this);
 		alive.add(echo);
+		regroup = true;
 		OrathionShow.at(fight.world, echo.getEntityId(), OrathionShow.THREAD, echo.posX, echo.posY, echo.posZ);
 	}
 
@@ -91,19 +96,65 @@ final class OrathionEchoes {
 		}
 	}
 
-	void tick() {
+	void tick(List<EntityPlayerMP> ready) {
+		if (alive.isEmpty()) return;
 		for (Iterator<AM2Boss> it = alive.iterator(); it.hasNext(); ) {
 			AM2Boss echo = it.next();
 			if (echo.isDead) {
 				it.remove();
+				regroup = true;
 				continue;
 			}
 			if (fight.time % 10 == 0) keepIn(echo);
-			if (fight.time % 20 == 0 && echo.getAttackTarget() == null) {
-				EntityPlayerMP near = fight.nearest(echo.posX, echo.posZ);
-				if (near != null) echo.setAttackTarget(near);
+			EntityLivingBase target = echo.getAttackTarget();
+			if (target != null && !ready.contains(target)) {
+				echo.setAttackTarget(null);
+				echo.getNavigator().clearPathEntity();
+				regroup = true;
+			}
+			if (echo.getAttackTarget() == null && echo.getCurrentAction() == BossActions.IDLE) regroup = true;
+		}
+		if (ready.isEmpty() || alive.isEmpty()) return;
+		if (regroup || fight.time % 20 == 0) distribute(ready);
+	}
+
+	/** An attack already under way keeps its aim. Assign the idle ones to the least covered players. */
+	private void distribute(List<EntityPlayerMP> ready) {
+		regroup = false;
+		int[] load = new int[ready.size()];
+		for (AM2Boss echo : alive) {
+			if (echo.getCurrentAction() == BossActions.IDLE) continue;
+			int index = ready.indexOf(echo.getAttackTarget());
+			if (index >= 0) load[index]++;
+		}
+		double[] distance = new double[ready.size()];
+		for (AM2Boss echo : alive) {
+			if (echo.getCurrentAction() != BossActions.IDLE) continue;
+			for (int i = 0; i < ready.size(); i++) distance[i] = echo.getDistanceSqToEntity(ready.get(i));
+			int index = EchoCoordination.choose(load, distance, ready.indexOf(echo.getAttackTarget()));
+			load[index]++;
+			if (echo.getAttackTarget() != ready.get(index)) {
+				echo.getNavigator().clearPathEntity();
+				echo.setAttackTarget(ready.get(index));
 			}
 		}
+	}
+
+	@Override
+	public boolean start(AM2Boss echo, EntityLivingBase target, BossActions action) {
+		if (fight.isOver() || !alive.contains(echo) || !echo.isEntityAlive() || !(target instanceof EntityPlayerMP)
+				|| target != echo.getAttackTarget() || !target.isEntityAlive() || target.worldObj != fight.world
+				|| OrathionRealm.slotOf(target.posX) != fight.slot || fight.isFallen(target)) return false;
+		int focused = 0;
+		boolean largeActive = false;
+		for (AM2Boss other : alive) {
+			if (other == echo || other.isDead) continue;
+			BossActions current = other.getCurrentAction();
+			if (!EchoCoordination.attacking(current)) continue;
+			if (other.getAttackTarget() == target) focused++;
+			if (EchoCoordination.large(current)) largeActive = true;
+		}
+		return timing.begin(fight.time, target.getUniqueID(), action, alive.size(), focused, largeActive);
 	}
 
 	/** They jump, dash and are thrown: the disc is all the ground there is. */
@@ -119,6 +170,7 @@ final class OrathionEchoes {
 	/** Its health is gone: he loses the part of himself that he had put in it. */
 	void fell(EntityLivingBase echo) {
 		if (!alive.remove(echo)) return;
+		regroup = true;
 		dissolve(echo);
 		fight.lose(OrathionRules.ECHO_PRICE);
 	}
@@ -126,6 +178,8 @@ final class OrathionEchoes {
 	void dismiss() {
 		for (AM2Boss echo : alive) dissolve(echo);
 		alive.clear();
+		timing.clear();
+		regroup = false;
 	}
 
 	private void dissolve(EntityLivingBase echo) {

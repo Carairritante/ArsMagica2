@@ -14,6 +14,7 @@ import net.minecraft.block.BlockDynamicLiquid;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockStaticLiquid;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
@@ -112,6 +113,23 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	 * Initializer for class-specific AI
 	 */
 	protected abstract void initSpecificAI();
+
+	/** Optional server-side coordination for the short-lived Guardians summoned in a fight. */
+	public interface MoveGate {
+		boolean start(AM2Boss guardian, EntityLivingBase target, BossActions action);
+	}
+
+	private MoveGate moveGate;
+
+	/** Only used on newly created summons, before their first AI tick. */
+	public final void coordinateSummon(MoveGate gate){
+		targetTasks.taskEntries.clear();
+		moveGate = gate;
+	}
+
+	public final boolean mayStartMove(EntityLivingBase target, BossActions action){
+		return moveGate == null || moveGate.start(this, target, action);
+	}
 
 	@Override
 	public BossActions getCurrentAction(){

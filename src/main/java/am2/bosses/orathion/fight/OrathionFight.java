@@ -169,13 +169,14 @@ public final class OrathionFight {
 		if (time % 40 == 0) countMages();
 		if (time % 40 == 1) clearStrays();
 		tickFallen(here);
-		if (standing().isEmpty()) {
+		List<EntityPlayerMP> ready = standing();
+		if (ready.isEmpty()) {
 			if (lostIn < 0) lostIn = 50;
 		} else lostIn = -1;
 		if (lostIn >= 0 && --lostIn < 0) return State.LOST;
 		moveCore();
 		if (open > 0) open--;
-		echoes.tick();
+		echoes.tick(ready);
 		for (Attack a : new ArrayList<Attack>(attacks)) {
 			a.age++;
 			if (!a.over) a.tick();
