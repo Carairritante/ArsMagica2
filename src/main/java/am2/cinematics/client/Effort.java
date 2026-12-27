@@ -16,6 +16,7 @@ final class Effort {
     static final class View {
         /** Quanto o planeta já cedeu, quanto falta para cair e a força do escudo agora, de 0 a 1. */
         double push, danger, grip = 1, support, pulse;
+        final WardStress stress = new WardStress();
         /** Os amigos em cena; vazio se não há nenhum. */
         java.util.List<Friends.Friend> friends = java.util.Collections.emptyList();
         Friends cast;
@@ -31,9 +32,11 @@ final class Effort {
             push = previous.push + (targetPush - previous.push) * FOLLOW;
             danger = previous.danger + (targetDanger - previous.danger) * FOLLOW;
             grip = previous.grip + (targetGrip - previous.grip) * (targetGrip < previous.grip ? .35 : FOLLOW);
+            stress.follow(previous.stress, grip, danger, support);
         }
 
         void interpolate(View a, View b, double u) {
+            stress.interpolate(a.stress, b.stress, u);
             push = a.push + (b.push - a.push) * u;
             danger = a.danger + (b.danger - a.danger) * u;
             grip = a.grip + (b.grip - a.grip) * u;
@@ -101,6 +104,7 @@ final class Effort {
         before.pulse = now.pulse;
         now.support += (support - now.support) * FOLLOW;
         now.pulse += (pulse - now.pulse) * FOLLOW;
+        before.stress.interpolate(now.stress, now.stress, 1);
         before.push = now.push;
         before.danger = now.danger;
         before.grip = now.grip;

@@ -175,3 +175,21 @@ O comando `/amdiretor disputa [tick]` mantém o roteiro do planeta na sustentaç
 Comece em `/amdiretor disputa 95`. Marque **[**, use **Shift esquerdo + →** três vezes para chegar ao 118, marque **]** e ligue **O**. Use **Espaço** e **↓** para ver o trecho em câmera lenta. A faixa laranja indica o botão solto (96 a 115), os traços dourados indicam os pulsos e os azuis indicam as trocas de câmera ou de entrada. **G** e **Y** recalculam o esqueleto e os rastros ao recuar. **V** alterna os efeitos e a barra de ensaio. **N** permite comparar a câmera sem tremor. **R** e **B** usam o mesmo arquivo orathion_planeta.json do roteiro principal.
 
 O som de cada pulso toca ao cruzar o tick com efeitos ligados. Buscar ou pausar não dispara sons. O ensaio termina na sustentação. Para ver a saída use `/amdiretor planeta 364`. Para testar o botão e a passagem contínua entre as cenas use `/orathion treino planeta`. Veja o [roteiro de gravação](prompt-claude-orathion-etapa-7.md).
+
+## Etapa 8 · Fissuras e retomada do escudo
+
+No Criativo solo fechado, em pé no chão, abra `/amdiretor disputa 95`. Aperte Espaço e acompanhe até o tick 140. Para repetir a recuperação inteira, marque **[** no 95 e **]** depois do 135. A marca 118 usada na etapa 7 corta a recuperação antes da onda verde. O ensaio usa os mesmos sinais de força, risco e apoio da barreira da luta. Só a entrada do ensaio tem o instante de soltura fixo.
+
+| Tick local | O que conferir |
+|---|---|
+| 30, 74, 118 e 162 | Batida curta e onda azul que parte do contato e percorre a folha em 14 ticks. |
+| 92–105 | Plano do rosto e braços. A mão esquerda cede após o 96. Primeiro estalo no 100. |
+| 106–115 | Vista inferior da folha curva. Os caminhos âmbar se alongam até perto da borda. Segundo estalo no 110. |
+| 116–131 | A mão recupera força. Após o pulso do 118, a resposta do escudo soa no 121 e uma onda verde fecha as fissuras do centro para fora. |
+| 132–180 | Volta ao plano principal. A onda acaba no 135 e o mago termina de estabilizar a barreira. |
+
+Compare **V** ligado e desligado, pause e volte quadro a quadro. Buscar um tick deve restaurar o desenho sem tocar um som. A prévia reproduz os ataques durante a reprodução e limita repetições rápidas do mesmo efeito. Os sons contínuos da arena pertencem ao treino. Use `/orathion treino planeta` para testar a resposta à entrada real. Repita segurando sem soltar e depois interrompa por um segundo fora dos ticks do ensaio.
+
+Em `/orathion treino ajuda:veterano,mana,terra,raio`, confira a tela dourada independente, a ajuda e o corte de mão vazia. Os pulsos periódicos são exclusivos do solo. Compare com e sem Angelica e registre o pico da saída sem normalizar. Confira também a passagem para o lançamento, a perda da disputa e o encerramento do som ao sair.
+
+Os efeitos ward_fracture e ward_surge usam tomadas originais geradas com Sound e pós-processamento digital. O ward_pulse combina uma camada curta da fissura com percussão sintetizada. Os três são Ogg Vorbis mono de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.

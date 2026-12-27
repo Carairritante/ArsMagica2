@@ -98,11 +98,11 @@ final class OrathionStage {
 
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
     void tick(Scene scene, double time, boolean sustaining) {
-        if (sustaining) OrathionSounds.loop("hold", .42F, 1);
+        if (sustaining) OrathionSounds.loop("hold", .16F, 1);
         for (Scene.Actor actor : scene.actors) {
             if (actor.type != Scene.ActorType.TEAR && actor.type != Scene.ActorType.SKYRIFT && actor.type != Scene.ActorType.COLOSSUS
                     || !actor.sample(time, key)) continue;
-            if (actor.type != Scene.ActorType.COLOSSUS) OrathionSounds.loop("rift", (float) (0.8 * key.open), 1);
+            if (actor.type != Scene.ActorType.COLOSSUS) OrathionSounds.loop("rift", (float) ((scene.sustain >= 0 ? .14 : .8) * key.open), 1);
             else OrathionSky.setMood((float) key.get(Channel.MOOD));
         }
     }
@@ -168,7 +168,8 @@ final class OrathionStage {
                 }
                 if (place(veil, time, ox, oy, oz, yaw)) {
                     screen.draw(offset, key.scale, key.open, key.alpha * (0.45 + 0.55 * effort.grip), key.get(Channel.MOOD),
-                            Math.min(1, key.get(Channel.CRACK) + effort.danger), anim, false);
+                            Math.min(1, key.get(Channel.CRACK) + effort.danger), anim, false,
+                            effort.stress, effort.friends.isEmpty(), anim - time, time - scene.sustain);
                     goldScreen(scene, time, anim, effort);
                 }
                 for (Scene.Actor actor : scene.actors) {
@@ -238,7 +239,7 @@ final class OrathionStage {
             alpha = other.alpha;
             hurt = other.get(Channel.CRACK);
         }
-        if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide, open, alpha * 0.55, 0.35, hurt, anim, true);
+        if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide, open, alpha * 0.55, 0.35, hurt, anim, true, null, false, 0, 0);
     }
 
     /** As magias dos amigos, enquanto a tela existe. */

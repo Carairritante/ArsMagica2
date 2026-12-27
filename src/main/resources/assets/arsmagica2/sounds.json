@@ -2047,6 +2047,18 @@
 			"orathion/rift"
 		]
 	},
+	"orathion.ward_pulse": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_pulse"]
+	},
+	"orathion.ward_fracture": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_fracture"]
+	},
+	"orathion.ward_surge": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_surge"]
+	},
 	"orathion.hold": {
 		"category": "hostile",
 		"sounds": [

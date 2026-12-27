@@ -50,6 +50,19 @@ public final class PlanetWard {
         camera.roll = 0;
     }
 
+    /** Contra-plongée sob a folha. A mão já cedeu no plano anterior. */
+    public static void underside(Scene.Sample camera, double held) {
+        double u = Scene.Ease.IN_OUT.at((held - 106) / 26, null);
+        camera.pos[0] = -184 + 18 * u;
+        camera.pos[1] = -172 + 14 * u;
+        camera.pos[2] = -84 + 12 * u;
+        camera.look[0] = 0;
+        camera.look[1] = 38;
+        camera.look[2] = -62;
+        camera.fov = 84 - 4 * u;
+        camera.roll = 0;
+    }
+
     public double x() { return anchor[0]; }
     public double z() { return anchor[2]; }
     public double depth() { return depth; }

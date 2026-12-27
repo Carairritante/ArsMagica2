@@ -118,8 +118,8 @@ public final class ClientDirector {
         int demo = -1;
         /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
         final Effort effort = new Effort();
-        /** Trincas já ouvidas no escudo e há quantos ticks os amigos dão mana. */
-        int cracks, giftAge;
+        int giftAge;
+        final int[] reviewSoundDelay = new int[4];
         boolean freed, pressing;
         float partial;
         /** Quem está em cena é desenhado mesmo com o corpo longe de onde o jogador está de verdade. */
@@ -299,17 +299,25 @@ public final class ClientDirector {
         Net.channel.sendToServer(new HoldMessage(active.session, pressing));
     }
 
-    /** O escudo trinca a cada quarto que o planeta avança, e a mana dos amigos soa enquanto chega. */
-    private void contestSounds(Effort.View effort) {
-        int cracks = (int) (effort.danger * 4);
-        if (cracks > active.cracks) OrathionSounds.scene("shield_crack", .42F, (float) (1 - 0.06 * cracks));
-        // Um som por pulso, apenas no tick da colisão. A pausa não o repete.
-        if (effort.friends.isEmpty() && PlanetPressure.impact(active.held) && cracks <= active.cracks) {
-            OrathionSounds.scene("planet_hit", .27F, .78F);
+    /** Um ataque por instante, com prioridade para a resposta do escudo. */
+    private static void wardSound(Effort.View effort, int tick) {
+        switch (effort.stress.sound(tick, effort.friends.isEmpty())) {
+            case WardStress.SNAP:
+                OrathionSounds.scene("ward_fracture", .46F, (float) (1.10 - .24 * effort.stress.fracture));
+                break;
+            case WardStress.SURGE:
+                OrathionSounds.scene("ward_surge", .50F, 1);
+                break;
+            case WardStress.HIT:
+                OrathionSounds.scene("ward_pulse", .43F, (tick / PlanetPressure.PERIOD % 2 == 0) ? .94F : 1.04F);
+                break;
         }
-        active.cracks = cracks;
+    }
+
+    private void contestSounds(Effort.View effort) {
+        wardSound(effort, active.held);
         if (!effort.fed()) active.giftAge = 0;
-        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .32F, 1);
+        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .19F, 1);
     }
 
     private static boolean isDown(int code) {
@@ -454,6 +462,9 @@ public final class ClientDirector {
         review.move();
         ReviewClock clock = review.clock;
         if (!clock.playing()) return;
+        for (int i = 1; i < p.reviewSoundDelay.length; i++) {
+            if (p.reviewSoundDelay[i] > 0) p.reviewSoundDelay[i]--;
+        }
         int previous = clock.tick();
         // Só emitir ao cruzar um tick durante reprodução, nunca ao buscar ou comparar.
         int steps = clock.advance();
@@ -461,7 +472,14 @@ public final class ClientDirector {
             previous++;
             if (clock.looping() && previous > clock.last()) previous = clock.first();
             if (review.shield != null) {
-                if (review.effects && PlanetPressure.impact(previous)) OrathionSounds.scene("planet_hit", .27F, .78F);
+                if (review.effects) {
+                    Effort.View view = review.shield.view(previous);
+                    int cue = view.stress.sound(previous, true);
+                    if (cue != WardStress.NONE && p.reviewSoundDelay[cue] == 0) {
+                        wardSound(view, previous);
+                        p.reviewSoundDelay[cue] = 5;
+                    }
+                }
                 continue;
             }
             p.elapsed = previous;
@@ -668,7 +686,8 @@ public final class ClientDirector {
             if (active.scene.sustain >= 0) {
                 // A disputa combina o ambiente, o pulso do planeta e os atos dos amigos.
                 boolean quiet = e.t >= active.scene.sustain + 18 && e.t < active.scene.sustain + 31;
-                volume = quiet ? .24F : .48F;
+                volume = quiet ? .19F : .34F;
+                if (active.sustaining()) volume = .23F;
             }
             OrathionSounds.scene(e.sound.substring(ORATHION.length()), volume, (float) e.pitch);
         } else {
@@ -919,6 +938,7 @@ public final class ClientDirector {
         } else if ((rehearsal || p.sustaining()) && p.effort.friends.all.isEmpty() && age >= 54 && age < 132
                 && OrathionStage.worldWard(p.scene) != null) {
             if (age < 92) PlanetWard.profile(sample, age);
+            else if (age >= 106) PlanetWard.underside(sample, age);
             else PlanetPressure.brace(sample, age);
         }
         Vec3 pos = toWorld(p, sample.pos);
