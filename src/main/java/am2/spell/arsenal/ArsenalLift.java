@@ -85,13 +85,13 @@ public final class ArsenalLift {
 	}
 
 	/**
-	 * The channel is over. After a cast the caster hovers while the rain falls and then comes down; cancelled or
-	 * lost, they come down at once.
+	 * The channel is over. After a cast the caster hovers for so many ticks while the rain falls and then comes down;
+	 * cancelled or lost (0), they come down at once.
 	 */
-	static void released(EntityPlayerMP player, boolean cast){
+	static void released(EntityPlayerMP player, int hover){
 		Lift lift = LIFTED.get(player.getUniqueID());
 		if (lift == null) return;
-		if (cast) lift.hover = ArsenalRules.HOVER_AFTER_FIRE;
+		if (hover > 0) lift.hover = hover;
 		else lift.down = true;
 	}
 

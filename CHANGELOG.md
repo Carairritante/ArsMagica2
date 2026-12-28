@@ -15,6 +15,19 @@
 - **Rocha**: mirando no chão, a mão arranca um pedaço do terreno para arremessar. Agachado, pega um bloco só.
 - Configurações novas: `Colossus_Grabs_Bosses` e `Colossus_Terrain`. Detalhes em `docs/mao-do-colosso.md`.
 
+## CR-47 — 28/12/2026 (Arsenal dos Reis maior e mais bonito)
+
+- **Área dobrada**: o campo da chuva vai de 14 a 157 blocos à frente e 93 para cada lado (era 116 e 66). A espada gigante dourada alcança 44 blocos (era 22) e a Espada do Infinito, 60 (era 30).
+- **Mais dano**: o multiplicador padrão passa de 1 para 1,5, o mínimo por alvo de 500 para 1.000 e o golpe da gigante dourada de 100% para 150% da chuva. Configs que ainda têm os valores padrão antigos passam para os novos sozinhas; valores mudados à mão ficam.
+- **Chuva rápida**: soltar depois de 3 segundos já lança, só com os portões que se abriram e sem a gigante, com força, mana e espera proporcionais. A barra mostra a marca e a porcentagem.
+- **Um alvo só**: começar agachado, olhando para qualquer criatura, vira todos os portões para ela (olhar um chefe já fazia isso).
+- **Guiar a gigante**: depois de soltar, a marca no chão segue o olhar até a espada gigante cair; com um chefe focado, ela o persegue.
+- **As espadas cravadas explodem** no final, numa onda que parte da gigante e dá metade da chuva a quem ficou fora do alcance dela (`Arsenal_Burst_Damage_Percent`).
+- **Cratera** onde a gigante cai, cavada aos poucos, sem soltar itens e respeitando proteções e baús (`Arsenal_Crater_Radius`; 0 desliga).
+- **Visual**: portões em leque em volta do conjurador, com fundo escuro, profundidade e recuo a cada disparo; espadas com espessura quando estão perto; selo com raios atrás dele; blocos do chão que flutuam; céu escuro com estrelas douradas (`Arsenal_Sky`, só do cliente); todas as espadas se alinham antes da primeira rajada; braço erguido que desce junto com a gigante; câmera que se afasta conforme os portões se abrem.
+- **Final do Infinito**: uma fenda com estrelas e nebulosas se rasga no céu e a Espada do Infinito sai dela devagar. A gigante dourada ganhou forma nova, com inscrição que se acende.
+- O Arsenal que o Orathion usa mantém campo, tempos e dano; ele só ganha os portões e as espadas novos.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

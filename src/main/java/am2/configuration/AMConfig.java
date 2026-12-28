@@ -100,6 +100,10 @@ public class AMConfig extends Configuration{
 	private final String KEY_ArsenalGiantRadius = "Arsenal_Giant_Radius";
 	private final String KEY_ArsenalGiantDamage = "Arsenal_Giant_Damage_Percent";
 	private final String KEY_ArsenalSpareBosses = "Arsenal_Spare_Bosses";
+	private final String KEY_ArsenalBurst = "Arsenal_Burst_Damage_Percent";
+	private final String KEY_ArsenalCrater = "Arsenal_Crater_Radius";
+	private final String KEY_ArsenalSky = "Arsenal_Sky";
+	private final String KEY_ArsenalNumbers = "Arsenal_Numbers_Version";
 	private final String KEY_ArsenalQuality = "Arsenal_Quality";
 	private final String KEY_ArsenalCamera = "Arsenal_Camera";
 	private final String KEY_ArsenalLiftHeight = "Arsenal_Lift_Height";
@@ -314,8 +318,8 @@ public class AMConfig extends Configuration{
 	private int ArsenalQuality, ArsenalMaxTargets;
 	private double ArsenalDamageMultiplier, ArsenalMinDamage, ArsenalMaxDamage, ArsenalPiercing;
 	private boolean ArsenalSpareTamed, ArsenalPowers, ArsenalSpareBosses, ArsenalChains, ArsenalFocus;
-	private double ArsenalInfinityRadius, ArsenalGiantRadius, ArsenalGiantDamage;
-	private boolean ArsenalCamera;
+	private double ArsenalInfinityRadius, ArsenalGiantRadius, ArsenalGiantDamage, ArsenalBurst, ArsenalCrater;
+	private boolean ArsenalCamera, ArsenalSky;
 	private int ArsenalLiftHeight;
 	private boolean ArsenalSounds, ArsenalNetwork;
 	private boolean SpawnHugeTrees;
@@ -488,7 +492,16 @@ public class AMConfig extends Configuration{
 		PassageManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_PassageManaCost, 1500.0, "Arcane Passage: mana of the component when it is turned on (turning it off is free).").getDouble(1500.0)));
 		PassageManaPerSecond = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageManaPerSecond, 30.0, "Arcane Passage: mana taken from the caster's own bar every second while it is on. It ends when the mana is gone. 0 is free.").getDouble(30.0)));
 		PassageBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_PassageBurnout, 100.0, "Arcane Passage: burnout of the component when it is turned on.").getDouble(100.0)));
-		ArsenalEnabled = get(CATEGORY_GENERAL, KEY_ArsenalEnabled, true, "Arsenal of Kings (Golden spell): hold the spell for 8 seconds and gates in the sky throw copies of the swords kept in a linked chest. False turns it off.").getBoolean(true);
+		// a file from before the numbers grew keeps what somebody changed; what was still the old default takes the new one
+		if (hasKey(CATEGORY_GENERAL, KEY_ArsenalGiantRadius) && !hasKey(CATEGORY_GENERAL, KEY_ArsenalNumbers)){
+			forgetOldDefault(KEY_ArsenalDamageMultiplier, 1.0);
+			forgetOldDefault(KEY_ArsenalMinDamage, 500.0);
+			forgetOldDefault(KEY_ArsenalInfinityRadius, 30.0);
+			forgetOldDefault(KEY_ArsenalGiantRadius, 22.0);
+			forgetOldDefault(KEY_ArsenalGiantDamage, 100.0);
+		}
+		get(CATEGORY_GENERAL, KEY_ArsenalNumbers, 2, "Arsenal of Kings: which defaults this file was written with. Leave it alone.").getInt(2);
+		ArsenalEnabled = get(CATEGORY_GENERAL, KEY_ArsenalEnabled, true, "Arsenal of Kings (Golden spell): hold the spell for 8 seconds (3 for a quick, weaker rain) and gates in the sky throw copies of the swords kept in a linked chest. False turns it off.").getBoolean(true);
 		ArsenalManaCost = Math.max(0.0, Math.min(1000000.0, get(CATEGORY_GENERAL, KEY_ArsenalManaCost, 20000.0, "Arsenal of Kings: mana of the component, before shape, modifiers, burnout and affinity change it as for any spell.").getDouble(20000.0)));
 		ArsenalBurnout = Math.max(0.0, Math.min(100000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurnout, 700.0, "Arsenal of Kings: burnout of the component.").getDouble(700.0)));
 		// the keys of the old waits of 5 and 15 minutes, written into every config file that exists
@@ -500,19 +513,22 @@ public class AMConfig extends Configuration{
 		ArsenalExtraWeapons = get(CATEGORY_GENERAL, KEY_ArsenalExtraWeapons, "", "Arsenal of Kings: items that count as swords although they are not (Tinkers weapons, for instance). Comma separated: mod:item, mod:item@meta or mod:*.").getString();
 		ArsenalBlockedWeapons = get(CATEGORY_GENERAL, KEY_ArsenalBlockedWeapons, "", "Arsenal of Kings: swords it never copies. Comma separated: mod:item, mod:item@meta or mod:*.").getString();
 		ArsenalQuality = Math.max(0, Math.min(2, get(CATEGORY_GENERAL, KEY_ArsenalQuality, 2, "Client only: how much the Arsenal of Kings draws. 2: 440 gates, 300 decoration gates and 3 volleys per gate (the approved preview); 1: 300, 120 and 2; 0: 160, none and 1. Lower it if the frame rate drops.").getInt(2)));
-		ArsenalDamageMultiplier = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_ArsenalDamageMultiplier, 1.0, "Arsenal of Kings: multiplies what each target takes (the attack of every kind of sword together, once each).").getDouble(1.0)));
-		ArsenalMinDamage = Math.max(0.0, Math.min(1.0E9, get(CATEGORY_GENERAL, KEY_ArsenalMinDamage, 500.0, "Arsenal of Kings: the least each target takes in all, whatever the swords, in eight waves.").getDouble(500.0)));
+		ArsenalDamageMultiplier = Math.max(0.0, Math.min(1000.0, get(CATEGORY_GENERAL, KEY_ArsenalDamageMultiplier, 1.5, "Arsenal of Kings: multiplies what each target takes (the attack of every kind of sword together, once each).").getDouble(1.5)));
+		ArsenalMinDamage = Math.max(0.0, Math.min(1.0E9, get(CATEGORY_GENERAL, KEY_ArsenalMinDamage, 1000.0, "Arsenal of Kings: the least each target takes in all, whatever the swords, in eight waves.").getDouble(1000.0)));
 		ArsenalMaxDamage = Math.max(0.0, Math.min(1.0E9, get(CATEGORY_GENERAL, KEY_ArsenalMaxDamage, 0.0, "Arsenal of Kings: the most each target takes in all. 0: no maximum.").getDouble(0.0)));
 		ArsenalPiercing = Math.max(0.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalPiercing, 50.0, "Arsenal of Kings: percent of every wave that goes through armour, Protection and Resistance (the rest is reduced as usual).").getDouble(50.0)));
 		ArsenalMaxTargets = Math.max(1, Math.min(1000, get(CATEGORY_GENERAL, KEY_ArsenalMaxTargets, 150, "Arsenal of Kings: most creatures one rain hits, the closest to where the caster aimed.").getInt(150)));
 		ArsenalSpareTamed = get(CATEGORY_GENERAL, KEY_ArsenalSpareTamed, true, "Arsenal of Kings: spare tamed animals of anyone.").getBoolean(true);
 		ArsenalPowers = get(CATEGORY_GENERAL, KEY_ArsenalPowers, true, "Arsenal of Kings: let each kind of sword do what its own hit does to the target (poison, slowness, lightning...), once per target. Swords that give trouble go in Arsenal_Blocked_Weapons.").getBoolean(true);
 		ArsenalChains = get(CATEGORY_GENERAL, KEY_ArsenalChains, true, "Arsenal of Kings: golden chains hold whoever the rain falls on, players too, until the giant sword lands.").getBoolean(true);
-		ArsenalFocus = get(CATEGORY_GENERAL, KEY_ArsenalFocus, true, "Arsenal of Kings: beginning the channel while looking at a boss turns the whole rain on it, in 6 blows of the whole arsenal each, spaced for bosses that ignore hits for a second.").getBoolean(true);
-		ArsenalInfinityRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalInfinityRadius, 30.0, "Arsenal of Kings: blocks around the aimed point that the giant Infinity Sword reaches (sideways).").getDouble(30.0)));
+		ArsenalFocus = get(CATEGORY_GENERAL, KEY_ArsenalFocus, true, "Arsenal of Kings: beginning the channel while looking at a boss (or, crouching, at any creature) turns the whole rain on it, in 6 blows of the whole arsenal each, spaced for bosses that ignore hits for a second.").getBoolean(true);
+		ArsenalInfinityRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalInfinityRadius, 60.0, "Arsenal of Kings: blocks around the aimed point that the giant Infinity Sword reaches (sideways).").getDouble(60.0)));
 		ArsenalSpareBosses = get(CATEGORY_GENERAL, KEY_ArsenalSpareBosses, false, "Arsenal of Kings: the giant Infinity Sword leaves bosses alone (by default it kills them, as the sword does in melee).").getBoolean(false);
-		ArsenalGiantRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantRadius, 22.0, "Arsenal of Kings: blocks around the aimed point that the golden giant sword (the one that falls when there is no Infinity Sword) reaches.").getDouble(22.0)));
-		ArsenalGiantDamage = Math.max(0.0, Math.min(10000.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantDamage, 100.0, "Arsenal of Kings: the last blow of the golden giant, as a percent of everything the rain deals to a target (half of it through armour). 0: the golden giant does no damage.").getDouble(100.0)));
+		ArsenalGiantRadius = Math.max(1.0, Math.min(100.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantRadius, 44.0, "Arsenal of Kings: blocks around the aimed point that the golden giant sword (the one that falls when there is no Infinity Sword) reaches.").getDouble(44.0)));
+		ArsenalGiantDamage = Math.max(0.0, Math.min(10000.0, get(CATEGORY_GENERAL, KEY_ArsenalGiantDamage, 150.0, "Arsenal of Kings: the last blow of the golden giant, as a percent of everything the rain deals to a target (half of it through armour). 0: the golden giant does no damage.").getDouble(150.0)));
+		ArsenalBurst = Math.max(0.0, Math.min(10000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurst, 50.0, "Arsenal of Kings: the swords left in the ground go off at the end, over the whole field: what that does, as a percent of everything the rain deals to a target. 0: they only look like it.").getDouble(50.0)));
+		ArsenalCrater = Math.max(0.0, Math.min(24.0, get(CATEGORY_GENERAL, KEY_ArsenalCrater, 11.0, "Arsenal of Kings: radius in blocks of the crater the giant sword leaves (the Infinity Sword digs 1.4 times that). Protected land, containers and very hard blocks stay; nothing is dropped. 0: it breaks no block.").getDouble(11.0)));
+		ArsenalSky = get(CATEGORY_GENERAL, KEY_ArsenalSky, true, "Client only: the sky and the land darken while an Arsenal of Kings is near, so its gates stand out. False keeps the daylight.").getBoolean(true);
 		ArsenalCamera = get(CATEGORY_GENERAL, KEY_ArsenalCamera, true, "Client only: while you channel the Arsenal of Kings the camera goes in front of you, looking back at the wall of gates, and returns when it fires.").getBoolean(true);
 		ArsenalLiftHeight = Math.max(0, Math.min(60, get(CATEGORY_GENERAL, KEY_ArsenalLiftHeight, 22, "Arsenal of Kings: blocks the caster rises with the Arcane wing while channeling, if the sky above is free (hovers, then comes down slowly without fall damage). 0 turns the jump off.").getInt(22)));
 		ArsenalSounds = get(CATEGORY_GENERAL, KEY_ArsenalSounds, true, "Client only: the sounds of the Arsenal of Kings (the charge, the gates, the volleys, the giant sword and the final blow). False keeps it silent; the game's own volume sliders set how loud they are.").getBoolean(true);
@@ -868,6 +884,22 @@ public class AMConfig extends Configuration{
 
 	public double flightCameraRoll(){
 		return FlightCameraRoll;
+	}
+
+	private void forgetOldDefault(String key, double old){
+		if (hasKey(CATEGORY_GENERAL, key) && Math.abs(get(CATEGORY_GENERAL, key, old).getDouble(old) - old) < 1.0E-6) getCategory(CATEGORY_GENERAL).remove(key);
+	}
+
+	public double arsenalBurstDamagePercent(){
+		return ArsenalBurst;
+	}
+
+	public double arsenalCraterRadius(){
+		return ArsenalCrater;
+	}
+
+	public boolean arsenalSky(){
+		return ArsenalSky;
 	}
 
 	public double arsenalGiantRadius(){

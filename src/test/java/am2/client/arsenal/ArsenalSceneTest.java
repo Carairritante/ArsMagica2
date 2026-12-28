@@ -214,4 +214,42 @@ public class ArsenalSceneTest {
 		assertTrue(ArsenalScene.wave(middle, ArsenalScene.WAVE_AT) > ArsenalScene.wave(edge, ArsenalScene.WAVE_AT));
 		assertTrue(ArsenalScene.wave(edge, ArsenalScene.WAVE_AT + 0.35D) > 0.99D);
 	}
+
+	/** With the Infinity Sword the clock slows down, never goes back, and still lands with the server's blow. */
+	@Test
+	public void theInfinitySwordTakesItsTimeAndLandsWithTheDamage(){
+		double before = -1.0D;
+		for (double t = 12.0D; t < 22.0D; t += 0.01D){
+			double slow = ArsenalScene.withInfinity(t);
+			assertTrue(slow > before);
+			before = slow;
+		}
+		double blow = ArsenalScene.FIRE_AT + am2.spell.arsenal.ArsenalRules.impactTick(true) / 20.0D;
+		assertEquals(ArsenalScene.IMPACT, ArsenalScene.withInfinity(blow), 1.0E-9D);
+		assertEquals(-9.0D, ArsenalScene.infinityTip(ArsenalScene.IMPACT, 104.0D), 1.0E-9D);
+		double tip = Double.MAX_VALUE;
+		for (double t = ArsenalScene.SLOW_FROM; t <= ArsenalScene.IMPACT; t += 0.02D){
+			double now = ArsenalScene.infinityTip(t, 104.0D);
+			assertTrue(now <= tip + 1.0E-9D);
+			tip = now;
+		}
+	}
+
+	/** The swords go off where and when the server hurts. */
+	@Test
+	public void theBurstIsSeenWhenItHurts(){
+		assertEquals(am2.spell.arsenal.ArsenalRules.QUICK_BURST_TICK, Math.round((ArsenalScene.QUICK_BURST - ArsenalScene.FIRE_AT) * 20));
+		assertEquals(am2.spell.arsenal.ArsenalRules.BURST_SPEED * 20.0D, ArsenalScene.BURST_SPEED, 1.0E-9D);
+	}
+
+	/** Orathion's own rain keeps the field its rules know. */
+	@Test
+	public void aShowWithTheOldFieldStaysInIt(){
+		ArsenalScene scene = new ArsenalScene(11L, 6, 2, ArsenalScene.OLD_FAR, ArsenalScene.OLD_SIDE);
+		for (ArsenalScene.Gate gate : scene.gates)
+			for (ArsenalScene.Shot shot : gate.shots){
+				shot.resolve(new Flat(0));
+				assertTrue(Math.abs(shot.tx) <= ArsenalScene.OLD_SIDE && shot.tz <= ArsenalScene.OLD_FAR);
+			}
+	}
 }
