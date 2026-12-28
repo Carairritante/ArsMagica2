@@ -573,7 +573,7 @@ public final class CastingAtmosphereVFX {
         renderedWorld = mc.theWorld;
         naturalFlash = renderedWorld.lastLightningBolt;
         renderedSettings = mc.gameSettings; naturalClouds = renderedSettings.clouds;
-        if (cleanWeather || liveStorm || tornado > .2f) renderedSettings.clouds = false;
+        if (cleanWeather || liveStorm || tornado > .06f) renderedSettings.clouds = false;
         try {
             for (int i = 0; i < WEATHER_FIELDS.length; i++) naturalWeather[i] = WEATHER_FIELDS[i].getFloat(renderedWorld);
             for (int i = 0; i < WEATHER_FIELDS.length; i++) {
