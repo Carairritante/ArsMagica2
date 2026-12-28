@@ -1,5 +1,53 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
+
+- **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.
+- Visual, travessia, custos de mana, exaustão e receita não mudam. Quem já a conhece continua com ela.
+- O contador de magias Prata da Jornada mostra o total certo, 16.
+
+## CR-47 — 28/12/2026 (Mão do Colosso)
+
+- **Mão do Colosso** ganhou um braço gigante em 3D, com dedos articulados que se fecham em volta do alvo, veias de luz e runas. Ele sai de uma fenda, se forma a partir de fragmentos, cresce com o tamanho da criatura e repete o gesto do conjurador.
+- **Golpes novos**: ataque arremessa com impulso, agachar + ataque bate o alvo no chão e deixa a marca da mão, botão do meio esmaga mesmo sem Desmembrar. O que está preso também serve de porrete. Uma dica na tela mostra os controles nas primeiras vezes.
+- **Mais força**: alcance de 28 a 60 blocos, criaturas grandes voam quase tão longe quanto as pequenas, dano em área e dano que cresce com a vida do alvo (no máximo 400 por golpe).
+- **Chefes** podem ser segurados por até 8 s, menos 1 s por golpe, com 10 s de descanso. Ficam de fora o Dragão do Fim, o Orathion e os NPCs.
+- **Rocha**: mirando no chão, a mão arranca um pedaço do terreno para arremessar. Agachado, pega um bloco só.
+- Configurações novas: `Colossus_Grabs_Bosses` e `Colossus_Terrain`. Detalhes em `docs/mao-do-colosso.md`.
+
+## CR-47 — 28/12/2026 (Arsenal dos Reis maior e mais bonito)
+
+- **Área dobrada**: o campo da chuva vai de 14 a 157 blocos à frente e 93 para cada lado (era 116 e 66). A espada gigante dourada alcança 44 blocos (era 22) e a Espada do Infinito, 60 (era 30).
+- **Mais dano**: o multiplicador padrão passa de 1 para 1,5, o mínimo por alvo de 500 para 1.000 e o golpe da gigante dourada de 100% para 150% da chuva. Configs que ainda têm os valores padrão antigos passam para os novos sozinhas; valores mudados à mão ficam.
+- **Chuva rápida**: soltar depois de 3 segundos já lança, só com os portões que se abriram e sem a gigante, com força, mana e espera proporcionais. A barra mostra a marca e a porcentagem.
+- **Um alvo só**: começar agachado, olhando para qualquer criatura, vira todos os portões para ela (olhar um chefe já fazia isso).
+- **Guiar a gigante**: depois de soltar, a marca no chão segue o olhar até a espada gigante cair; com um chefe focado, ela o persegue.
+- **As espadas cravadas explodem** no final, numa onda que parte da gigante e dá metade da chuva a quem ficou fora do alcance dela (`Arsenal_Burst_Damage_Percent`).
+- **Cratera** onde a gigante cai, cavada aos poucos, sem soltar itens e respeitando proteções e baús (`Arsenal_Crater_Radius`; 0 desliga).
+- **Visual**: portões em leque em volta do conjurador, com fundo escuro, profundidade e recuo a cada disparo; espadas com espessura quando estão perto; selo com raios atrás dele; blocos do chão que flutuam; céu escuro com estrelas douradas (`Arsenal_Sky`, só do cliente); todas as espadas se alinham antes da primeira rajada; braço erguido que desce junto com a gigante; câmera que se afasta conforme os portões se abrem.
+- **Final do Infinito**: uma fenda com estrelas e nebulosas se rasga no céu e a Espada do Infinito sai dela devagar. A gigante dourada ganhou forma nova, com inscrição que se acende.
+- O Arsenal que o Orathion usa mantém campo, tempos e dano; ele só ganha os portões e as espadas novos.
+
+## CR-47 — 28/12/2026 (Corte do Mundo, etapa 27)
+
+- **Desenho em terceira pessoa**: ao lançar, a câmera vai 16 blocos para trás e 5 para cima do personagem, desvia de paredes e volta quando a fenda se fecha, ou antes, se o jogador andar. `Slash_Camera` na configuração desliga.
+- **Corte maior e mais forte**: alcance de 40 para 80 blocos (no máximo 160 com modificadores), até 1200 blocos (eram 200), profundidade de 24 (era 14), traço de até 3,6 (era 1,7), dano de 100 ou 75% da vida do alvo, o que for maior (eram 25 e 45%). Jogadores continuam perdendo no máximo 60% da vida. Mana e espera não mudaram.
+- **Fenda nova**: miolo escuro com profundidade, duas bordas vermelhas irregulares, pontas finas e rachaduras. Abre, fica e se fecha das pontas para o meio.
+- **Clima**: o mundo escurece e perde cor por um instante, o ar se dobra em volta da fenda e o céu racha na mesma linha. Sem shaders, sobra o escurecimento simples.
+- **Peso**: lascas com a textura do bloco cortado, poeira e pedaços que caem para os dois lados. O que os blocos soltam vem junto em montes, para não encher o chão de itens.
+- **Pose** que acompanha a inclinação do traço, com punhos.
+- **Sons próprios**, feitos de gravações: a câmera que se afasta, a lâmina sob a mão, a linha que puxa o ar, o corte com o trovão atrasado, a fenda que se fecha com um estalo e os pedaços que caem. O impacto se ouve a mais de 200 blocos. O Desmantelar e o Orathion continuam com os sons deles.
+
+## CR-47 — 28/12/2026 (o Tornado se forma)
+
+- **Ele se forma, em vez de aparecer**: as nuvens giram, o funil desce torto, a poeira sobe, e os dois se encontram com um golpe. De 3 s (F1) a 8 s (F5), fora da duração da magia. No fim ele afina, se parte no meio e solta os destroços.
+- **Maior**: F5 com cerca de 150 blocos de altura (eram 103), base de 37 e nuvem de uns 250 de largura. O raio de dano, o dano por golpe, a mana e a exaustão são os mesmos.
+- **Mais útil**: o toque no chão bate três vezes mais forte e ergue quem está embaixo; quem arranca muitos blocos sobe uma categoria, uma vez, até F5; flechas, arremessos e bolas de fogo dos outros são desviados.
+- **Visual novo** em todas as variantes: funil e nuvem em poucas malhas com textura feita em código, relâmpagos que acendem o funil por dentro, funis menores em F4 e F5, poeira da cor do chão.
+- **Mais leve**: os blocos são arrancados um chunk por vez, o que refaz bem menos pedaços do terreno em cada jogador. A chuva que ele trazia só é desenhada na tromba d'água. A cratera agora é uma bacia, não um poço.
+- **Sem formas Solar e Lunar**: saíram o visual, os efeitos e os bônus próprios delas no Tornado (dano por Solar, duração, sucção, fogo e Fraqueza). Os dois modificadores continuam contando para a categoria F1-F5.
+- Som próprio, que acompanha o Tornado e para com ele. O Tornado do Orathion usa o mesmo desenho e se forma em 1,5 s.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

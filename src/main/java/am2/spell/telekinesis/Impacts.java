@@ -29,7 +29,7 @@ import java.util.Set;
  */
 public final class Impacts {
 	/** TK_FX kinds. */
-	public static final byte THROW = 0, IMPACT = 1, GRAB = 2, CAGE = 3, DISMEMBER = 4;
+	public static final byte THROW = 0, IMPACT = 1, GRAB = 2, CAGE = 3, DISMEMBER = 4, SLAM = 5, CRUSH = 6, LAND = 7;
 	/** Longest a flight is watched, and how far its effects are told. */
 	private static final int LONGEST = 80;
 	private static final double SEEN = 64.0D;
@@ -39,6 +39,8 @@ public final class Impacts {
 		World world;
 		EntityPlayerMP thrower;
 		float bonus;
+		/** Thrown by the Colossus Hand: it ploughs through whoever it meets and lands like a meteor. */
+		boolean great;
 		int colour, age;
 		double x, y, z, speed;
 		final Set<Integer> hit = new HashSet<Integer>();
@@ -54,6 +56,10 @@ public final class Impacts {
 	 * @param bonus extra damage from the spell's Damage modifiers
 	 */
 	static void launch(Entity body, EntityPlayerMP thrower, double[] velocity, float bonus, int colour){
+		launch(body, thrower, velocity, bonus, colour, false);
+	}
+
+	static void launch(Entity body, EntityPlayerMP thrower, double[] velocity, float bonus, int colour, boolean great){
 		forget(body);
 		Flight flight = new Flight();
 		flight.body = body;
@@ -61,6 +67,7 @@ public final class Impacts {
 		flight.thrower = thrower;
 		flight.bonus = bonus;
 		flight.colour = colour;
+		flight.great = great;
 		flight.x = body.posX;
 		flight.y = body.posY;
 		flight.z = body.posZ;
@@ -92,6 +99,7 @@ public final class Impacts {
 
 	static void clear(){
 		FLIGHTS.clear();
+		landedBy = null;
 	}
 
 	static void clear(World world){
@@ -118,6 +126,10 @@ public final class Impacts {
 		flight.x = body.posX;
 		flight.y = body.posY;
 		flight.z = body.posZ;
+		if (block && flight.great && body.isDead){
+			land(flight, flight.x, flight.y - 0.5D, flight.z);
+			return true;
+		}
 		if (block) return body.isDead || ((EntityHeldBlock)body).state() != EntityHeldBlock.THROWN;
 		if (player){
 			flight.speed *= 0.95D;
@@ -126,6 +138,12 @@ public final class Impacts {
 		}
 		if (body.isInWater() || body.handleLavaMovement() || flight.world.isMaterialInBB(body.boundingBox, Material.web)) return true;
 		if (flight.age >= 2 && (body.isCollidedHorizontally || body.onGround)){
+			if (flight.great && flight.speed >= HandRules.HIT_SPEED){
+				if (body instanceof EntityLivingBase)
+					ColossusBlows.hurt(flight.thrower, body, ColossusRules.throwDamage(flight.speed, ((EntityLivingBase)body).getMaxHealth(), ColossusBlows.boss(body)) + flight.bonus);
+				land(flight, body.posX, body.boundingBox.minY, body.posZ);
+				return true;
+			}
 			float damage = HandRules.withBonus(HandRules.bodyDamage(flight.speed), flight.bonus, flight.speed);
 			if (damage > 0){
 				body.attackEntityFrom(new DamageSourceArcaneHand(flight.thrower), damage);
@@ -146,12 +164,21 @@ public final class Impacts {
 		for (Object o : flight.world.getEntitiesWithinAABBExcludingEntity(body, path)){
 			Entity other = (Entity)o;
 			if (!(other instanceof EntityLivingBase) || other.isDead || other == flight.thrower || flight.hit.contains(other.getEntityId())
-					|| other == body.ridingEntity || other == body.riddenByEntity || !other.canBeCollidedWith() || SpellImmunity.protects(other)
+					|| other == body.ridingEntity || other == body.riddenByEntity || !other.canBeCollidedWith() && !Bodies.parted(other) || SpellImmunity.protects(other)
 					|| sameThrow(flight, other))
 				continue;
 			// the box around the whole way is generous at a slant: the way itself must come close
 			if (!crosses(other, body, dx, dy, dz)) continue;
 			flight.hit.add(other.getEntityId());
+			if (flight.great){
+				if (!ColossusBlows.spared(flight.thrower, other) && ColossusBlows.hurt(flight.thrower, other,
+						ColossusRules.throwDamage(flight.speed, ((EntityLivingBase)other).getMaxHealth(), ColossusBlows.boss(other)) + flight.bonus)){
+					other.addVelocity(dx * 0.6D, 0.4D, dz * 0.6D);
+					other.velocityChanged = true;
+					hitFx(flight, other.posX, (other.boundingBox.minY + other.boundingBox.maxY) / 2, other.posZ, flight.speed);
+				}
+				continue;
+			}
 			boolean block = body instanceof EntityHeldBlock;
 			float base = block ? HandRules.blockDamage(flight.speed, ((EntityHeldBlock)body).weight())
 					: HandRules.hitDamage(flight.speed, size(body));
@@ -180,9 +207,26 @@ public final class Impacts {
 		return false;
 	}
 
+	/** The end of a throw of the Colossus Hand. Many thrown together land as one: only the first is felt all round. */
+	private static void land(Flight flight, double x, double y, double z){
+		double span = ColossusRules.span(Bodies.width(flight.body), Bodies.height(flight.body));
+		int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y - 0.2D), bz = MathHelper.floor_double(z);
+		Block ground = flight.world.getBlock(bx, by, bz);
+		fx(flight.world, LAND, x, y, z, span, flight.body.getEntityId(), flight.colour, ground.getMaterial().blocksMovement() ? ground : null, flight.world.getBlockMetadata(bx, by, bz));
+		long now = flight.world.getTotalWorldTime();
+		if (flight.thrower == landedBy && now - landedAt < 4) return;
+		landedBy = flight.thrower;
+		landedAt = now;
+		flight.world.playSoundEffect(x, y, z, "arsmagica2:guardian.earth.impact", 1.8F, (float)(1.1D - 0.05D * Math.min(6.0D, span)));
+		ColossusBlows.area(flight.thrower, flight.world, x, y, z, span, flight.bonus, java.util.Collections.<Entity>singletonList(flight.body));
+	}
+
+	private static EntityPlayerMP landedBy;
+	private static long landedAt;
+
 	private static boolean crosses(Entity other, Entity body, double dx, double dy, double dz){
-		double grow = Math.max(body.width, body.height) / 2.0D + 0.15D;
-		AxisAlignedBB target = other.boundingBox.expand(grow, grow, grow);
+		double grow = Math.max(Bodies.width(body), Bodies.height(body)) / 2.0D + 0.15D;
+		AxisAlignedBB target = Bodies.box(other).expand(grow, grow, grow);
 		double cx = (body.boundingBox.minX + body.boundingBox.maxX) / 2, cy = (body.boundingBox.minY + body.boundingBox.maxY) / 2,
 				cz = (body.boundingBox.minZ + body.boundingBox.maxZ) / 2;
 		int steps = 1 + (int)(Math.sqrt(dx * dx + dy * dy + dz * dz) / 0.25D);
@@ -195,7 +239,7 @@ public final class Impacts {
 	}
 
 	private static double size(Entity body){
-		return body instanceof EntityHeldBlock ? ((EntityHeldBlock)body).weight() : HandRules.volume(body.width, body.height);
+		return body instanceof EntityHeldBlock ? ((EntityHeldBlock)body).weight() : HandRules.volume(Bodies.width(body), Bodies.height(body));
 	}
 
 	private static void hitFx(Flight flight, double x, double y, double z, double speed){

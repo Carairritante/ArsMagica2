@@ -182,6 +182,31 @@ public final class ClientDirector {
     private final List<EntityOrathion> colossi = new ArrayList<EntityOrathion>();
     private final List<EntityOrathionLimb> hands = new ArrayList<EntityOrathionLimb>();
     private EntityPlayer posingCaptive;
+    private final GoldenModel golden = new GoldenModel();
+    private EntityPlayer posingGolden;
+
+    private void beginGolden(RenderPlayerEvent.Pre event) {
+        EntityPlayer player = event.entityPlayer;
+        if (player.worldObj != mc.theWorld || !player.isEntityAlive() || player.isInvisible()
+                || player.isPlayerSleeping() || event.renderer.modelBipedMain == null || am2.AMCore.config.NoGFX()) return;
+        try {
+            if (!GoldenCasting.sample(player, event.partialRenderTick, bodyPose)) return;
+            posingGolden = player;
+            modelMod.suspend();
+            golden.begin(event.renderer, bodyPose);
+        } catch (RuntimeException ex) {
+            finishGolden();
+            AMCinematics.log.error("Erro na pose de conjuração", ex);
+        }
+    }
+
+    private void finishGolden() {
+        if (posingGolden == null) return;
+        posingGolden = null;
+        golden.end();
+        modelMod.restore();
+    }
+
     private final ModelModSwitch modelMod = new ModelModSwitch();
     private final Random random = new Random();
     private Playback active;
@@ -240,10 +265,12 @@ public final class ClientDirector {
         if (pending != null) startPending();
         if (mc.theWorld != seenWorld) {
             seenWorld = mc.theWorld;
+            GoldenCasting.clear();
             veil = OrathionRealm.isRealm(seenWorld) ? VEIL_TICKS : 0;
         } else if (veil > 0) {
             veil--;
         }
+        if (!mc.isGamePaused()) GoldenCasting.tick();
         captures.clear();
         hands.clear();
         // Soltar as referências da arena anterior também na entrada de uma cena ou troca de mundo.
@@ -856,13 +883,17 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerBefore(RenderPlayerEvent.Pre event) {
         // Se o Post anterior não veio, não deixa o próximo jogador sem o modelo dele.
+        finishGolden();
         if (posingCaptive != null) finishCapture();
         modelMod.restore();
         if (active == null) {
             EntityPlayer player = event.entityPlayer;
             EntityOrathionLimb hand = captures.get(player);
             if (hand == null || hand.worldObj != mc.theWorld || player.worldObj != mc.theWorld
-                    || !player.isEntityAlive() || hand.captiveId() != player.getEntityId()) return;
+                    || !player.isEntityAlive() || hand.captiveId() != player.getEntityId()) {
+                beginGolden(event);
+                return;
+            }
             try {
                 double age = hand.captureAge(event.partialRenderTick);
                 CapturePose.sample(hand.captiveVeteran(), age, bodyPose);
@@ -938,6 +969,10 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerAfter(RenderPlayerEvent.Post event) {
+        if (posingGolden == event.entityPlayer) {
+            finishGolden();
+            return;
+        }
         if (posingCaptive != null) {
             if (posingCaptive == event.entityPlayer) finishCapture();
             return;
@@ -960,6 +995,7 @@ public final class ClientDirector {
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) finishGolden();
         if (event.phase == TickEvent.Phase.END && posingCaptive != null) finishCapture();
         if (active == null) {
             returnLook();

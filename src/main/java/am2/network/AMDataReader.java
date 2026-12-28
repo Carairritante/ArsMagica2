@@ -138,6 +138,10 @@ public class AMDataReader{
 		return data;
 	}
 
+	public int remaining(){
+		return input.available();
+	}
+
 	public byte[] getRemainingBytes(){
 		byte[] remaining = null;
 		try{

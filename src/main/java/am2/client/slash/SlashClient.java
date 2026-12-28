@@ -1,8 +1,12 @@
 package am2.client.slash;
 
+import am2.cinematics.client.GoldenPose;
+import am2.cinematics.scene.Pose;
+
 import am2.AMCore;
 import am2.network.AMDataReader;
 import am2.spell.flight.FlightClient;
+import am2.spell.slash.SlashRules;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -16,6 +20,7 @@ import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraft.util.MathHelper;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -67,6 +72,11 @@ public final class SlashClient {
 		long seed;
 		int[] victims;
 		double[][] victimDirs;
+		/** How far behind the caster it was drawn from, and where they faced (null when an older server did not say). */
+		double back;
+		double[] forward;
+		/** The World Slash's own fissure, made once it is known where the line lies. */
+		WorldRift rift;
 	}
 
 	private static final class Open {
@@ -90,6 +100,42 @@ public final class SlashClient {
 	private static final List<Hit> HITS = new ArrayList<Hit>();
 	private static volatile Open pendingOpen;
 	private static final Random RANDOM = new Random();
+
+	/** How the caster held the arm while drawing, so that the stroke goes on from there. */
+	private static final Pose.Key DRAWING = new Pose.Key();
+	private static double drawingUntil = -1.0D;
+
+	public static boolean castingPose(int caster, Pose.Key pose){
+		Minecraft mc = Minecraft.getMinecraft();
+		boolean own = mc.thePlayer != null && mc.thePlayer.getEntityId() == caster;
+		if (own && mc.currentScreen instanceof GuiSlash && ((GuiSlash)mc.currentScreen).pose(DRAWING)){
+			drawingUntil = now() + 0.6D;
+			pose.copy(DRAWING);
+			return pose.weight > .001;
+		}
+		synchronized (CUTS){
+			for (int i = CUTS.size() - 1; i >= 0; i--){
+				Cut cut = CUTS.get(i);
+				if (!cut.golden || cut.caster != caster) continue;
+				double contact = (now() - cut.born - cut.delay) * 20;
+				if (contact >= 14 || contact < -16) continue;
+				double slope = 0, across = 1;
+				if (cut.dirs.length > 0 && cut.dirs[0].length > 1){
+					double[][] line = cut.dirs[0];
+					double[] a = line[0], b = line[line.length - 1];
+					double x = a[0]-b[0], y = a[1]-b[1], z = a[2]-b[2];
+					double length = Math.max(.0001, Math.sqrt(x*x + y*y + z*z));
+					slope = y / length;
+					// toward the left of the caster it is a forehand, toward the right a backhand
+					if (cut.forward != null) across = (cut.forward[2] * x - cut.forward[0] * z) * -1 / length;
+				}
+				GoldenPose.slash(pose, contact, slope, across);
+				if (own && contact < -8 && now() < drawingUntil) GoldenPose.from(DRAWING, pose, (contact + 16) / 8);
+				return pose.weight > .001;
+			}
+		}
+		return false;
+	}
 
 	private static double now(){
 		return SlashEffects.now();
@@ -145,6 +191,10 @@ public final class SlashClient {
 			cut.victims[i] = data.getInt();
 			for (int k = 0; k < 3; k++) cut.victimDirs[i][k] = data.getFloat();
 		}
+		if (data.remaining() >= 16){
+			cut.back = data.getFloat();
+			cut.forward = new double[]{data.getFloat(), data.getFloat(), data.getFloat()};
+		}
 		cut.born = now();
 		synchronized (CUTS){
 			if (CUTS.size() < 12) CUTS.add(cut);
@@ -173,7 +223,7 @@ public final class SlashClient {
 			for (int k = 0; k < 3; k++) hit.directions[i][k] = data.getFloat();
 			hit.bleed[i] = data.getInt();
 		}
-		int blocks = Math.max(0, Math.min(64, data.getInt()));
+		int blocks = Math.max(0, Math.min(SlashRules.GOLDEN_PIECES, data.getInt()));
 		hit.blocks = new int[blocks][5];
 		hit.blockNormals = new double[blocks][3];
 		hit.blockDirections = new double[blocks][3];
@@ -203,9 +253,11 @@ public final class SlashClient {
 	public void tick(TickEvent.ClientTickEvent event){
 		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
+		SlashCamera.tick(mc);
 		Open open = pendingOpen;
 		if (open != null && mc.theWorld != null && mc.currentScreen == null){
 			pendingOpen = null;
+			if (open.golden) SlashCamera.begin(mc);
 			mc.displayGuiScreen(new GuiSlash(open.golden, open.seconds, open.strokes, open.points, open.near, open.far,
 					new double[]{open.eye[0], open.eye[1], open.eye[2]}, tint(open.style, open.colour)));
 		}
@@ -218,6 +270,7 @@ public final class SlashClient {
 			}
 			SlashEffects.clear();
 			SlashScreen.clear();
+			SlashAir.clear();
 			return;
 		}
 		List<Hit> hits = null;
@@ -243,7 +296,8 @@ public final class SlashClient {
 					cut.spawned = true;
 					land(mc, cut);
 				}
-				if (age - cut.delay > 0.35D && openness(cut, age - cut.delay) > 0.3D) suction(mc, cut);
+				double local = age - cut.delay;
+				if (cut.golden ? local > 0.75D && local < WorldRift.CLOSING : local > 0.35D && openness(cut, local) > 0.3D) suction(mc, cut);
 			}
 		}
 	}
@@ -256,7 +310,7 @@ public final class SlashClient {
 			}
 			for (int i = 0; i < hit.blocks.length; i++){
 				int[] b = hit.blocks[i];
-				SlashEffects.block(mc, b[0], b[1], b[2], b[3], b[4], hit.blockNormals[i], hit.blockDirections[i], tint);
+				SlashEffects.block(mc, b[0], b[1], b[2], b[3], b[4], hit.blockNormals[i], hit.blockDirections[i], hit.golden, tint);
 			}
 		} catch (RuntimeException e){
 			// a picture only: never let it break the game
@@ -274,6 +328,10 @@ public final class SlashClient {
 
 	/** The line lies on the first thing in its way, so that a wall nearer than usual does not hide it. */
 	private static void measure(Minecraft mc, Cut cut){
+		if (cut.golden){
+			measureGolden(mc, cut);
+			return;
+		}
 		double[][] depths = new double[cut.dirs.length][];
 		double far = mid(cut);
 		for (int s = 0; s < depths.length; s++){
@@ -288,6 +346,32 @@ public final class SlashClient {
 			depths[s] = SlashShapes.envelope(at, far * 0.06D);
 		}
 		cut.depths = depths;
+	}
+
+	/**
+	 * The World Slash lies on what it cuts, however far that is: a wall, the ground before it. Where there is only sky
+	 * it goes on as far out as the rest of it.
+	 */
+	private static void measureGolden(Minecraft mc, Cut cut){
+		cut.depths = new double[cut.dirs.length][];
+		for (int s = 0; s < cut.dirs.length; s++){
+			double[][] stroke = cut.dirs[s];
+			double[] at = new double[stroke.length];
+			double farthest = 0;
+			for (int i = 0; i < at.length; i++){
+				double[] a = point(cut, stroke[i], ahead(cut, stroke[i], cut.near)), b = point(cut, stroke[i], ahead(cut, stroke[i], cut.far));
+				MovingObjectPosition hit = mc.theWorld.func_147447_a(Vec3.createVectorHelper(a[0], a[1], a[2]), Vec3.createVectorHelper(b[0], b[1], b[2]), false, true, false);
+				at[i] = hit == null || hit.hitVec == null ? -1 : hit.hitVec.distanceTo(Vec3.createVectorHelper(cut.ex, cut.ey, cut.ez)) - 0.8D;
+				farthest = Math.max(farthest, at[i]);
+			}
+			for (int i = 0; i < at.length; i++) if (at[i] < 0) at[i] = farthest > 0 ? farthest : ahead(cut, stroke[i], Math.min(cut.far, cut.near + 24.0D));
+			cut.depths[s] = SlashShapes.envelope(at, Math.max(2.0D, farthest * 0.10D));
+			if (stroke.length >= 2 && cut.rift == null) cut.rift = new WorldRift(new double[]{cut.ex, cut.ey, cut.ez}, stroke, cut.depths[s], cut.seed);
+		}
+	}
+
+	private static double ahead(Cut cut, double[] dir, double distance){
+		return cut.forward == null ? distance : SlashRules.along(distance, cut.back, dir, cut.forward);
 	}
 
 	/** Where the line of a stroke is, relative to the camera. */
@@ -315,6 +399,10 @@ public final class SlashClient {
 
 	/** The cut lands: sparks, shards of the broken air, a shake, and the screen of whoever sees it. */
 	private static void land(Minecraft mc, Cut cut){
+		if (cut.golden){
+			landGolden(mc, cut);
+			return;
+		}
 		String spark = SPARKS[Math.max(0, Math.min(SPARKS.length - 1, cut.style))];
 		for (int s = 0; s < cut.dirs.length; s++){
 			double[][] line = points(cut, s, 0, 0, 0);
@@ -347,13 +435,43 @@ public final class SlashClient {
 		if (line.length >= 2) SlashScreen.land(line[0], line[line.length - 1], cut.golden, mc.thePlayer.getEntityId() == cut.caster ? 1.0D : 0.7D * (1.0D - distance / reach), cut.tint);
 	}
 
+	/** A World Slash lands: few sparks, all of them off its two lips, one short jolt, and the air round it. */
+	private static void landGolden(Minecraft mc, Cut cut){
+		WorldRift rift = cut.rift;
+		if (rift == null) return;
+		double[][] line = rift.line();
+		for (int k = SlashSparks.many(70); k > 0; k--){
+			int i = 1 + RANDOM.nextInt(line.length - 2);
+			double[] n = rift.across(i), d = rift.deep(i);
+			double sign = RANDOM.nextBoolean() ? 1 : -1, speed = 3.0D + 9.0D * RANDOM.nextDouble() * RANDOM.nextDouble(), out = 0.2D + 0.6D * RANDOM.nextDouble();
+			SlashSparks.add(k % 4 == 0 ? SlashSparks.SHARD : SlashSparks.LIGHT, line[i][0], line[i][1], line[i][2],
+					(n[0] * sign - d[0] * out) * speed + jitter(1.0D), (n[1] * sign - d[1] * out) * speed + jitter(1.0D) + 0.8D, (n[2] * sign - d[2] * out) * speed + jitter(1.0D),
+					0.7D, k % 4 == 0 ? 0.13D : 0.055D, cut.tint);
+		}
+		if (mc.thePlayer == null) return;
+		double[] middle = line[line.length / 2];
+		double distance = Math.min(mc.thePlayer.getDistance(cut.ex, cut.ey, cut.ez), mc.thePlayer.getDistance(middle[0], middle[1], middle[2])), near = 1.0D - distance / 110.0D;
+		if (near <= 0) return;
+		FlightClient.shake(0.10D + 0.22D * near);
+		SlashAir.land(line, mc.thePlayer.getEntityId() == cut.caster ? 1.0D : 0.35D + 0.65D * near);
+	}
+
 	private static double jitter(double most){
 		return (RANDOM.nextDouble() - 0.5D) * 2.0D * most;
 	}
 
 	/** While the fissure is open, light is drawn into it. */
 	private static void suction(Minecraft mc, Cut cut){
-		int count = AMCore.config.LowGFX() ? 1 : (cut.golden ? 5 : 2);
+		int count = AMCore.config.LowGFX() ? 1 : 2;
+		if (cut.golden){
+			if (cut.rift == null) return;
+			double[][] line = cut.rift.line();
+			for (int k = 0; k < count; k++){
+				double[] p = line[line.length / 10 + RANDOM.nextInt(line.length * 8 / 10)];
+				SlashSparks.inward(p[0], p[1], p[2], 3.0D, 0.6D, 0.05D, cut.tint);
+			}
+			return;
+		}
 		for (int s = 0; s < cut.dirs.length; s++){
 			if (cut.dirs[s].length < 2) continue;
 			double[][] line = points(cut, s, 0, 0, 0);
@@ -371,7 +489,9 @@ public final class SlashClient {
 
 	@SubscribeEvent
 	public void zoom(FOVUpdateEvent event){
-		event.newfov *= SlashScreen.zoom();
+		// while a cut is drawn through the camera behind the player the view is as wide as the server takes it to be
+		if (Minecraft.getMinecraft().currentScreen instanceof GuiSlash && SlashCamera.back() > 0) event.newfov = 1.0F;
+		event.newfov *= SlashScreen.zoom() * SlashAir.zoom();
 	}
 
 	@SubscribeEvent
@@ -394,6 +514,8 @@ public final class SlashClient {
 			GL11.glDisable(GL11.GL_ALPHA_TEST);
 			GL11.glEnable(GL11.GL_BLEND);
 			GL11.glDepthMask(false);
+			SlashDraw.look(mc);
+			SlashAir.draw(mc);
 			for (Cut cut : cuts){
 				try {
 					draw(mc, cut, event.partialTicks);
@@ -413,6 +535,10 @@ public final class SlashClient {
 
 	private static void draw(Minecraft mc, Cut cut, float partial){
 		double age = now() - cut.born;
+		if (cut.golden){
+			drawGolden(mc, cut, age, partial);
+			return;
+		}
 		double camX = RenderManager.renderPosX, camY = RenderManager.renderPosY, camZ = RenderManager.renderPosZ;
 		double[][][] lines = new double[cut.dirs.length][][];
 		for (int s = 0; s < lines.length; s++) lines[s] = points(cut, s, camX, camY, camZ);
@@ -456,6 +582,21 @@ public final class SlashClient {
 		}
 		if (cut.golden) sky(mc, cut, local, camX, camY, camZ);
 		SlashDraw.normal();
+	}
+
+	private static void drawGolden(Minecraft mc, Cut cut, double age, float partial){
+		if (cut.rift == null) return;
+		double camX = RenderManager.renderPosX, camY = RenderManager.renderPosY, camZ = RenderManager.renderPosZ;
+		if (age < cut.delay){
+			double progress = SlashShapes.clamp(age / Math.max(0.05D, cut.delay));
+			cut.rift.drawn(mc, cut.tint, progress);
+			bodyLines(mc, cut, progress, partial, camX, camY, camZ);
+			return;
+		}
+		double local = age - cut.delay;
+		sky(mc, cut, local, camX, camY, camZ);
+		if (cut.back <= 0 || mc.thePlayer == null || mc.thePlayer.getEntityId() != cut.caster) blade(cut, local, camX, camY, camZ);
+		cut.rift.draw(mc, cut.tint, local);
 	}
 
 	/** First beat: the line runs from where the stroke began to where it ended, with a star at its tip, then shivers. */
@@ -591,57 +732,72 @@ public final class SlashClient {
 		t.draw();
 	}
 
-	/** World Slash: the same line goes on across the whole sky, far away, and the sky cracks along it. */
+	/**
+	 * World Slash: the line goes on past both its ends, far across the sky, and the sky cracks along it. It leaves the
+	 * fissure where that ends and keeps its direction, so it is one line with it from wherever it is seen.
+	 */
 	private static void sky(Minecraft mc, Cut cut, double local, double camX, double camY, double camZ){
 		double life = 2.6D;
-		if (local > life || cut.dirs.length == 0 || cut.dirs[0].length < 2) return;
-		double[][] stroke = cut.dirs[0];
-		double[] a = stroke[0], b = stroke[stroke.length - 1];
-		double[] middle = {(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2}, along = {(b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2};
+		if (local > life) return;
+		double[][] stroke = cut.rift.line();
 		// inside what the game draws, whatever the render distance is
-		double far = Math.max(60.0D, Math.min(150.0D, mc.gameSettings.renderDistanceChunks * 16.0D * 0.9D)), grow = SlashShapes.easeOut(local / 0.35D);
-		double close = SlashShapes.clamp((life - local) / 0.9D);
-		double[][] line = new double[41][];
-		for (int i = 0; i < line.length; i++){
-			double s = (i / (double)(line.length - 1) * 2 - 1) * 4.5D * grow;
-			double[] d = SlashShapes.unit(new double[]{middle[0] + along[0] * s, middle[1] + along[1] * s, middle[2] + along[2] * s});
-			line[i] = new double[]{cut.ex + d[0] * far - camX, cut.ey + d[1] * far - camY, cut.ez + d[2] * far - camZ};
-		}
-		Tessellator t = Tessellator.instance;
-		int drawing = (int)(local * 8.0D);
-		double half = far * 0.022D * close;
-		SlashDraw.additive();
-		mc.renderEngine.bindTexture(FLARE);
-		t.startDrawingQuads();
-		SlashDraw.colour(t, cut.tint, 0.15D, 0.75D * close);
-		SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half * 2.6D, 0.6D), 0, 1, false);
-		t.draw();
-		// the cracks, one after another, on both sides of it
-		mc.renderEngine.bindTexture(SKY);
+		double far = Math.max(60.0D, Math.min(130.0D, mc.gameSettings.renderDistanceChunks * 16.0D * 0.8D)), grow = SlashShapes.easeOut(local / 0.35D);
+		double close = SlashShapes.clamp((life - local) / 0.9D), half = 0.9D * close;
 		Random random = new Random(cut.seed);
-		t.startDrawingQuads();
-		for (int k = 0; k < 13; k++){
-			int at = 5 + random.nextInt(line.length - 10);
-			double size = far * (0.07D + 0.16D * random.nextDouble()), begins = 0.08D + 0.03D * k, sign = (k & 1) == 0 ? 1 : -1, lean = (random.nextDouble() - 0.5D) * 0.9D;
-			boolean mirror = random.nextBoolean();
-			double shown = SlashShapes.easeOut((local - begins) / 0.18D);
-			if (shown <= 0) continue;
-			double[] p = line[at], q = line[at + 1], side = SlashDraw.side(line, at), run = SlashShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-			double[] up = SlashShapes.unit(new double[]{side[0] * sign + run[0] * lean, side[1] * sign + run[1] * lean, side[2] * sign + run[2] * lean});
-			double w = size * 0.16D, u0 = mirror ? 1 : 0, u1 = 1 - u0;
-			SlashDraw.colour(t, cut.tint, 0.55D, 0.95D * close);
-			t.addVertexWithUV(p[0] - run[0] * w, p[1] - run[1] * w, p[2] - run[2] * w, u0, 1);
-			t.addVertexWithUV(p[0] + run[0] * w, p[1] + run[1] * w, p[2] + run[2] * w, u1, 1);
-			t.addVertexWithUV(p[0] + run[0] * w + up[0] * size * shown, p[1] + run[1] * w + up[1] * size * shown, p[2] + run[2] * w + up[2] * size * shown, u1, 1 - shown);
-			t.addVertexWithUV(p[0] - run[0] * w + up[0] * size * shown, p[1] - run[1] * w + up[1] * size * shown, p[2] - run[2] * w + up[2] * size * shown, u0, 1 - shown);
+		Tessellator t = Tessellator.instance;
+		for (int end = 0; end < 2; end++){
+			int last = stroke.length - 1, back = Math.max(1, last / 8);
+			double[] from = end == 0 ? stroke[0] : stroke[last], before = end == 0 ? stroke[back] : stroke[last - back];
+			double[] on = SlashShapes.unit(new double[]{from[0] - before[0], from[1] - before[1], from[2] - before[2]});
+			double[][] line = new double[25][];
+			double[] wide = new double[line.length], glow = new double[line.length];
+			for (int i = 0; i < line.length; i++){
+				double s = i / (double)(line.length - 1), reach = (s * far - 1.0D) * grow;
+				line[i] = new double[]{from[0] + on[0] * reach - camX, from[1] + on[1] * reach - camY, from[2] + on[2] * reach - camZ};
+				wide[i] = half * Math.min(1.0D, s * 6.0D) * Math.pow(1.0D - s, 0.6D);
+				glow[i] = wide[i] * 3.0D;
+			}
+			SlashDraw.additive();
+			mc.renderEngine.bindTexture(FLARE);
+			t.startDrawingQuads();
+			SlashDraw.colour(t, cut.tint, 0.0D, 0.55D * close);
+			SlashDraw.ribbon(t, line, glow, 0, 1, false);
+			t.draw();
+			// the cracks, one after another, on both sides of it
+			mc.renderEngine.bindTexture(SKY);
+			t.startDrawingQuads();
+			for (int k = 0; k < 4; k++){
+				int at = 3 + random.nextInt(line.length - 12);
+				double size = far * (0.05D + 0.10D * random.nextDouble()), begins = 0.10D + 0.06D * k, sign = (k & 1) == 0 ? 1 : -1, lean = (random.nextDouble() - 0.5D) * 0.9D;
+				boolean mirror = random.nextBoolean();
+				double shown = SlashShapes.easeOut((local - begins) / 0.18D);
+				if (shown <= 0) continue;
+				// the line went into the ground there: a crack above it would hang from nothing
+				if (mc.theWorld.getBlock(MathHelper.floor_double(line[at][0] + camX), MathHelper.floor_double(line[at][1] + camY), MathHelper.floor_double(line[at][2] + camZ)).isOpaqueCube()) continue;
+				double[] p = line[at], q = line[at + 1], side = SlashDraw.side(line, at), run = SlashShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+				double[] up = SlashShapes.unit(new double[]{side[0] * sign + run[0] * lean, side[1] * sign + run[1] * lean, side[2] * sign + run[2] * lean});
+				double w = size * 0.16D, u0 = mirror ? 1 : 0, u1 = 1 - u0;
+				SlashDraw.colour(t, cut.tint, 0.15D, 0.85D * close);
+				t.addVertexWithUV(p[0] - run[0] * w, p[1] - run[1] * w, p[2] - run[2] * w, u0, 1);
+				t.addVertexWithUV(p[0] + run[0] * w, p[1] + run[1] * w, p[2] + run[2] * w, u1, 1);
+				t.addVertexWithUV(p[0] + run[0] * w + up[0] * size * shown, p[1] + run[1] * w + up[1] * size * shown, p[2] + run[2] * w + up[2] * size * shown, u1, 1 - shown);
+				t.addVertexWithUV(p[0] - run[0] * w + up[0] * size * shown, p[1] - run[1] * w + up[1] * size * shown, p[2] - run[2] * w + up[2] * size * shown, u0, 1 - shown);
+			}
+			t.draw();
+			SlashDraw.normal();
+			mc.renderEngine.bindTexture(FLARE);
+			t.startDrawingQuads();
+			SlashDraw.colour(t, cut.tint, 0.0D, close);
+			SlashDraw.ribbon(t, line, wide, 0, 1, false);
+			t.draw();
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			t.startDrawingQuads();
+			t.setColorRGBA_F(0, 0, 0, (float)close);
+			for (int i = 0; i < wide.length; i++) wide[i] *= 0.40D;
+			SlashDraw.ribbon(t, line, wide, 0, 1, false);
+			t.draw();
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
 		}
-		t.draw();
-		SlashDraw.normal();
-		mc.renderEngine.bindTexture(RIFT);
-		t.startDrawingQuads();
-		SlashDraw.colour(t, cut.tint, 0.3D, close);
-		SlashDraw.ribbon(t, line, SlashDraw.taper(line.length, half, 0.25D), 0, 1, (drawing & 1) == 1);
-		t.draw();
 	}
 
 	/** A line of light across each creature the cut crosses while it holds still. */

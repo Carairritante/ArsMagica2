@@ -44,6 +44,10 @@ final class Stance {
     /** Daqui até {@link #end} tudo é desenhado junto com o tronco. */
     void torso() {
         GL11.glPushMatrix();
+        transform();
+    }
+
+    void transform() {
         GL11.glTranslated(0, (Pose.HIP + Pose.drop(pose)) * PIXEL, 0);
         // Mesma ordem de Pose.fromTorso, em ordem inversa nas chamadas OpenGL.
         if (pose.hipYaw + pose.chestYaw != 0) GL11.glRotated((pose.hipYaw + pose.chestYaw) * pose.weight, 0, 1, 0);

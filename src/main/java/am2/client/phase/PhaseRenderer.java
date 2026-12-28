@@ -203,7 +203,10 @@ public class PhaseRenderer implements PhaseShapes.Cells {
 			Entity caster = world.getEntityByID(id);
 			if (caster == null || caster.isDead) continue;
 			boolean flying = PhaseSync.FLYING.containsKey(id);
-			if (PhaseSync.STARTED.remove(id) != null) PhaseEffects.opened(mc, caster, flying);
+			if (PhaseSync.STARTED.remove(id) != null){
+				am2.cinematics.client.GoldenCasting.passage(id);
+				PhaseEffects.opened(mc, caster, flying);
+			}
 			casters.put(id, flying);
 			Piece around = pieces.get(new ChunkPosition(MathHelper.floor_double(caster.posX),
 					MathHelper.floor_double(caster.boundingBox.minY + 0.9D), MathHelper.floor_double(caster.posZ)));

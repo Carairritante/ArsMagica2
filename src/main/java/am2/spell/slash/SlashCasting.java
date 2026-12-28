@@ -19,8 +19,10 @@ import am2.utility.WorldHeight;
 import cpw.mods.fml.common.FMLLog;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.S0BPacketAnimation;
 import net.minecraft.potion.Potion;
@@ -31,6 +33,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
@@ -71,6 +74,8 @@ public final class SlashCasting {
 		double[][] us, vs;
 		int[] counts;
 		double aspect, fov;
+		/** How far behind and above the caster's eyes the camera they drew through was. */
+		double back, lift;
 	}
 
 	private static final class Victim {
@@ -216,7 +221,7 @@ public final class SlashCasting {
 		}
 		double[][] us, vs;
 		int[] counts;
-		double aspect, fov;
+		double aspect, fov, back = 0, lift = 0;
 		int strokes;
 		try {
 			strokes = Math.max(0, Math.min(session.strokes, data.getInt()));
@@ -243,6 +248,10 @@ public final class SlashCasting {
 			}
 			aspect = Math.max(1.0D, Math.min(3.5D, data.getFloat()));
 			fov = Math.max(30.0D, Math.min(110.0D, data.getFloat()));
+			if (session.golden && data.remaining() >= 8){
+				back = SlashRules.within(data.getFloat(), SlashRules.CAMERA_BACK);
+				lift = SlashRules.within(data.getFloat(), SlashRules.CAMERA_LIFT * 1.5D);
+			}
 			for (int s = 0; s < strokes; s++){
 				// the same limit the screen applies: nothing longer or more tangled than a slash is cut
 				counts[s] = SlashRules.allowed(us[s], vs[s], counts[s], aspect, session.golden);
@@ -263,6 +272,8 @@ public final class SlashCasting {
 		drawn.counts = counts;
 		drawn.aspect = aspect;
 		drawn.fov = fov;
+		drawn.back = back;
+		drawn.lift = lift;
 		synchronized (INBOX){
 			INBOX.add(drawn);
 		}
@@ -335,7 +346,10 @@ public final class SlashCasting {
 		double tan = SlashRules.tanHalf(drawn.fov);
 		double[] eye = {caster.posX, caster.posY + caster.getEyeHeight(), caster.posZ};
 		double[] window = SlashRules.window(session.center, session.slab, session.far);
-		double near = window[0], far = window[1];
+		double near = window[0] + drawn.back, far = window[1] + drawn.back;
+		// everything is measured from where it was drawn
+		double[] camera = SlashRules.camera(caster.rotationYaw, caster.rotationPitch, drawn.back, drawn.lift);
+		for (int i = 0; i < 3; i++) eye[i] += camera[i];
 
 		Plan plan = new Plan();
 		plan.caster = caster.getUniqueID();
@@ -383,7 +397,7 @@ public final class SlashCasting {
 		for (int s = 1; s < drawn.counts.length; s++) if (drawn.counts[s] > drawn.counts[longest]) longest = s;
 		int mid = drawn.counts[longest] / 2;
 		double[] ray = SlashRules.ray(forward, right, up, tan, drawn.aspect, drawn.us[longest][mid], drawn.vs[longest][mid]);
-		double depth = Math.min(far, near + (session.golden ? 14.0D : 6.0D));
+		double depth = SlashRules.along(Math.min(far, near + (session.golden ? 14.0D : 6.0D)), drawn.back, ray, forward);
 		plan.middle = new double[]{eye[0] + ray[0] * depth, eye[1] + ray[1] * depth, eye[2] + ray[2] * depth};
 		PLANS.add(plan);
 		// the hand that cuts, for everyone who sees the caster and for the caster too
@@ -406,12 +420,16 @@ public final class SlashCasting {
 		}
 		writer.add(session.style).add(session.color).add(SlashRules.delay(session.golden)).add(plan.victims.size());
 		for (Victim v : plan.victims) writer.add(v.entity.getEntityId()).add((float)v.direction[0]).add((float)v.direction[1]).add((float)v.direction[2]);
+		writer.add((float)drawn.back).add((float)forward[0]).add((float)forward[1]).add((float)forward[2]);
 		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(world.provider.dimensionId, eye[0], eye[1], eye[2], reach(session.golden), AMPacketIDs.SLASH_FX, writer.generate());
-		world.playSoundEffect(eye[0], eye[1], eye[2], "arsmagica2:slash.anticipation", session.golden ? 3.0F : 1.4F, session.golden ? 0.8F : 1.0F);
+		world.playSoundEffect(eye[0], eye[1], eye[2], session.golden ? "arsmagica2:slash.golden.line" : "arsmagica2:slash.anticipation", session.golden ? 6.0F : 1.4F, 1.0F);
 	}
 
+	/** The golden cut lands tens of blocks away from its caster: the game fades a sound to nothing at 16 blocks for each unit of this. */
+	private static final float GOLDEN_VOLUME = 14.0F;
+
 	private static double reach(boolean golden){
-		return golden ? 160.0D : 96.0D;
+		return golden ? 256.0D : 96.0D;
 	}
 
 	/** While the line is there and the cut has not landed yet, what it crosses does not move. */
@@ -459,7 +477,9 @@ public final class SlashCasting {
 			int count = drawn.counts[s];
 			if (count < 2) continue;
 			double[] us = drawn.us[s], vs = drawn.vs[s];
-			int samples = Math.max(4, Math.min(160, (int)(SlashRules.length(us, vs, count, drawn.aspect) / 0.03D)));
+			double length = SlashRules.length(us, vs, count, drawn.aspect);
+			// close enough together to leave no block whole between two rays, as far as a long golden cut goes
+			int samples = session.golden ? Math.max(4, Math.min(900, (int)(length * tan * far / 0.6D))) : Math.max(4, Math.min(160, (int)(length / 0.03D)));
 			for (int k = 0; k <= samples; k++){
 				double at = k * (count - 1) / (double)samples;
 				int i = Math.min(count - 2, (int)Math.floor(at));
@@ -469,7 +489,8 @@ public final class SlashCasting {
 				double[] direction = SlashRules.worldDirection(right, up, 2.0D * drawn.aspect * (us[i + 1] - us[i]), -2.0D * (vs[i + 1] - vs[i]));
 				double[] normal = SlashRules.planeNormal(ray, direction);
 				int solid = 0;
-				for (double t = near; t <= far && solid < session.depth; t += 0.45D){
+				double end = SlashRules.along(far, drawn.back, ray, forward);
+				for (double t = SlashRules.along(near, drawn.back, ray, forward); t <= end && solid < session.depth; t += 0.45D){
 					int x = MathHelper.floor_double(eye[0] + ray[0] * t), y = MathHelper.floor_double(eye[1] + ray[1] * t), z = MathHelper.floor_double(eye[2] + ray[2] * t);
 					if (y < bottom || y >= top || !world.blockExists(x, y, z)) continue;
 					Block block = world.getBlock(x, y, z);
@@ -529,7 +550,8 @@ public final class SlashCasting {
 		List<double[]> pieces = new ArrayList<double[]>();
 		List<int[]> pieceBlocks = new ArrayList<int[]>();
 		int planned = Math.min(plan.blocks.size(), plan.maxBlocks);
-		int pieceStep = Math.max(1, (planned + SlashRules.MAX_PIECES - 1) / SlashRules.MAX_PIECES);
+		int shown = SlashRules.pieces(plan.golden), pieceStep = Math.max(1, (planned + shown - 1) / shown);
+		Map<Long, Heap> drops = new LinkedHashMap<Long, Heap>();
 		int taken = 0;
 		for (double[] at : plan.blocks){
 			if (taken >= plan.maxBlocks) break;
@@ -538,12 +560,18 @@ public final class SlashCasting {
 			Block block = world.getBlock(x, y, z);
 			int meta = world.getBlockMetadata(x, y, z);
 			if (!mayCut(caster, world, x, y, z, plan.hardest)) continue;
-			if (taken % pieceStep == 0 && pieces.size() < SlashRules.MAX_PIECES && block.getRenderType() == 0){
+			if (taken % pieceStep == 0 && pieces.size() < shown && block.getRenderType() == 0){
 				pieces.add(at);
 				pieceBlocks.add(new int[]{Block.getIdFromBlock(block), meta});
 			}
-			world.func_147480_a(x, y, z, true);
+			if (plan.golden) clear(world, x, y, z, block, meta, taken < 48, drops);
+			else world.func_147480_a(x, y, z, true);
 			taken++;
+		}
+		for (Heap heap : drops.values()) for (ItemStack item : heap.items){
+			EntityItem entity = new EntityItem(world, heap.x + 0.5D, heap.y + 0.5D, heap.z + 0.5D, item);
+			entity.delayBeforeCanPickup = 10;
+			world.spawnEntityInWorld(entity);
 		}
 
 		double[] centre = pieces.isEmpty() ? plan.middle : new double[]{pieces.get(0)[0] + 0.5D, pieces.get(0)[1] + 0.5D, pieces.get(0)[2] + 0.5D};
@@ -562,9 +590,53 @@ public final class SlashCasting {
 		}
 		FMLLog.info("[slash] landed: %d creatures hit, %d blocks broken (%d shown split)", hits.size(), taken, pieces.size());
 		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(plan.dimension, plan.middle[0], plan.middle[1], plan.middle[2], reach(plan.golden), AMPacketIDs.SLASH_HIT, writer.generate());
-		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.world" : "arsmagica2:slash.cut", plan.golden ? 5.0F : 1.8F, 1.0F);
-		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], "arsmagica2:slash.rift", plan.golden ? 3.0F : 1.2F, plan.golden ? 0.9F : 1.1F);
-		if (taken > 0) world.playSoundEffect(centre[0], centre[1], centre[2], "arsmagica2:slash.stone", plan.golden ? 2.5F : 1.4F, plan.golden ? 0.8F : 1.0F);
+		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.golden.world" : "arsmagica2:slash.cut", plan.golden ? GOLDEN_VOLUME : 1.8F, 1.0F);
+		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.golden.rift" : "arsmagica2:slash.rift", plan.golden ? GOLDEN_VOLUME : 1.2F, plan.golden ? 1.0F : 1.1F);
+		if (taken > 0) world.playSoundEffect(centre[0], centre[1], centre[2], plan.golden ? "arsmagica2:slash.golden.debris" : "arsmagica2:slash.stone", plan.golden ? GOLDEN_VOLUME : 1.4F, 1.0F);
+	}
+
+	/**
+	 * Takes out one block of a golden cut. A thousand blocks at once would leave a thousand items on the ground and as
+	 * many bursts of particles: only some burst, and what they drop is gathered, one heap for every few blocks.
+	 */
+	private static void clear(World world, int x, int y, int z, Block block, int meta, boolean burst, Map<Long, Heap> drops){
+		if (burst) world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
+		if (world.getGameRules().getGameRuleBooleanValue("doTileDrops") && !world.restoringBlockSnapshots){
+			ArrayList<ItemStack> items = block.getDrops(world, x, y, z, meta, 0);
+			float chance = ForgeEventFactory.fireBlockHarvesting(items, world, block, x, y, z, meta, 0, 1.0F, false, null);
+			long key = ((long)(x >> CELL) & 0x3FFFFFFL) << 38 | ((long)(z >> CELL) & 0x3FFFFFFL) << 12 | ((long)(y >> CELL) & 0xFFFL);
+			Heap heap = drops.get(key);
+			if (heap == null) drops.put(key, heap = new Heap(x, y, z));
+			for (ItemStack item : items) if (item != null && world.rand.nextFloat() <= chance) gather(heap.items, item.copy());
+		}
+		world.setBlock(x, y, z, Blocks.air, 0, 3);
+	}
+
+	/** Blocks that share a heap: a cube of two to this power. */
+	private static final int CELL = 3;
+
+	/** What the blocks of one place dropped, left where the first of them was. */
+	private static final class Heap {
+		final int x, y, z;
+		final List<ItemStack> items = new ArrayList<ItemStack>();
+
+		Heap(int x, int y, int z){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+		}
+	}
+
+	private static void gather(List<ItemStack> heap, ItemStack item){
+		for (ItemStack there : heap){
+			if (!there.isItemEqual(item) || !ItemStack.areItemStackTagsEqual(there, item)) continue;
+			int moved = Math.min(item.stackSize, there.getMaxStackSize() - there.stackSize);
+			if (moved <= 0) continue;
+			there.stackSize += moved;
+			item.stackSize -= moved;
+			if (item.stackSize <= 0) return;
+		}
+		heap.add(item);
 	}
 
 	private static void startBleeding(EntityLivingBase entity, EntityPlayerMP caster, Plan plan, int duration){

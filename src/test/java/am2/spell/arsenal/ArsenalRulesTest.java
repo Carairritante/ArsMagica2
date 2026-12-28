@@ -105,11 +105,11 @@ public class ArsenalRulesTest {
 	@Test
 	public void theFieldIsAheadOfTheCasterAndAroundTheAimedHeight(){
 		assertTrue(ArsenalRules.inField(65, 0, 70, 70));
-		assertTrue(ArsenalRules.inField(14, 66, 54, 70));
-		assertTrue(ArsenalRules.inField(116, -66, 118, 70));
+		assertTrue(ArsenalRules.inField(14, 93, 54, 70));
+		assertTrue(ArsenalRules.inField(157, -93, 118, 70));
 		assertFalse(ArsenalRules.inField(13.9D, 0, 70, 70));
-		assertFalse(ArsenalRules.inField(116.1D, 0, 70, 70));
-		assertFalse(ArsenalRules.inField(65, 66.1D, 70, 70));
+		assertFalse(ArsenalRules.inField(157.1D, 0, 70, 70));
+		assertFalse(ArsenalRules.inField(65, 93.1D, 70, 70));
 		assertFalse(ArsenalRules.inField(65, 0, 53.9D, 70));
 		assertFalse(ArsenalRules.inField(65, 0, 118.1D, 70));
 		// behind the caster is never in it
@@ -239,5 +239,40 @@ public class ArsenalRulesTest {
 		assertEquals(ArsenalRules.LIGHTNING, ArsenalRules.elementByColour(240, 210, 60));
 		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByColour(180, 180, 185));
 		assertEquals(ArsenalRules.PLAIN, ArsenalRules.elementByColour(125, 94, 50));
+	}
+
+	@Test
+	public void aQuickRainIsWorthTheTimeHeld(){
+		assertEquals(0.0D, ArsenalRules.power(ArsenalRules.QUICK_TICKS - 1), 0.0D);
+		assertEquals(0.375D, ArsenalRules.power(ArsenalRules.QUICK_TICKS), 1.0E-9D);
+		assertEquals(1.0D, ArsenalRules.power(ArsenalRules.CHANNEL_TICKS), 0.0D);
+		assertEquals(1.0D, ArsenalRules.power(5000), 0.0D);
+	}
+
+	@Test
+	public void theGiantIsSteeredWithoutJumpingAndNeverLeavesTheField(){
+		double[] at = {65.0D, 0.0D};
+		for (int i = 0; i < 400; i++){
+			double[] next = ArsenalRules.steer(at[0], at[1], 900.0D, -900.0D);
+			assertTrue(Math.hypot(next[0] - at[0], next[1] - at[1]) <= ArsenalRules.STEER_STEP + 1.0E-9D);
+			at = next;
+		}
+		assertEquals(ArsenalRules.FIELD_FAR, at[0], 1.0E-6D);
+		assertEquals(-ArsenalRules.FIELD_SIDE, at[1], 1.0E-6D);
+		assertTrue(ArsenalRules.STEER_TICKS < ArsenalRules.impactTick(false));
+	}
+
+	@Test
+	public void theBurstRunsOutwardAndTheCraterIsABowl(){
+		assertEquals(0, ArsenalRules.burstDelay(0.0D));
+		assertTrue(ArsenalRules.burstDelay(90.0D) > ArsenalRules.burstDelay(45.0D));
+		int before = Integer.MAX_VALUE;
+		for (double d = 0; d <= 14; d += 0.5D){
+			int depth = ArsenalRules.craterDepth(d, 11.0D, 0.5D);
+			assertTrue(depth >= 0 && depth <= before);
+			before = depth;
+		}
+		assertEquals(0, before);
+		assertEquals(0, ArsenalRules.craterDepth(0.0D, 0.0D, 1.0D));
 	}
 }

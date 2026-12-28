@@ -10,6 +10,8 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
@@ -17,7 +19,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -56,6 +60,9 @@ final class ArsenalRain {
 		/** The swords of the rain, for the golden giant. */
 		final List<ArsenalSwords.Sword> swords;
 		final ArsenalChannel.Channel at;
+		/** Where the caster looked when he let go: until he looks elsewhere the giant falls where he had aimed. */
+		final float yaw, pitch;
+		boolean steered;
 		int age;
 
 		Giant(EntityPlayerMP caster, ItemStack sword, List<ArsenalSwords.Sword> swords, ArsenalChannel.Channel at){
@@ -63,8 +70,36 @@ final class ArsenalRain {
 			this.sword = sword;
 			this.swords = swords;
 			this.at = at;
+			yaw = caster.rotationYaw;
+			pitch = caster.rotationPitch;
+		}
+
+		int impact(){
+			return ArsenalRules.impactTick(sword != null);
 		}
 	}
+
+	/** The swords left in the ground going off, in a wave from one place: whoever it reaches takes a share of the rain. */
+	private static final class Burst {
+		final EntityPlayerMP caster;
+		final ArsenalSwords.Arsenal arsenal;
+		final ArsenalChannel.Channel at;
+		final double power;
+		int wait;
+		/** Who is hit, and at which tick after the start; null until it starts. */
+		Map<EntityLivingBase, Integer> reached;
+		int age, last;
+
+		Burst(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at, double power, int wait){
+			this.caster = caster;
+			this.arsenal = arsenal;
+			this.at = at;
+			this.power = power;
+			this.wait = wait;
+		}
+	}
+
+	private static final List<Burst> BURSTS = new ArrayList<Burst>();
 
 	private final EntityPlayerMP caster;
 	private final List<ArsenalSwords.Sword> swords;
@@ -94,10 +129,11 @@ final class ArsenalRain {
 	}
 
 	/** Lists the targets of a cast now, from where the caster stood, and starts the waves. Returns how many. */
-	static int begin(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at){
+	static int begin(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at, double power){
+		boolean whole = power >= 1.0D, infinite = whole && arsenal.infinite && arsenal.infinityStack != null;
 		// the Infinity Sword is the last: it falls after the rain, with its own reach
-		if (arsenal.infinite && arsenal.infinityStack != null) GIANTS.add(new Giant(caster, arsenal.infinityStack, null, at));
-		else if (!arsenal.infinite && !arsenal.swords.isEmpty() && AMCore.config.arsenalGiantDamagePercent() > 0)
+		if (infinite) GIANTS.add(new Giant(caster, arsenal.infinityStack, null, at));
+		else if (whole && !arsenal.infinite && !arsenal.swords.isEmpty() && AMCore.config.arsenalGiantDamagePercent() > 0)
 			GIANTS.add(new Giant(caster, null, arsenal.swords, at));
 		// without ordinary swords there is no rain
 		if (arsenal.swords.isEmpty()) return 0;
@@ -105,16 +141,20 @@ final class ArsenalRain {
 		List<Target> targets;
 		if (at.focus != null){
 			targets = new ArrayList<Target>();
-			targets.add(target(arsenal, at.focus));
+			targets.add(target(arsenal, at.focus, power));
 			ArsenalPackets.showFocus(caster, at);
 		}else{
-			targets = select(caster, arsenal, at);
+			targets = select(caster, arsenal, at, power);
+			// the swords that missed stay in the ground and go off with the giant, or by themselves after a quick rain
+			boolean giant = whole && (infinite || AMCore.config.arsenalGiantDamagePercent() > 0);
+			if (AMCore.config.arsenalBurstDamagePercent() > 0)
+				BURSTS.add(new Burst(caster, arsenal, at, power, giant ? ArsenalRules.impactTick(infinite) : whole ? ArsenalRules.IMPACT_TICK : ArsenalRules.QUICK_BURST_TICK));
 		}
 		if (!targets.isEmpty()){
 			ArsenalRain rain = new ArsenalRain(caster, arsenal.swords, targets, at.focus != null);
 			ACTIVE.add(rain);
-			boolean noGiant = !arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0;
-			if (AMCore.config.arsenalChains()) chain(caster, targets, noGiant ? rain.blowTick(rain.blows() - 1) + 5 : ArsenalRules.IMPACT_TICK + 5);
+			boolean noGiant = !whole || !arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0;
+			if (AMCore.config.arsenalChains()) chain(caster, targets, noGiant ? rain.blowTick(rain.blows() - 1) + 5 : ArsenalRules.impactTick(infinite) + 5);
 		}
 		return targets.size();
 	}
@@ -132,9 +172,24 @@ final class ArsenalRain {
 		for (Iterator<Giant> it = GIANTS.iterator(); it.hasNext(); ){
 			Giant giant = it.next();
 			giant.age++;
-			if (giant.age < ArsenalRules.IMPACT_TICK) continue;
+			if (giant.age < giant.impact()){
+				steer(giant);
+				continue;
+			}
 			it.remove();
 			land(giant);
+			double[] centre = centre(giant.at);
+			double radius = AMCore.config.arsenalCraterRadius() * (giant.sword == null ? 1.0D : 1.4D);
+			if (radius > 0) ArsenalCrater.begin(giant.caster, centre[0], centre[2], centre[1], radius);
+		}
+		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ){
+			Burst burst = it.next();
+			if (burst.wait-- > 0) continue;
+			if (burst.reached == null) spread(burst);
+			burst.age++;
+			for (Map.Entry<EntityLivingBase, Integer> each : burst.reached.entrySet())
+				if (each.getValue() == burst.age) burn(burst, each.getKey());
+			if (burst.age >= burst.last) it.remove();
 		}
 		for (Iterator<ArsenalRain> it = ACTIVE.iterator(); it.hasNext(); ){
 			ArsenalRain rain = it.next();
@@ -143,6 +198,67 @@ final class ArsenalRain {
 				if (rain.age == rain.blowTick(k)) rain.wave(k);
 			if (rain.age > rain.blowTick(rain.blows() - 1)) it.remove();
 		}
+	}
+
+	/** Until the sword starts to fall, the place where it lands follows the caster's eyes; on a boss it follows the boss. */
+	private static void steer(Giant giant){
+		ArsenalChannel.Channel at = giant.at;
+		EntityPlayerMP caster = giant.caster;
+		if (at.focus != null){
+			double[] place = at.local(at.focus.posX, at.focus.posZ);
+			if (giant.age % 2 == 0 && !at.focus.isDead) ArsenalPackets.showAim(caster, place[1], place[0]);
+			return;
+		}
+		if (giant.age > ArsenalRules.STEER_TICKS || caster.isDead || caster.playerNetServerHandler == null) return;
+		if (!giant.steered){
+			float turned = Math.abs(MathHelper.wrapAngleTo180_float(caster.rotationYaw - giant.yaw)) + Math.abs(caster.rotationPitch - giant.pitch);
+			if (turned < 3.0F) return;
+			giant.steered = true;
+		}
+		World world = caster.worldObj;
+		double eyeY = caster.posY + caster.getEyeHeight(), sight = 190.0D;
+		Vec3 look = caster.getLookVec();
+		MovingObjectPosition hit = world.rayTraceBlocks(Vec3.createVectorHelper(caster.posX, eyeY, caster.posZ),
+				Vec3.createVectorHelper(caster.posX + look.xCoord * sight, eyeY + look.yCoord * sight, caster.posZ + look.zCoord * sight));
+		double[] wanted = hit != null ? at.local(hit.hitVec.xCoord, hit.hitVec.zCoord) : at.local(caster.posX + look.xCoord * sight, caster.posZ + look.zCoord * sight);
+		double[] next = ArsenalRules.steer(at.landAhead, at.landSide, wanted[0], wanted[1]);
+		at.landAhead = next[0];
+		at.landSide = next[1];
+		double[] place = at.world(next[0], next[1]);
+		int x = MathHelper.floor_double(place[0]), z = MathHelper.floor_double(place[1]);
+		if (world.blockExists(x, 64, z)) at.landY = world.getHeightValue(x, z);
+		if (giant.age % 2 == 0) ArsenalPackets.showAim(caster, at.landSide, at.landAhead);
+	}
+
+	/** The swords in the ground begin to go off: who the wave will reach, and when. The giant has already hit those under it. */
+	private static void spread(Burst burst){
+		burst.reached = new LinkedHashMap<EntityLivingBase, Integer>();
+		double[] centre = centre(burst.at);
+		double under = burst.power < 1.0D || !burst.arsenal.infinite && AMCore.config.arsenalGiantDamagePercent() <= 0 ? 0.0D
+				: burst.arsenal.infinite ? AMCore.config.arsenalInfinityRadius() : AMCore.config.arsenalGiantRadius();
+		for (Target target : select(burst.caster, burst.arsenal, burst.at, burst.power)){
+			double dx = target.entity.posX - centre[0], dz = target.entity.posZ - centre[1], distance = Math.sqrt(dx * dx + dz * dz);
+			if (distance <= under) continue;
+			int when = 1 + ArsenalRules.burstDelay(distance);
+			burst.reached.put(target.entity, when);
+			burst.last = Math.max(burst.last, when);
+		}
+		LogHelper.info("Arsenal: the swords in the ground go off and reach %d creatures", burst.reached.size());
+	}
+
+	private static void burn(Burst burst, EntityLivingBase entity){
+		if (entity.worldObj != burst.caster.worldObj || !ArsenalProtect.stillHittable(burst.caster, entity)) return;
+		double total = target(burst.arsenal, entity, burst.power).total * AMCore.config.arsenalBurstDamagePercent() / 100.0D;
+		double[] parts = ArsenalRules.split(total, AMCore.config.arsenalPiercingPercent());
+		dealAs(burst.caster, entity, parts[1], true);
+		dealAs(burst.caster, entity, parts[0], false);
+	}
+
+	/** A server world is going away: nothing of it falls in the next one. */
+	static void forgetWorld(World world){
+		for (Iterator<Giant> it = GIANTS.iterator(); it.hasNext(); ) if (it.next().caster.worldObj == world) it.remove();
+		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ) if (it.next().caster.worldObj == world) it.remove();
+		for (Iterator<ArsenalRain> it = ACTIVE.iterator(); it.hasNext(); ) if (it.next().caster.worldObj == world) it.remove();
 	}
 
 	/**
@@ -212,7 +328,7 @@ final class ArsenalRain {
 
 	// ------------------------------------------------------------------ who
 
-	private static List<Target> select(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at){
+	private static List<Target> select(EntityPlayerMP caster, ArsenalSwords.Arsenal arsenal, ArsenalChannel.Channel at, double strength){
 		World world = caster.worldObj;
 		double yaw = Math.toRadians(at.yaw);
 		double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw), rightX = Math.cos(yaw), rightZ = Math.sin(yaw);
@@ -237,23 +353,24 @@ final class ArsenalRain {
 		int most = Math.max(1, AMCore.config.arsenalMaxTargets());
 		for (EntityLivingBase entity : found){
 			if (targets.size() >= most) break;
-			targets.add(target(arsenal, entity));
+			targets.add(target(arsenal, entity, strength));
 		}
 		return targets;
 	}
 
-	private static Target target(ArsenalSwords.Arsenal arsenal, EntityLivingBase entity){
+	/** What a creature takes from the whole rain; {@code strength} below 1 is the quick one. */
+	private static Target target(ArsenalSwords.Arsenal arsenal, EntityLivingBase entity, double strength){
 		double power = 0;
 		for (ArsenalSwords.Sword sword : arsenal.swords) power += ArsenalSwords.attackOf(sword.stack, entity);
-		return new Target(entity, ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
+		return new Target(entity, strength * ArsenalRules.total(power, AMCore.config.arsenalDamageMultiplier(), AMCore.config.arsenalMinDamage(),
 				AMCore.config.arsenalMaxDamage()));
 	}
 
-	/** Where the giant lands: on the boss it was turned on, or at the aimed point. x, z and height. */
+	/** Where the giant lands: on the boss it was turned on, or where the caster last aimed it. x, z and height. */
 	private static double[] centre(ArsenalChannel.Channel at){
 		if (at.focus != null) return new double[]{at.focus.posX, at.focus.posZ, at.focus.posY};
-		double yaw = Math.toRadians(at.yaw);
-		return new double[]{at.x - Math.sin(yaw) * at.aimDist, at.z + Math.cos(yaw) * at.aimDist, at.aimY};
+		double[] place = at.world(at.landAhead, at.landSide);
+		return new double[]{place[0], place[1], at.landY};
 	}
 
 	// ------------------------------------------------------------------ what

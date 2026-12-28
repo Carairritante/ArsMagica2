@@ -1,6 +1,7 @@
 package am2.client.telekinesis;
 
 import cpw.mods.fml.common.Loader;
+import am2.spell.telekinesis.Bodies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -29,6 +30,7 @@ import java.util.Set;
  * rings around its box). The wrapping takes a box, so it fits creatures, players, items and later blocks.
  */
 public final class HandAura {
+	private static final am2.cinematics.scene.Pose.Key grip = new am2.cinematics.scene.Pose.Key();
 	static final ResourceLocation STRAND = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/fio.png");
 	static final ResourceLocation GLOW = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/brilho.png");
 	static final ResourceLocation STAR = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/estrela.png");
@@ -311,7 +313,7 @@ public final class HandAura {
 		double y = target.lastTickPosY + (target.posY - target.lastTickPosY) * pt - RenderManager.renderPosY;
 		double z = target.lastTickPosZ + (target.posZ - target.lastTickPosZ) * pt - RenderManager.renderPosZ;
 		float yaw = target.prevRotationYaw + (target.rotationYaw - target.prevRotationYaw) * pt;
-		AxisAlignedBB box = target.boundingBox;
+		AxisAlignedBB box = Bodies.box(target);
 		double cy = y + (box.minY + box.maxY) / 2 - target.posY;
 		float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
 		GL11.glPushMatrix();
@@ -350,8 +352,14 @@ public final class HandAura {
 	// ------------------------------------------------------------------ places
 
 	private static AxisAlignedBB box(Entity target, float pt){
-		return target.boundingBox.getOffsetBoundingBox((target.lastTickPosX - target.posX) * (1 - pt),
+		return Bodies.box(target).getOffsetBoundingBox((target.lastTickPosX - target.posX) * (1 - pt),
 				(target.lastTickPosY - target.posY) * (1 - pt), (target.lastTickPosZ - target.posZ) * (1 - pt));
+	}
+
+	/** The middle of a thing as it is drawn this frame. */
+	static double[] middle(Entity target, float pt){
+		AxisAlignedBB box = box(target, pt);
+		return new double[]{(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2};
 	}
 
 	static double[] eye(Minecraft mc, EntityLivingBase caster, float pt){
@@ -368,11 +376,21 @@ public final class HandAura {
 		return new double[]{-Math.sin(yaw) * flat, -Math.sin(pitch), Math.cos(yaw) * flat};
 	}
 
-	/** A hand on the body: both arms are raised along the look, the left one leaning inwards. */
+	/** The Colossus follows the posed wrist. Arcane Hand retains its aimed-bow anchors. */
 	private static double[] hand(Minecraft mc, EntityLivingBase caster, float pt, boolean right){
 		if (!(caster instanceof EntityPlayer)){
 			double[] eye = eye(mc, caster, pt);
 			return new double[]{eye[0], eye[1] - 0.5D, eye[2]};
+		}
+		if (HandClient.colossusPose((EntityPlayer)caster, pt, grip)){
+			double[] at = new double[3];
+			am2.cinematics.scene.Pose.hand(grip, right, at);
+			float yaw = caster.prevRenderYawOffset + net.minecraft.util.MathHelper.wrapAngleTo180_float(caster.renderYawOffset - caster.prevRenderYawOffset) * pt;
+			am2.cinematics.scene.Scene.rotate(at, yaw, at);
+			at[0] += caster.lastTickPosX + (caster.posX - caster.lastTickPosX) * pt;
+			at[1] += caster.lastTickPosY + (caster.posY - caster.lastTickPosY) * pt - caster.yOffset;
+			at[2] += caster.lastTickPosZ + (caster.posZ - caster.lastTickPosZ) * pt;
+			return at;
 		}
 		double[] eye = eye(mc, caster, pt), f = look(caster, pt);
 		double body = Math.toRadians(caster.prevRenderYawOffset + (caster.renderYawOffset - caster.prevRenderYawOffset) * pt);
@@ -432,6 +450,30 @@ public final class HandAura {
 			vertex(tess, a[0] - side[0] * half, a[1] - side[1] * half, a[2] - side[2] * half, 1, 0);
 			vertex(tess, c[0] - side[0] * half, c[1] - side[1] * half, c[2] - side[2] * half, 1, 1);
 			vertex(tess, c[0] + side[0] * half, c[1] + side[1] * half, c[2] + side[2] * half, 0, 1);
+		}
+	}
+
+	/** A strip facing the camera that narrows to a point where its path ends. */
+	static void blade(Tessellator tess, double[][] path, double width, float r, float g, float b, double alpha){
+		double[] camera = {RenderManager.renderPosX + ActiveRenderInfo.objectX, RenderManager.renderPosY + ActiveRenderInfo.objectY,
+				RenderManager.renderPosZ + ActiveRenderInfo.objectZ}, from = null, side = null;
+		int n = path.length - 1;
+		for (int k = 0; k <= n; k++){
+			double[] p = path[k], a = path[Math.max(0, k - 1)], c = path[Math.min(n, k + 1)];
+			double[] across = cross(new double[]{c[0] - a[0], c[1] - a[1], c[2] - a[2]}, new double[]{camera[0] - p[0], camera[1] - p[1], camera[2] - p[2]});
+			double length = Math.max(1e-6, Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2])), s = k / (double)n;
+			double half = width * (1.0D - s) * closeness(camera, p) / 2 / length;
+			for (int i = 0; i < 3; i++) across[i] *= half;
+			if (from != null){
+				tess.setColorRGBA_F(r, g, b, (float)Math.max(0, Math.min(1, alpha * (1.15D - (k - 1) / (double)n))));
+				vertex(tess, from[0] + side[0], from[1] + side[1], from[2] + side[2], 0, 0);
+				vertex(tess, from[0] - side[0], from[1] - side[1], from[2] - side[2], 1, 0);
+				tess.setColorRGBA_F(r, g, b, (float)Math.max(0, Math.min(1, alpha * (1.0D - s))));
+				vertex(tess, p[0] - across[0], p[1] - across[1], p[2] - across[2], 1, 1);
+				vertex(tess, p[0] + across[0], p[1] + across[1], p[2] + across[2], 0, 1);
+			}
+			from = p;
+			side = across;
 		}
 	}
 
