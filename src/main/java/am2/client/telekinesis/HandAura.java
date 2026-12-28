@@ -453,6 +453,30 @@ public final class HandAura {
 		}
 	}
 
+	/** A strip facing the camera that narrows to a point where its path ends. */
+	static void blade(Tessellator tess, double[][] path, double width, float r, float g, float b, double alpha){
+		double[] camera = {RenderManager.renderPosX + ActiveRenderInfo.objectX, RenderManager.renderPosY + ActiveRenderInfo.objectY,
+				RenderManager.renderPosZ + ActiveRenderInfo.objectZ}, from = null, side = null;
+		int n = path.length - 1;
+		for (int k = 0; k <= n; k++){
+			double[] p = path[k], a = path[Math.max(0, k - 1)], c = path[Math.min(n, k + 1)];
+			double[] across = cross(new double[]{c[0] - a[0], c[1] - a[1], c[2] - a[2]}, new double[]{camera[0] - p[0], camera[1] - p[1], camera[2] - p[2]});
+			double length = Math.max(1e-6, Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2])), s = k / (double)n;
+			double half = width * (1.0D - s) * closeness(camera, p) / 2 / length;
+			for (int i = 0; i < 3; i++) across[i] *= half;
+			if (from != null){
+				tess.setColorRGBA_F(r, g, b, (float)Math.max(0, Math.min(1, alpha * (1.15D - (k - 1) / (double)n))));
+				vertex(tess, from[0] + side[0], from[1] + side[1], from[2] + side[2], 0, 0);
+				vertex(tess, from[0] - side[0], from[1] - side[1], from[2] - side[2], 1, 0);
+				tess.setColorRGBA_F(r, g, b, (float)Math.max(0, Math.min(1, alpha * (1.0D - s))));
+				vertex(tess, p[0] - across[0], p[1] - across[1], p[2] - across[2], 1, 1);
+				vertex(tess, p[0] + across[0], p[1] + across[1], p[2] + across[2], 0, 1);
+			}
+			from = p;
+			side = across;
+		}
+	}
+
 	static void billboard(Tessellator tess, double[] p, double half, float r, float g, float b, double alpha){
 		float rx = ActiveRenderInfo.rotationX, rxz = ActiveRenderInfo.rotationXZ, rz = ActiveRenderInfo.rotationZ,
 				ryz = ActiveRenderInfo.rotationYZ, rxy = ActiveRenderInfo.rotationXY;

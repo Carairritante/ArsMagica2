@@ -111,8 +111,12 @@ final class HandImpacts {
 		BURSTS.add(burst);
 		if (burst.closing) return;
 		end(entity);
-		if (burst.great && kind != Impacts.CRUSH) quake(mc, burst, Block.getBlockById(blockId), meta);
 		Block block = Block.getBlockById(blockId);
+		if (burst.great && kind != Impacts.CRUSH){
+			// struck this hard, a meadow throws up its earth
+			if (block == Blocks.grass) block = Blocks.dirt;
+			quake(mc, burst, block, meta);
+		}
 		if (block != null && block != Blocks.air)
 			GroundSkim.burst(mc.theWorld, DUST, x, y, z, block, meta, Math.min(1.0D, burst.strength / 1.8D), HandAura.now());
 		double distance = mc.thePlayer.getDistance(x, y, z);
@@ -308,7 +312,7 @@ final class HandImpacts {
 		for (int k = 0; k < 18; k++){
 			double a = k * 2.399963D, far = burst.strength * (0.5D + 0.09D * k) * (0.5D + 0.5D * eased), high = burst.strength * (1.9D - 0.07D * k) * Math.sin(Math.PI * Math.min(1, eased * 0.55D + 0.35D)) * fade;
 			double[] foot = {centre[0] + Math.cos(a) * far, centre[1], centre[2] + Math.sin(a) * far}, tip = {foot[0] + Math.cos(a) * high * 0.45D, foot[1] + high, foot[2] + Math.sin(a) * high * 0.45D};
-			HandAura.ribbon(tess, new double[][]{foot, {(foot[0] + tip[0]) / 2, (foot[1] + tip[1]) / 2, (foot[2] + tip[2]) / 2}, tip}, 0.30D * burst.strength * fade, r * (1 - white) + white, g * (1 - white) + white * 0.9F, b * (1 - white) + white * 0.8F, 0.85D * fade, now, false);
+			HandAura.blade(tess, new double[][]{foot, {(foot[0] + tip[0]) / 2, (foot[1] + tip[1]) / 2, (foot[2] + tip[2]) / 2}, tip}, 0.42D * burst.strength * fade, r * (1 - white) + white, g * (1 - white) + white * 0.9F, b * (1 - white) + white * 0.8F, 0.95D * fade);
 		}
 		tess.draw();
 		if (!burst.seal || !light) return;

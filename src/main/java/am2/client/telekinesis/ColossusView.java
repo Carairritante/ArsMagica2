@@ -448,6 +448,22 @@ final class ColossusView {
 		t.draw();
 	}
 
+	/** The way one fingertip came, rounded: a fast swing is only a few drawings long. */
+	private double[][] curve(int finger){
+		int last = tips.size() - 1, steps = 4;
+		double[][] path = new double[last * steps + 1][];
+		for (int k = 0; k < last; k++){
+			double[] a = tips.get(Math.max(0, k - 1))[finger], b = tips.get(k)[finger], c = tips.get(k + 1)[finger], d = tips.get(Math.min(last, k + 2))[finger];
+			for (int n = 0; n < steps; n++){
+				double u = n / (double)steps, u2 = u * u, u3 = u2 * u;
+				double[] p = path[k * steps + n] = new double[3];
+				for (int i = 0; i < 3; i++) p[i] = 0.5D * (2 * b[i] + (c[i] - a[i]) * u + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * u2 + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * u3);
+			}
+		}
+		path[last * steps] = tips.get(last)[finger];
+		return path;
+	}
+
 	/** Lines behind the fingertips while the hand strikes. */
 	private void trail(Minecraft mc, double[] wrist, double[][] f, double s, int colour, boolean fast){
 		double now = HandAura.now();
@@ -466,10 +482,9 @@ final class ColossusView {
 		Tessellator t = Tessellator.instance;
 		t.startDrawingQuads();
 		for (int i = 0; i < 5; i++){
-			double[][] path = new double[tips.size()][];
-			for (int k = 0; k < path.length; k++) path[k] = tips.get(k)[i];
-			HandAura.ribbon(t, path, 0.30D * s, (colour >> 16 & 255) / 255F, (colour >> 8 & 255) / 255F, (colour & 255) / 255F, 0.75D, now, false);
-			HandAura.ribbon(t, path, 0.09D * s, 1.0F, 0.9F, 0.8F, 0.9D, now, false);
+			double[][] path = curve(i);
+			HandAura.blade(t, path, 0.34D * s, (colour >> 16 & 255) / 255F, (colour >> 8 & 255) / 255F, (colour & 255) / 255F, 0.85D);
+			HandAura.blade(t, path, 0.10D * s, 1.0F, 0.9F, 0.8F, 0.95D);
 		}
 		t.draw();
 	}
