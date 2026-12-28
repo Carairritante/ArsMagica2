@@ -29,6 +29,7 @@ import java.util.Set;
  * rings around its box). The wrapping takes a box, so it fits creatures, players, items and later blocks.
  */
 public final class HandAura {
+	private static final am2.cinematics.scene.Pose.Key grip = new am2.cinematics.scene.Pose.Key();
 	static final ResourceLocation STRAND = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/fio.png");
 	static final ResourceLocation GLOW = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/brilho.png");
 	static final ResourceLocation STAR = new ResourceLocation("arsmagica2", "textures/misc/vfx/asas/estrela.png");
@@ -368,11 +369,21 @@ public final class HandAura {
 		return new double[]{-Math.sin(yaw) * flat, -Math.sin(pitch), Math.cos(yaw) * flat};
 	}
 
-	/** A hand on the body: both arms are raised along the look, the left one leaning inwards. */
+	/** The Colossus follows the posed wrist. Arcane Hand retains its aimed-bow anchors. */
 	private static double[] hand(Minecraft mc, EntityLivingBase caster, float pt, boolean right){
 		if (!(caster instanceof EntityPlayer)){
 			double[] eye = eye(mc, caster, pt);
 			return new double[]{eye[0], eye[1] - 0.5D, eye[2]};
+		}
+		if (HandClient.colossusPose((EntityPlayer)caster, pt, grip)){
+			double[] at = new double[3];
+			am2.cinematics.scene.Pose.hand(grip, right, at);
+			float yaw = caster.prevRenderYawOffset + net.minecraft.util.MathHelper.wrapAngleTo180_float(caster.renderYawOffset - caster.prevRenderYawOffset) * pt;
+			am2.cinematics.scene.Scene.rotate(at, yaw, at);
+			at[0] += caster.lastTickPosX + (caster.posX - caster.lastTickPosX) * pt;
+			at[1] += caster.lastTickPosY + (caster.posY - caster.lastTickPosY) * pt - caster.yOffset;
+			at[2] += caster.lastTickPosZ + (caster.posZ - caster.lastTickPosZ) * pt;
+			return at;
 		}
 		double[] eye = eye(mc, caster, pt), f = look(caster, pt);
 		double body = Math.toRadians(caster.prevRenderYawOffset + (caster.renderYawOffset - caster.prevRenderYawOffset) * pt);

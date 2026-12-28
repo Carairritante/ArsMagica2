@@ -56,6 +56,8 @@ public final class ArcaneHand {
 	public static final int DEFAULT_COLOR = 0xCC4CB3;
 
 	private static final class Hold {
+		boolean colossus;
+		byte gesture;
 		EntityPlayerMP caster;
 		World world;
 		final List<Entity> targets = new ArrayList<Entity>();
@@ -176,6 +178,7 @@ public final class ArcaneHand {
 		long now = caster.worldObj.getTotalWorldTime();
 		double range = HandRules.range(SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0));
 		Hold hold = new Hold();
+		hold.colossus = grand;
 		hold.caster = caster;
 		hold.world = caster.worldObj;
 		hold.range = range;
@@ -353,6 +356,7 @@ public final class ArcaneHand {
 
 	/** Throws everything the hand holds, along the caster's look. */
 	private static void throwAll(EntityPlayerMP caster, Hold hold){
+		hold.gesture = 1;
 		double[] look = look(caster);
 		for (Entity target : hold.targets){
 			if (target.isDead) continue;
@@ -401,6 +405,7 @@ public final class ArcaneHand {
 		EntityLivingBase living = (EntityLivingBase)target;
 		double max = living.getMaxHealth();
 		if (!charge(caster, HandRules.crushCost(max))) return false;
+		hold.gesture = 2;
 		int level = ExtendedProperties.For(caster).getMagicLevel();
 		boolean kills = player || HandRules.crushKills(max, level, hold.crushParts);
 		living.hurtResistantTime = 0;
@@ -1077,6 +1082,7 @@ public final class ArcaneHand {
 		int count = holding ? Math.min(HandRules.COLOSSUS_MAX, hold.targets.size()) : 0;
 		writer.add(count);
 		for (int i = 0; i < count; i++) writer.add(hold.targets.get(i).getEntityId());
+		if (hold.colossus) writer.add(hold.gesture);
 		byte[] data = writer.generate();
 		if (caster.playerNetServerHandler != null) AMNetHandler.INSTANCE.sendPacketToClientPlayer(caster, AMPacketIDs.TK_HAND, data);
 		if (!(hold.world instanceof WorldServer)) return;

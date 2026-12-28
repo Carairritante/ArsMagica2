@@ -1,6 +1,8 @@
 package am2.client.arsenal;
 
 import am2.AMCore;
+import am2.cinematics.client.GoldenPose;
+import am2.cinematics.scene.Pose;
 import am2.client.arsenal.ArsenalScene.Fake;
 import am2.client.arsenal.ArsenalScene.Gate;
 import am2.client.arsenal.ArsenalScene.Shot;
@@ -27,7 +29,6 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -84,10 +85,11 @@ public final class ArsenalRenderer {
 		/** The boss every gate is turned on, or -1; with it the aimed point may be off to a side. */
 		int focus = -1;
 		double aimSide;
-		int ticks, fireTick = -1, idle;
-		boolean fired;
+		volatile int ticks;
+		int fireTick = -1, idle;
+		volatile boolean fired;
 		/** When it was told to stop, on the clock that never waits ({@link #anim}). */
-		double stopAt = -1.0D;
+		volatile double stopAt = -1.0D;
 		/** Creatures in the field, in the scene's frame: x, y, z each. */
 		double[] targets = new double[0];
 		/** The Infinity Sword is among the swords: it is the giant one. How far ahead the caster aimed, and the radius it reaches. */
@@ -133,7 +135,20 @@ public final class ArsenalRenderer {
 		}
 	}
 
-	private static final List<Show> SHOWS = new ArrayList<Show>();
+	private static final List<Show> SHOWS = new java.util.concurrent.CopyOnWriteArrayList<Show>();
+
+	public static boolean castingPose(int caster, int dimension, float partial, Pose.Key pose){
+		Show current = null;
+		for (Show show : SHOWS)
+			if (show.casterId == caster && show.dimension == dimension) current = show;
+		if (current == null) return false;
+		double age = current.ticks + (double)partial;
+		double release = current.fired ? age - current.fireTick :
+				current.stopAt < 0 ? -1 : Math.max(0, age - current.stopAt * 20);
+		if (release >= 21) return false;
+		GoldenPose.arsenal(pose, age, release, current.fired);
+		return pose.weight > .001;
+	}
 
 	/** ARSENAL_SHOW packet. */
 	public static void onPacket(AMDataReader data){
@@ -176,8 +191,9 @@ public final class ArsenalRenderer {
 				show.chained = chained;
 				show.chainFrom = show.ticks;
 			}else if (kind == 1){
-				show.fired = true;
+				if (show.fired) return;
 				show.fireTick = show.ticks;
+				show.fired = true;
 				if (isLocal(show)) ArsenalCamera.end(Minecraft.getMinecraft());
 			}else if (!show.fired){
 				stop(show);
@@ -283,12 +299,11 @@ public final class ArsenalRenderer {
 	public void tick(TickEvent.ClientTickEvent event){
 		if (event.phase != TickEvent.Phase.END || SHOWS.isEmpty()) return;
 		Minecraft mc = Minecraft.getMinecraft();
-		for (Iterator<Show> it = SHOWS.iterator(); it.hasNext(); ){
-			Show show = it.next();
+		for (Show show : SHOWS){
 			if (mc.theWorld == null || mc.theWorld.provider.dimensionId != show.dimension){
 				am2.LogHelper.info("Arsenal show dropped: other dimension");
 				if (isLocal(show)) ArsenalCamera.end(mc);
-				it.remove();
+				SHOWS.remove(show);
 				continue;
 			}
 			if (mc.isGamePaused()) continue;
@@ -304,7 +319,7 @@ public final class ArsenalRenderer {
 			if (over){
 				am2.LogHelper.info("Arsenal show over at tick %d", show.ticks);
 				if (isLocal(show)) ArsenalCamera.end(mc);
-				it.remove();
+				SHOWS.remove(show);
 				continue;
 			}
 			if (show.fired && show.stopAt < 0 && show.ticks % 4 == 0 && t < ArsenalScene.SHOOT_TO) gather(mc.theWorld, show);

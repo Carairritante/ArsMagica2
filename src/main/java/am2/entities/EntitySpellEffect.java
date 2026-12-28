@@ -2070,7 +2070,7 @@ public class EntitySpellEffect extends Entity{
 				this.tornadoRadius, remTicks, this.tornadoDuration,
 				this.getSpellColor(), this.tornadoActiveElement,
 				(byte) this.tornadoTier, this.tornadoCelestial,
-				bIds, bMetas, bXs, bYs, bZs, count
+				bIds, bMetas, bXs, bYs, bZs, count, this.casterEntityID, this.ticksExisted
 		);
 	}
 

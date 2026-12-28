@@ -1,5 +1,7 @@
 package am2.client.telekinesis;
 
+import am2.cinematics.client.GoldenPose;
+import am2.cinematics.scene.Pose;
 import am2.AMCore;
 import am2.AMKeyBindings;
 import am2.api.spell.ItemSpellBase;
@@ -48,11 +50,30 @@ public final class HandClient {
 		int colour;
 		int[] targets;
 		int silent;
+		boolean colossus;
+		int age, release = -1, action;
+		double mass;
+		float pitch;
 		final double born = HandAura.now();
 		HandHum hum;
 	}
 
 	private static final Map<Integer, Hand> HANDS = new HashMap<Integer, Hand>();
+	private static final Map<Integer, Hand> RELEASING = new HashMap<Integer, Hand>();
+
+	public static boolean colossusPose(EntityPlayer player, float partial, Pose.Key pose){
+		synchronized (HANDS){
+			int id = player.getEntityId();
+			Hand hand = HANDS.get(id);
+			if (hand == null) hand = RELEASING.get(id);
+			if (hand == null || !hand.colossus) return false;
+			double time = hand.age + (double)partial;
+			double pitch = hand.release < 0 ? player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partial : hand.pitch;
+			GoldenPose.colossus(pose, time, hand.release < 0 ? -1 : time - hand.release, hand.mass, pitch, hand.action);
+			return pose.weight > .001;
+		}
+	}
+
 	private boolean attackWasDown = true, tearWasDown = true;
 	private static boolean drawFailed;
 
@@ -70,13 +91,21 @@ public final class HandClient {
 		int count = Math.max(0, Math.min(HandRules.COLOSSUS_MAX, data.getInt()));
 		int[] targets = new int[count];
 		for (int i = 0; i < count; i++) targets[i] = data.getInt();
+		int gesture = data.remaining() > 0 ? data.getByte() : -1;
 		synchronized (HANDS){
 			if (!holding || count == 0){
-				HANDS.remove(caster);
+				Hand old = HANDS.remove(caster);
+				if (old != null && old.colossus){
+					old.action = gesture;
+					old.release = old.age;
+					RELEASING.put(caster, old);
+				}
 				return;
 			}
 			Hand hand = HANDS.get(caster);
 			if (hand == null) HANDS.put(caster, hand = new Hand());
+			RELEASING.remove(caster);
+			hand.colossus = gesture >= 0;
 			hand.distance = distance;
 			hand.colour = colour;
 			hand.targets = targets;
@@ -130,10 +159,15 @@ public final class HandClient {
 		synchronized (HANDS){
 			if (mc.theWorld == null){
 				HANDS.clear();
+				RELEASING.clear();
 				HeldClient.clear();
 				HandImpacts.clear();
 				HandGibs.clear();
 				return;
+			}
+			for (Iterator<Hand> it = RELEASING.values().iterator(); it.hasNext(); ){
+				Hand h = it.next();
+				if (++h.age - h.release >= 16) it.remove();
 			}
 			HandImpacts.tick(mc);
 			HandGibs.tick(mc);
@@ -142,6 +176,15 @@ public final class HandClient {
 				if (++e.getValue().silent > FORGET_TICKS){
 					it.remove();
 					continue;
+				}
+				Hand h = e.getValue();
+				if (h.colossus){
+					h.age++;
+					Entity player = mc.theWorld.getEntityByID(e.getKey());
+					if (player != null){
+						h.mass = weight(player);
+						h.pitch = player.rotationPitch;
+					}
 				}
 				follow(mc, e.getKey(), e.getValue());
 				hum(mc, e.getKey(), e.getValue());
@@ -199,7 +242,10 @@ public final class HandClient {
 	/** Whoever holds something raises the arms along the look; the player renderer lowers them again. */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void raiseArms(RenderPlayerEvent.Pre event){
-		if (!holds(event.entityPlayer)) return;
+		synchronized (HANDS){
+			Hand h = HANDS.get(event.entityPlayer.getEntityId());
+			if (h == null || (h.colossus && !AMCore.config.NoGFX())) return;
+		}
 		// model mods replace parts of the renderer: whatever is missing is left alone
 		if (event.renderer.modelBipedMain != null) event.renderer.modelBipedMain.aimedBow = true;
 		if (event.renderer.modelArmorChestplate != null) event.renderer.modelArmorChestplate.aimedBow = true;

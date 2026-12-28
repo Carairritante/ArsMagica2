@@ -573,6 +573,7 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			bz[i] = rdr.getInt();
 		}
 
+		if (rdr.remaining() >= 8) am2.cinematics.client.GoldenCasting.tornado(rdr.getInt(), entityId, rdr.getInt());
 		am2.client.vfx.TornadoVFX.handleTornadoPacket(
 				entityId, cx, cy, cz, radius, remainingTicks, totalDuration, customColor, element, fujitaTier, celestialMode,
 				blockIds, metas, bx, by, bz, count
