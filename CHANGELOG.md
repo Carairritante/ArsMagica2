@@ -6,6 +6,15 @@
 - Visual, travessia, custos de mana, exaustão e receita não mudam. Quem já a conhece continua com ela.
 - O contador de magias Prata da Jornada mostra o total certo, 16.
 
+## CR-47 — 28/12/2026 (Mão do Colosso)
+
+- **Mão do Colosso** ganhou um braço gigante em 3D, com dedos articulados que se fecham em volta do alvo, veias de luz e runas. Ele sai de uma fenda, se forma a partir de fragmentos, cresce com o tamanho da criatura e repete o gesto do conjurador.
+- **Golpes novos**: ataque arremessa com impulso, agachar + ataque bate o alvo no chão e deixa a marca da mão, botão do meio esmaga mesmo sem Desmembrar. O que está preso também serve de porrete. Uma dica na tela mostra os controles nas primeiras vezes.
+- **Mais força**: alcance de 28 a 60 blocos, criaturas grandes voam quase tão longe quanto as pequenas, dano em área e dano que cresce com a vida do alvo (no máximo 400 por golpe).
+- **Chefes** podem ser segurados por até 8 s, menos 1 s por golpe, com 10 s de descanso. Ficam de fora o Dragão do Fim, o Orathion e os NPCs.
+- **Rocha**: mirando no chão, a mão arranca um pedaço do terreno para arremessar. Agachado, pega um bloco só.
+- Configurações novas: `Colossus_Grabs_Bosses` e `Colossus_Terrain`. Detalhes em `docs/mao-do-colosso.md`.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

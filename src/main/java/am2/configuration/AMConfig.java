@@ -63,6 +63,8 @@ public class AMConfig extends Configuration{
 	private final String KEY_TelekinesisMaxSize = "Telekinesis_Max_Size";
 	private final String KEY_TelekinesisPlayers = "Telekinesis_Players";
 	private final String KEY_TelekinesisCrushPlayers = "Telekinesis_Crush_Players";
+	private final String KEY_ColossusGrabsBosses = "Colossus_Grabs_Bosses";
+	private final String KEY_ColossusTerrain = "Colossus_Terrain";
 	private final String KEY_TelekinesisBlocks = "Telekinesis_Blocks";
 	private final String KEY_SlashBlocks = "Slash_Blocks";
 	private final String KEY_WorldSlashManaCost = "World_Slash_Mana_Cost";
@@ -295,6 +297,7 @@ public class AMConfig extends Configuration{
 	private double TelekinesisMaxSize;
 	private String TelekinesisPlayers;
 	private boolean TelekinesisCrushPlayers;
+	private boolean ColossusGrabsBosses, ColossusTerrain;
 	private boolean TelekinesisBlocks;
 	private boolean SlashBlocks;
 	private boolean SlashImpactFrames, GuardianScreenEffects;
@@ -468,6 +471,8 @@ public class AMConfig extends Configuration{
 		TelekinesisHand = get(CATEGORY_GENERAL, KEY_TelekinesisHand, true, "Channel + Arcane Hand grabs, holds and throws creatures and items. False: the Arcane Hand part does nothing.").getBoolean(true);
 		TelekinesisMaxSize = Math.max(0.0, Math.min(200.0, get(CATEGORY_GENERAL, KEY_TelekinesisMaxSize, 8.0, "Biggest creature the Telekinesis hand grabs, as body volume in blocks (width x width x height): a cow is about 1.1, an iron golem 5.7, a ghast 64.").getDouble(8.0)));
 		TelekinesisCrushPlayers = get(CATEGORY_GENERAL, KEY_TelekinesisCrushPlayers, false, "The Colossus Hand with Dismembering dismembers players too: they are killed, torn apart limb by limb, with a message in the chat. Needs PvP and the Telekinesis_Players rules.").getBoolean(false);
+		ColossusGrabsBosses = get(CATEGORY_GENERAL, KEY_ColossusGrabsBosses, true, "The Colossus Hand (Golden) also grabs bosses, for a few seconds until they break free. Never the Ender Dragon nor Orathion.").getBoolean(true);
+		ColossusTerrain = get(CATEGORY_GENERAL, KEY_ColossusTerrain, true, "Slamming something on the ground with the Colossus Hand (Golden) leaves the print of the hand: a limited number of blocks, only where the player may break them.").getBoolean(true);
 		TelekinesisPlayers = get(CATEGORY_GENERAL, KEY_TelekinesisPlayers, "pvp", "Players the Telekinesis hand may grab. pvp: with PvP on and outside the caster's team. consent: only who is crouching. off: nobody.").getString();
 		TelekinesisProjectiles = get(CATEGORY_GENERAL, KEY_TelekinesisProjectiles, true, "Whether the Telekinesis hand catches projectiles (arrows, fireballs, wither skulls, snowballs, eggs, splash potions, lit TNT) and throws them back.").getBoolean(true);
 		TelekinesisSpells = get(CATEGORY_GENERAL, KEY_TelekinesisSpells, true, "Whether the Telekinesis hand also catches spells in flight (Projectile shape and Playground missiles) of other casters. Needs Telekinesis_Projectiles.").getBoolean(true);
@@ -1036,6 +1041,14 @@ public class AMConfig extends Configuration{
 
 	public boolean telekinesisCrushPlayers(){
 		return TelekinesisCrushPlayers;
+	}
+
+	public boolean colossusGrabsBosses(){
+		return ColossusGrabsBosses;
+	}
+
+	public boolean colossusTerrain(){
+		return ColossusTerrain;
 	}
 
 	public String telekinesisPlayers(){

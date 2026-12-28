@@ -9,6 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import org.lwjgl.opengl.GL11;
@@ -28,6 +29,8 @@ final class HandImpacts {
 	private static final double BURST_SECONDS = 0.55D;
 	private static final int TRAIL_POINTS = 14, TRAIL_TICKS = 60;
 
+	private static final net.minecraft.util.ResourceLocation SEAL = new net.minecraft.util.ResourceLocation("arsmagica2", "textures/misc/vfx/asas/sigilo.png");
+
 	private static final class Trail {
 		int entity, colour, ticks;
 		boolean over;
@@ -39,6 +42,9 @@ final class HandImpacts {
 		int colour;
 		/** A grab: the ring closes in instead of spreading. */
 		boolean closing;
+		/** A landing or a crush of the Colossus Hand: longer, wider, with its seal on the ground. */
+		boolean great, seal;
+		double seconds = BURST_SECONDS;
 		/** Which way the surface hit faces: the ring spreads across it. */
 		double[] face = {0, 1, 0};
 		/** Sparks flying out: direction and speed. */
@@ -87,7 +93,13 @@ final class HandImpacts {
 		burst.born = HandAura.now();
 		burst.closing = kind == Impacts.GRAB;
 		burst.strength = Math.max(0.2D, Math.min(2.6D, strength));
-		int sparks = burst.closing ? 10 : (int)(8 + 10 * burst.strength);
+		burst.great = kind == Impacts.SLAM || kind == Impacts.LAND || kind == Impacts.CRUSH;
+		if (burst.great){
+			burst.seal = kind == Impacts.SLAM;
+			burst.seconds = kind == Impacts.CRUSH ? 0.45D : 0.95D;
+			burst.strength = Math.max(1.2D, Math.min(6.0D, (kind == Impacts.CRUSH ? 0.6D : 1.6D) + strength * 0.9D));
+		}
+		int sparks = burst.closing ? 10 : (int)(8 + 10 * Math.min(3.0D, burst.strength));
 		if (AMCore.config.LowGFX()) sparks /= 2;
 		burst.sparks = new double[sparks][];
 		for (int i = 0; i < sparks; i++){
@@ -95,15 +107,32 @@ final class HandImpacts {
 			double speed = 0.6D + RANDOM.nextDouble() * 0.8D, flat = Math.cos(Math.min(1.4D, Math.abs(up)));
 			burst.sparks[i] = new double[]{Math.cos(angle) * flat * speed, Math.sin(up) * speed, Math.sin(angle) * flat * speed};
 		}
-		if (!burst.closing) burst.face = face(entity);
+		if (!burst.closing && !burst.great) burst.face = face(entity);
 		BURSTS.add(burst);
 		if (burst.closing) return;
 		end(entity);
 		Block block = Block.getBlockById(blockId);
+		if (burst.great && kind != Impacts.CRUSH){
+			// struck this hard, a meadow throws up its earth
+			if (block == Blocks.grass) block = Blocks.dirt;
+			quake(mc, burst, block, meta);
+		}
 		if (block != null && block != Blocks.air)
 			GroundSkim.burst(mc.theWorld, DUST, x, y, z, block, meta, Math.min(1.0D, burst.strength / 1.8D), HandAura.now());
 		double distance = mc.thePlayer.getDistance(x, y, z);
 		if (distance < 12.0D) FlightClient.shake(Math.min(0.6D, 0.30D * burst.strength) * (1.0D - distance / 12.0D));
+	}
+
+	/** Dust thrown up in a ring round a great landing, and a shake felt from further away. */
+	private static void quake(Minecraft mc, Burst burst, Block block, int meta){
+		double distance = mc.thePlayer.getDistance(burst.x, burst.y, burst.z);
+		if (distance < 40.0D) FlightClient.shake(Math.min(1.1D, 0.35D + 0.15D * burst.strength) * (1.0D - distance / 40.0D));
+		if (block == null || block == Blocks.air) return;
+		int round = AMCore.config.LowGFX() ? 3 : 7;
+		for (int i = 0; i < round; i++){
+			double a = i * Math.PI * 2 / round, far = 0.7D + 0.7D * burst.strength;
+			GroundSkim.burst(mc.theWorld, DUST, burst.x + Math.cos(a) * far, burst.y + 0.1D, burst.z + Math.sin(a) * far, block, meta, 0.8D, HandAura.now());
+		}
 	}
 
 	/** Flying flat it hit something upright, so the ring stands facing it; falling, it lies on the ground. */
@@ -124,8 +153,10 @@ final class HandImpacts {
 
 	static void tick(Minecraft mc){
 		double now = HandAura.now();
-		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); )
-			if (now - it.next().born > BURST_SECONDS) it.remove();
+		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ){
+			Burst burst = it.next();
+			if (now - burst.born > burst.seconds) it.remove();
+		}
 		for (Iterator<double[]> it = CAGES.iterator(); it.hasNext(); )
 			if (now - it.next()[5] > CAGE_SECONDS) it.remove();
 		for (Iterator<Trail> it = TRAILS.iterator(); it.hasNext(); ){
@@ -217,7 +248,7 @@ final class HandImpacts {
 	}
 
 	private static void burst(Minecraft mc, Burst burst, double now, boolean light){
-		double life = (now - burst.born) / BURST_SECONDS;
+		double life = (now - burst.born) / burst.seconds;
 		if (life < 0 || life >= 1) return;
 		float r = ((burst.colour >> 16) & 255) / 255F, g = ((burst.colour >> 8) & 255) / 255F, b = (burst.colour & 255) / 255F;
 		double eased = 1.0D - (1.0D - life) * (1.0D - life), fade = 1.0D - life;
@@ -241,6 +272,7 @@ final class HandImpacts {
 		if (light) HandAura.ribbon(tess, ring, thick * 0.4D, r * 0.4F + 0.6F, g * 0.4F + 0.6F, b * 0.4F + 0.6F, strong, now, false);
 		else HandAura.ribbon(tess, ring, thick, r, g, b, strong * 0.8D, now, false);
 		tess.draw();
+		if (burst.great) wave(mc, tess, burst, centre, eased, fade, r, g, b, light, now);
 		if (!burst.closing){
 			mc.renderEngine.bindTexture(HandAura.GLOW);
 			tess.startDrawingQuads();
@@ -259,6 +291,38 @@ final class HandImpacts {
 			if (light) HandAura.billboard(tess, p, 0.17D * (0.4D + 0.6D * fade), r * 0.4F + 0.6F, g * 0.4F + 0.6F, b * 0.4F + 0.6F, shine);
 			else HandAura.billboard(tess, p, 0.20D * (0.4D + 0.6D * fade), r, g, b, shine * 0.8D);
 		}
+		tess.draw();
+	}
+
+	/** A great landing: rings one after another, spikes of light standing up from the ground and the seal burning on it. */
+	private static void wave(Minecraft mc, Tessellator tess, Burst burst, double[] centre, double eased, double fade, float r, float g, float b, boolean light, double now){
+		if (!burst.seal && burst.seconds < 0.5D) return;
+		mc.renderEngine.bindTexture(HandAura.STRAND);
+		tess.startDrawingQuads();
+		float white = light ? 0.6F : 0.0F;
+		for (int n = 1; n <= 2; n++){
+			double radius = 2.2D * burst.strength * Math.max(0, eased - 0.16D * n) * 1.15D;
+			double[][] ring = new double[41][];
+			for (int k = 0; k < ring.length; k++){
+				double a = k * Math.PI * 2 / (ring.length - 1);
+				ring[k] = new double[]{centre[0] + Math.cos(a) * radius, centre[1] + 0.12D * n, centre[2] + Math.sin(a) * radius};
+			}
+			HandAura.ribbon(tess, ring, 0.35D * burst.strength * fade, r * (1 - white) + white, g * (1 - white) + white, b * (1 - white) + white, 0.8D * fade, now, false);
+		}
+		for (int k = 0; k < 18; k++){
+			double a = k * 2.399963D, far = burst.strength * (0.5D + 0.09D * k) * (0.5D + 0.5D * eased), high = burst.strength * (1.9D - 0.07D * k) * Math.sin(Math.PI * Math.min(1, eased * 0.55D + 0.35D)) * fade;
+			double[] foot = {centre[0] + Math.cos(a) * far, centre[1], centre[2] + Math.sin(a) * far}, tip = {foot[0] + Math.cos(a) * high * 0.45D, foot[1] + high, foot[2] + Math.sin(a) * high * 0.45D};
+			HandAura.blade(tess, new double[][]{foot, {(foot[0] + tip[0]) / 2, (foot[1] + tip[1]) / 2, (foot[2] + tip[2]) / 2}, tip}, 0.42D * burst.strength * fade, r * (1 - white) + white, g * (1 - white) + white * 0.9F, b * (1 - white) + white * 0.8F, 0.95D * fade);
+		}
+		tess.draw();
+		if (!burst.seal || !light) return;
+		mc.renderEngine.bindTexture(SEAL);
+		tess.startDrawingQuads();
+		double half = 1.5D * burst.strength * (0.55D + 0.45D * eased), turn = now * 0.6D, c = Math.cos(turn) * half, s = Math.sin(turn) * half;
+		tess.setColorRGBA_F(1.0F, 0.80F, 0.34F, (float)Math.min(1, fade * 1.4D));
+		double[][] corner = {{-c + s, -s - c, 0, 0}, {-c - s, -s + c, 0, 1}, {c - s, s + c, 1, 1}, {c + s, s - c, 1, 0}};
+		for (double[] k : corner)
+			tess.addVertexWithUV(centre[0] + k[0] - RenderManager.renderPosX, centre[1] + 0.1D - RenderManager.renderPosY, centre[2] + k[1] - RenderManager.renderPosZ, k[2], k[3]);
 		tess.draw();
 	}
 
