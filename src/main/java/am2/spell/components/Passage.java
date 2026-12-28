@@ -19,7 +19,7 @@ import java.util.EnumSet;
 import java.util.Random;
 
 /**
- * Golden Spell, the Arcane Passage: a switch for the caster only. Cast once, the caster walks (or flies) through
+ * Silver Spell, the Arcane Passage: a switch for the caster only. Cast once, the caster walks (or flies) through
  * the blocks around them; cast again, the way closes. While it is on it takes a little of the caster's own mana
  * every second ({@link Phasing}), and it ends by itself when the mana is gone.
  */

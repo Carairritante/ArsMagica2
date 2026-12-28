@@ -585,7 +585,7 @@
     </component>
     <component id="Passage">
       <name>Passagem Arcana</name>
-      <desc>#1Magia Dourada#0 !d Um interruptor para atravessar paredes. Lance uma vez e os blocos ao redor deixam você passar, a pé ou voando; lance de novo e o caminho se fecha. !p #1Despertar#0 !d Exige nível mágico 90, uma habilidade Silver de Utilidade e vitória sobre os Guardiões da Terra e do Ender. A descoberta é um segredo das artes de Dig, Blink e Flight. !p #1Manutenção#0 !d Ligar custa mana; enquanto dura, um pouco da sua própria mana é tirada a cada segundo, e ela se fecha sozinha quando a mana acaba. Rocha-mãe, terreno protegido e blocos que guardam itens continuam fechados.</desc>
+      <desc>#1Magia Prateada#0 !d Um interruptor para atravessar paredes. Lance uma vez e os blocos ao redor deixam você passar, a pé ou voando; lance de novo e o caminho se fecha. !p #1Despertar#0 !d É uma habilidade Prateada da árvore de Utilidade: não se compra com pontos de habilidade (veja Habilidades Prateadas). A descoberta é um segredo das artes de Dig, Blink e Flight. !p #1Manutenção#0 !d Ligar custa mana; enquanto dura, um pouco da sua própria mana é tirada a cada segundo, e ela se fecha sozinha quando a mana acaba. Rocha-mãe, terreno protegido e blocos que guardam itens continuam fechados.</desc>
       <modifiedBy></modifiedBy>
     </component>
     <component id="ColossusHand">
