@@ -1,6 +1,10 @@
 package am2.bosses.orathion;
 
 import am2.AMCore;
+import am2.bosses.orathion.fight.EntityOrathionLimb;
+import am2.worldgen.orathion.OrathionRealm;
+import java.util.ArrayList;
+import java.util.List;
 import cpw.mods.fml.common.ObfuscationReflectionHelper;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityTrackerEntry;
@@ -192,6 +196,17 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		return new double[]{x * c + z * s, (y - posY) / OrathionRig.BLOCKS_PER_UNIT, -x * s + z * c};
 	}
 
+	// Only the client populates this list. A hand can be drawn before or after its owner.
+	private final List<EntityOrathionLimb> hands = new ArrayList<EntityOrathionLimb>();
+
+	public void trackHands(List<EntityOrathionLimb> visible) {
+		hands.clear();
+		if (visible.isEmpty()) return;
+		int arena = OrathionRealm.slotOf(posX);
+		for (EntityOrathionLimb hand : visible)
+			if (OrathionRealm.slotOf(hand.posX) == arena) hands.add(hand);
+	}
+
 	/** How he looks at this instant. */
 	public OrathionFrame frame(float partial) {
 		OrathionFrame f = new OrathionFrame();
@@ -205,7 +220,10 @@ public class EntityOrathion extends EntityLiving implements IBossDisplayData {
 		f.bare = before.bare + (now.bare - before.bare) * partial;
 		f.pulledPlanet = now.pulledPlanet;
 		f.time = fresh ? worldObj.getTotalWorldTime() + partial : clockBefore + (clock - clockBefore) * partial;
-		if (worldObj.isRemote) acting.apply(f, partial);
+		if (worldObj.isRemote) {
+			acting.apply(f, partial);
+			if (f.acting != null) for (EntityOrathionLimb hand : hands) hand.direct(f.acting, posX + .5, partial);
+		}
 		return f;
 	}
 

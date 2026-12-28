@@ -96,4 +96,115 @@ public class OrathionActingTest {
 		}
 		assertTrue(high - low > .7);
 	}
+
+	private static OrathionActing held(OrathionPose pose, int phase) {
+		OrathionActing.Fight fight = new OrathionActing.Fight();
+		OrathionFrame f = frame(pose, 50);
+		fight.tick(phase, 8000, pose, 0, 0);
+		fight.apply(f, 0);
+		return f.acting;
+	}
+
+	@Test public void eachFistLoadsHitsAndRecoversWithoutAnotherPoseChange() {
+		OrathionActing.Fight fight = new OrathionActing.Fight();
+		for (int tick = 0; tick <= 98; tick++) {
+			fight.tick(3, 9000, OrathionPose.FIST, 0, 0);
+			OrathionFrame f = frame(OrathionPose.FIST, tick);
+			fight.apply(f, 0);
+			for (int hit : new int[]{32, 58, 84}) f.acting.strike(tick - hit, false);
+			if (tick < 20) assertEquals(0, f.acting.turn, EPS);
+			if (tick < 26) continue;
+			switch ((tick - 26) % 26) {
+				case 0: assertTrue(f.acting.turn < -5); break;
+				case 6:
+				case 9: assertTrue(f.acting.turn > 7); break;
+				case 20: assertEquals(0, f.acting.turn, EPS); break;
+				default: break;
+			}
+		}
+	}
+
+	@Test public void projectedHandsKeepAllTargetsFixedAndElbowsConnected() {
+		OrathionRig original = new OrathionRig(), visible = new OrathionRig();
+		for (int move = 0; move < 4; move++) {
+			double[][] previous = new double[4][];
+			for (double t = -15; t <= 80; t += .25) {
+				OrathionPose pose = move == 0 ? OrathionPose.FIST : OrathionPose.REACH;
+				OrathionFrame f = frame(pose, t + 45);
+				original.compute(f);
+				f.acting = held(pose, 3);
+				if (move < 2) f.acting.strike(t, move == 1);
+				else if (move == 2) f.acting.sweep(t, t / 17 - 1, 34);
+				else f.acting.grasp(t, Math.max(0, Math.min(1, (t - 35) / 6)));
+				visible.compute(f);
+				assertArrayEquals(OrathionRig.apply(original.body[1], CORE), OrathionRig.apply(visible.body[1], CORE), EPS);
+				assertArrayEquals(OrathionRig.apply(original.body[2], FACE), OrathionRig.apply(visible.body[2], FACE), EPS);
+				for (int i = 0; i < 4; i++) {
+					assertArrayEquals(original.palm(i), visible.palm(i), EPS);
+					float[][] bones = visible.arms[i];
+					double[] elbow = {0, 3.5, 0}, wrist = {0, 6.7, 0};
+					double[] now = OrathionRig.apply(bones[0], elbow);
+					assertArrayEquals(now, OrathionRig.apply(bones[1], elbow), EPS);
+					assertArrayEquals(OrathionRig.apply(bones[1], wrist), OrathionRig.apply(bones[2], wrist), EPS);
+					if (previous[i] != null) {
+						double[] last = previous[i];
+						assertTrue(Math.hypot(now[0] - last[0], Math.hypot(now[1] - last[1], now[2] - last[2])) < .35);
+					}
+					previous[i] = now;
+				}
+			}
+		}
+	}
+
+	@Test public void fourArmsShareTheLoadAndReleaseTheGrip() {
+		OrathionActing punch = held(OrathionPose.FIST, 3), rise = held(OrathionPose.REACH, 3);
+		punch.strike(3, false);
+		rise.strike(3, true);
+		assertEquals(-punch.bank, rise.bank, EPS);
+		for (int i = 0; i < 4; i++) {
+			double angle = punch.arm(i, new double[13]);
+			assertTrue(Math.abs(angle) > 4);
+			for (int j = 0; j < i; j++) assertTrue(Math.abs(angle - punch.arm(j, new double[13])) > 1);
+		}
+		OrathionActing grasp = held(OrathionPose.REACH, 2), free = held(OrathionPose.REACH, 2);
+		grasp.grasp(30, 0);
+		free.grasp(36, 1);
+		double[] closed = new double[13], open = new double[13];
+		grasp.arm(0, closed);
+		assertEquals(0, free.arm(0, open), EPS);
+		assertTrue(closed[12] > open[12] + .5);
+		assertEquals(0, free.lean, EPS);
+	}
+
+	@Test public void sweepMirrorsAndLeavesPointingAlone() {
+		OrathionActing a = held(OrathionPose.REACH, 3), b = held(OrathionPose.REACH, 3);
+		a.sweep(4, -.7, 34);
+		b.sweep(4, .7, 34);
+		assertTrue(a.turn < -5);
+		assertEquals(-a.turn, b.turn, EPS);
+		assertEquals(-a.bank, b.bank, EPS);
+		for (OrathionPose pose : new OrathionPose[]{OrathionPose.POINT, OrathionPose.EXHAUSTED}) {
+			OrathionActing still = held(pose, 3);
+			still.sweep(2, 1, 34);
+			still.strike(1, true);
+			assertEquals(0, still.bank, EPS);
+			assertEquals(0, still.look, EPS);
+		}
+	}
+
+	@Test public void tensionBreathesWhileThePlanetIsHeldAndResetsOnReplay() {
+		OrathionActing a = new OrathionActing();
+		OrathionFrame f = frame(OrathionPose.PULL_PLANET, 16);
+		a.scene(f, 40, 0, 0, 0);
+		double loaded = a.lean;
+		f.time += 32;
+		a.scene(f, 40, 0, 0, 0);
+		assertTrue(a.lean > loaded + 1);
+		f.time -= 32;
+		a.scene(f, 40, 0, 0, 0);
+		assertEquals(loaded, a.lean, EPS);
+		f.slump = 1;
+		a.scene(f, 40, 0, 0, 0);
+		for (int i = 0; i < 4; i++) assertEquals(0, a.arm(i, new double[13]), EPS);
+	}
 }

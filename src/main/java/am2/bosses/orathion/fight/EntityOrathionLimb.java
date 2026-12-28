@@ -1,5 +1,6 @@
 package am2.bosses.orathion.fight;
 
+import am2.bosses.orathion.OrathionActing;
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
@@ -65,6 +66,27 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 
 	public double captureAge(float partial) { return age - warn + partial; }
 
+	private double freed(double clock) {
+		return released < 0 ? 0 : OrathionRules.smooth((clock - released) / 6D);
+	}
+
+	/** Use the same clock and interpolation as the projected hand, regardless of render order. */
+	public void direct(OrathionActing acting, double centre, float partial) {
+		if (isDead) return;
+		double clock = age + (double)partial, t = clock - warn;
+		switch (kind) {
+			case FIST: acting.strike(t, false); break;
+			case RISE: acting.strike(t, true); break;
+			case GRASP: acting.grasp(t, freed(clock)); break;
+			case SWEEP:
+				double x = lastTickPosX + (posX - lastTickPosX) * partial;
+				acting.sweep(t - OrathionStrike.SWEEP_LEAD, (x - centre) / OrathionStrike.SWEEP_EDGE,
+						stay - OrathionStrike.SWEEP_LEAD);
+				break;
+			default: break;
+		}
+	}
+
 	/** Server-only display snapshot, including for clients that start tracking mid-attack. */
 	void signal(int goal, double earned) {
 		dataWatcher.updateObject(GAUGE, OrathionStrike.gauge(goal, earned));
@@ -124,12 +146,12 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	 * (fingers to +y and palm to +z before them), and how closed it is.
 	 */
 	public double[] hand(float partial) {
-		double age = this.age + partial, t = age - warn, leave = OrathionRules.smooth((t - stay) / 22D);
+		double age = this.age + (double)partial, t = age - warn, leave = OrathionRules.smooth((t - stay) / 22D);
 		switch (kind) {
 			case FIST:
 				return OrathionStrike.fist(t, leave);
 			case GRASP:
-				return OrathionStrike.grasp(t, leave, released < 0 ? 0 : OrathionRules.smooth((age - released) / 6D));
+				return OrathionStrike.grasp(t, leave, freed(age));
 			case RISE:
 				return OrathionStrike.passage(t, leave);
 			case SWEEP:

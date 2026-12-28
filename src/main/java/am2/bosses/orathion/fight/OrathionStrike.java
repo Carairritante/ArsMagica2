@@ -4,6 +4,10 @@ package am2.bosses.orathion.fight;
 public final class OrathionStrike {
 	private OrathionStrike() {}
 
+	// During the warning the sweep hand is already visible at the edge of the disc.
+	static final int SWEEP_LEAD = 14;
+	static final double SWEEP_EDGE = 62;
+
 	private static double rise(double t, double start, double end) {
 		return OrathionRules.smooth((t - start) / (end - start));
 	}
@@ -15,9 +19,10 @@ public final class OrathionStrike {
 
 	static double[] fist(double t, double leave) {
 		double turn = 1 - rise(t, -9, 0), curl = rise(t, -9, -1);
+		double cock = rise(t, -12, -6) * (1 - rise(t, -6, 0));
 		double breath = rise(t, 12, 22) * Math.sin((t - 12) * .19);
 		double y = 15.5 + OrathionRules.drop(t, 0) + .86 * settle(t) + 80 * leave;
-		return new double[]{0, y, 0, 180 - 9 * turn, 12 * turn + 2 * settle(t) + .7 * breath,
+		return new double[]{0, y, 0, 180 - 9 * turn - 10 * cock + 4 * settle(t), 12 * turn + 7 * cock - 5 * settle(t) + .7 * breath,
 				.44 + .56 * curl - .035 * Math.abs(breath) - .48 * leave};
 	}
 
@@ -25,7 +30,7 @@ public final class OrathionStrike {
 		// Start below the disc during the lock. The wrist reaches the surface on the damage tick.
 		double up = rise(t, -6, 0), close = rise(t, 4, 15);
 		return new double[]{0, -34 * (1 - up) + 1.35 * settle(t) - 40 * leave, 0,
-				-8 * (1 - up) + 3 * settle(t), 9 * (1 - up) - 4 * close,
+				-15 * (1 - up) + 6 * settle(t), 14 * (1 - up) - 5 * settle(t) - 4 * close,
 				(.9 * close + .08 * rise(t, 16, 24) * Math.sin(t * .23)) * (1 - leave)};
 	}
 

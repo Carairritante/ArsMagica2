@@ -70,8 +70,10 @@ public final class OrathionRig {
 		// Rotate about the actual battle targets. Keep the unmodified chest for the wrist targets.
 		OrathionActing action = f.acting;
 		if (action != null) {
-			body[CHEST] = mul(chest, about(0, 10.75, 1.7, mul(rotate(0, action.turn), rotate(1, action.lean))));
-			body[HEAD] = mul(body[HEAD], about(0, 13.85, 1.4, mul(rotate(0, action.look), rotate(1, action.nod))));
+			float[] torso = mul(rotate(0, action.turn), mul(rotate(1, action.lean), rotate(2, action.bank)));
+			float[] head = mul(rotate(0, action.look), mul(rotate(1, action.nod), rotate(2, -.38 * action.bank)));
+			body[CHEST] = mul(chest, about(0, 10.75, 1.7, torso));
+			body[HEAD] = mul(body[HEAD], about(0, 13.85, 1.4, head));
 		}
 		body[HELM] = body[HEAD];
 		body[HALO] = mul(body[ROOT], translate(0, .12 * Math.sin(t / 140) - 1.0 * f.slump, -.55 * f.slump));

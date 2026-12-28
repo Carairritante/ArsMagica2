@@ -73,4 +73,17 @@ public class OrathionStrikeTest {
 			assertEquals(1 + i * .25, OrathionStrike.earned(OrathionStrike.gauge(5, closed)), EPS);
 		}
 	}
+
+	@Test public void bothWristsUnwindOnlyAfterTheContactHold() {
+		double[] fist = OrathionStrike.fist(0, 0), rise = OrathionStrike.passage(0, 0);
+		assertTrue(OrathionStrike.fist(-6, 0)[3] < fist[3] - 10);
+		for (double t = 0; t <= 3; t += .125) {
+			assertArrayEquals(fist, OrathionStrike.fist(t, 0), EPS);
+			assertArrayEquals(rise, OrathionStrike.passage(t, 0), EPS);
+		}
+		assertTrue(OrathionStrike.fist(6, 0)[3] > fist[3]);
+		assertTrue(OrathionStrike.passage(6, 0)[3] > rise[3]);
+		assertEquals(fist[3], OrathionStrike.fist(12, 0)[3], EPS);
+		assertEquals(rise[3], OrathionStrike.passage(12, 0)[3], EPS);
+	}
 }

@@ -130,12 +130,13 @@ final class OrathionAttacks {
 				dir = -dir;
 				f.boss.setPose(OrathionPose.REACH, 18);
 				OrathionShow.at(f.world, 0, OrathionShow.LINE, f.cx, FLOOR, z, 1, 0, 46D, OrathionRules.SWEEP_HALF, WARN);
-				hand = f.limb(this, EntityOrathionLimb.Kind.SWEEP, f.cx - dir * 62D, FLOOR, z, WARN - 14, PASS + 14);
+				hand = f.limb(this, EntityOrathionLimb.Kind.SWEEP, f.cx - dir * OrathionStrike.SWEEP_EDGE,
+						FLOOR, z, WARN - OrathionStrike.SWEEP_LEAD, PASS + OrathionStrike.SWEEP_LEAD);
 				f.sound("arm", 1F);
 			}
 			if (step == WARN) f.sound("hand_reach", 1F);
 			if (step < WARN || hand == null) return;
-			double at = f.cx + dir * (-62D + 124D * (step - WARN) / PASS);
+			double at = f.cx + dir * (-OrathionStrike.SWEEP_EDGE + 2 * OrathionStrike.SWEEP_EDGE * (step - WARN) / PASS);
 			hand.setPosition(at, FLOOR, z);
 			for (EntityPlayerMP p : f.standing()) {
 				if (Math.abs(p.posX - at) > 5D || Math.abs(p.posZ - z) > OrathionRules.SWEEP_HALF || p.posY > FLOOR + 13D || !met.add(p.getUniqueID())) continue;

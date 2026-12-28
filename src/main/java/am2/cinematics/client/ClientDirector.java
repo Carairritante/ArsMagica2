@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.cinematics.AMCinematics;
@@ -178,6 +179,8 @@ public final class ClientDirector {
     private final ActorRenderer actors = new ActorRenderer();
     private final BodyPerformer performer = new BodyPerformer();
     private final Map<EntityPlayer, EntityOrathionLimb> captures = new IdentityHashMap<EntityPlayer, EntityOrathionLimb>();
+    private final List<EntityOrathion> colossi = new ArrayList<EntityOrathion>();
+    private final List<EntityOrathionLimb> hands = new ArrayList<EntityOrathionLimb>();
     private EntityPlayer posingCaptive;
     private final ModelModSwitch modelMod = new ModelModSwitch();
     private final Random random = new Random();
@@ -242,17 +245,24 @@ public final class ClientDirector {
             veil--;
         }
         captures.clear();
+        hands.clear();
+        // Soltar as referências da arena anterior também na entrada de uma cena ou troca de mundo.
+        for (EntityOrathion boss : colossi) boss.trackHands(hands);
+        colossi.clear();
         if (active == null) {
             // Uma passagem por tick na dimensão da luta, independentemente do número de câmeras ou jogadores.
             if (OrathionRealm.isRealm(mc.theWorld)) {
                 for (Object o : mc.theWorld.loadedEntityList) {
+                    if (o instanceof EntityOrathion) colossi.add((EntityOrathion) o);
                     if (!(o instanceof EntityOrathionLimb)) continue;
                     EntityOrathionLimb hand = (EntityOrathionLimb) o;
+                    if (hand.getKind().hand() && !hand.isDead) hands.add(hand);
                     int id = hand.captiveId();
                     if (id == -1) continue;
                     Entity target = mc.theWorld.getEntityByID(id);
                     if (target instanceof EntityPlayer) captures.put((EntityPlayer) target, hand);
                 }
+                for (EntityOrathion boss : colossi) boss.trackHands(hands);
             }
             return;
         }
