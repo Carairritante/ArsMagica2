@@ -556,7 +556,6 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 		int customColor = rdr.getInt();
 		byte element = rdr.getByte();
 		byte fujitaTier = rdr.getByte();
-		byte celestialMode = rdr.getByte();
 		int count = rdr.getByte() & 0xFF;
 
 		int[] blockIds = new int[count];
@@ -576,7 +575,7 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 		int caster = aged ? rdr.getInt() : -1, age = aged ? rdr.getInt() : -1, formation = aged ? rdr.getInt() : 30;
 		if (caster >= 0) am2.cinematics.client.GoldenCasting.tornado(caster, entityId, age);
 		am2.client.vfx.TornadoVFX.handleTornadoPacket(
-				entityId, cx, cy, cz, radius, remainingTicks, totalDuration, customColor, element, fujitaTier, celestialMode,
+				entityId, cx, cy, cz, radius, remainingTicks, totalDuration, customColor, element, fujitaTier,
 				blockIds, metas, bx, by, bz, count, age, formation
 		);
 

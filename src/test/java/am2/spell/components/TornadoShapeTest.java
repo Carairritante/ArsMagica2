@@ -36,7 +36,7 @@ public class TornadoShapeTest {
 	@Test
 	public void formationAndCollapseAreAddedToTheDuration() {
 		EntitySpellEffect fx = new EntitySpellEffect(null);
-		fx.setTornado(null, null, 0, 64, 0, 32, 260, 7, 0, 0, 8.5f, 0, 1, Tornado.ELEMENT_AIR, 5, Tornado.CELESTIAL_NONE);
+		fx.setTornado(null, null, 0, 64, 0, 32, 260, 7, 0, 0, 8.5f, 0, 1, Tornado.ELEMENT_AIR, 5);
 		assertEquals(260 + TornadoShape.formationTicks(5) + TornadoShape.COLLAPSE, fx.getTicksToExist());
 	}
 }

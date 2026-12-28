@@ -1340,7 +1340,6 @@ public class EntitySpellEffect extends Entity{
 	private byte tornadoElement = 0;
 	private byte tornadoActiveElement = 0;
 	private int tornadoTier = 1;
-	private byte tornadoCelestial = 0;
 	private boolean tornadoPlayerOwned = true;
 	private int tornadoSweep = 0;
 	private int tornadoBlocksLifted = 0;
@@ -1357,7 +1356,7 @@ public class EntitySpellEffect extends Entity{
 			int homingMods, int speedMods, float maxHardness,
 			double dirX, double dirZ
 	){
-		setTornado(caster, stack, x, y, z, radius, durationTicks, damage, homingMods, speedMods, maxHardness, dirX, dirZ, am2.spell.components.Tornado.ELEMENT_AIR, 1, am2.spell.components.Tornado.CELESTIAL_NONE);
+		setTornado(caster, stack, x, y, z, radius, durationTicks, damage, homingMods, speedMods, maxHardness, dirX, dirZ, am2.spell.components.Tornado.ELEMENT_AIR, 1);
 	}
 
 	public void setTornado(
@@ -1367,7 +1366,7 @@ public class EntitySpellEffect extends Entity{
 			int homingMods, int speedMods, float maxHardness,
 			double dirX, double dirZ, byte element
 	){
-		setTornado(caster, stack, x, y, z, radius, durationTicks, damage, homingMods, speedMods, maxHardness, dirX, dirZ, element, 1, am2.spell.components.Tornado.CELESTIAL_NONE);
+		setTornado(caster, stack, x, y, z, radius, durationTicks, damage, homingMods, speedMods, maxHardness, dirX, dirZ, element, 1);
 	}
 
 	public void setTornado(
@@ -1375,7 +1374,7 @@ public class EntitySpellEffect extends Entity{
 			double x, double y, double z,
 			float radius, int durationTicks, float damage,
 			int homingMods, int speedMods, float maxHardness,
-			double dirX, double dirZ, byte element, int fujitaTier, byte celestialMode
+			double dirX, double dirZ, byte element, int fujitaTier
 	){
 		this.dataWatcher.updateObject(WATCHER_TYPE, TYPE_TORNADO);
 		if (caster != null || this.worldObj != null){
@@ -1393,7 +1392,6 @@ public class EntitySpellEffect extends Entity{
 		this.tornadoElement = element;
 		this.tornadoActiveElement = element;
 		this.tornadoTier = Math.max(1, Math.min(5, fujitaTier));
-		this.tornadoCelestial = celestialMode;
 		this.tornadoSweep = 0;
 		this.tornadoBlocksLifted = 0;
 		this.tornadoFed = false;
@@ -1412,10 +1410,10 @@ public class EntitySpellEffect extends Entity{
 	}
 
 	public void refreshTornado(float radius, float damage, int homingMods, int speedMods, float maxHardness, byte element){
-		refreshTornado(radius, damage, homingMods, speedMods, maxHardness, element, this.tornadoTier, this.tornadoCelestial);
+		refreshTornado(radius, damage, homingMods, speedMods, maxHardness, element, this.tornadoTier);
 	}
 
-	public void refreshTornado(float radius, float damage, int homingMods, int speedMods, float maxHardness, byte element, int fujitaTier, byte celestialMode){
+	public void refreshTornado(float radius, float damage, int homingMods, int speedMods, float maxHardness, byte element, int fujitaTier){
 		this.tornadoRadius = Math.max(this.tornadoRadius, Math.max(4.5f, Math.min(40.0f, radius)));
 		this.tornadoDamage = Math.max(this.tornadoDamage, Math.max(1.0f, damage));
 		this.tornadoHoming = Math.max(this.tornadoHoming, homingMods);
@@ -1425,9 +1423,6 @@ public class EntitySpellEffect extends Entity{
 		if (element != am2.spell.components.Tornado.ELEMENT_AIR){
 			this.tornadoElement = element;
 			this.tornadoActiveElement = element;
-		}
-		if (celestialMode != am2.spell.components.Tornado.CELESTIAL_NONE){
-			this.tornadoCelestial = celestialMode;
 		}
 		int pulseEnd = this.ticksExisted + 55 + am2.spell.components.TornadoShape.COLLAPSE;
 		int nextEnd = Math.max(this.getTicksToExist(), pulseEnd);
@@ -1445,10 +1440,6 @@ public class EntitySpellEffect extends Entity{
 
 	public int getTornadoTier(){
 		return this.tornadoTier;
-	}
-
-	public byte getTornadoCelestial(){
-		return this.tornadoCelestial;
 	}
 
 	public boolean isTornado(){
@@ -1583,8 +1574,6 @@ public class EntitySpellEffect extends Entity{
 		double formed = am2.spell.components.TornadoShape.formed(this.ticksExisted, this.tornadoFormation);
 		boolean touched = formed >= 1.0;
 		boolean landing = this.ticksExisted == this.tornadoFormation;
-		boolean isSolar = (this.tornadoCelestial == am2.spell.components.Tornado.CELESTIAL_SOLAR);
-		boolean isLunar = (this.tornadoCelestial == am2.spell.components.Tornado.CELESTIAL_LUNAR);
 
 		if (this.ticksExisted % 5 == 0){
 			this.tornadoActiveElement = resolveTerrainTornadoElement(radius);
@@ -1646,8 +1635,8 @@ public class EntitySpellEffect extends Entity{
 			}
 		}
 
-		// 2. Vortex Suction, Tangential Swirl, Lift & Elemental/Celestial Synergy Damage on nearby entities
-		double pullMult = 1.38 + (this.tornadoTier - 1) * 0.14 + (isLunar ? 0.35 : 0.0);
+		// 2. Vortex Suction, Tangential Swirl, Lift & Elemental Synergy Damage on nearby entities
+		double pullMult = 1.38 + (this.tornadoTier - 1) * 0.14;
 		double pullRadius = radius * pullMult;
 		AxisAlignedBB vortexBox = AxisAlignedBB.getBoundingBox(
 				this.posX - pullRadius, this.posY - 3.0, this.posZ - pullRadius,
@@ -1696,7 +1685,7 @@ public class EntitySpellEffect extends Entity{
 				net.minecraft.entity.item.EntityFallingBlock fb = (net.minecraft.entity.item.EntityFallingBlock) ent;
 				TornadoLanding.mark(fb, sourceCaster);
 				if (endingFling || heightFrac > 0.65 || fb.field_145812_b >= 36){
-					double flingMult = isSolar ? 1.50 : (1.22 + this.tornadoTier * 0.07);
+					double flingMult = 1.22 + this.tornadoTier * 0.07;
 					fb.motionX = dirX * flingMult + tangX * 0.65;
 					fb.motionY = Math.max(fb.motionY, 0.58 + this.tornadoTier * 0.05);
 					fb.motionZ = dirZ * flingMult + tangZ * 0.65;
@@ -1719,15 +1708,14 @@ public class EntitySpellEffect extends Entity{
 
 			boolean flingingOut = (endingFling || heightFrac > 0.85);
 			if (flingingOut){
-				double flingMult = isSolar ? 1.42 : (1.15 + this.tornadoTier * 0.07);
+				double flingMult = 1.15 + this.tornadoTier * 0.07;
 				ent.motionX = dirX * flingMult + tangX * 0.72;
 				ent.motionY = Math.max(ent.motionY, 0.58 + this.tornadoTier * 0.05);
 				ent.motionZ = dirZ * flingMult + tangZ * 0.72;
 				// Preserve & seed fall distance on ejection so high-altitude throws inflict real landing damage
 				ent.fallDistance = Math.max(ent.fallDistance, 4.0f + this.tornadoTier * 1.5f);
 			}else{
-				double lunarPullBoost = isLunar ? 1.32 : 1.0;
-				double pullStrength = ((1.0 - distXZ / pullRadius) * 0.22 + 0.08) * lunarPullBoost;
+				double pullStrength = (1.0 - distXZ / pullRadius) * 0.22 + 0.08;
 				double radialError = idealRing - distXZ;
 				double radialForce = Math.max(-0.30, Math.min(0.30, radialError * 0.14));
 				double swirlSpeed = 0.40 + this.tornadoTier * 0.03 + (1.0 - Math.min(1.0, distXZ / pullRadius)) * 0.34;
@@ -1741,7 +1729,7 @@ public class EntitySpellEffect extends Entity{
 			if (landing && distXZ <= radius) ent.motionY = Math.max(ent.motionY, 0.85);
 			ent.velocityChanged = true;
 
-			if (ent instanceof EntityLivingBase && (landing || this.ticksExisted % dmgInterval == 0) && distXZ <= radius * (isLunar ? 1.30 : 1.15)){
+			if (ent instanceof EntityLivingBase && (landing || this.ticksExisted % dmgInterval == 0) && distXZ <= radius * 1.15){
 				EntityLivingBase victim = (EntityLivingBase) ent;
 				DamageSource dmgSrc;
 				float tierMult = am2.spell.components.Tornado.getTierDamageMultiplier(this.tornadoTier);
@@ -1776,15 +1764,6 @@ public class EntitySpellEffect extends Entity{
 					dmgSrc = tornadoDamageSource(sourceCaster, am2.spell.components.Tornado.ELEMENT_AIR);
 				}else{
 					dmgSrc = tornadoDamageSource(sourceCaster, am2.spell.components.Tornado.ELEMENT_AIR);
-				}
-
-				// High-tier Celestial specializations (F4-F5)
-				if (this.tornadoTier >= 4){
-					if (isSolar){
-						victim.setFire(4);
-					}else if (isLunar){
-						victim.addPotionEffect(new PotionEffect(Potion.weakness.id, 80, 1));
-					}
 				}
 
 				// Controlled i-frame bypass so rapid F4/F5 & Lightning hits connect reliably
@@ -2098,7 +2077,7 @@ public class EntitySpellEffect extends Entity{
 				this.posX, this.posY, this.posZ,
 				this.tornadoRadius, remTicks, this.tornadoDuration,
 				this.getSpellColor(), this.tornadoActiveElement,
-				(byte) this.tornadoTier, this.tornadoCelestial,
+				(byte) this.tornadoTier,
 				bIds, bMetas, bXs, bYs, bZs, count, this.casterEntityID, this.ticksExisted, this.tornadoFormation
 		);
 	}

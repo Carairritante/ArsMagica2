@@ -256,18 +256,18 @@ public class AMNetHandler{
 			World world, int tornadoEntityId,
 			double cx, double cy, double cz,
 			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
-			byte fujitaTier, byte celestialMode,
+			byte fujitaTier,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count
 	){
 		sendTornadoDebrisToClients(world, tornadoEntityId, cx, cy, cz, radius, remainingTicks, totalDuration,
-				customColor, element, fujitaTier, celestialMode, blockIds, metas, bx, by, bz, count, -1, -1, 0);
+				customColor, element, fujitaTier, blockIds, metas, bx, by, bz, count, -1, -1, 0);
 	}
 
 	public void sendTornadoDebrisToClients(
 			World world, int tornadoEntityId,
 			double cx, double cy, double cz,
 			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
-			byte fujitaTier, byte celestialMode,
+			byte fujitaTier,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count,
 			int caster, int age, int formation
 	){
@@ -281,7 +281,6 @@ public class AMNetHandler{
 				.add(customColor)
 				.add(element)
 				.add(fujitaTier)
-				.add(celestialMode)
 				.add((byte) capped);
 		for (int i = 0; i < capped; i++){
 			writer.add(blockIds[i]).add((byte) (metas[i] & 0xF)).add(bx[i]).add(by[i]).add(bz[i]);

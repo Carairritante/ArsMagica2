@@ -107,7 +107,6 @@ public final class TornadoVFX {
 		int customColor;
 		byte element;
 		int tier;
-		byte celestial;
 		long bornMs, syncMs, touchMs, endMs, frameMs;
 		int formation;
 		boolean aged;
@@ -199,11 +198,11 @@ public final class TornadoVFX {
 			int entityId,
 			double cx, double cy, double cz,
 			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
-			byte fujitaTier, byte celestialMode,
+			byte fujitaTier,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count
 	) {
 		handleTornadoPacket(entityId, cx, cy, cz, radius, remainingTicks, totalDuration, customColor, element,
-				fujitaTier, celestialMode, blockIds, metas, bx, by, bz, count, -1, SHORT_FORMATION);
+				fujitaTier, blockIds, metas, bx, by, bz, count, -1, SHORT_FORMATION);
 	}
 
 	/** An age below zero means that the sender does not count it: the storm is born with its first packet. */
@@ -211,7 +210,7 @@ public final class TornadoVFX {
 			int entityId,
 			double cx, double cy, double cz,
 			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
-			byte fujitaTier, byte celestialMode,
+			byte fujitaTier,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count, int age, int formation
 	) {
 		long now = Minecraft.getSystemTime();
@@ -256,7 +255,6 @@ public final class TornadoVFX {
 		s.customColor = customColor;
 		s.element = element < 0 || element >= LOOKS.length ? 0 : element;
 		s.tier = tier;
-		s.celestial = celestialMode;
 		s.syncMs = now;
 		if (first) {
 			storms.put(entityId, s);
@@ -740,7 +738,6 @@ public final class TornadoVFX {
 		int rows = Math.max(8, slices / 3), stride = slices + 1;
 		double drop = wide * 0.15 * (0.3 + 0.7 * s.formed), grain = wide * 0.62;
 		double r0 = look.cloud[0], g0 = look.cloud[1], b0 = look.cloud[2];
-		if (s.celestial == Tornado.CELESTIAL_LUNAR) { r0 = r0 * .75 + .05; g0 *= .72; b0 = b0 * .85 + .13; }
 		for (int side = 0; side < 2; side++) {
 			boolean dome = side == 0;
 			if (!dome && above) continue;
@@ -766,9 +763,8 @@ public final class TornadoVFX {
 					}
 					double swirl = turned + (1 - q) * 2.4, lit = 0;
 					if (flash > 0) lit = flash * 0.75 * Math.exp(-(1 - Math.cos(a - s.flashAngle)) * 1.5 - (q - .35) * (q - .35) * 9) * (s.flashHeight > .6 ? 1 : .25);
-					double gold = !dome && s.celestial == Tornado.CELESTIAL_SOLAR ? 0.55 * Math.exp(-(q - .34) * (q - .34) * 34) * s.formed : 0;
 					vertex(j * stride + i, px, py, pz, Math.cos(swirl) * r / grain, Math.sin(swirl) * r / grain,
-							r0 * shade + gold, g0 * shade + gold * .74, b0 * shade + gold * .30, a1, lit);
+							r0 * shade, g0 * shade, b0 * shade, a1, lit);
 				}
 			}
 			sheet(t, rows, slices);
@@ -832,11 +828,10 @@ public final class TornadoVFX {
 		t.draw();
 	}
 
-	/** Everything that shines: bolts, the blow of the touchdown, and the sky of Solar and Lunar. */
+	/** Everything that shines: bolts and the blow of the touchdown. */
 	private static void lights(Tessellator t, Storm s, Look look, double x, double y, double z, double height, double time, long now, int detail) {
-		boolean solar = s.celestial == Tornado.CELESTIAL_SOLAR, lunar = s.celestial == Tornado.CELESTIAL_LUNAR;
 		double k = s.touchMs == 0 ? 1 : (now - s.touchMs) / 900.0;
-		if (s.bolts.isEmpty() && k >= 1 && !solar && !lunar) return;
+		if (s.bolts.isEmpty() && k >= 1) return;
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 		t.startDrawing(GL11.GL_TRIANGLES);
@@ -851,56 +846,8 @@ public final class TornadoVFX {
 			double out = s.shownRadius * (0.5 + 3.0 * (1 - (1 - k) * (1 - k)));
 			LightningVFXHelper.emitHorizontalShockRing(t, x, y + 1.2, z, out, 1.0 + s.shownTier * 0.8, detail == 0, look.wisp[0], look.wisp[1], look.wisp[2], (float) ((1 - k) * (1 - k) * 0.7));
 		}
-		double sky = TornadoShape.smooth(s.formed * 1.3) * (1 - s.end), wide = TornadoShape.cloudRadius(s.shownRadius);
-		if (solar) {
-			// shafts of sun that open through the cloud and turn with it
-			int n = detail == 0 ? 7 : 4;
-			for (int i = 0; i < n; i++) {
-				double a = i * TAU / n + s.cloudSpin * 0.5, shine = sky * (0.10 + 0.05 * Math.sin(time * 1.1 + i * 2.2));
-				double tx = x + Math.cos(a) * wide * 0.36, tz = z + Math.sin(a) * wide * 0.36, bx = x + Math.cos(a) * wide * 0.60, bz = z + Math.sin(a) * wide * 0.60;
-				double nx = tz, nz = -tx, len = Math.sqrt(nx * nx + nz * nz) + 1e-6, w0 = wide * 0.030, w1 = wide * 0.105;
-				shaft(t, tx, y + height * 0.99, tz, bx, y, bz, nx / len, nz / len, w0, w1, 1f, .80f, .38f, (float) shine);
-			}
-		}
-		if (lunar) {
-			LightningVFXHelper.emitHorizontalShockRing(t, x, y + height * 0.90, z, evalFunnelRadius(1, s.shownRadius) * 1.12, wide * 0.045, detail == 0, .62f, .56f, 1f, (float) (sky * 0.75));
-			int n = detail == 0 ? 70 : 28;
-			for (int i = 0; i < n; i++) {
-				// stars that the cloud drags round
-				double a = i * 2.399963 + s.cloudSpin * 0.8, d = wide * (0.30 + 0.55 * Math.sqrt((i + .5) / n)), size = 0.35 + (i % 5) * 0.13;
-				float shine = (float) (sky * (0.45 + 0.45 * Math.sin(time * (1.5 + i % 4) + i)));
-				star(t, x + Math.cos(a) * d, y + height * 0.965, z + Math.sin(a) * d, size, shine);
-			}
-		}
 		t.draw();
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
-	}
-
-	private static void shaft(Tessellator t, double tx, double ty, double tz, double bx, double by, double bz, double nx, double nz, double w0, double w1, float r, float g, float b, float a) {
-		for (int side = -1; side <= 1; side += 2) {
-			t.setColorRGBA_F(r, g, b, a);
-			t.addVertex(tx, ty, tz);
-			t.setColorRGBA_F(r, g, b, 0f);
-			t.addVertex(tx + nx * w0 * side, ty, tz + nz * w0 * side);
-			t.addVertex(bx + nx * w1 * side, by, bz + nz * w1 * side);
-			t.setColorRGBA_F(r, g, b, a);
-			t.addVertex(tx, ty, tz);
-			t.setColorRGBA_F(r, g, b, 0f);
-			t.addVertex(bx + nx * w1 * side, by, bz + nz * w1 * side);
-			t.setColorRGBA_F(r, g, b, a * 0.35f);
-			t.addVertex(bx, by, bz);
-		}
-	}
-
-	private static void star(Tessellator t, double x, double y, double z, double h, float a) {
-		if (a <= .02f) return;
-		t.setColorRGBA_F(.86f, .88f, 1f, a);
-		t.addVertex(x - h, y, z);
-		t.addVertex(x, y, z - h);
-		t.addVertex(x + h, y, z);
-		t.addVertex(x - h, y, z);
-		t.addVertex(x, y, z + h);
-		t.addVertex(x + h, y, z);
 	}
 
 	/** Debris in two goes, behind the funnel and in front of it, so that the wall hides what it should. */

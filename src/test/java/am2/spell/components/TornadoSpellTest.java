@@ -33,19 +33,17 @@ public class TornadoSpellTest {
 	@Test
 	public void tornadoEntitySetupClampsRadiusAndFlagsType() {
 		EntitySpellEffect fx = new EntitySpellEffect(null);
-		fx.setTornado(null, null, 10.0, 64.0, -20.0, 12.5f, 240, 6.0f, 1, 2, 3.5f, 1.0, 0.0, Tornado.ELEMENT_WATER, 4, Tornado.CELESTIAL_SOLAR);
+		fx.setTornado(null, null, 10.0, 64.0, -20.0, 12.5f, 240, 6.0f, 1, 2, 3.5f, 1.0, 0.0, Tornado.ELEMENT_WATER, 4);
 		assertTrue(fx.isTornado());
 		assertEquals(12.5f, fx.getRadius(), 0.001f);
 		assertEquals(Tornado.ELEMENT_WATER, fx.getTornadoElement());
 		assertEquals(4, fx.getTornadoTier());
-		assertEquals(Tornado.CELESTIAL_SOLAR, fx.getTornadoCelestial());
 
 		// Refreshing with a larger radius and higher tier upgrades the active tornado smoothly
-		fx.refreshTornado(18.0f, 9.0f, 2, 2, 6.5f, Tornado.ELEMENT_LIGHTNING, 5, Tornado.CELESTIAL_LUNAR);
+		fx.refreshTornado(18.0f, 9.0f, 2, 2, 6.5f, Tornado.ELEMENT_LIGHTNING, 5);
 		assertEquals(18.0f, fx.getRadius(), 0.001f);
 		assertEquals(Tornado.ELEMENT_LIGHTNING, fx.getTornadoElement());
 		assertEquals(5, fx.getTornadoTier());
-		assertEquals(Tornado.CELESTIAL_LUNAR, fx.getTornadoCelestial());
 
 		EntitySpellEffect clamped = new EntitySpellEffect(null);
 		clamped.setTornado(null, null, 0.0, 64.0, 0.0, 99.0f, 100, 4.0f, 0, 0, 2.2f, 0.0, 1.0);
@@ -55,7 +53,7 @@ public class TornadoSpellTest {
 	}
 
 	@Test
-	public void fujitaTierScaleAndSolarLunarSpecializationBehaveCorrectly() {
+	public void fujitaTierScaleBehavesCorrectly() {
 		// F1: base tornado
 		assertEquals(1, Tornado.computeFujitaTier(0, 0, 0, 0));
 		// F2: 1 basic Radius or Damage modifier
@@ -73,11 +71,6 @@ public class TornadoSpellTest {
 		assertEquals(5, Tornado.computeFujitaTier(3, 0, 0, 0));
 		assertEquals(5, Tornado.computeFujitaTier(0, 3, 0, 0));
 		assertEquals(5, Tornado.computeFujitaTier(2, 0, 1, 1));
-
-		assertEquals(Tornado.CELESTIAL_NONE, Tornado.computeCelestialMode(0, 0));
-		assertEquals(Tornado.CELESTIAL_SOLAR, Tornado.computeCelestialMode(2, 0));
-		assertEquals(Tornado.CELESTIAL_LUNAR, Tornado.computeCelestialMode(0, 2));
-		assertEquals(Tornado.CELESTIAL_LUNAR, Tornado.computeCelestialMode(1, 2));
 
 		assertEquals(8.5f, Tornado.getTierBaseHardness(5), 0.001f);
 		assertEquals(32.0f, Tornado.getTierMinRadius(5), 0.001f);
