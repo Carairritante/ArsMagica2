@@ -1,0 +1,30 @@
+name: Limpar artefatos
+# workflow_run e schedule usam sempre a versão deste arquivo na branch padrão,
+# então a limpeza vale também para branches com uma cópia antiga do ci.yml.
+on:
+  workflow_run:
+    workflows: ['AM2.5 CI']
+    types: [completed]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+concurrency:
+  group: limpar-artefatos
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: tools/ci
+          persist-credentials: false
+      - name: Delete superseded artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u tools/ci/clean_artifacts.py --delete

@@ -55,8 +55,12 @@ os repositórios deste projeto. Novas instruções explícitas do usuário preva
 - Disponibilizar os artefatos na própria execução do Actions.
 - Publicar o JAR diretamente e o checksum SHA-256 em arquivo separado
   (`SHA256SUMS`), sem empacotar os dois em um ZIP externo.
-- Preservar o upload de arquivos sem arquivamento (`archive: false`) e a retenção
-  de 14 dias enquanto não houver orientação diferente do usuário.
+- Preservar o upload de arquivos sem arquivamento (`archive: false`). Retenção no
+  AM2.5: 30 dias na `correcoes` e 7 nas outras branches.
+- O armazenamento incluído na conta é de 0,5 GB. No AM2.5, `limpar-artefatos.yml`
+  roda depois de cada CI e guarda só as 2 últimas execuções da `correcoes` e a
+  última de cada branch em uso, até 400 MB (`tools/ci/clean_artifacts.py`). O PR de
+  uma branch do próprio repositório não guarda JAR: baixar o da execução do push.
 - Não criar releases automáticas como substituto dos artefatos da execução.
 - O Actions do AM2.5 compila o mod. O Actions público do Playground compila as
   ferramentas de manutenção, não um JAR jogável completo do addon.
