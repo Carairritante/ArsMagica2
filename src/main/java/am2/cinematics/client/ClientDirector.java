@@ -1027,6 +1027,7 @@ public final class ClientDirector {
 
     /** A vez de um amigo: a câmera da cena dele, com a âncora na marca, espelhada para quem está à esquerda. */
     private void lookAt(Playback p, Friends.Friend friend, float partial) {
+        if (p.effort.friends.groupShot(sample, friend, partial, mc.displayWidth / (double) Math.max(1, mc.displayHeight))) return;
         p.effort.friends.act(friend.role).sample(friend.at(partial), sample);
         int side = friend.mark[0] < 0 ? -1 : 1;
         for (double[] point : new double[][] { sample.pos, sample.look }) {

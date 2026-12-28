@@ -8,8 +8,13 @@ import java.util.List;
 /** Coreografia da chegada. Os papéis daqui são visuais e independem das magias do planeta. */
 final class GroupArrival {
     static final int VETERAN = 0;
-    private static final double[] LANES = { 1.85, -1.85, 3.7, -3.7 };
-    private static final double[] HEIGHT = { .86, -.39, -.58, .64 };
+    // Direita, frente e altura de voo. Três fileiras intercaladas sobre o disco inicial.
+    private static final double[][] LANES = {
+        {1.85, -.45, .86}, {-1.85, -.45, -.39}, {3.7, -.92, -.58}, {-3.7, -.92, .64},
+        {.96, -2.74, 3.05}, {-.96, -2.74, 2.5}, {2.86, -2.74, 2.63}, {-2.86, -2.74, 3.12},
+        {4.76, -2.74, 3.31}, {-4.76, -2.74, 2.48},
+        {1.9, -4.65, 5.6}, {-1.9, -4.65, 5.25}, {3.8, -4.65, 5.1}, {-3.8, -4.65, 5.65}
+    };
     private static final Pose.Key REST = new Pose.Key();
 
     // Ombros e cotovelos em alturas diferentes para sobrepor os pulsos à frente do peito.
@@ -28,7 +33,7 @@ final class GroupArrival {
             track(TUCK, 69, -8), track(BACK, 72, 7));
 
     static int novice(int order) {
-        return 1 + order;
+        return 1 + order % (TRACKS.size() - 1);
     }
 
     private GroupArrival() {}
@@ -125,12 +130,20 @@ final class GroupArrival {
         double height = out.move[1];
         Pose.sample(TRACKS.get(style), time, out);
         double flight = 1 - ramp(time, 74, 102);
-        double side = Math.signum(LANES[lane]);
+        double[] mark = LANES[lane];
+        double side = Math.signum(mark[0]);
         out.turn = -side * 12 * flight;
         out.headYaw += side * 8 * flight;
-        out.move[0] = LANES[lane] * (.63 + .37 * ramp(time, 0, 27));
-        out.move[1] = Math.max(0, height) + flight * (HEIGHT[lane] + .10 * Math.sin(.12 * time + lane));
-        out.move[2] = lane < 2 ? -.45 : -.92;
+        if (lane >= 4) {
+            double sway = Math.sin(.11 * time + 2.3 * lane) * flight;
+            out.roll += 6 * sway;
+            out.chestYaw += side * 5 * flight;
+            out.leftLeg[2] += 7 * sway;
+            out.rightLeg[2] -= 6 * sway;
+        }
+        out.move[0] = mark[0] * (.63 + .37 * ramp(time, 0, 27));
+        out.move[1] = Math.max(0, height) + flight * (mark[2] + .10 * Math.sin(.12 * time + lane));
+        out.move[2] = mark[1];
         shiftFeet(out, out.move[0], 0, out.move[2]);
     }
 
@@ -158,6 +171,20 @@ final class GroupArrival {
     /** Plano geral até o corte para o conjurador. Reserva uma margem também em 4:3. */
     static void frame(Scene.Sample camera, double time, int count, double aspect) {
         if (time >= 123 || count == 0) return;
+        if (count > 4) {
+            // O plano sobe durante a freada para separar as fileiras quando os pés se alinham.
+            double high = count > 10 ? 5.6 : 3.1;
+            double flight = 1 - ramp(time, 74, 102);
+            double tan = Math.tan(Math.toRadians(camera.fov * .5));
+            double distance = Math.max((4.5 + high * .54) / tan, 7.2 / (Math.max(.45, aspect) * tan));
+            double arc = time < 39 ? .09 : time < 77 ? -.1 + .003 * (time - 39) : .055;
+            camera.look[1] += high * .41 * flight;
+            camera.look[2] -= count > 10 ? 2.17 : 1.47;
+            camera.pos[0] = arc * distance;
+            camera.pos[1] = camera.look[1] + distance * (.09 + .58 * ramp(time, 69, 103));
+            camera.pos[2] = camera.look[2] + distance;
+            return;
+        }
         double center = count == 1 ? .9 : count == 3 ? .92 : 0;
         double width = count < 2 ? 2.4 : count < 3 ? 3.3 : count < 4 ? 4.55 : 5.6;
         double distance = Math.max(5.05, width / (Math.max(.45, aspect) * Math.tan(Math.toRadians(camera.fov * .5))));
@@ -168,6 +195,19 @@ final class GroupArrival {
         camera.pos[0] = center + arc * distance;
         camera.pos[2] = camera.look[2] + distance + (time < 39 ? 1.05 : 0);
         camera.pos[1] = Math.max(.6, camera.look[1] + (time < 39 ? -1.3 : time < 77 ? 1 : -.62));
+    }
+
+    /** Plano de conjunto para até quatro magias simultâneas. O veterano mantém sua câmera. */
+    static void shieldFrame(Scene.Sample c, double minX, double maxX, double minZ, double maxZ,
+            double age, double aspect) {
+        c.look[0] = c.pos[0] = .5 * (minX + maxX);
+        c.look[1] = 2.4;
+        c.look[2] = .5 * (minZ + maxZ);
+        c.roll = 0;
+        c.fov = 57 - 3 * ramp(age, 0, 68);
+        double span = Math.max((maxX - minX + 7) / Math.max(.45, aspect), .7 * (maxZ - minZ) + 14);
+        c.pos[2] = maxZ + span;
+        c.pos[1] = 4 + .44 * span;
     }
 
     private static double ramp(double t, double a, double b) {

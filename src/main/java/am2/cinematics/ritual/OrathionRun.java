@@ -190,14 +190,13 @@ final class OrathionRun {
         }
         for (UUID id : new LinkedHashSet<UUID>(guests)) {
             EntityPlayerMP guest = CinematicServer.find(id);
-            if (guest == null || !guest.isEntityAlive()) guests.remove(id);
-            else bring(guest);
+            if (guest == null || !guest.isEntityAlive() || !bring(guest)) guests.remove(id);
         }
     }
 
-    private void bring(EntityPlayerMP guest) {
+    private boolean bring(EntityPlayerMP guest) {
         if (guest.ridingEntity != null) guest.mountEntity(null);
-        OrathionRealm.join(slot, guest);
+        return OrathionRealm.join(slot, guest);
     }
 
     private void play() {
@@ -331,14 +330,18 @@ final class OrathionRun {
     }
 
     void accept(EntityPlayerMP guest) {
-        invited.remove(guest.getUniqueID());
+        if (!invited.remove(guest.getUniqueID()) || guest.getUniqueID().equals(host)
+                || guests.size() >= OrathionRitual.MAX_GUESTS || guests.contains(guest.getUniqueID())) return;
+        if (slot >= 0 && !bring(guest)) {
+            OrathionRitual.tell(guest, EnumChatFormatting.GRAY, "amcinematics.orathion.agora_nao");
+            return;
+        }
         guests.add(guest.getUniqueID());
         OrathionRitual.tell(guest, EnumChatFormatting.AQUA, "amcinematics.orathion.aceitou", name);
         EntityPlayerMP player = CinematicServer.find(host);
         if (player != null) {
             OrathionRitual.tell(player, EnumChatFormatting.AQUA, "amcinematics.orathion.vem", guest.getCommandSenderName());
         }
-        if (slot >= 0) bring(guest);
         if (guests.size() >= OrathionRitual.MAX_GUESTS) closeCall();
     }
 
@@ -584,6 +587,8 @@ final class OrathionRun {
                 if (role.props()) fall = FriendRole.PROPPED;
                 if (role.clears()) recover = FriendRole.CLEARED;
             }
+            // No máximo a velocidade de quatro aliados, incluindo o bônus do veterano.
+            help = Math.min(help, 3 * ShieldContest.HELP + FriendRole.VETERAN_HELP);
             boolean held = holding.contains(host) && (free || pay(holder, cost));
             acts.tick(giving);
             contest.tick(held, help, fall, recover, acts.done());

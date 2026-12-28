@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
@@ -81,13 +82,13 @@ public class GroupArrivalTest {
         RigSample r = new RigSample();
         Pose.Key k = new Pose.Key();
         for (double aspect : new double[] { 4./3, 16./9, 21./9 }) {
-            for (int count = 0; count <= 4; count++) {
+            for (int count = 0; count <= FriendRole.MAX_GUESTS; count++) {
                 for (double t = 0; t < 123; t += .5) {
                     s.sample(t, c);
                     GroupArrival.frame(c, t, count, aspect);
                     for (int lane = -1; lane < count; lane++) {
                         if (lane < 0) Pose.sample(s.pose, t, k);
-                        else GroupArrival.pose(s, t, lane, lane, k);
+                        else GroupArrival.pose(s, t, lane, lane == 0 ? 0 : GroupArrival.novice(lane - 1), k);
                         r.sample(k);
                         for (int i = 0; i < RigSample.CENTER; i++) {
                             visible(c, s, r.points[i], aspect, i == RigSample.NECK ? .53 : .15);
@@ -106,5 +107,53 @@ public class GroupArrivalTest {
         double half = depth * Math.tan(Math.toRadians(c.fov / 2));
         assertTrue(Math.abs(x * dz - z * dx) / flat + pad < half * aspect);
         assertTrue(Math.abs(y * length - depth * dy) / flat + pad < half * (1 - 2 * scene.letterbox));
+    }
+
+    @Test public void allFifteenLandOnSeparateBlocksAndRepeatedStylesStayInRange() throws Exception {
+        Scene s = read("chegada");
+        Pose.Key k = new Pose.Key();
+        RigSample r = new RigSample();
+        double[][] marks = new double[FriendRole.MAX_GUESTS + 1][2];
+        for (int lane = 0; lane < FriendRole.MAX_GUESTS; lane++) {
+            int style = GroupArrival.novice(lane);
+            assertTrue(style != GroupArrival.VETERAN);
+            GroupArrival.pose(s, 104, lane, style, k);
+            marks[lane + 1] = new double[]{k.move[0], k.move[2]};
+            for (int i = 0; i <= lane; i++) {
+                assertTrue(Math.hypot(k.move[0] - marks[i][0], k.move[2] - marks[i][1]) > 1.6);
+            }
+            for (double t = 104; t <= 122; t += .5) {
+                GroupArrival.pose(s, t, lane, style, k);
+                r.sample(k);
+                for (int j : new int[]{RigSample.FOOT, RigSample.FOOT + RigSample.LEFT}) {
+                    double[] foot = r.points[j];
+                    assertEquals(0, foot[1], 1e-6);
+                    assertTrue(Math.hypot(Math.floor(foot[0]) + .5, Math.floor(-foot[2]) + .5) < 6.5);
+                }
+            }
+        }
+    }
+
+    @Test public void shieldCameraKeepsEachBatchInFrame() throws Exception {
+        Scene s = read("chegada");
+        Scene.Sample c = new Scene.Sample();
+        double[][] marks = FriendRole.MARKS;
+        for (int first = 0; first < marks.length - 1; first++) {
+            double minX = marks[first][0], maxX = minX, minZ = marks[first][1], maxZ = minZ;
+            for (int last = first + 1; last < Math.min(first + 4, marks.length); last++) {
+                minX = Math.min(minX, marks[last][0]);
+                maxX = Math.max(maxX, marks[last][0]);
+                minZ = Math.min(minZ, marks[last][1]);
+                maxZ = Math.max(maxZ, marks[last][1]);
+                for (double aspect : new double[] { 4./3, 16./9, 21./9 }) {
+                    GroupArrival.shieldFrame(c, minX, maxX, minZ, maxZ, 68, aspect);
+                    for (int i = first; i <= last; i++) {
+                        for (double y : new double[]{0, 2}) {
+                            visible(c, s, new double[]{marks[i][0] - s.stand[0], y, marks[i][1] - s.stand[2]}, aspect, .35);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

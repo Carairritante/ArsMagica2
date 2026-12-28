@@ -149,6 +149,9 @@ final class OrathionAttacks {
 		private final int count;
 		private final List<double[]> places = new ArrayList<double[]>();
 
+		private final List<Integer> impacts = new ArrayList<Integer>();
+		private int next;
+
 		Planets(OrathionFight f, int count) {
 			super(f);
 			this.count = count;
@@ -157,21 +160,44 @@ final class OrathionAttacks {
 		@Override
 		void tick() {
 			if (age == 0) f.boss.setPose(OrathionPose.CAST, 16);
-			if (age % GAP == 0 && places.size() < count) {
-				// every other one on someone, the rest where they would run to
-				EntityPlayerMP p = f.anyone();
-				double r = places.size() % 2 == 0 ? 2D : 8D + 12D * f.random.nextDouble(), a = f.random.nextDouble() * Math.PI * 2;
-				double[] at = f.onDisc(x(f, p) + Math.cos(a) * r, z(p) + Math.sin(a) * r, 3D);
-				places.add(at);
-				OrathionShow.at(f.world, 0, OrathionShow.PLANET, at[0], FLOOR, at[1], OrathionRules.PLANET_RADIUS, FALL, 1 + f.random.nextInt(6));
+			if (age == next && places.size() < count) {
+				List<EntityPlayerMP> ready = f.standing();
+				int width = Math.min(count - places.size(), OrathionRules.volley(ready.size()));
+				if (width == 1) {
+					EntityPlayerMP p = f.anyone();
+					double r = places.size() % 2 == 0 ? 2D : 8D + 12D * f.random.nextDouble(), a = f.random.nextDouble() * Math.PI * 2;
+					warn(f.onDisc(x(f, p) + Math.cos(a) * r, z(p) + Math.sin(a) * r, 3D));
+					next += GAP;
+				} else {
+					// Consume one time slot per planet. Never add projectiles or shorten the warning.
+					int start = places.size();
+					for (int j = 0; j < width; j++) {
+						EntityPlayerMP target = f.raidTarget(ready);
+						if (target == null) break;
+						double[] at = f.onDisc(target.posX, target.posZ, 3D);
+						warn(at);
+						for (java.util.Iterator<EntityPlayerMP> it = ready.iterator(); it.hasNext();) {
+							EntityPlayerMP other = it.next();
+							double[] point = f.onDisc(other.posX, other.posZ, 3D);
+							if (!OrathionRules.separate(point[0], point[1], at)) it.remove();
+						}
+					}
+					next += (places.size() - start) * GAP;
+				}
 			}
-			for (int i = 0; i < places.size(); i++) if (age == i * GAP + FALL) {
+			for (int i = 0; i < places.size(); i++) if (age == impacts.get(i)) {
 				double[] at = places.get(i);
 				f.hurtCircle(at[0], at[1], OrathionRules.PLANET_RADIUS, 11D, OrathionRules.PLANET);
 				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.1D, 0);
 				f.sound("guardian.earth.impact", at[0], at[1], .7F + .2F * f.random.nextFloat());
 			}
 			if (age > count * GAP + FALL) over = true;
+		}
+
+		private void warn(double[] at) {
+			places.add(at);
+			impacts.add(age + FALL);
+			OrathionShow.at(f.world, 0, OrathionShow.PLANET, at[0], FLOOR, at[1], OrathionRules.PLANET_RADIUS, FALL, 1 + f.random.nextInt(6));
 		}
 	}
 
@@ -226,8 +252,11 @@ final class OrathionAttacks {
 		private final EntityOrathionLimb[] eyes;
 		private final float radius;
 
+		private final int extra;
+
 		Storm(OrathionFight f, int count) {
 			super(f);
+			extra = OrathionRules.volley(f.standing().size()) - 1;
 			this.count = count;
 			at = new double[count][];
 			blows = new int[count];
@@ -261,7 +290,7 @@ final class OrathionAttacks {
 			}
 		}
 
-		private int required() { return OrathionRules.STORM_BLOWS - (count > 1 ? 3 : 0); }
+		private int required() { return OrathionRules.STORM_BLOWS - (count > 1 ? 3 : 0) + extra; }
 
 		private void blow(int i) {
 			EntityPlayerMP near = f.nearest(at[i][0], at[i][1]);
@@ -507,6 +536,7 @@ final class OrathionAttacks {
 		private double[] at;
 		private int blows;
 		private boolean held;
+		private int rescue;
 
 		Grasp(OrathionFight f) {
 			super(f);
@@ -555,7 +585,8 @@ final class OrathionAttacks {
 				held = !f.isFallen(prey) && !prey.capabilities.disableDamage && dx * dx + dz * dz < OrathionRules.GRASP_RADIUS * OrathionRules.GRASP_RADIUS && prey.posY < FLOOR + 16D;
 				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0);
 				f.sound("hand_grab", at[0], at[1], 1F);
-				hand.signal(held ? OrathionRules.GRASP_BLOWS : 0, 0);
+				rescue = OrathionRules.GRASP_BLOWS + OrathionRules.volley(f.standing().size()) - 1;
+				hand.signal(held ? rescue : 0, 0);
 				if (!held) f.answered();
 			}
 			if (held) {
@@ -586,13 +617,13 @@ final class OrathionAttacks {
 		@Override
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			if (!held) return false;
-			if (++blows >= OrathionRules.GRASP_BLOWS) {
+			if (++blows >= rescue) {
 				hand.signal(0, 0);
 				held = false;
 				OrathionShow.at(f.world, 0, OrathionShow.BREAK, at[0], FLOOR + 6D, at[1], 5D);
 				f.sound("shield_crack", at[0], at[1], 1F);
 				f.answered();
-			} else hand.signal(OrathionRules.GRASP_BLOWS, blows);
+			} else hand.signal(rescue, blows);
 			return true;
 		}
 	}

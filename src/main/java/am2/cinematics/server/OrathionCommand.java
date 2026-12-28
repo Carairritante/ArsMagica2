@@ -25,7 +25,7 @@ public class OrathionCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada[:papel,papel]|planeta|corte|morte|derrota|luta|ajuda[:papel,papel]] [jogador] | ataque <número> | ir | sair | refazer";
+        return "/orathion aceitar <chamado> | recusar <chamado> | treino [voz|chamado|chegada[:15|:papel,papel]|planeta|corte|morte|derrota|luta|ajuda[:15|:papel,papel]] [jogador] | ataque <número> | ir | sair | refazer";
     }
 
     @Override
@@ -96,7 +96,7 @@ public class OrathionCommand extends CommandBase {
                 "refazer", "ataque");
         if (args.length == 2 && "treino".equals(args[0])) {
             return getListOfStringsMatchingLastWord(args, "voz", "chamado", "chegada", "planeta", "corte", "morte", "derrota", "luta",
-                    "chegada:veterano,mana,terra,raio", "ajuda", "ajuda:agua,terra", "ajuda:gelo,natureza", "ajuda:ar,raio");
+                    "chegada:15", "ajuda:15", "chegada:veterano,mana,terra,raio", "ajuda", "ajuda:agua,terra", "ajuda:gelo,natureza", "ajuda:ar,raio");
         }
         return null;
     }

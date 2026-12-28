@@ -20,6 +20,9 @@ import net.minecraft.entity.player.EntityPlayerMP;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.IdentityHashMap;
 import java.util.List;
 
@@ -40,6 +43,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 	private final OrathionFight fight;
 	private final EchoCoordination timing = new EchoCoordination();
 	private boolean regroup;
+	private final Map<UUID, Integer> pressure = new HashMap<UUID, Integer>();
 	private int lastStrike = -1000;
 	private final IdentityHashMap<AM2Boss, SwordSupport> support = new IdentityHashMap<AM2Boss, SwordSupport>();
 	private final List<AM2Boss> alive = new ArrayList<AM2Boss>();
@@ -145,7 +149,17 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		double[] distance = new double[ready.size()];
 		for (AM2Boss echo : alive) {
 			if (echo.getCurrentAction() != BossActions.IDLE) continue;
-			for (int i = 0; i < ready.size(); i++) distance[i] = echo.getDistanceSqToEntity(ready.get(i));
+			// With more players than Guardians, distance alone leaves the same players untouched.
+			// Reassign only idle echoes, favouring uncovered mages before comparing distance.
+			boolean rotate = ready.size() > 5 && ready.size() > alive.size() && fight.time % 80 == 0;
+			for (int i = 0; i < ready.size(); i++) {
+				EntityPlayerMP player = ready.get(i);
+				distance[i] = echo.getDistanceSqToEntity(player);
+				if (rotate) {
+					Integer hits = pressure.get(player.getUniqueID());
+					if (hits != null) distance[i] += 16000D * hits;
+				}
+			}
 			int index = EchoCoordination.choose(load, distance, ready.indexOf(echo.getAttackTarget()));
 			load[index]++;
 			if (echo.getAttackTarget() != ready.get(index)) {
@@ -193,6 +207,9 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 			if (EchoCoordination.large(current)) largeActive = true;
 		}
 		if (!timing.begin(fight.time, target.getUniqueID(), action, alive.size(), focused, largeActive)) return false;
+		UUID id = target.getUniqueID();
+		Integer hits = pressure.get(id);
+		pressure.put(id, hits == null ? 1 : hits + 1);
 		if (action == BossActions.STRIKE || action == BossActions.VOLLEY) lastStrike = fight.time;
 		return true;
 	}
@@ -221,6 +238,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		alive.clear();
 		support.clear();
 		timing.clear();
+		pressure.clear();
 		lastStrike = -1000;
 		regroup = false;
 	}

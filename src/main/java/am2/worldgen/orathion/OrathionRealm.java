@@ -1,6 +1,7 @@
 package am2.worldgen.orathion;
 
 import am2.AMCore;
+import am2.cinematics.ritual.FriendRole;
 import am2.LogHelper;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -147,10 +148,19 @@ public final class OrathionRealm {
 		WorldServer world = ready ? MinecraftServer.getServer().worldServerForDimension(dimension()) : null;
 		if (world == null || slot < 0 || player.isDead || player.getHealth() <= 0) return false;
 		if (player.dimension == dimension() && slotOf(player.posX) == slot) return true;
+		List<EntityPlayerMP> here = playersIn(slot);
+		if (here.size() >= 1 + FriendRole.MAX_GUESTS) return false;
 		loadStage(world, slot);
-		// Side by side, in the order of arrival: 0, +1, -1, +2, -2...
-		int others = playersIn(slot).size() % 17, side = (others + 1) / 2 * (others % 2 == 0 ? -1 : 1);
-		double turn = side * .11;
+		// Fill gaps left by a disconnect instead of stacking two arrivals on the same mark.
+		double turn = 0;
+		for (int i = 0; i <= FriendRole.MAX_GUESTS; i++){
+			int side = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1);
+			turn = side * .11;
+			double x = centerX(slot) + .5 + Math.sin(turn) * ENTRY_Z, z = Math.cos(turn) * ENTRY_Z + .5;
+			boolean clear = true;
+			for (EntityPlayerMP other : here) if (Math.hypot(x - other.posX, z - other.posZ) < 1.3) clear = false;
+			if (clear) break;
+		}
 		if (player.dimension != dimension()) rememberHome(player);
 		SAFE.put(player.getUniqueID(), MinecraftServer.getServer().getTickCounter() + SAFE_TICKS);
 		travel(player, world, centerX(slot) + .5 + Math.sin(turn) * ENTRY_Z, FLOOR_Y, Math.cos(turn) * ENTRY_Z + .5, 180, -12);

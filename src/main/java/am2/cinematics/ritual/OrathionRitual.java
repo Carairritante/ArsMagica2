@@ -46,7 +46,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
  * ainda é devolvido: o prêmio dele não existe.
  */
 public final class OrathionRitual {
-    static final int CALL_TICKS = 20 * 30, MAX_GUESTS = 4;
+    static final int CALL_TICKS = 20 * 30, MAX_GUESTS = FriendRole.MAX_GUESTS;
     private static final int ESSENCES = 11, NOTICE_TICKS = 20, ALTAR_SPACING = 8;
     private static final String OFFERING_TAG = "amcinematicsOfertaOrathion";
     private static final String SEEN_TAG = "amcinematicsOrathionVistas", VICTOR_TAG = "amcinematicsOrathionVencido";
@@ -253,9 +253,13 @@ public final class OrathionRitual {
     private static List<FriendRole> doubles(String from) {
         if (!from.equals("ajuda") && !from.startsWith("ajuda:")) return null;
         List<FriendRole> out = new ArrayList<FriendRole>();
-        for (String name : (from.equals("ajuda") ? "veterano,agua,terra,raio" : from.substring(6)).split(",")) {
+        String names = from.equals("ajuda") ? "veterano,agua,terra,raio" : from.substring(6);
+        if ("15".equals(names)) names = "veterano,mana,agua,terra,ar,gelo,natureza,raio,mana,terra,agua,ar,gelo,raio";
+        for (String name : names.split(",", -1)) {
+            if (out.size() == MAX_GUESTS) throw new IllegalArgumentException("Máximo de " + MAX_GUESTS + " convidados");
             FriendRole role = FriendRole.named(name.trim());
             if (role == null) throw new IllegalArgumentException("papéis: mana, agua, gelo, terra, natureza, ar, raio, veterano");
+            if (role == FriendRole.VETERAN && out.contains(role)) throw new IllegalArgumentException("Apenas um veterano no treino");
             out.add(role);
         }
         return out;

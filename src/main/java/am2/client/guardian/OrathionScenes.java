@@ -156,7 +156,7 @@ final class OrathionScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view) {
 			int value = limb.gauge(), count = OrathionStrike.goal(value);
-			if (limb.isDead || !limb.here() || count < 1 || count > 6) return;
+			if (limb.isDead || !limb.here() || count < 1 || count > 8) return;
 			double p = OrathionEffects.partial, progress = OrathionStrike.earned(value);
 			double cx = limb.prevPosX + p * (limb.posX - limb.prevPosX) - cam[0];
 			double cy = limb.posY + limb.height * .5 - cam[1];

@@ -99,6 +99,7 @@ public final class OrathionFight {
 	private int pendingSince;
 	private double[] refuge;
 	private UUID lastTarget;
+	private final List<UUID> recentTargets = new ArrayList<UUID>();
 	private EntityOrathionLimb core, resting;
 	private int openSpan;
 	private int phase, mages = 1, calm, open, wave, waveIn, lostIn = -1, lawIn, session = -1;
@@ -191,7 +192,7 @@ public final class OrathionFight {
 			if (!a.over) a.tick();
 		}
 		for (Iterator<Attack> it = attacks.iterator(); it.hasNext(); ) if (it.next().over) it.remove();
-		if (boss.getHealth() <= boss.getMaxHealth() * OrathionRules.end(phase) + .5F) {
+		if (boss.getHealth() <= boss.getMaxHealth() * OrathionRules.end(phase) + healthUnits(.5D)) {
 			if (phase < 3) {
 				enter(phase + 1);
 				return State.RUNNING;
@@ -227,6 +228,7 @@ public final class OrathionFight {
 		open = 0;
 		tactics = new OrathionTactics(phase);
 		lastTarget = null;
+		recentTargets.clear();
 		wave = 0;
 		waveIn = 20;
 		calm = 60;
@@ -598,7 +600,7 @@ public final class OrathionFight {
 			return true;
 		}
 		if (law == Law.SILENCE && element == lawElement) {
-			boss.encounterHealth(Math.min(boss.getMaxHealth(), boss.getHealth() + (float)Math.min(amount, OrathionRules.BLOW_CAP)));
+			boss.encounterHealth(Math.min(boss.getMaxHealth(), boss.getHealth() + (float)healthUnits(Math.min(amount, OrathionRules.BLOW_CAP))));
 			return false;
 		}
 		if (law == Law.MIRROR && element != SpellElement.NONE) {
@@ -613,9 +615,13 @@ public final class OrathionFight {
 		return true;
 	}
 
+	private double healthUnits(double amount) {
+		return OrathionRules.healthUnits(amount, mages, boss.getMaxHealth());
+	}
+
 	void lose(double amount) {
 		if (inScene || phase < 1) return;
-		boss.encounterHealth((float)OrathionRules.after(boss.getHealth(), amount, boss.getMaxHealth(), phase));
+		boss.encounterHealth((float)OrathionRules.after(boss.getHealth(), healthUnits(amount), boss.getMaxHealth(), phase));
 	}
 
 	// ---------------------------------------------------------------- blows on the players
@@ -644,6 +650,8 @@ public final class OrathionFight {
 	EntityPlayerMP anyone() {
 		List<EntityPlayerMP> all = standing();
 		if (all.isEmpty()) return null;
+		if (all.size() > 5) return raidTarget(all);
+		recentTargets.clear();
 		if (all.size() > 1 && lastTarget != null) {
 			for (Iterator<EntityPlayerMP> it = all.iterator(); it.hasNext(); ) {
 				if (lastTarget.equals(it.next().getUniqueID())) {
@@ -654,6 +662,28 @@ public final class OrathionFight {
 		}
 		EntityPlayerMP chosen = all.get(random.nextInt(all.size()));
 		lastTarget = chosen.getUniqueID();
+		return chosen;
+	}
+
+	/** Random among unmarked players first, then the least recently marked eligible one.
+	 * A spread volley may have a smaller candidate list than the current team. */
+	EntityPlayerMP raidTarget(List<EntityPlayerMP> eligible) {
+		EntityPlayerMP chosen = null;
+		int best = Integer.MAX_VALUE, ties = 0;
+		for (EntityPlayerMP player : eligible) {
+			UUID id = player.getUniqueID();
+			int score = id.equals(lastTarget) ? recentTargets.size() : recentTargets.indexOf(id);
+			if (score < best) {
+				best = score;
+				ties = 0;
+			}
+			if (score == best && random.nextInt(++ties) == 0) chosen = player;
+		}
+		if (chosen != null) {
+			lastTarget = chosen.getUniqueID();
+			recentTargets.remove(lastTarget);
+			recentTargets.add(lastTarget);
+		}
 		return chosen;
 	}
 

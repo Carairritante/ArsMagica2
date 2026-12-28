@@ -22,7 +22,12 @@ public enum FriendRole {
     static final double COOLED = 0.75, PROPPED = 0.5, CLEARED = 2, VETERAN_HELP = 1;
 
     /** Onde os amigos ficam na cena do planeta (direita, frente), a partir do meio do disco; o veterano é o primeiro. */
-    public static final double[][] MARKS = { { 8, -23 }, { -8, -23 }, { 15, -14 }, { -15, -14 } };
+    public static final double[][] MARKS = {
+        { 8, -23 }, { -8, -23 }, { 15, -14 }, { -15, -14 },
+        { 23, -23 }, { -23, -23 }, { 30, -12 }, { -30, -12 },
+        { 22, -3 }, { -22, -3 }, { 8, -5 }, { -8, -5 }, { 16, -31 }, { -16, -31 }
+    };
+    public static final int MAX_GUESTS = MARKS.length;
     /** Duração da cena de cada um, em que a câmera mostra a pose e a magia. */
     public static final int ACT_TICKS = 84;
 

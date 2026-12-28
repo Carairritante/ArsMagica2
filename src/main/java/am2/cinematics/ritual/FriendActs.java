@@ -1,8 +1,8 @@
 package am2.cinematics.ritual;
 
 /**
- * A vez de cada amigo: quem começa a ajudar entra na fila, e a câmera mostra um de cada vez
- * fazendo a pose e soltando a magia. O planeta só é vencido depois que todos apareceram.
+ * Até quatro convidados, cada um tem sua cena. Grupos maiores conjuram em conjunto
+ * para não prolongar a espera. O veterano mantém seu próprio plano no fim.
  */
 final class FriendActs {
     /** Duração da cena de um amigo, e o tempo que a vista geral ainda fica depois da última. */
@@ -10,11 +10,14 @@ final class FriendActs {
 
     private final int[] ages;
     private final boolean firstWaits;
+    private final int batch;
     private int current = -1, rest = REST_TICKS;
 
     /** @param firstWaits o primeiro é o veterano: a cena dele fecha a fila */
     FriendActs(int friends, boolean firstWaits) {
         this.firstWaits = firstWaits;
+        int others = friends - (firstWaits ? 1 : 0);
+        batch = friends <= 4 ? 1 : (others + 3) / 4;
         ages = new int[friends];
         java.util.Arrays.fill(ages, -1);
     }
@@ -27,14 +30,17 @@ final class FriendActs {
             rest = 0;
         }
         if (current >= 0) return;
-        for (int n = 0; n < ages.length; n++) {
-            int i = firstWaits ? (n + 1) % ages.length : n;
+        int started = 0;
+        for (int i = firstWaits ? 1 : 0; i < ages.length && started < batch; i++) {
             if (!giving[i] || ages[i] >= 0) continue;
-            current = i;
+            if (started++ == 0) current = i;
             ages[i] = 0;
-            return;
         }
-        rest++;
+        if (started > 0) return;
+        if (firstWaits && ages.length > 0 && giving[0] && ages[0] < 0) {
+            current = 0;
+            ages[0] = 0;
+        } else rest++;
     }
 
     /** Ticks desde que a cena deste amigo começou, ou -1 se ainda não é a vez dele. */
