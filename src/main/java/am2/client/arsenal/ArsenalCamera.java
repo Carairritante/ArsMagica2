@@ -1,6 +1,7 @@
 package am2.client.arsenal;
 
 import am2.AMCore;
+import am2.client.slash.SlashCamera;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -25,6 +26,8 @@ final class ArsenalCamera {
 
 	static void begin(Minecraft mc){
 		if (on || !AMCore.config.arsenalCamera()) return;
+		// one camera at a time: a World Slash still being watched gives back the player's own view and distance first
+		SlashCamera.end(mc);
 		on = true;
 		view = mc.gameSettings.thirdPersonView;
 		mc.gameSettings.thirdPersonView = 2;

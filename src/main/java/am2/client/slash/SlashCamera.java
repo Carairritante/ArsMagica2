@@ -120,7 +120,8 @@ public final class SlashCamera {
 				|| keys.keyBindAttack.getIsKeyPressed() || keys.keyBindUseItem.getIsKeyPressed();
 	}
 
-	static void end(Minecraft mc){
+	/** Gives the view and the distance back at once; nothing when it is not in use. */
+	public static void end(Minecraft mc){
 		if (!on) return;
 		on = false;
 		mc.gameSettings.thirdPersonView = view;
