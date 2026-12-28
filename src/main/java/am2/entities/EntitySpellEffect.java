@@ -1342,8 +1342,11 @@ public class EntitySpellEffect extends Entity{
 	private int tornadoTier = 1;
 	private byte tornadoCelestial = 0;
 	private boolean tornadoPlayerOwned = true;
-	private double tornadoSweepCursor = 0.0;
+	private int tornadoSweep = 0;
 	private int tornadoBlocksLifted = 0;
+	private int tornadoFormation = 1;
+	/** It rises one category by what it tears up, and only once. */
+	private boolean tornadoFed = false;
 	// Per-effect IDs only: never retain entities/worlds in a global collection.
 	private final Map<Integer, int[]> tornadoAir = new HashMap<Integer, int[]>();
 
@@ -1391,11 +1394,13 @@ public class EntitySpellEffect extends Entity{
 		this.tornadoActiveElement = element;
 		this.tornadoTier = Math.max(1, Math.min(5, fujitaTier));
 		this.tornadoCelestial = celestialMode;
-		this.tornadoSweepCursor = 0.0;
+		this.tornadoSweep = 0;
 		this.tornadoBlocksLifted = 0;
+		this.tornadoFed = false;
+		this.tornadoFormation = am2.spell.components.TornadoShape.formationTicks(this.tornadoTier);
 		this.tornadoAir.clear();
-		int totalDur = this.tornadoDuration;
-		if (totalDur == 100) totalDur = 101;
+		// neither the formation nor the collapse is taken from the time of the spell
+		int totalDur = this.tornadoFormation + this.tornadoDuration + am2.spell.components.TornadoShape.COLLAPSE;
 		this.setTicksToExist(totalDur);
 		this.setRadius(this.tornadoRadius);
 		this.ignoreFrustumCheck = true;
@@ -1424,7 +1429,7 @@ public class EntitySpellEffect extends Entity{
 		if (celestialMode != am2.spell.components.Tornado.CELESTIAL_NONE){
 			this.tornadoCelestial = celestialMode;
 		}
-		int pulseEnd = this.ticksExisted + 55;
+		int pulseEnd = this.ticksExisted + 55 + am2.spell.components.TornadoShape.COLLAPSE;
 		int nextEnd = Math.max(this.getTicksToExist(), pulseEnd);
 		if (nextEnd == 100) nextEnd = 101;
 		this.setTicksToExist(nextEnd);
@@ -1568,7 +1573,16 @@ public class EntitySpellEffect extends Entity{
 		EntityLivingBase sourceCaster = liveCaster != null ? liveCaster : this.dummycaster;
 
 		double radius = Math.max(4.5, this.tornadoRadius);
-		double height = 26.0 + this.tornadoTier * 7.5 + radius * 1.25;
+		double height = am2.spell.components.TornadoShape.liftHeight(this.tornadoTier, radius);
+		int lifeEnd = this.getTicksToExist() - am2.spell.components.TornadoShape.COLLAPSE;
+		if (this.ticksExisted >= lifeEnd){
+			// the rope thins and breaks: nothing is pulled, hurt or torn up any more
+			if (this.ticksExisted % 3 == 0) syncTornadoState(new int[0], new int[0], new int[0], new int[0], new int[0], 0);
+			return;
+		}
+		double formed = am2.spell.components.TornadoShape.formed(this.ticksExisted, this.tornadoFormation);
+		boolean touched = formed >= 1.0;
+		boolean landing = this.ticksExisted == this.tornadoFormation;
 		boolean isSolar = (this.tornadoCelestial == am2.spell.components.Tornado.CELESTIAL_SOLAR);
 		boolean isLunar = (this.tornadoCelestial == am2.spell.components.Tornado.CELESTIAL_LUNAR);
 
@@ -1611,8 +1625,7 @@ public class EntitySpellEffect extends Entity{
 					int iz = MathHelper.floor_double(nz);
 					double ny = this.posY;
 					if (this.worldObj.blockExists(ix, 64, iz)){
-						int groundY = this.worldObj.getTopSolidOrLiquidBlock(ix, iz);
-						ny = this.posY + Math.max(-0.5, Math.min(0.5, groundY - this.posY));
+						ny = this.posY + Math.max(-0.5, Math.min(0.5, tornadoGround() - this.posY));
 					}
 					this.setPosition(nx, ny, nz);
 				}
@@ -1627,8 +1640,7 @@ public class EntitySpellEffect extends Entity{
 				int iz = MathHelper.floor_double(nz);
 				double ny = this.posY;
 				if (this.worldObj.blockExists(ix, 64, iz)){
-					int groundY = this.worldObj.getTopSolidOrLiquidBlock(ix, iz);
-					ny = this.posY + Math.max(-0.5, Math.min(0.5, groundY - this.posY));
+					ny = this.posY + Math.max(-0.5, Math.min(0.5, tornadoGround() - this.posY));
 				}
 				this.setPosition(nx, ny, nz);
 			}
@@ -1645,7 +1657,8 @@ public class EntitySpellEffect extends Entity{
 		List<Entity> affected = new ArrayList<Entity>();
 		affected.addAll(am2.spell.SpellImmunity.filter(this.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, vortexBox)));
 		affected.addAll(this.worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityFallingBlock.class, vortexBox));
-		boolean endingFling = (this.ticksExisted >= this.getTicksToExist() - 3);
+		boolean endingFling = (this.ticksExisted >= lifeEnd - 3);
+		if (touched) deflectProjectiles(liveCaster, radius, height);
 		int dmgInterval = this.tornadoTier >= 5 ? 5 : (this.tornadoTier == 4 ? 7 : (this.tornadoTier == 3 ? 8 : 9));
 		if (this.tornadoActiveElement == am2.spell.components.Tornado.ELEMENT_LIGHTNING){
 			dmgInterval = Math.max(4, dmgInterval - 1);
@@ -1694,6 +1707,16 @@ public class EntitySpellEffect extends Entity{
 				}
 			}
 
+			if (!touched){
+				// the funnel has not come down yet: only a wind that draws them in
+				double breeze = 0.10 * am2.spell.components.TornadoShape.wind(formed) * (1.0 - distXZ / pullRadius);
+				if (isFallingBlock || breeze <= 0.0) continue;
+				ent.motionX -= dirX * breeze - tangX * breeze * 0.6;
+				ent.motionZ -= dirZ * breeze - tangZ * breeze * 0.6;
+				ent.velocityChanged = true;
+				continue;
+			}
+
 			boolean flingingOut = (endingFling || heightFrac > 0.85);
 			if (flingingOut){
 				double flingMult = isSolar ? 1.42 : (1.15 + this.tornadoTier * 0.07);
@@ -1715,14 +1738,17 @@ public class EntitySpellEffect extends Entity{
 				ent.motionY = Math.min(0.68, ent.motionY * 0.65 + (distXZ < radius * 1.05 ? liftBoost : 0.10));
 				ent.fallDistance = 0.0f;
 			}
+			if (landing && distXZ <= radius) ent.motionY = Math.max(ent.motionY, 0.85);
 			ent.velocityChanged = true;
 
-			if (ent instanceof EntityLivingBase && this.ticksExisted % dmgInterval == 0 && distXZ <= radius * (isLunar ? 1.30 : 1.15)){
+			if (ent instanceof EntityLivingBase && (landing || this.ticksExisted % dmgInterval == 0) && distXZ <= radius * (isLunar ? 1.30 : 1.15)){
 				EntityLivingBase victim = (EntityLivingBase) ent;
 				DamageSource dmgSrc;
 				float tierMult = am2.spell.components.Tornado.getTierDamageMultiplier(this.tornadoTier);
 				float proxMult = am2.spell.components.Tornado.getProximityDamageMultiplier(distXZ, radius);
 				float hitDmg = this.tornadoDamage * tierMult * proxMult;
+				// the blow of the touchdown
+				if (landing) hitDmg *= 3.0f;
 
 				// Bonus slam damage when hurled into walls or catapulted at high tier
 				if (victim.isCollidedHorizontally || (flingingOut && this.tornadoTier >= 3)){
@@ -1814,7 +1840,7 @@ public class EntitySpellEffect extends Entity{
 			}
 		}
 
-		boolean canBreakBlocks = AMCore.config.TornadoBreaksBlocks()
+		boolean canBreakBlocks = touched && AMCore.config.TornadoBreaksBlocks()
 				&& (this.tornadoPlayerOwned ? AMCore.config.PlayerSpellsDamageTerrain() : AMCore.config.NPCSpellsDamageTerrain());
 
 		SpellDropConsolidator.beginBatch(worldObj, posX, posY, posZ, false);
@@ -1863,8 +1889,8 @@ public class EntitySpellEffect extends Entity{
 		int[] bZs = new int[12];
 		int sampledNow = 0;
 
-		if (this.ticksExisted % 2 == 0 && this.ticksExisted < this.getTicksToExist() - 6){
-			int tickBudget = this.tornadoTier >= 5 ? 160 : (this.tornadoTier == 4 ? 110 : (this.tornadoTier == 3 ? 72 : (this.tornadoTier == 2 ? 44 : 26)));
+		if (touched && this.ticksExisted % 2 == 0 && this.ticksExisted < lifeEnd - 6){
+			int tickBudget = this.tornadoTier >= 5 ? 200 : (this.tornadoTier == 4 ? 140 : (this.tornadoTier == 3 ? 90 : (this.tornadoTier == 2 ? 56 : 34)));
 			int maxScanY = Math.min(252, MathHelper.floor_double(this.posY + height * 0.85));
 			int brokenThisCycle = 0;
 			int mutationAttempts = 0;
@@ -1876,31 +1902,25 @@ public class EntitySpellEffect extends Entity{
 			boolean dropItems = AMCore.config.TornadoDropsItems();
 
 			double groundSwathR = Math.max(3.5, radius * 0.56);
-			int swathAttempts = 22 + this.tornadoTier * 14;
-			double sweepBase = this.tornadoSweepCursor;
-			this.tornadoSweepCursor += 1.85;
+			int swathAttempts = 34 + this.tornadoTier * 24;
+			// One chunk at a time. The same number of blocks spread over the whole circle would make every
+			// client rebuild dozens of chunk sections again and again, which is where the frames went.
+			double reach = radius * 1.35;
+			double sectorAng = this.tornadoSweep * 2.399963229728653;
+			double sectorR = reach * Math.pow((this.tornadoSweep * 0.6180339887498949 + 0.31) % 1.0, 0.7);
+			this.tornadoSweep++;
+			int sectorX = MathHelper.floor_double(this.posX + Math.cos(sectorAng) * sectorR) & ~15;
+			int sectorZ = MathHelper.floor_double(this.posZ + Math.sin(sectorAng) * sectorR) & ~15;
+			if (!this.worldObj.blockExists(sectorX, 64, sectorZ)) swathAttempts = 0;
 
 			for (int a = 0; a < swathAttempts && brokenThisCycle < tickBudget && mutationAttempts < tickBudget; a++){
-				// Golden-angle spiral sweep guarantees even, thorough swath clearing instead of isolated pinholes
-				double frac = (double) a / (double) swathAttempts;
-				double ang = sweepBase + a * 2.399963229728653;
-				double scanR;
-				int mode; // 0 = touchdown ground furrow (shallow 1-2 layer wide clear), 1 = upper canopy/roofs, 2 = outer fragile wind pressure
-				if (a % 4 == 3){
-					mode = 2;
-					scanR = radius * (0.55 + 0.85 * Math.sqrt(frac));
-				}else if (a % 4 == 1){
-					mode = 1;
-					scanR = radius * (0.15 + 0.90 * Math.sqrt(frac));
-				}else{
-					mode = 0;
-					scanR = groundSwathR * Math.sqrt((a % Math.max(1, swathAttempts)) / (double) swathAttempts) * 1.15;
-					scanR = Math.max(0.5, Math.min(groundSwathR, scanR + this.rand.nextDouble() * 1.5));
-				}
-
-				int bx = MathHelper.floor_double(this.posX + Math.cos(ang) * scanR);
-				int bz = MathHelper.floor_double(this.posZ + Math.sin(ang) * scanR);
-				if (!this.worldObj.blockExists(bx, 64, bz)) continue;
+				int bx = sectorX + this.rand.nextInt(16);
+				int bz = sectorZ + this.rand.nextInt(16);
+				double offX = bx + 0.5 - this.posX, offZ = bz + 0.5 - this.posZ;
+				double scanR = Math.sqrt(offX * offX + offZ * offZ);
+				if (scanR > reach) continue;
+				// 0 = the ground under the funnel, 1 = tree tops and roofs, 2 = only what the wind can break
+				int mode = a % 4 == 1 ? (scanR <= radius * 1.05 ? 1 : 2) : (scanR <= groundSwathR ? 0 : 2);
 
 				int startY = -1;
 				if (mode == 1){
@@ -1927,7 +1947,7 @@ public class EntitySpellEffect extends Entity{
 
 				for (int dy = 0; dy < depthLimit && brokenThisCycle < tickBudget && mutationAttempts < tickBudget; dy++){
 					int cy = scanTopY - dy;
-					if (cy <= 0) break;
+					if (cy <= 0 || mode != 1 && cy < this.posY - am2.spell.components.TornadoShape.craterDepth(this.tornadoTier, scanR, reach)) break;
 
 					net.minecraft.block.Block block = this.worldObj.getBlock(bx, cy, bz);
 					if (block == null || block == net.minecraft.init.Blocks.air) continue;
@@ -2053,6 +2073,15 @@ public class EntitySpellEffect extends Entity{
 			}
 		}
 
+		if (canBreakBlocks && !this.tornadoFed && this.tornadoTier < 5
+				&& this.tornadoBlocksLifted >= am2.spell.components.TornadoShape.hunger(this.tornadoTier)){
+			this.tornadoFed = true;
+			this.tornadoTier++;
+			this.tornadoRadius = Math.min(40.0f, Math.max(this.tornadoRadius * 1.25f, am2.spell.components.Tornado.getTierMinRadius(this.tornadoTier)));
+			this.tornadoMaxHardness = Math.max(this.tornadoMaxHardness, am2.spell.components.Tornado.getTierBaseHardness(this.tornadoTier));
+			this.setRadius(this.tornadoRadius);
+		}
+
 		if (sampledNow > 0 || this.ticksExisted % 3 == 0){
 			syncTornadoState(bIds, bMetas, bXs, bYs, bZs, sampledNow);
 		}
@@ -2070,8 +2099,42 @@ public class EntitySpellEffect extends Entity{
 				this.tornadoRadius, remTicks, this.tornadoDuration,
 				this.getSpellColor(), this.tornadoActiveElement,
 				(byte) this.tornadoTier, this.tornadoCelestial,
-				bIds, bMetas, bXs, bYs, bZs, count, this.casterEntityID, this.ticksExisted
+				bIds, bMetas, bXs, bYs, bZs, count, this.casterEntityID, this.ticksExisted, this.tornadoFormation
 		);
+	}
+
+	/** Arrows, thrown things and fireballs of others are caught by the wind and carried off. */
+	private void deflectProjectiles(EntityLivingBase owner, double radius, double height){
+		AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
+				this.posX - radius, this.posY - 2.0, this.posZ - radius,
+				this.posX + radius, this.posY + height, this.posZ + radius);
+		for (Object o : this.worldObj.getEntitiesWithinAABB(Entity.class, box)){
+			Entity shot = (Entity) o, shooter;
+			if (shot instanceof net.minecraft.entity.projectile.EntityArrow) shooter = ((net.minecraft.entity.projectile.EntityArrow) shot).shootingEntity;
+			else if (shot instanceof net.minecraft.entity.projectile.EntityThrowable) shooter = ((net.minecraft.entity.projectile.EntityThrowable) shot).getThrower();
+			else if (shot instanceof net.minecraft.entity.projectile.EntityFireball) shooter = ((net.minecraft.entity.projectile.EntityFireball) shot).shootingEntity;
+			else continue;
+			// one that is stuck in a block no longer moves
+			if (shooter == owner && owner != null || shot.posX == shot.prevPosX && shot.posZ == shot.prevPosZ) continue;
+			double dx = shot.posX - this.posX, dz = shot.posZ - this.posZ, far = Math.sqrt(dx * dx + dz * dz);
+			if (far > radius || far < 0.01) continue;
+			shot.motionX = -dz / far * 0.9 + dx / far * 0.25;
+			shot.motionY = 0.35;
+			shot.motionZ = dx / far * 0.9 + dz / far * 0.25;
+			shot.velocityChanged = true;
+		}
+	}
+
+	/** The ground it stands on, measured around it: under it there is only its own crater. */
+	private double tornadoGround(){
+		int d = MathHelper.ceiling_double_int(this.tornadoRadius * 1.4), sum = 0, n = 0;
+		for (int i = 0; i < 4; i++){
+			int x = MathHelper.floor_double(this.posX) + (i == 0 ? d : i == 1 ? -d : 0), z = MathHelper.floor_double(this.posZ) + (i == 2 ? d : i == 3 ? -d : 0);
+			if (!this.worldObj.blockExists(x, 64, z)) continue;
+			sum += this.worldObj.getTopSolidOrLiquidBlock(x, z);
+			n++;
+		}
+		return n == 0 ? this.posY : sum / (double) n;
 	}
 
 	@Override

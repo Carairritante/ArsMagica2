@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 28/12/2026 (o Tornado se forma)
+
+- **Ele se forma, em vez de aparecer**: as nuvens giram, o funil desce torto, a poeira sobe, e os dois se encontram com um golpe. De 3 s (F1) a 8 s (F5), fora da duração da magia. No fim ele afina, se parte no meio e solta os destroços.
+- **Maior**: F5 com cerca de 150 blocos de altura (eram 103), base de 37 e nuvem de uns 250 de largura. O raio de dano, o dano por golpe, a mana e a exaustão são os mesmos.
+- **Mais útil**: o toque no chão bate três vezes mais forte e ergue quem está embaixo; quem arranca muitos blocos sobe uma categoria, uma vez, até F5; flechas, arremessos e bolas de fogo dos outros são desviados.
+- **Visual novo** em todas as variantes: funil e nuvem em poucas malhas com textura feita em código, relâmpagos que acendem o funil por dentro, funis menores em F4 e F5, poeira da cor do chão. Solar abre feixes de sol na nuvem; Lunar traz um anel violeta e estrelas.
+- **Mais leve**: os blocos são arrancados um chunk por vez, o que refaz bem menos pedaços do terreno em cada jogador. A chuva que ele trazia só é desenhada na tromba d'água. A cratera agora é uma bacia, não um poço.
+- Som próprio, que acompanha o Tornado e para com ele. O Tornado do Orathion usa o mesmo desenho e se forma em 1,5 s.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

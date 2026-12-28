@@ -543,7 +543,6 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 
 	private static long lastOrbitalThunderMs = 0L;
 	private static long lastOrbitalZapMs = 0L;
-	private static long lastTornadoRoarMs = 0L;
 
 	private void handleTornadoDebris(byte[] data){
 		AMDataReader rdr = new AMDataReader(data, false);
@@ -573,20 +572,16 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			bz[i] = rdr.getInt();
 		}
 
-		if (rdr.remaining() >= 8) am2.cinematics.client.GoldenCasting.tornado(rdr.getInt(), entityId, rdr.getInt());
+		boolean aged = rdr.remaining() >= 12;
+		int caster = aged ? rdr.getInt() : -1, age = aged ? rdr.getInt() : -1, formation = aged ? rdr.getInt() : 30;
+		if (caster >= 0) am2.cinematics.client.GoldenCasting.tornado(caster, entityId, age);
 		am2.client.vfx.TornadoVFX.handleTornadoPacket(
 				entityId, cx, cy, cz, radius, remainingTicks, totalDuration, customColor, element, fujitaTier, celestialMode,
-				blockIds, metas, bx, by, bz, count
+				blockIds, metas, bx, by, bz, count, age, formation
 		);
 
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc != null && mc.theWorld != null){
-			long now = Minecraft.getSystemTime();
-			if (now - lastTornadoRoarMs > 850L){
-				lastTornadoRoarMs = now;
-				float pitch = 0.52f + mc.theWorld.rand.nextFloat() * 0.16f;
-				mc.theWorld.playSound(cx, cy + 4.0, cz, "ambient.weather.rain", 1.85f, pitch, false);
-			}
 			if (count > 0 && mc.theWorld.rand.nextFloat() < 0.45f){
 				mc.theWorld.playSound(bx[0] + 0.5, by[0] + 0.5, bz[0] + 0.5, "dig.gravel", 0.65f, 0.72f + mc.theWorld.rand.nextFloat() * 0.25f, false);
 			}

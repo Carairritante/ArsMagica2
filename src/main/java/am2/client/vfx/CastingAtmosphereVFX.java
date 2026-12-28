@@ -28,6 +28,11 @@ public final class CastingAtmosphereVFX {
     private static final float[] ANIME_VIOLET = {.58f, .24f, 1};
     private static double viewX, viewY, viewZ, viewRX, viewRZ, viewUX, viewUY, viewUZ;
     private static final List<StormArc> stormArcs = new ArrayList<StormArc>();
+    private static final net.minecraftforge.client.IRenderHandler NO_RAIN = new net.minecraftforge.client.IRenderHandler() {
+        @Override public void render(float partial, net.minecraft.client.multiplayer.WorldClient world, Minecraft mc) {}
+    };
+    private static net.minecraftforge.client.IRenderHandler naturalRain;
+    private static boolean rainHidden;
     private static boolean cleanWeather, cleanCasting, traditionalCasting;
 
     private static final class StormArc {
@@ -561,20 +566,27 @@ public final class CastingAtmosphereVFX {
         endRender();
         Minecraft mc = Minecraft.getMinecraft();
         boolean liveStorm=OrbitalStormVFX.hasActiveStorms();
-        boolean liveTornado=TornadoVFX.hasCataclysmicTornado();
+        float tornado=TornadoVFX.skyStrength();
+        boolean liveTornado=tornado>0;
         boolean charging=mc.theWorld==activeWorld&&currentIntensity>0;
         if(mc.theWorld==null||(!charging&&!liveStorm&&!liveTornado))return;
         renderedWorld = mc.theWorld;
         naturalFlash = renderedWorld.lastLightningBolt;
         renderedSettings = mc.gameSettings; naturalClouds = renderedSettings.clouds;
-        if (cleanWeather || liveStorm) renderedSettings.clouds = false;
+        if (cleanWeather || liveStorm || tornado > .2f) renderedSettings.clouds = false;
         try {
             for (int i = 0; i < WEATHER_FIELDS.length; i++) naturalWeather[i] = WEATHER_FIELDS[i].getFloat(renderedWorld);
             for (int i = 0; i < WEATHER_FIELDS.length; i++) {
                 float strength = (i % 2 == 0) ? previousIntensity : currentIntensity;
                 if (!charging || cleanWeather && i < 2) strength = 0;
-                if (liveTornado) strength = Math.max(strength, 0.72f);
+                if (liveTornado) strength = Math.max(strength, tornado);
                 WEATHER_FIELDS[i].setFloat(renderedWorld, Math.max(naturalWeather[i], strength));
+            }
+            if (liveTornado && !charging && naturalWeather[1] <= 0 && !TornadoVFX.bringsRain()) {
+                // the sky darkens, but its rain is not drawn: it costs more frames than the tornado
+                naturalRain = renderedWorld.provider.getWeatherRenderer();
+                renderedWorld.provider.setWeatherRenderer(NO_RAIN);
+                rainHidden = true;
             }
             if (clientTick <= flashUntilTick) renderedWorld.lastLightningBolt = Math.max(naturalFlash, 1);
         } catch (IllegalAccessException exception) {
@@ -588,6 +600,9 @@ public final class CastingAtmosphereVFX {
         try {
             for (int i = 0; i < WEATHER_FIELDS.length; i++) WEATHER_FIELDS[i].setFloat(renderedWorld, naturalWeather[i]);
             renderedWorld.lastLightningBolt = naturalFlash;
+            if (rainHidden) renderedWorld.provider.setWeatherRenderer(naturalRain);
+            rainHidden = false;
+            naturalRain = null;
         } catch (IllegalAccessException exception) {
             throw new IllegalStateException("Cannot restore casting weather", exception);
         } finally {

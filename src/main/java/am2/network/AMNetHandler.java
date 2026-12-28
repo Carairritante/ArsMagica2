@@ -260,7 +260,7 @@ public class AMNetHandler{
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count
 	){
 		sendTornadoDebrisToClients(world, tornadoEntityId, cx, cy, cz, radius, remainingTicks, totalDuration,
-				customColor, element, fujitaTier, celestialMode, blockIds, metas, bx, by, bz, count, -1, -1);
+				customColor, element, fujitaTier, celestialMode, blockIds, metas, bx, by, bz, count, -1, -1, 0);
 	}
 
 	public void sendTornadoDebrisToClients(
@@ -269,7 +269,7 @@ public class AMNetHandler{
 			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
 			byte fujitaTier, byte celestialMode,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count,
-			int caster, int age
+			int caster, int age, int formation
 	){
 		if (world == null || world.isRemote) return;
 		int capped = Math.min(count, 24);
@@ -286,9 +286,12 @@ public class AMNetHandler{
 		for (int i = 0; i < capped; i++){
 			writer.add(blockIds[i]).add((byte) (metas[i] & 0xF)).add(bx[i]).add(by[i]).add(bz[i]);
 		}
-		// Optional trailer. Only the opening gesture needs the owner and age.
-		if (age >= 0 && age < 36 && caster >= 0 && world.getEntityByID(caster) instanceof EntityPlayer)
-			writer.add(caster).add(age);
+		// Optional trailer: the age places every client in the same moment of the formation, even one that
+		// arrives late. The owner matters only to the opening gesture.
+		if (age >= 0){
+			boolean gesture = age < 36 && caster >= 0 && world.getEntityByID(caster) instanceof EntityPlayer;
+			writer.add(gesture ? caster : -1).add(age).add(formation);
+		}
 		sendPacketToAllClientsNear(world.provider.dimensionId, cx, cy, cz, 320, AMPacketIDs.TORNADO_DEBRIS, writer.generate());
 	}
 
