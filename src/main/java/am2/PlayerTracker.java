@@ -184,12 +184,14 @@ public class PlayerTracker{
 			NBTTagCompound stored = storedExtProps_death.get(event.player.getUniqueID());
 			storedExtProps_death.remove(event.player.getUniqueID());
 
+			am2.bosses.GuardianProgress.preserveVictories(ExtendedProperties.For(event.player), stored);
 			ExtendedProperties.For(event.player).loadNBTData(stored);
 			ExtendedProperties.For(event.player).setDelayedSync(40);
 		}else if (storedExtProps_dimension.containsKey(event.player.getUniqueID())){
 			NBTTagCompound stored = storedExtProps_dimension.get(event.player.getUniqueID());
 			storedExtProps_dimension.remove(event.player.getUniqueID());
 
+			am2.bosses.GuardianProgress.preserveVictories(ExtendedProperties.For(event.player), stored);
 			ExtendedProperties.For(event.player).loadNBTData(stored);
 			ExtendedProperties.For(event.player).setDelayedSync(40);
 		}

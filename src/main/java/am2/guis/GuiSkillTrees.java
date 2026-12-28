@@ -1,6 +1,7 @@
 package am2.guis;
 
 import am2.AMCore;
+import am2.bosses.GuardianProgress.Golden;
 import am2.api.SkillTreeEntry;
 import am2.api.spell.component.interfaces.ISpellComponent;
 import am2.api.spell.enums.Affinity;
@@ -219,25 +220,17 @@ public class GuiSkillTrees extends GuiScreen{
 			if (isGolden){
 				text.add("\u00a76\u2605 " + StatCollector.translateToLocal("am2.gui.goldenSkill"));
 				String skillKey = SkillManager.instance.getSkillName(hoveredItem.registeredItem);
-				if ("Arsenal".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
-					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenArsenalReq"));
-				}
-				if ("ColossusHand".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
-					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenColossusReq"));
-				}
-				if ("WorldSlash".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
-					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenWorldSlashReq"));
-				}
-				if ("Passage".equalsIgnoreCase(skillKey) && state != LearnStates.LEARNED){
-					text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenPassageReq"));
-				}
-				if ("Tornado".equalsIgnoreCase(skillKey)){
-					if (state != LearnStates.LEARNED){
+				Golden pair = Golden.forSkill(skillKey);
+				if (pair != null && state != LearnStates.LEARNED){
+					if (pair == Golden.TORNADO)
 						text.add("\u00a7e\u00a7o" + StatCollector.translateToLocal("am2.gui.goldenTornadoHint"));
-						text.add("\u00a7c" + StatCollector.translateToLocal("am2.gui.goldenTornadoReq"));
-					}else{
-						text.add("\u00a7e" + StatCollector.translateToLocal("am2.gui.goldenTornadoScale"));
-					}
+					boolean offense = hoveredItem.tree == SkillTrees.Offense;
+					text.add("\u00a77" + StatCollector.translateToLocal(offense ? "am2.guardian.offense" : "am2.guardian.utility"));
+					ExtendedProperties progress = ExtendedProperties.For(player);
+					text.add(pair.first.status(progress).getFormattedText());
+					text.add(pair.second.status(progress).getFormattedText());
+				}else if (pair == Golden.TORNADO){
+					text.add("\u00a7e" + StatCollector.translateToLocal("am2.gui.goldenTornadoScale"));
 				}
 			}
 

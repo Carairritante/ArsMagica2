@@ -5,17 +5,17 @@
   "hideGear": true,
   "camera": [
     {"t": 0, "pos": [2.2, 0.8, 4.2], "look": [0, 1.2, 0], "fov": 60},
-    {"t": 33, "pos": [1.8, 0.6, 3.8], "look": [0, 1.6, 0], "fov": 64},
+    {"t": 33, "pos": [1.8, 0.6, 3.8], "look": [0, 1.6, 0], "fov": 64, "ease": "inOut"},
     {"t": 36, "pos": [-1.7, 0.5, -3.6], "look": [0.9, 3.5999999999999996, 3], "fov": 84, "cut": true},
     {"t": 84, "pos": [-3, 0.8, -5.6], "look": [2.2, 6, 6], "fov": 88, "ease": "inOut"}
   ],
   "pose": [
     {"t": 0, "head": 6, "waist": 12, "right": [-40, -30, 0, -60], "left": [-40, 30, 0, -60], "rightLeg": [-26, 6, 40], "leftLeg": [-20, 6, 34], "w": 1, "tremor": 0, "turn": 0, "lift": 0},
-    {"t": 10, "head": 20, "waist": 28, "right": [-60, -54, 0, -80], "left": [-60, 54, 0, -80], "rightLeg": [-46, 8, 70], "leftLeg": [-40, 8, 64], "turn": -50},
-    {"t": 20, "head": -10, "waist": 0, "right": [-20, 0, 92, -6], "left": [-20, 0, -92, -6], "rightLeg": [-10, 6, 20], "leftLeg": [14, 6, 36], "turn": 250, "lift": 0.7, "ease": "linear"},
-    {"t": 30, "head": -20, "waist": -4, "turn": 640, "lift": 0.9, "ease": "linear"},
-    {"t": 37, "head": -52, "waist": -10, "right": [-172, 0, 10, -4], "left": [34, 0, -34, -16], "rightLeg": [-34, 8, 40], "leftLeg": [26, 8, 8], "turn": 720, "lift": 0},
-    {"t": 84, "tremor": 0.9}
+    {"t": 10, "head": 20, "waist": 28, "right": [-60, -54, 0, -80], "left": [-60, 54, 0, -80], "rightLeg": [-46, 8, 70], "leftLeg": [-40, 8, 64], "turn": -50, "ease": "inOut"},
+    {"t": 20, "head": -10, "waist": 0, "right": [-20, 0, 92, -6], "left": [-20, 0, -92, -6], "rightLeg": [-10, 6, 20], "leftLeg": [14, 6, 36], "turn": 250, "lift": 0.7, "ease": "bezier", "bezier": [0.34, 0.08, 0.67, 0.61]},
+    {"t": 30, "head": -20, "waist": -4, "turn": 640, "lift": 0.9, "ease": "bezier", "bezier": [0.33, 0.3, 0.67, 0.75]},
+    {"t": 37, "head": -52, "waist": -10, "right": [-172, 0, 10, -4], "left": [34, 0, -34, -16], "rightLeg": [-34, 8, 40], "leftLeg": [26, 8, 8], "turn": 720, "lift": 0, "ease": "inOut"},
+    {"t": 84, "tremor": 0.9, "ease": "inOut"}
   ],
   "events": [
     {"t": 1, "type": "sound", "name": "arsmagica2:guardian.air.draw"},

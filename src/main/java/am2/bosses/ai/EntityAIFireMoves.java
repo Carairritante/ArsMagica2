@@ -61,6 +61,10 @@ public class EntityAIFireMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = FireRules.pause(boss.life());
 		boss.drift(0, 0);

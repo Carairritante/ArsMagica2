@@ -147,6 +147,14 @@ public class AMEventHandler{
 	}
 
 	@SubscribeEvent
+	public void onPlayerClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event){
+		if (!event.entityPlayer.worldObj.isRemote){
+			am2.bosses.GuardianProgress.copyVictories(ExtendedProperties.For(event.original),
+					ExtendedProperties.For(event.entityPlayer));
+		}
+	}
+
+	@SubscribeEvent
 	public void onEntityConstructing(EntityConstructing event){
 		if (event.entity instanceof EntityLivingBase){
 			event.entity.registerExtendedProperties(ExtendedProperties.identifier, new ExtendedProperties());

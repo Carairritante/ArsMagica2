@@ -12,7 +12,6 @@ import am2.bosses.nature.NatureShow;
 import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -23,7 +22,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Nature Guardian: the reaper that comes for whoever cuts down the dryads. A scythe that he sweeps, throws and
@@ -320,15 +318,6 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian6 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** Winter takes him slowly: the leaves fall, the wood goes pale, and at the end it is spring again without him. */
 	@Override

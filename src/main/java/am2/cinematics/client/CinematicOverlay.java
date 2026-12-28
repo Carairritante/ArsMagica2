@@ -1,6 +1,8 @@
 package am2.cinematics.client;
 
+import am2.cinematics.scene.PlanetCut;
 import am2.cinematics.scene.Scene;
+import am2.client.slash.SlashScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
@@ -17,6 +19,17 @@ final class CinematicOverlay {
     static void draw(Minecraft mc, Scene scene, double time, String skipKeyName) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type != Scene.ActorType.SLASH || actor.meta != 1 || scene.second.isEmpty()) continue;
+            int release = actor.keys.get(0).t;
+            double age = (time - release) / 20;
+            if (age >= 0 && age <= 1) {
+                double aspect = res.getScaledWidth_double() / res.getScaledHeight_double();
+                double[] line = PlanetCut.stroke(scene, release, aspect);
+                if (line != null) SlashScreen.cinematic(mc, res, age, line);
+            }
+            break;
+        }
         mc.entityRenderer.setupOverlayRendering();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         try {

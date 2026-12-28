@@ -31,7 +31,8 @@ final class Friends {
         boolean giving;
         /** Lugar dele: direita e frente. */
         double[] mark;
-        private Entity body;
+        int lane, style;
+        private Entity body, unculled;
         private int heard = -1;
 
         /** Ticks desde o começo da cena dele, com a fração do quadro; negativo se ainda não começou. */
@@ -51,6 +52,7 @@ final class Friends {
             if (i == all.size()) all.add(new Friend());
             Friend friend = all.get(i);
             if (friend.id != message.friends[i]) dismiss(friend);
+            friend.lane = i;
             friend.id = message.friends[i];
             friend.role = FriendRole.at(message.roles[i]);
             friend.mark = FriendRole.MARKS[i];
@@ -65,10 +67,40 @@ final class Friends {
         }
     }
 
+    /** A posição real dos amigos continua no chão, fora do campo da câmera aérea. */
+    void keepAirborne() {
+        for (Friend f : all) {
+            Entity actor = f.id == -1 ? null : world.getEntityByID(f.id);
+            if (actor == f.unculled) continue;
+            restoreVisibility(f);
+            if (actor != null && !actor.ignoreFrustumCheck) {
+                actor.ignoreFrustumCheck = true;
+                f.unculled = actor;
+            }
+        }
+    }
+
+    private static void restoreVisibility(Friend f) {
+        if (f.unculled != null) f.unculled.ignoreFrustumCheck = false;
+        f.unculled = null;
+    }
+
+    /** O ensaio não recebe a lista de atores pela rede. A segunda faixa precisa de um dublê local. */
+    void reviewVeteran(World world, double x, double y, double z, float yaw) {
+        this.world = world;
+        Friend f = new Friend();
+        f.id = -2;
+        while (world.getEntityByID(f.id) != null) f.id--;
+        f.role = FriendRole.VETERAN;
+        f.mark = FriendRole.MARKS[0];
+        f.body = enter(f, world, x, y, z, yaw);
+        all.add(f);
+    }
+
     private static Entity enter(Friend friend, World world, double x, double y, double z, float yaw) {
         double[] offset = new double[3];
         Scene.rotate(new double[] { friend.mark[0], 0, friend.mark[1] }, yaw, offset);
-        StageDouble body = new StageDouble(world, friend.role);
+        StageDouble body = new StageDouble(world, friend.role, friend.lane);
         body.setPositionAndRotation(x + offset[0], y + body.yOffset + offset[1], z + offset[2], yaw, -20);
         body.rotationYawHead = body.prevRotationYawHead = body.renderYawOffset = body.prevRenderYawOffset = yaw;
         ((WorldClient) world).addEntityToWorld(friend.id, body);
@@ -77,7 +109,10 @@ final class Friends {
 
     /** Um dublê sai do mundo; um amigo de verdade fica. */
     private void dismiss(Friend friend) {
-        if (friend.body instanceof StageDouble) ((WorldClient) world).removeEntityFromWorld(friend.id);
+        restoreVisibility(friend);
+        if (friend.body instanceof StageDouble && world.getEntityByID(friend.id) == friend.body) {
+            ((WorldClient) world).removeEntityFromWorld(friend.id);
+        }
         friend.body = null;
     }
 
@@ -88,11 +123,12 @@ final class Friends {
 
     /** @param sounds quem toca um som de cena, ou nulo */
     void tick(Sounds sounds) {
+        Friend focus = all.size() > 4 ? onStage() : null;
         for (Friend friend : all) {
             if (friend.age < 0) continue;
             friend.age++;
             Scene act = act(friend.role);
-            if (act != null && friend.age <= act.duration + DRIFT) {
+            if ((focus == null || focus == friend) && act != null && friend.age <= act.duration + DRIFT) {
                 for (Scene.Event e : act.events) {
                     if (e.type == Scene.Type.SOUND && e.t > friend.heard && e.t <= friend.age) sounds.play(e);
                 }
@@ -108,6 +144,24 @@ final class Friends {
     Friend of(Entity player) {
         for (Friend friend : all) if (friend.id != -1 && friend.id == player.getEntityId()) return friend;
         return null;
+    }
+
+    /** Enquadrar juntos os aliados que começaram a conjurar no mesmo intervalo. */
+    boolean groupShot(Scene.Sample camera, Friend focus, float partial, double aspect) {
+        if (all.size() <= 4 || focus.role == FriendRole.VETERAN) return false;
+        double minX = 100, maxX = -100, minZ = 100, maxZ = -100;
+        int count = 0;
+        for (Friend f : all) {
+            if (f.id == -1 || f.age < 0 || Math.abs(f.age - focus.age) > DRIFT) continue;
+            minX = Math.min(minX, f.mark[0]);
+            maxX = Math.max(maxX, f.mark[0]);
+            minZ = Math.min(minZ, f.mark[1]);
+            maxZ = Math.max(maxZ, f.mark[1]);
+            count++;
+        }
+        if (count < 2) return false;
+        GroupArrival.shieldFrame(camera, minX, maxX, minZ, maxZ, focus.at(partial), aspect);
+        return true;
     }
 
     /** De quem é a vez na câmera, ou nulo. */
@@ -133,7 +187,11 @@ final class Friends {
     }
 
     /** Esperando a vez: um braço na frente do rosto, contra a luz e o vento. */
+    private static final Pose.Key NEUTRAL = new Pose.Key();
+
     private static void waiting(Pose.Key out, double anim) {
+        // O mesmo destino pode ter acabado de receber a pose de outro ator.
+        out.copy(NEUTRAL);
         out.weight = 1;
         out.head = -34;
         out.waist = 8 + 2 * Math.sin(anim * 0.09);

@@ -1,6 +1,7 @@
 package am2.bosses.lightning;
 
 import am2.bosses.BossActions;
+import am2.bosses.orathion.fight.ArenaRoutes;
 import am2.bosses.EntityLightningGuardian;
 import am2.bosses.earth.EarthShow;
 import am2.bosses.magic.BossArena;
@@ -58,6 +59,10 @@ public final class LightningMoves {
 	private double heldX, heldY, heldZ;
 	private double[] step, judge;
 	private double judgeTurn;
+
+	public void markFloor(ArenaRoutes routes) {
+		for (Mark m : marks) routes.mark(m.x, m.z, m.radius, m.left, m.left);
+	}
 
 	public LightningMoves(EntityLightningGuardian boss){
 		this.boss = boss;

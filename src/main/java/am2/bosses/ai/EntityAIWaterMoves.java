@@ -56,6 +56,10 @@ public class EntityAIWaterMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = WaterRules.pause(boss.isEnraged());
 		boss.getMoves().begin(next, target);

@@ -46,13 +46,18 @@ final class ActorRenderer {
         orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
     }
 
+    /** Na prévia o tempo pode voltar. Nunca retirar blocos da arena do cliente. */
+    void prepareReview(Scene scene) {
+        orathion.prepare(scene);
+    }
+
     void prepare(Scene scene, World world, double x, double y, double z, float yaw) {
         orathion.prepare(scene);
         arena.start(scene, world, x, y, z, yaw);
     }
 
-    void tick(Scene scene, double time, boolean sustaining) {
-        orathion.tick(scene, time, sustaining);
+    void tick(Scene scene, double time) {
+        orathion.tick(scene, time);
         arena.tick(time);
     }
 
@@ -121,7 +126,7 @@ final class ActorRenderer {
         try {
             GL11.glTranslated(x + offset[0] - RenderManager.renderPosX, y + offset[1] - RenderManager.renderPosY,
                     z + offset[2] - RenderManager.renderPosZ);
-            if (actor.type == Scene.ActorType.BOOK) drawBook(mc, anim, yaw);
+            if (actor.type == Scene.ActorType.BOOK) drawBook(mc, anim, yaw, actor.meta == 1);
             else if (actor.type == Scene.ActorType.CIRCLE) drawCircle(mc, actor, anim);
             else if (actor.type == Scene.ActorType.ORB) drawOrb(actor, anim);
             else if (actor.type == Scene.ActorType.GLOW) drawGlow(actor);
@@ -131,7 +136,7 @@ final class ActorRenderer {
         }
     }
 
-    private void drawBook(Minecraft mc, double time, float anchorYaw) {
+    private void drawBook(Minecraft mc, double time, float anchorYaw, boolean guided) {
         // Direção para onde as páginas olham: 0 grau é "de volta para a âncora".
         double angle = Math.toRadians(key.yaw);
         double[] facing = new double[3];
@@ -143,8 +148,8 @@ final class ActorRenderer {
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
         GL11.glColor4f(1, 1, 1, 1);
-        // Flutuação suave.
-        GL11.glTranslated(0, Math.sin(time * 0.12) * 0.035, 0);
+        // Livro com meta 1 segue apenas o roteiro, inclusive depois do contato com a palma.
+        if (!guided) GL11.glTranslated(0, Math.sin(time * 0.12) * 0.035, 0);
         GL11.glRotated(-Math.toDegrees(Math.atan2(facing[2], facing[0])), 0, 1, 0);
         GL11.glRotated(key.tilt, 0, 0, 1);
         GL11.glScaled(key.scale, key.scale, key.scale);

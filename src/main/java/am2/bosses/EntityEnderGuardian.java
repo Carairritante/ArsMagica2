@@ -14,7 +14,6 @@ import am2.buffs.BuffList;
 import am2.damage.DamageSources;
 import am2.items.ItemsCommonProxy;
 import am2.network.AMNetHandler;
-import am2.playerextensions.ExtendedProperties;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -29,7 +28,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import thehippomaster.AnimationAPI.IAnimatedEntity;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Ender Guardian, once Magnus Severinus. He fights as he always did: he steps through shadows to the back of whoever
@@ -376,15 +374,6 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian10 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** He takes his time to die: his wings break, the void shows through the cracks, and it takes him back. */
 	@Override

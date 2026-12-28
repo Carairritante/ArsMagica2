@@ -56,4 +56,46 @@ public class FriendActsTest {
         assertTrue(acts.done());
         assertEquals(-1, acts.age(0));
     }
+
+    @Test
+    public void quatorzeConvidadosUsamQuatroGruposEUmVeterano() {
+        assertEquals(14, FriendRole.MAX_GUESTS);
+        for (int count = 1; count <= FriendRole.MAX_GUESTS; count++) {
+            for (boolean veteran : new boolean[]{false, true}) {
+                FriendActs acts = new FriendActs(count, veteran);
+                boolean[] giving = new boolean[count];
+                java.util.Arrays.fill(giving, true);
+                int started = 0, t = 0;
+                do {
+                    acts.tick(giving);
+                    int simultaneous = 0;
+                    for (int i = 0; i < count; i++) {
+                        if (acts.age(i) < 0 || acts.age(i) >= FriendActs.ACT_TICKS) continue;
+                        if (acts.age(i) == 0) started++;
+                        simultaneous++;
+                    }
+                    if (veteran && acts.age(0) == 0) {
+                        assertEquals(1, simultaneous);
+                        assertEquals(count, started);
+                    }
+                    assertTrue(simultaneous <= (count <= 4 ? 1 : 4));
+                    assertTrue(++t <= 5 * FriendActs.ACT_TICKS + FriendActs.REST_TICKS);
+                } while (!acts.done());
+                assertEquals(count, started);
+            }
+        }
+    }
+
+    @Test
+    public void marcasSeparadasNoDisco() {
+        for (int i = 0; i < FriendRole.MAX_GUESTS; i++) {
+            double[] a = FriendRole.MARKS[i];
+            assertTrue(Math.hypot(a[0], a[1]) < 42);
+            assertTrue(Math.hypot(a[0], a[1] + 28) > 6);
+            for (int j = 0; j < i; j++) {
+                double[] b = FriendRole.MARKS[j];
+                assertTrue(Math.hypot(a[0] - b[0], a[1] - b[1]) > 6);
+            }
+        }
+    }
 }

@@ -49,6 +49,10 @@ public class EntityAIAirMoves extends EntityAIBase{
 			pause = 8;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = AirRules.pause(boss.isEnraged());
 		boss.getMoves().begin(next, target);

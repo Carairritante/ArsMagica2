@@ -1,4 +1,12 @@
 {
+	"orathion.impact.arsenal": {"category": "hostile", "sounds": ["orathion/impact/arsenal"]},
+	"orathion.impact.chime": {"category": "hostile", "sounds": ["orathion/impact/chime"]},
+	"orathion.impact.cut": {"category": "hostile", "sounds": ["orathion/impact/cut"]},
+	"orathion.impact.fist": {"category": "hostile", "sounds": ["orathion/impact/fist"]},
+	"orathion.impact.grasp": {"category": "hostile", "sounds": ["orathion/impact/grasp"]},
+	"orathion.impact.passage": {"category": "hostile", "sounds": ["orathion/impact/passage"]},
+	"orathion.impact.stop": {"category": "hostile", "sounds": ["orathion/impact/stop"]},
+	"orathion.impact.storm": {"category": "hostile", "sounds": ["orathion/impact/storm"]},
 	"misc.calefactor.burn": {
 	  "category": "block",
 	  "sounds": [
@@ -2046,6 +2054,18 @@
 		"sounds": [
 			"orathion/rift"
 		]
+	},
+	"orathion.ward_pulse": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_pulse"]
+	},
+	"orathion.ward_fracture": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_fracture"]
+	},
+	"orathion.ward_surge": {
+		"category": "hostile",
+		"sounds": ["orathion/ward_surge"]
 	},
 	"orathion.hold": {
 		"category": "hostile",

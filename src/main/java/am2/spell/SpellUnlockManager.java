@@ -1,6 +1,7 @@
 package am2.spell;
 
 import am2.AMCore;
+import am2.bosses.GuardianProgress.Golden;
 import am2.api.events.SpellCastingEvent;
 import am2.api.spell.component.interfaces.ISkillTreeEntry;
 import am2.api.spell.component.interfaces.ISpellComponent;
@@ -50,28 +51,8 @@ public class SpellUnlockManager{
 		if (player == null || skill == null) return false;
 		ExtendedProperties props = ExtendedProperties.For(player);
 		if (props == null) return false;
-		String skillName = SkillManager.instance.getSkillName(skill);
-		if ("Tornado".equalsIgnoreCase(skillName)){
-			// Air Guardian (guardian3) and Lightning Guardian (guardian7)
-			return props.guardian3 && props.guardian7;
-		}
-		if ("Arsenal".equalsIgnoreCase(skillName)){
-			// Arcane Guardian (guardian4) and Ender Guardian (guardian10)
-			return props.guardian4 && props.guardian10;
-		}
-		if ("ColossusHand".equalsIgnoreCase(skillName)){
-			// Earth Guardian (guardian2) and Fire Guardian (guardian9)
-			return props.guardian2 && props.guardian9;
-		}
-		if ("Passage".equalsIgnoreCase(skillName)){
-			// Earth Guardian (guardian2) and Ender Guardian (guardian10)
-			return props.guardian2 && props.guardian10;
-		}
-		if ("WorldSlash".equalsIgnoreCase(skillName)){
-			// Fire Guardian (guardian9) and Ender Guardian (guardian10)
-			return props.guardian9 && props.guardian10;
-		}
-		return true;
+		Golden pair = Golden.forSkill(SkillManager.instance.getSkillName(skill));
+		return pair == null || pair.complete(props);
 	}
 
 	public SpellUnlockManager(){
@@ -215,13 +196,12 @@ public class SpellUnlockManager{
 							player.addChatMessage(reqSilver);
 						}
 						if (!guardiansDone){
-							String goldenName = SkillManager.instance.getSkillName(unlock);
-							ChatComponentTranslation reqBoss = new ChatComponentTranslation("Arsenal".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqArsenalGuardians"
-									: "ColossusHand".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqColossusGuardians"
-									: "Passage".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqPassageGuardians"
-									: "WorldSlash".equalsIgnoreCase(goldenName) ? "am2.spell.goldenReqWorldSlashGuardians" : "am2.spell.goldenReqTornadoGuardians");
-							reqBoss.getChatStyle().setColor(EnumChatFormatting.RED);
-							player.addChatMessage(reqBoss);
+							Golden pair = Golden.forSkill(SkillManager.instance.getSkillName(unlock));
+							ExtendedProperties props = ExtendedProperties.For(player);
+							if (pair != null){
+								if (!pair.first.beaten(props)) player.addChatMessage(pair.first.status(props));
+								if (!pair.second.beaten(props)) player.addChatMessage(pair.second.status(props));
+							}
 						}
 						return;
 					}

@@ -37,6 +37,23 @@ public final class OrathionSounds {
 	private static OrathionSounds instance;
 
 	private int untilFar = 200;
+	private static int chimeDelay, hitDelay;
+
+	public static String language() {
+		return OrathionLines.language(Minecraft.getMinecraft().gameSettings.language);
+	}
+
+	public static void confirm() {
+		if (chimeDelay > 0) return;
+		chimeDelay = 5;
+		scene("impact.chime", .31F, 1F);
+	}
+
+	public static void slam() {
+		if (hitDelay > 0) return;
+		hitDelay = 4;
+		scene("impact.fist", .48F, 1F);
+	}
 
 	private OrathionSounds(){
 	}
@@ -91,6 +108,10 @@ public final class OrathionSounds {
 	public void tick(TickEvent.ClientTickEvent event){
 		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
+		if (!mc.isGamePaused()) {
+			if (chimeDelay > 0) chimeDelay--;
+			if (hitDelay > 0) hitDelay--;
+		}
 		for (Iterator<Loop> it = LOOPS.values().iterator(); it.hasNext();) if (it.next().isDonePlaying()) it.remove();
 		if (mc.theWorld == null || mc.thePlayer == null || mc.isGamePaused()) return;
 		if (!REALM.equals(mc.theWorld.provider.getClass().getName())){

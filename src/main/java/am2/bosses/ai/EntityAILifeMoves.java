@@ -61,6 +61,10 @@ public class EntityAILifeMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = LifeRules.pause(boss.isEnraged());
 		boss.drift(0, 0);

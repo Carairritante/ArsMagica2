@@ -42,6 +42,10 @@ public class EntityAIWinterMoves extends EntityAIBase{
 			pause = 10;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = WinterRules.pause(boss.phase());
 		boss.getMoves().begin(next, target);

@@ -1,5 +1,7 @@
 package am2.cinematics.ritual;
 
+import am2.bosses.GuardianProgress;
+import am2.playerextensions.ExtendedProperties;
 import cpw.mods.fml.common.registry.GameRegistry;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -24,7 +26,7 @@ final class Am2Ritual {
 
     private final Class<?> api;
     private final Method properties, magicLevel, setUpdateFlag;
-    private final Field waterGuardian, earthGuardian, hasRitual, syncFlag;
+    private final Field hasRitual, syncFlag;
     private final Field shapesInstance, worldFusion;
     private final Method checkStructure, mutexList, removeMutex, reagents, reagentRadius;
     private final Class<?> manaLinkType;
@@ -38,8 +40,6 @@ final class Am2Ritual {
         properties = type.getMethod("For", EntityLivingBase.class);
         magicLevel = type.getMethod("getMagicLevel");
         setUpdateFlag = type.getMethod("setUpdateFlag", int.class);
-        waterGuardian = type.getField("guardian1");
-        earthGuardian = type.getField("guardian2");
         hasRitual = type.getField("hasRitual");
         syncFlag = type.getField("UPD_CURRENT_MANA_FATIGUE");
 
@@ -83,11 +83,11 @@ final class Am2Ritual {
     }
 
     boolean beatWaterGuardian(EntityPlayer player) {
-        return (Boolean) read(waterGuardian, of(player));
+        return GuardianProgress.WATER.beaten(ExtendedProperties.For(player));
     }
 
     boolean beatEarthGuardian(EntityPlayer player) {
-        return (Boolean) read(earthGuardian, of(player));
+        return GuardianProgress.EARTH.beaten(ExtendedProperties.For(player));
     }
 
     boolean fused(EntityPlayer player) {

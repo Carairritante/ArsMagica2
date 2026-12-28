@@ -72,7 +72,7 @@ final class BodyPerformer {
         player.rotationPitch = player.prevRotationPitch = newPitch;
         float forward = player.renderYawOffset;
         float turn = net.minecraft.util.MathHelper.wrapAngleTo180_float(headYaw - forward);
-        float newYaw = (float) (forward + turn * (1 - weight) + shake * 0.6 * Math.sin(time * 5.3 + 1));
+        float newYaw = (float) (forward + turn * (1 - weight) + pose.headYaw * weight + shake * 0.6 * Math.sin(time * 5.3 + 1));
         player.rotationYawHead = player.prevRotationYawHead = newYaw;
         // Os braços originais saem; os articulados são desenhados em during().
         model.bipedRightArm.isHidden = true;
@@ -155,13 +155,18 @@ final class BodyPerformer {
                 Stance.hide(model, false);
                 stance.legs(bender, body.bipedRightLeg, body.bipedLeftLeg);
                 stance.torso();
-                body.bipedHead.render(0.0625F);
-                body.bipedHeadwear.render(0.0625F);
-                body.bipedBody.render(0.0625F);
             }
-            bender.render(body.bipedRightArm, right, rightElbow, 1, 0);
-            bender.render(body.bipedLeftArm, left, leftElbow, 1, 0);
-            if (stance != null) stance.end();
+            try {
+                if (stance != null) {
+                    body.bipedHead.render(0.0625F);
+                    body.bipedHeadwear.render(0.0625F);
+                    body.bipedBody.render(0.0625F);
+                }
+                bender.render(body.bipedRightArm, right, rightElbow, 1, 0);
+                bender.render(body.bipedLeftArm, left, leftElbow, 1, 0);
+            } finally {
+                if (stance != null) stance.end();
+            }
         }
         if (scene == null) return;
         veins.draw(mc, scene, time, anim, body, acting ? bender : null, right, rightElbow, left, leftElbow, stance);

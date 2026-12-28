@@ -244,6 +244,7 @@ public class AMCore{
 		ICommandManager commandManager = event.getServer().getCommandManager();
 		ServerCommandManager serverCommandManager = ((ServerCommandManager)commandManager);
 		serverCommandManager.registerCommand(new SetMagicLevelCommand());
+		serverCommandManager.registerCommand(new am2.commands.GuardianProgressCommand());
 		serverCommandManager.registerCommand(new UnlockAugmentedCastingCommand());
 		serverCommandManager.registerCommand(new SetAffinityCommand());
 		serverCommandManager.registerCommand(new ShiftAffinityCommand());

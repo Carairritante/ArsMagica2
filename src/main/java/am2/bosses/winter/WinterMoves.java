@@ -1,6 +1,7 @@
 package am2.bosses.winter;
 
 import am2.bosses.BossActions;
+import am2.bosses.orathion.fight.ArenaRoutes;
 import am2.bosses.EntityWinterGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
@@ -113,6 +114,10 @@ public final class WinterMoves {
 	private final List<Slam> slams = new ArrayList<Slam>();
 	/** Where the glacier runs from, and the ways through its rings; where the moon falls. */
 	private double[] source, gaps, moon;
+
+	public void markFloor(ArenaRoutes routes) {
+		for (Hail h : hail) routes.mark(h.x, h.z, WinterRules.HAIL_RADIUS, h.left, h.left);
+	}
 
 	public WinterMoves(EntityWinterGuardian boss){
 		this.boss = boss;

@@ -2,12 +2,17 @@ package am2.client.guardian;
 
 import am2.bosses.magic.SpellElement;
 import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.client.OrathionLines;
+import am2.bosses.orathion.client.OrathionSounds;
+import am2.bosses.orathion.fight.CounterWindow;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionShow;
 import am2.worldgen.orathion.OrathionRealm;
 import am2.worldgen.orathion.OrathionSky;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -19,6 +24,7 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import org.lwjgl.opengl.GL11;
 
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
 
 /** What the fight against Orathion does on the screen: the pictures its server asks for (OrathionShow), his bar and the colour of the sky. */
@@ -45,10 +51,14 @@ public final class OrathionEffects {
 		double x = v[0], y = v[1], z = v[2];
 		switch (kind) {
 			case OrathionShow.AIM:
-				EarthEffects.add(new EarthScenes.Aim(x, y, z, v[3], v[4] / 20D));
+				EarthEffects.add(new OrathionScenes.Landing(x, y, z, v[3], v[4] / 20D));
 				break;
 			case OrathionShow.IMPACT: {
 				double power = v[3];
+				if (v[4] > 0) {
+					OrathionSounds.slam();
+					EarthEffects.add(new OrathionSparks(x, y, z));
+				}
 				EarthEffects.add(new EarthScenes.Blow(x, y, z, power, GOLD));
 				EarthEffects.add(new EarthScenes.Cracks(world, seed, x, y, z, 6D + 8D * power, 10 + (int)(4 * power), GOLD, 4D));
 				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3D + 4D * power));
@@ -102,6 +112,10 @@ public final class OrathionEffects {
 				for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.streak(x + GuardianBits.jitter(3), y + GuardianBits.jitter(3), z + GuardianBits.jitter(3), GuardianBits.jitter(12), 3 + GuardianBits.jitter(9), GuardianBits.jitter(12), .5D, .09D, i % 3 == 0 ? VIOLET : GOLD);
 				break;
 			case OrathionShow.NAME:
+				String cue = OrathionLines.spell((int)v[3]);
+				if (cue != null) {
+					EarthEffects.add(new OrathionSeal((int)v[3], cue));
+				}
 				GuardianScreen.name(say("name." + (int)v[3]), say("name." + (int)v[3] + ".text"), GOLD);
 				break;
 			default:
@@ -110,27 +124,54 @@ public final class OrathionEffects {
 
 	private static String element(int id) { return id > 0 ? say("element." + id) : ""; }
 
+	// Same partial tick as the world render. Do not advance warnings during a single-player pause.
+	static long ticks;
+	static float partial;
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void frame(RenderWorldLastEvent event) {
+		partial = event.partialTicks;
+	}
+
 	@SubscribeEvent
 	public void tick(TickEvent.ClientTickEvent event) {
+		if (event.phase == TickEvent.Phase.START) {
+			partial = 0;
+			if (!Minecraft.getMinecraft().isGamePaused()) ticks++;
+			return;
+		}
 		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc.theWorld != world) {
 			world = mc.theWorld;
 			boss = null;
+			spentSince = -1D;
 			phase = 0;
 			LIMBS.clear();
 		}
 		if (world == null || !OrathionRealm.isRealm(world)) return;
 		if (boss != null && boss.isDead) boss = null;
+		// An unloaded target may return under the same id. Retain only currently tracked limbs.
+		for (Iterator<Integer> it = LIMBS.iterator(); it.hasNext(); ) {
+			Entity target = world.getEntityByID(it.next());
+			if (!(target instanceof EntityOrathionLimb) || target.isDead) it.remove();
+		}
 		for (Object o : world.loadedEntityList) {
-			if (boss == null && o instanceof EntityOrathion) boss = (EntityOrathion)o;
-			if (!(o instanceof EntityOrathionLimb) || !LIMBS.add(((Entity)o).getEntityId())) continue;
+			if (boss == null && o instanceof EntityOrathion && !((Entity)o).isDead) boss = (EntityOrathion)o;
+			if (!(o instanceof EntityOrathionLimb) || ((Entity)o).isDead || !LIMBS.add(((Entity)o).getEntityId())) continue;
 			EntityOrathionLimb limb = (EntityOrathionLimb)o;
-			if (limb.getKind() == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
-			else if (limb.getKind().hand() && limb.getKind() != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
+			EntityOrathionLimb.Kind kind = limb.getKind();
+			if (kind == EntityOrathionLimb.Kind.STORM || kind == EntityOrathionLimb.Kind.GRASP || kind == EntityOrathionLimb.Kind.STOP)
+				EarthEffects.add(new OrathionScenes.Counter(limb));
+			if (kind == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
+			else if (kind.hand() && kind != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
 		}
 		int now = boss == null ? 0 : boss.getFightPhase();
 		if (now != phase) {
+			if (phase > 0 && now == 0) {
+				for (EarthScenes.Scene s : EarthEffects.showing())
+					if (s instanceof OrathionScenes.Warning) s.life = -1;
+			}
 			phase = now;
 			if (now == 1) shownHealth = 0D;
 		}
@@ -140,7 +181,10 @@ public final class OrathionEffects {
 		double share = boss.getHealth() / Math.max(1F, boss.getMaxHealth());
 		shownHealth += Math.max(-.004D, Math.min(.02D, share - shownHealth));
 		if (!boss.isSpent()) spentSince = -1D;
-		else if (spentSince < 0) spentSince = GuardianDraw.now();
+		else if (spentSince < 0) {
+			spentSince = GuardianDraw.now();
+			OrathionSounds.confirm();
+		}
 	}
 
 	// ---------------------------------------------------------------- his bar
@@ -167,6 +211,12 @@ public final class OrathionEffects {
 			boolean spent = boss.isSpent();
 			double beat = spent ? .5D + .5D * Math.sin((now - spentSince) * 12D) : 0;
 			fill(x0, 17, x0 + (x1 - x0) * share, 22, .45 + .5 * beat, .16 + .7 * beat, .85, 1, 1, .74 + .2 * beat, .26 + .6 * beat, 1);
+			// Shrink towards the centre. The server snapshot also works for a late observer.
+			if (spent) {
+				double middle = width / 2D, reach = half * CounterWindow.fraction(boss.counterState());
+				fill(x0, 25, x1, 27, .05, .02, .10, .88, .05, .02, .10, .88);
+				fill(middle - reach, 25, middle + reach, 27, 1, .64, .16, 1, 1, .96, .58, 1);
+			}
 			// where each part of the fight ends
 			for (int i = 1; i <= 2; i++) {
 				double x = x0 + (x1 - x0) * OrathionRules.end(i);
@@ -186,7 +236,12 @@ public final class OrathionEffects {
 		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + boss.getFightPhase()), width, 3, 0xFFD76A);
 		int y = 28;
 		if (boss.isSpent()) {
-			centre(font, say("spent"), width, y, 0xFFFFFF);
+			int state = boss.counterState();
+			String cue = !CounterWindow.present(state) ? "core" : CounterWindow.ready(state) ? "ready" : "fall";
+			if (boss.getLaw() == 3 && !"fall".equals(cue)) cue = "mirror";
+			int tenths = (CounterWindow.left(state) + 1) / 2;
+			String seconds = tenths / 10 + ("pt".equals(OrathionSounds.language()) ? "," : ".") + tenths % 10;
+			centre(font, say("counter." + cue) + "  §6" + seconds + " s", width, y, 0xFFFFFF);
 			y += 11;
 		}
 		if (boss.getLaw() > 0) {

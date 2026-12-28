@@ -1,5 +1,6 @@
 package am2.bosses.orathion.fight;
 
+import am2.bosses.orathion.OrathionActing;
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
@@ -37,8 +38,61 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	private int warn, stay;
 	/** Its own clock: the world counts ticksExisted by itself, and not always. */
 	private int age;
+	private static final int GAUGE = 20, CAPTIVE = 21, VETERAN = 22;
+	private int released = -1;
 	private OrathionFight fight;
 	OrathionFight.Attack owner;
+
+	@Override
+	protected void entityInit() {
+		super.entityInit();
+		dataWatcher.addObject(GAUGE, -1); // pending until the server resolves the grab
+		dataWatcher.addObject(CAPTIVE, -1);
+		dataWatcher.addObject(VETERAN, 0);
+	}
+
+	// Set once per hand. The gauge, not proximity to the palm, controls release.
+	void capture(int entityId, boolean veteran) {
+		dataWatcher.updateObject(CAPTIVE, entityId);
+		dataWatcher.updateObject(VETERAN, veteran ? 1 : 0);
+	}
+
+	public int captiveId() {
+		return kind == Kind.GRASP && !isDead && here() && gauge() > 0
+				? dataWatcher.getWatchableObjectInt(CAPTIVE) : -1;
+	}
+
+	public boolean captiveVeteran() { return dataWatcher.getWatchableObjectInt(VETERAN) != 0; }
+
+	public double captureAge(float partial) { return age - warn + partial; }
+
+	private double freed(double clock) {
+		return released < 0 ? 0 : OrathionRules.smooth((clock - released) / 6D);
+	}
+
+	/** Use the same clock and interpolation as the projected hand, regardless of render order. */
+	public void direct(OrathionActing acting, double centre, float partial) {
+		if (isDead) return;
+		double clock = age + (double)partial, t = clock - warn;
+		switch (kind) {
+			case FIST: acting.strike(t, false); break;
+			case RISE: acting.strike(t, true); break;
+			case GRASP: acting.grasp(t, freed(clock)); break;
+			case SWEEP:
+				double x = lastTickPosX + (posX - lastTickPosX) * partial;
+				acting.sweep(t - OrathionStrike.SWEEP_LEAD, (x - centre) / OrathionStrike.SWEEP_EDGE,
+						stay - OrathionStrike.SWEEP_LEAD);
+				break;
+			default: break;
+		}
+	}
+
+	/** Server-only display snapshot, including for clients that start tracking mid-attack. */
+	void signal(int goal, double earned) {
+		dataWatcher.updateObject(GAUGE, OrathionStrike.gauge(goal, earned));
+	}
+
+	public int gauge() { return dataWatcher.getWatchableObjectInt(GAUGE); }
 
 	public EntityOrathionLimb(World world) {
 		super(world);
@@ -77,6 +131,7 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 
 	/** Whether it is where a blow can reach it. */
 	public boolean here() {
+		if (kind == Kind.REST && fight != null && !fight.canHitRest(this)) return false;
 		return age >= warn && (stay <= 0 || age <= warn + stay);
 	}
 
@@ -91,27 +146,39 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	 * (fingers to +y and palm to +z before them), and how closed it is.
 	 */
 	public double[] hand(float partial) {
-		double age = this.age + partial, leave = OrathionRules.smooth((age - warn - stay) / 22D), drop = OrathionRules.drop(age, warn);
+		double age = this.age + (double)partial, t = age - warn, leave = OrathionRules.smooth((t - stay) / 22D);
 		switch (kind) {
 			case FIST:
-				return new double[]{0, 15.5D + drop + 80D * leave, 0, 180D, 0, 1D};
+				return OrathionStrike.fist(t, leave);
 			case GRASP:
-				return new double[]{0, 23D + drop + 70D * leave, -3D, 180D, 0, .25D + .75D * OrathionRules.smooth((age - warn) / 7D)};
-			case RISE: {
-				double up = OrathionRules.smooth((age - warn) / 5D);
-				return new double[]{0, -34D + 34D * up - 40D * leave, 0, 0, 0, .9D * OrathionRules.smooth((age - warn - 8D) / 10D)};
-			}
+				return OrathionStrike.grasp(t, leave, freed(age));
+			case RISE:
+				return OrathionStrike.passage(t, leave);
 			case SWEEP:
 				return new double[]{0, 6D + 30D * leave, -17D, 90D, 90D, .15D};
 			default: {
 				// palm up on the ground, spent
-				double down = 1D - OrathionRules.smooth(age / 14D);
-				return new double[]{0, 3.5D + 50D * down + 40D * leave, -16D, 88D, 180D, .45D};
+				double down = 1D - OrathionRules.smooth(age / Math.max(1, warn));
+				double settle = OrathionRules.smooth(t / 3D) * (1D - OrathionRules.smooth((t - 3D) / 5D));
+				// Place the centre of the palm (7.25 blocks from the wrist) over the hit box.
+				return new double[]{0, 3.5D + 26D * down + .65D * settle + 40D * leave, -7.25D,
+						88D - 10D * down + 3D * settle, 180D, .25D + .30D * down + .25D * leave};
 			}
 		}
 	}
 
 	// ------------------------------------------------------------------ blows
+
+	// A limb is a hit zone. Its lifetime belongs to the attack, never to an item's execution hook.
+	@Override
+	public void setHealth(float value) {
+		if (fight == null) super.setHealth(value);
+	}
+
+	@Override
+	public void onDeath(DamageSource source) {
+		if (fight == null) super.onDeath(source);
+	}
 
 	@Override
 	public boolean attackEntityFrom(DamageSource source, float amount) {
@@ -129,6 +196,8 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 		prevPosX = lastTickPosX = posX; prevPosY = lastTickPosY = posY; prevPosZ = lastTickPosZ = posZ;
 		motionX = motionY = motionZ = 0D;
 		if (worldObj.isRemote) {
+			// The hand opens on a confirmed rescue or miss, even while its entity is still present.
+			if (kind == Kind.GRASP && age >= warn && gauge() == 0 && released < 0) released = age;
 			if (steps > 0) {
 				setPosition(posX + (toX - posX) / steps, posY + (toY - posY) / steps, posZ + (toZ - posZ) / steps);
 				steps--;

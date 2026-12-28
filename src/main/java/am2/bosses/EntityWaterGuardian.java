@@ -25,7 +25,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import static am2.playerextensions.ExtendedProperties.UPD_CURRENT_MANA_FATIGUE;
 
 /**
  * The Water Guardian: always flowing, so most of a blow goes through it, and always a trickster. Five drops around it
@@ -429,15 +428,6 @@ public class EntityWaterGuardian extends AM2Boss implements IArenaBoss{
 	}
 
 	// ---------------------------------------------------------------- dying
-
-	@Override
-	public void onDeath(DamageSource src){
-		super.onDeath(src);
-		if (worldObj.isRemote || isClone() || !(src.getEntity() instanceof EntityPlayer)) return;
-		EntityPlayer p = (EntityPlayer)src.getEntity();
-		ExtendedProperties.For(p).guardian1 = true;
-		ExtendedProperties.For(p).setUpdateFlag(UPD_CURRENT_MANA_FATIGUE);
-	}
 
 	/** It takes its time to die: it cannot hold its shape, the rain goes back up, and all of it becomes one drop. */
 	@Override

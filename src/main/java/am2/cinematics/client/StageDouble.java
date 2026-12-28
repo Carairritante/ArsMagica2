@@ -24,8 +24,8 @@ final class StageDouble extends EntityOtherPlayerMP {
 
     private final FriendRole role;
 
-    StageDouble(World world, FriendRole role) {
-        super(world, new GameProfile(UUID.nameUUIDFromBytes(("am2dublê" + role).getBytes()), "Amigo"));
+    StageDouble(World world, FriendRole role, int lane) {
+        super(world, new GameProfile(UUID.nameUUIDFromBytes(("am2dublê" + role + lane).getBytes(java.nio.charset.StandardCharsets.UTF_8)), "Amigo"));
         this.role = role;
         noClip = true;
     }

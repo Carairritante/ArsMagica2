@@ -63,6 +63,10 @@ public class EntityAILightningMoves extends EntityAIBase{
 			last = BossActions.IDLE;
 			return;
 		}
+		if (!boss.mayStartMove(target, next)){
+			pause = 3;
+			return;
+		}
 		last = next;
 		pause = LightningRules.pause(boss.isEnraged());
 		boss.drift(0, 0);

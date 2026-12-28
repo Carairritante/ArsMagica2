@@ -48,6 +48,21 @@ public final class OrathionRules {
 		return LIFE * (1D + PER_PLAYER * Math.max(0, players - 1));
 	}
 
+	/** Convert encounter points to attribute units even if the pack clamps maxHealth. */
+	static double healthUnits(double points, int players, double actualMax) {
+		return points * actualMax / life(players);
+	}
+
+	/** Extra simultaneous targets only when enough mages can still respond. */
+	static int volley(int standing) {
+		return standing >= 11 ? 3 : standing >= 6 ? 2 : 1;
+	}
+
+	/** A simultaneous impact must leave a corridor between the two warning discs. */
+	static boolean separate(double x, double z, double[] other) {
+		return Math.hypot(x - other[0], z - other[1]) >= 2 * PLANET_RADIUS + 3;
+	}
+
 	/** The share of his health at which this part of the fight (1 to 3) ends. */
 	public static double end(int phase) {
 		return ENDS[Math.max(1, Math.min(3, phase)) - 1];

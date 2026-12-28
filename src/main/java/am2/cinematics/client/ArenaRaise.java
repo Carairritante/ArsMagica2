@@ -270,6 +270,8 @@ final class ArenaRaise {
         for (int t = 1; t < reach.length; t++) {
             if (reach[t] < far) continue;
             piece.launch = t - 1 + (reach[t] > reach[t - 1] ? Math.max(0, (far - reach[t - 1]) / (reach[t] - reach[t - 1])) : 0);
+            // O último bloco da área de pouso deve encaixar antes do contato das três fileiras.
+            if (scene.groupArrival && piece.single) piece.launch = Math.min(piece.launch, 104 - FLY_BLOCK);
             break;
         }
     }

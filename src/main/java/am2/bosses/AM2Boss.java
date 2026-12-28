@@ -14,6 +14,7 @@ import net.minecraft.block.BlockDynamicLiquid;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockStaticLiquid;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
@@ -113,6 +114,28 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	 */
 	protected abstract void initSpecificAI();
 
+	/** Optional server-side coordination for the short-lived Guardians summoned in a fight. */
+	public interface MoveGate {
+		boolean start(AM2Boss guardian, EntityLivingBase target, BossActions action);
+		boolean allowRain();
+	}
+
+	private MoveGate moveGate;
+
+	/** Only used on newly created summons, before their first AI tick. */
+	public final void coordinateSummon(MoveGate gate){
+		targetTasks.taskEntries.clear();
+		moveGate = gate;
+	}
+
+	public final boolean mayShedFire(){
+		return moveGate == null || moveGate.allowRain();
+	}
+
+	public final boolean mayStartMove(EntityLivingBase target, BossActions action){
+		return moveGate == null || moveGate.start(this, target, action);
+	}
+
 	@Override
 	public BossActions getCurrentAction(){
 		return currentAction;
@@ -153,7 +176,20 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	}
 
 	@Override
+	public void onDeath(DamageSource source){
+		boolean alreadyDead = this.dead;
+		super.onDeath(source);
+		// LivingDeathEvent can be cancelled even at LOWEST. Only vanilla's accepted transition counts.
+		if (!worldObj.isRemote && !alreadyDead && this.dead){
+			GuardianCredit.award(this, source, attackingPlayer, recentlyHit);
+		}
+	}
+
+	@Override
 	public boolean attackEntityFrom(DamageSource par1DamageSource, float par2){
+		// Only summoned echoes use the gate. Their sword assist is already handled before item callbacks.
+		if (moveGate != null && par1DamageSource.getSourceOfDamage() instanceof EntityPlayer
+				&& !am2.bosses.orathion.fight.OrathionWeapons.spell(par1DamageSource)) return false;
 
 		if (par1DamageSource.isUnblockable() && !par1DamageSource.isMagicDamage() && !par1DamageSource.isDamageAbsolute() && !par1DamageSource.canHarmInCreative()) {
 			ReflectionHelper.setPrivateValue(DamageSource.class, par1DamageSource, false, "isUnblockable", "field_76374_o");

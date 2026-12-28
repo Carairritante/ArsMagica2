@@ -31,10 +31,14 @@ public class SoundListTest {
 	/** The game plays two channels from everywhere at once: what his body and his place do must have one, what the scenes and the loops play two. */
 	@Test public void orathionIsHeardFromWhereHeIs() throws Exception {
 		Set<String> placed = new TreeSet<String>(Arrays.asList("idle", "hurt", "helm", "arm", "cast", "point", "fist", "planet", "fall", "arena", "far"));
-		for (File file : new File(ROOT, "sounds/orathion").listFiles()){
+		File folder = new File(ROOT, "sounds/orathion");
+		Set<String> clips = new TreeSet<String>();
+		collect(folder, "", clips);
+		for (String clip : clips){
+			File file = new File(folder, clip + ".ogg");
 			byte[] head = new byte[64];
 			try (FileInputStream in = new FileInputStream(file)){ assertEquals(64, in.read(head)); }
-			String name = file.getName().replaceAll("\\d?\\.ogg$", "");
+			String name = clip.replaceAll("\\d$", "");
 			// 28 bytes of the first ogg page, then 1, "vorbis", four bytes of version and the channels
 			assertEquals(name, placed.contains(name) ? 1 : 2, head[39]);
 		}

@@ -2,6 +2,7 @@ package am2.bosses.fire;
 
 import am2.api.spell.component.interfaces.ISpellComponent;
 import am2.bosses.BossActions;
+import am2.bosses.orathion.fight.ArenaRoutes;
 import am2.bosses.EntityFireGuardian;
 import am2.bosses.earth.EarthRules;
 import am2.bosses.earth.EarthShow;
@@ -71,6 +72,15 @@ public final class FireMoves {
 	/** What is still to be broken of the arena: ticks from now, x, y, z, radius, how deep. A few a tick. */
 	private final List<double[]> wounds = new ArrayList<double[]>();
 
+	public boolean meteorPending() { return rain > 0; }
+
+	public void markFloor(ArenaRoutes routes) {
+		for (Meteor m : meteors) {
+			if (m.left > 0) routes.mark(m.x, m.z, FireRules.RAIN_RADIUS, m.left, m.left);
+			routes.mark(m.x, m.z, FireRules.POOL_RADIUS, m.left, m.left + m.pool);
+		}
+	}
+
 	public FireMoves(EntityFireGuardian boss){
 		this.boss = boss;
 	}
@@ -117,7 +127,7 @@ public final class FireMoves {
 		if (eruptWait > 0) eruptWait--;
 		if (flyWait > 0) flyWait--;
 		if (novaWait > 0 && boss.isStar()) novaWait--;
-		if (boss.isStar() && rain <= 0 && boss.ticksExisted % FireRules.STAR_RAIN == 0 && boss.getCurrentAction() != BossActions.ENRAGING && boss.getCurrentAction() != BossActions.DOMAIN){
+		if (boss.isStar() && boss.mayShedFire() && rain <= 0 && boss.ticksExisted % FireRules.STAR_RAIN == 0 && boss.getCurrentAction() != BossActions.ENRAGING && boss.getCurrentAction() != BossActions.DOMAIN){
 			// a star sheds its fire all the time
 			rain = 1;
 			rainTick = 0;

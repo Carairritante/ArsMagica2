@@ -56,15 +56,18 @@ final class LimbBender {
     private void render(ModelRenderer arm, float[] angles, double elbow, double widen, double center, double hinge) {
         this.hinge = hinge;
         GL11.glPushMatrix();
-        GL11.glTranslatef(arm.rotationPointX * PIXEL, arm.rotationPointY * PIXEL, arm.rotationPointZ * PIXEL);
-        GL11.glRotated(Math.toDegrees(angles[2]), 0, 0, 1);
-        GL11.glRotated(Math.toDegrees(angles[1]), 0, 1, 0);
-        GL11.glRotated(Math.toDegrees(angles[0]), 1, 0, 0);
-        boxes(arm, elbow, widen, center);
-        if (arm.childModels != null) {
-            for (Object child : arm.childModels) boxes((ModelRenderer) child, elbow, widen, center);
+        try {
+            GL11.glTranslatef(arm.rotationPointX * PIXEL, arm.rotationPointY * PIXEL, arm.rotationPointZ * PIXEL);
+            GL11.glRotated(Math.toDegrees(angles[2]), 0, 0, 1);
+            GL11.glRotated(Math.toDegrees(angles[1]), 0, 1, 0);
+            GL11.glRotated(Math.toDegrees(angles[0]), 1, 0, 0);
+            boxes(arm, elbow, widen, center);
+            if (arm.childModels != null) {
+                for (Object child : arm.childModels) boxes((ModelRenderer) child, elbow, widen, center);
+            }
+        } finally {
+            GL11.glPopMatrix();
         }
-        GL11.glPopMatrix();
     }
 
     private void boxes(ModelRenderer renderer, double elbow, double widen, double center) {
@@ -123,7 +126,8 @@ final class LimbBender {
         // No anel da dobra, meio ângulo e Z alongado: os dois segmentos se encontram.
         double angle = joint ? elbow / 2 : elbow;
         double dy = joint ? 0 : p.y - hinge;
-        double dz = joint ? p.z / Math.cos(elbow / 2) : p.z;
+        // Limite da junção em dobras extremas, inclusive no overshoot de uma mola.
+        double dz = joint ? p.z / Math.max(.32, Math.cos(elbow / 2)) : p.z;
         double cos = Math.cos(angle), sin = Math.sin(angle);
         return new double[] { p.x, hinge + dy * cos - dz * sin, dy * sin + dz * cos };
     }
