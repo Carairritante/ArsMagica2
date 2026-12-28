@@ -106,6 +106,7 @@ public class AMConfig extends Configuration{
 	private final String KEY_ArsenalNumbers = "Arsenal_Numbers_Version";
 	private final String KEY_ArsenalQuality = "Arsenal_Quality";
 	private final String KEY_ArsenalCamera = "Arsenal_Camera";
+	private final String KEY_SlashCamera = "Slash_Camera";
 	private final String KEY_ArsenalLiftHeight = "Arsenal_Lift_Height";
 	private final String KEY_ArsenalSounds = "Arsenal_Sounds";
 	private final String KEY_ArsenalNetwork = "Arsenal_ME_Network";
@@ -320,6 +321,7 @@ public class AMConfig extends Configuration{
 	private boolean ArsenalSpareTamed, ArsenalPowers, ArsenalSpareBosses, ArsenalChains, ArsenalFocus;
 	private double ArsenalInfinityRadius, ArsenalGiantRadius, ArsenalGiantDamage, ArsenalBurst, ArsenalCrater;
 	private boolean ArsenalCamera, ArsenalSky;
+	private boolean SlashCamera;
 	private int ArsenalLiftHeight;
 	private boolean ArsenalSounds, ArsenalNetwork;
 	private boolean SpawnHugeTrees;
@@ -529,6 +531,7 @@ public class AMConfig extends Configuration{
 		ArsenalBurst = Math.max(0.0, Math.min(10000.0, get(CATEGORY_GENERAL, KEY_ArsenalBurst, 50.0, "Arsenal of Kings: the swords left in the ground go off at the end, over the whole field: what that does, as a percent of everything the rain deals to a target. 0: they only look like it.").getDouble(50.0)));
 		ArsenalCrater = Math.max(0.0, Math.min(24.0, get(CATEGORY_GENERAL, KEY_ArsenalCrater, 11.0, "Arsenal of Kings: radius in blocks of the crater the giant sword leaves (the Infinity Sword digs 1.4 times that). Protected land, containers and very hard blocks stay; nothing is dropped. 0: it breaks no block.").getDouble(11.0)));
 		ArsenalSky = get(CATEGORY_GENERAL, KEY_ArsenalSky, true, "Client only: the sky and the land darken while an Arsenal of Kings is near, so its gates stand out. False keeps the daylight.").getBoolean(true);
+		SlashCamera = get(CATEGORY_GENERAL, KEY_SlashCamera, true, "Client only: while you draw a World Slash the camera goes behind you, far and a little above, so that a line as long as a building fits, and returns after the cut lands. Off: you draw in first person.").getBoolean(true);
 		ArsenalCamera = get(CATEGORY_GENERAL, KEY_ArsenalCamera, true, "Client only: while you channel the Arsenal of Kings the camera goes in front of you, looking back at the wall of gates, and returns when it fires.").getBoolean(true);
 		ArsenalLiftHeight = Math.max(0, Math.min(60, get(CATEGORY_GENERAL, KEY_ArsenalLiftHeight, 22, "Arsenal of Kings: blocks the caster rises with the Arcane wing while channeling, if the sky above is free (hovers, then comes down slowly without fall damage). 0 turns the jump off.").getInt(22)));
 		ArsenalSounds = get(CATEGORY_GENERAL, KEY_ArsenalSounds, true, "Client only: the sounds of the Arsenal of Kings (the charge, the gates, the volleys, the giant sword and the final blow). False keeps it silent; the game's own volume sliders set how loud they are.").getBoolean(true);
@@ -957,6 +960,10 @@ public class AMConfig extends Configuration{
 
 	public int arsenalQuality(){
 		return ArsenalQuality;
+	}
+
+	public boolean slashCamera(){
+		return SlashCamera;
 	}
 
 	public boolean arsenalCamera(){

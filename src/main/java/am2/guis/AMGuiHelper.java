@@ -638,6 +638,7 @@ public class AMGuiHelper{
 	}
 
 	public static void shiftView(float f){
+		am2.client.slash.SlashCamera.shift(f);
 		EntityPlayer entity = Minecraft.getMinecraft().thePlayer;
 		int viewSet = Minecraft.getMinecraft().gameSettings.thirdPersonView;
 		if (viewSet == 0){

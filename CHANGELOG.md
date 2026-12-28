@@ -28,6 +28,16 @@
 - **Final do Infinito**: uma fenda com estrelas e nebulosas se rasga no céu e a Espada do Infinito sai dela devagar. A gigante dourada ganhou forma nova, com inscrição que se acende.
 - O Arsenal que o Orathion usa mantém campo, tempos e dano; ele só ganha os portões e as espadas novos.
 
+## CR-47 — 28/12/2026 (Corte do Mundo, etapa 27)
+
+- **Desenho em terceira pessoa**: ao lançar, a câmera vai 16 blocos para trás e 5 para cima do personagem, desvia de paredes e volta quando a fenda se fecha, ou antes, se o jogador andar. `Slash_Camera` na configuração desliga.
+- **Corte maior e mais forte**: alcance de 40 para 80 blocos (no máximo 160 com modificadores), até 1200 blocos (eram 200), profundidade de 24 (era 14), traço de até 3,6 (era 1,7), dano de 100 ou 75% da vida do alvo, o que for maior (eram 25 e 45%). Jogadores continuam perdendo no máximo 60% da vida. Mana e espera não mudaram.
+- **Fenda nova**: miolo escuro com profundidade, duas bordas vermelhas irregulares, pontas finas e rachaduras. Abre, fica e se fecha das pontas para o meio.
+- **Clima**: o mundo escurece e perde cor por um instante, o ar se dobra em volta da fenda e o céu racha na mesma linha. Sem shaders, sobra o escurecimento simples.
+- **Peso**: lascas com a textura do bloco cortado, poeira e pedaços que caem para os dois lados. O que os blocos soltam vem junto em montes, para não encher o chão de itens.
+- **Pose** que acompanha a inclinação do traço, com punhos.
+- **Sons próprios**, feitos de gravações: a câmera que se afasta, a lâmina sob a mão, a linha que puxa o ar, o corte com o trovão atrasado, a fenda que se fecha com um estalo e os pedaços que caem. O impacto se ouve a mais de 200 blocos. O Desmantelar e o Orathion continuam com os sons deles.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

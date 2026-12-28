@@ -1,12 +1,42 @@
 package am2.client.slash;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import org.lwjgl.opengl.GL11;
 
 /** Ribbons, bolts and stars, drawn relative to the camera with the GL state the caller has set. */
 final class SlashDraw {
+	/** Where the camera is from the point everything is drawn round: not there in third person. */
+	private static double camX, camY, camZ;
+
 	private SlashDraw(){}
+
+	/** Before a frame's first ribbon: finds the camera. */
+	static void look(Minecraft mc){
+		boolean apart = mc.gameSettings.thirdPersonView != 0;
+		camX = apart ? ActiveRenderInfo.objectX : 0;
+		camY = apart ? ActiveRenderInfo.objectY : 0;
+		camZ = apart ? ActiveRenderInfo.objectZ : 0;
+	}
+
+	static double renderX(){
+		return RenderManager.renderPosX;
+	}
+
+	static double renderY(){
+		return RenderManager.renderPosY;
+	}
+
+	static double renderZ(){
+		return RenderManager.renderPosZ;
+	}
+
+	/** Across a direction, as seen from the camera, at a place relative to the point everything is drawn round (unit). */
+	static double[] sideways(double[] direction, double[] at){
+		return SlashShapes.unit(SlashShapes.cross(direction, new double[]{at[0] - camX, at[1] - camY, at[2] - camZ}));
+	}
 
 	/** As light: the brighter, the more it adds. */
 	static void additive(){
@@ -26,7 +56,7 @@ final class SlashDraw {
 	/** Which way is sideways for a ribbon at this point, seen from the camera (unit). */
 	static double[] side(double[][] points, int i){
 		double[] a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
-		return SlashShapes.unit(SlashShapes.cross(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, points[i]));
+		return sideways(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, points[i]);
 	}
 
 	/**

@@ -117,6 +117,14 @@ final class SlashShapes {
 		return new double[]{direction[0] * sign, direction[1] * sign, direction[2] * sign};
 	}
 
+	/** A smooth curve through four points: the place between b and c, f 0..1. */
+	static double[] curve(double[] a, double[] b, double[] c, double[] d, double f){
+		double[] out = new double[b.length];
+		for (int i = 0; i < out.length; i++)
+			out[i] = 0.5D * (2 * b[i] + (c[i] - a[i]) * f + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * f * f + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * f * f * f);
+		return out;
+	}
+
 	static double dot(double[] a, double[] b){
 		return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 	}

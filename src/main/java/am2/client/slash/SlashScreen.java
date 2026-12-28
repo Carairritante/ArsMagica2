@@ -80,10 +80,16 @@ public final class SlashScreen {
 	}
 
 	private static double[] onScreen(double x, double y, double z){
-		double[] eye = times(MODEL, x, y, z, 1.0D), clip = times(PROJECTION, eye[0], eye[1], eye[2], eye[3]);
+		double[] clip = clip(MODEL, PROJECTION, x, y, z);
 		if (clip[3] < 0.05D) return null;
 		double u = (clip[0] / clip[3] + 1.0D) / 2.0D, v = (1.0D - clip[1] / clip[3]) / 2.0D;
 		return u < -1 || u > 2 || v < -1 || v > 2 ? null : new double[]{u, v};
+	}
+
+	/** A place through the two matrices of the camera, not divided yet. */
+	static double[] clip(FloatBuffer model, FloatBuffer projection, double x, double y, double z){
+		double[] eye = times(model, x, y, z, 1.0D);
+		return times(projection, eye[0], eye[1], eye[2], eye[3]);
 	}
 
 	private static double[] times(FloatBuffer m, double x, double y, double z, double w){
@@ -258,7 +264,8 @@ public final class SlashScreen {
 		GL11.glEnable(GL11.GL_BLEND);
 	}
 
-	private static void copy(Minecraft mc){
+	/** The picture so far, into a texture of its own that is left bound. */
+	static void copy(Minecraft mc){
 		if (texture == 0) texture = GL11.glGenTextures();
 		GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
 		if (textureWidth != mc.displayWidth || textureHeight != mc.displayHeight){
