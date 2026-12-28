@@ -39,16 +39,16 @@ public class TornadoSafetyTest {
             }
         }
     }
-    @Test public void refreshingDoesNotTruncateLongLunarDuration() {
+    @Test public void refreshingDoesNotTruncateLongDuration() {
         EntitySpellEffect effect = new EntitySpellEffect(null);
         effect.setTornado(null, null, 0, 80, 0, 32, 800, 7, 0, 0, 8.5f, 0, 0,
-                Tornado.ELEMENT_AIR, 5, Tornado.CELESTIAL_LUNAR);
+                Tornado.ELEMENT_AIR, 5);
         effect.ticksExisted = 5;
         effect.refreshTornado(6, 7, 0, 0, 1.8f, Tornado.ELEMENT_AIR);
-        assertEquals(800, effect.getTicksToExist());
-        effect.ticksExisted = 790;
+        assertEquals(800 + am2.spell.components.TornadoShape.formationTicks(5) + am2.spell.components.TornadoShape.COLLAPSE, effect.getTicksToExist());
+        effect.ticksExisted = 994;
         effect.refreshTornado(6, 7, 0, 0, 1.8f, Tornado.ELEMENT_AIR);
-        assertEquals(845, effect.getTicksToExist());
+        assertEquals(994 + 55 + am2.spell.components.TornadoShape.COLLAPSE, effect.getTicksToExist());
     }
 
     @Test public void armorPenetrationAppliesOnlyToTheExplicitMagicPortion() throws Exception {

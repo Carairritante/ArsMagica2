@@ -30,8 +30,7 @@ import java.util.Random;
 
 /**
  * Golden Spell (Tier above Silver): summons a towering, destructive Tornado / Hurricane
- * with a 5-tier Fujita Scale progression (F1 -> F5), distinct Solar vs Lunar celestial
- * evolutions, elemental synergies (Fire, Lightning, Frost), real 3D block & tree-canopy
+ * with a 5-tier Fujita Scale progression (F1 -> F5), elemental synergies (Fire, Lightning, Frost), real 3D block & tree-canopy
  * devouring with ballistic ejection, and Homing/Speed pursuit.
  */
 public class Tornado implements ISpellComponent{
@@ -43,10 +42,6 @@ public class Tornado implements ISpellComponent{
 	public static final byte ELEMENT_LIGHTNING = 2;
 	public static final byte ELEMENT_ICE = 3;
 	public static final byte ELEMENT_WATER = 4;
-
-	public static final byte CELESTIAL_NONE = 0;
-	public static final byte CELESTIAL_SOLAR = 1;
-	public static final byte CELESTIAL_LUNAR = 2;
 
 	public static byte detectElementalSynergy(ItemStack stack){
 		return detectElementalSynergy(stack, findTornadoStage(stack));
@@ -114,6 +109,7 @@ public class Tornado implements ISpellComponent{
 
 	/**
 	 * Computes Fujita Scale Tier (1 = F1 .. 5 = F5) from Solar, Lunar, Radius, and Damage modifier counts.
+	 * Solar and Lunar only raise the category: the Tornado has no form of its own for them.
 	 */
 	public static int computeFujitaTier(int solarCount, int lunarCount, int radiusMods, int damageMods){
 		int s = Math.max(0, Math.min(3, solarCount));
@@ -135,14 +131,6 @@ public class Tornado implements ISpellComponent{
 			return 2;
 		}
 		return 1;
-	}
-
-	/**
-	 * Computes Celestial Mode: CELESTIAL_NONE (0), CELESTIAL_SOLAR (1), or CELESTIAL_LUNAR (2).
-	 */
-	public static byte computeCelestialMode(int solarCount, int lunarCount){
-		if (solarCount <= 0 && lunarCount <= 0) return CELESTIAL_NONE;
-		return (solarCount >= lunarCount) ? CELESTIAL_SOLAR : CELESTIAL_LUNAR;
 	}
 
 	public static int findTornadoStage(ItemStack stack){
@@ -362,10 +350,7 @@ public class Tornado implements ISpellComponent{
 		// Searching later stages here lets an unexecuted component modify this cast.
 		int stage = 0;
 		int[] modCounts = inspectTierModifiers(stack, stage);
-		int solarCount = modCounts[0];
-		int lunarCount = modCounts[1];
-		int fujitaTier = computeFujitaTier(solarCount, lunarCount, modCounts[2], modCounts[3]);
-		byte celestialMode = computeCelestialMode(solarCount, lunarCount);
+		int fujitaTier = computeFujitaTier(modCounts[0], modCounts[1], modCounts[2], modCounts[3]);
 
 		double modifiedRadius = SpellUtils.instance.getModifiedDouble_Add(7.0D, stack, caster, target, world, stage, SpellModifiers.RADIUS);
 		double modifiedDamage = SpellUtils.instance.getModifiedDouble_Mul(7.0D, stack, caster, target, world, stage, SpellModifiers.DAMAGE);
@@ -376,13 +361,6 @@ public class Tornado implements ISpellComponent{
 		int speedMods = Math.max(0, (int) Math.round((modifiedSpeed - 1.0D) * 2.0D) + velocityMods);
 		int miningPower = SpellUtils.instance.getModifiedInt_Add(1, stack, caster, target, world, stage, SpellModifiers.MINING_POWER);
 		boolean hasDig = SpellUtils.instance.componentIsPresent(stack, Dig.class, stage);
-
-		// Solar vs Lunar specialization: Solar amplifies damage; Lunar expands duration & gravitational pull
-		if (celestialMode == CELESTIAL_SOLAR){
-			modifiedDamage *= (1.0D + 0.20D * solarCount);
-		}else if (celestialMode == CELESTIAL_LUNAR){
-			modifiedDuration = (int) Math.round(modifiedDuration * (1.0D + 0.18D * lunarCount));
-		}
 
 		float minTierRad = getTierMinRadius(fujitaTier);
 		float radius = (float) Math.max(minTierRad, Math.min(40.0D, modifiedRadius));
@@ -402,7 +380,7 @@ public class Tornado implements ISpellComponent{
 		for (EntitySpellEffect fx : existing){
 			if (!fx.isDead && fx.isTornado() && canRefreshTornado(fx, caster)){
 				if (!world.isRemote){
-					fx.refreshTornado(radius, damage, homingMods, speedMods, maxHardness, element, fujitaTier, celestialMode);
+					fx.refreshTornado(radius, damage, homingMods, speedMods, maxHardness, element, fujitaTier);
 				}
 				return true;
 			}
@@ -418,7 +396,7 @@ public class Tornado implements ISpellComponent{
 			}
 
 			EntitySpellEffect tornado = new EntitySpellEffect(world);
-			tornado.setTornado(caster, stack, x, y, z, radius, duration, damage, homingMods, speedMods, maxHardness, dirX, dirZ, element, fujitaTier, celestialMode);
+			tornado.setTornado(caster, stack, x, y, z, radius, duration, damage, homingMods, speedMods, maxHardness, dirX, dirZ, element, fujitaTier);
 			return world.spawnEntityInWorld(tornado);
 		}
 		return true;
