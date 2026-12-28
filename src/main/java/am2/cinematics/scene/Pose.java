@@ -251,6 +251,16 @@ public final class Pose {
         for (int n = 0; n < 3; n++) out[n] += key.move[n];
     }
 
+    /** Reposiciona apenas o desenho para manter a pelve presa durante uma captura no ar. */
+    public static void anchorHip(Key key, double x, double y, double z) {
+        double[] hip = new double[3];
+        fromTorso(key, 0, HIP, 0, hip);
+        carry(key, hip);
+        key.move[0] += x - hip[0];
+        key.move[1] += y - hip[1];
+        key.move[2] += z - hip[2];
+    }
+
     /** Inversa de carry e toLocal, até a base da pelve. */
     static void toPelvis(Key k, double[] point, double[] out) {
         out[0] = k.move[0] - point[0];

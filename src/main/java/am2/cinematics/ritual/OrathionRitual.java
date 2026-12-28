@@ -266,7 +266,7 @@ public final class OrathionRitual {
     }
 
     /** Quem já completou o ritual e venceu o Orathion. */
-    static boolean isVictor(EntityPlayer player) {
+    public static boolean isVictor(EntityPlayer player) {
         return persisted(player).getBoolean(VICTOR_TAG);
     }
 

@@ -1,6 +1,7 @@
 package am2.cinematics.client;
 
 import am2.bosses.orathion.client.OrathionSounds;
+import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
 import am2.cinematics.ritual.ShieldRehearsal;
@@ -31,7 +32,9 @@ import cpw.mods.fml.relauncher.ReflectionHelper;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
@@ -174,6 +177,8 @@ public final class ClientDirector {
     private final Scene.Sample probe = new Scene.Sample();
     private final ActorRenderer actors = new ActorRenderer();
     private final BodyPerformer performer = new BodyPerformer();
+    private final Map<EntityPlayer, EntityOrathionLimb> captures = new IdentityHashMap<EntityPlayer, EntityOrathionLimb>();
+    private EntityPlayer posingCaptive;
     private final ModelModSwitch modelMod = new ModelModSwitch();
     private final Random random = new Random();
     private Playback active;
@@ -236,7 +241,21 @@ public final class ClientDirector {
         } else if (veil > 0) {
             veil--;
         }
-        if (active == null) return;
+        captures.clear();
+        if (active == null) {
+            // Uma passagem por tick na dimensão da luta, independentemente do número de câmeras ou jogadores.
+            if (OrathionRealm.isRealm(mc.theWorld)) {
+                for (Object o : mc.theWorld.loadedEntityList) {
+                    if (!(o instanceof EntityOrathionLimb)) continue;
+                    EntityOrathionLimb hand = (EntityOrathionLimb) o;
+                    int id = hand.captiveId();
+                    if (id == -1) continue;
+                    Entity target = mc.theWorld.getEntityByID(id);
+                    if (target instanceof EntityPlayer) captures.put((EntityPlayer) target, hand);
+                }
+            }
+            return;
+        }
         veil = 0;
         if (!isStillValid()) {
             end(true);
@@ -827,7 +846,25 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerBefore(RenderPlayerEvent.Pre event) {
         // Se o Post anterior não veio, não deixa o próximo jogador sem o modelo dele.
+        if (posingCaptive != null) finishCapture();
         modelMod.restore();
+        if (active == null) {
+            EntityPlayer player = event.entityPlayer;
+            EntityOrathionLimb hand = captures.get(player);
+            if (hand == null || hand.worldObj != mc.theWorld || player.worldObj != mc.theWorld
+                    || !player.isEntityAlive() || hand.captiveId() != player.getEntityId()) return;
+            try {
+                double age = hand.captureAge(event.partialRenderTick);
+                CapturePose.sample(hand.captiveVeteran(), age, bodyPose);
+                posingCaptive = player;
+                modelMod.suspend();
+                performer.before(bodyPose, age, event.partialRenderTick, player, event.renderer, player.renderYawOffset);
+            } catch (RuntimeException ex) {
+                finishCapture();
+                AMCinematics.log.error("Erro na pose da Mão do Colosso", ex);
+            }
+            return;
+        }
         if (!isActing(event.entityPlayer)) {
             if (active != null && actors.alone(time(event.partialRenderTick))) event.setCanceled(true);
             return;
@@ -848,7 +885,7 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerGear(RenderPlayerEvent.Specials.Pre event) {
-        if (!isActing(event.entityPlayer) || !active.scene.hideGear) return;
+        if (posingCaptive != event.entityPlayer && (!isActing(event.entityPlayer) || !active.scene.hideGear)) return;
         event.renderItem = false;
         event.renderHelmet = false;
     }
@@ -856,11 +893,22 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerArmor(RenderPlayerEvent.SetArmorModel event) {
         // 0 faz o renderizador pular a peça; nada muda no inventário.
-        if (isActing(event.entityPlayer) && active.scene.hideGear) event.result = 0;
+        if (posingCaptive == event.entityPlayer || (isActing(event.entityPlayer) && active.scene.hideGear)) event.result = 0;
     }
 
     @SubscribeEvent
     public void onPlayerDrawn(RenderPlayerEvent.Specials.Post event) {
+        if (posingCaptive == event.entityPlayer) {
+            try {
+                performer.during(mc, null, 0, 0, event.entityPlayer, event.renderer);
+            } catch (RuntimeException ex) {
+                // Post ainda precisa desfazer a matriz externa, mesmo sem a pose.
+                performer.restore();
+                modelMod.restore();
+                AMCinematics.log.error("Erro ao desenhar a captura", ex);
+            }
+            return;
+        }
         if (!isActing(event.entityPlayer)) return;
         try {
             boolean show = isSubject(event.entityPlayer) && (active.review == null || active.review.effects);
@@ -871,8 +919,19 @@ public final class ClientDirector {
         }
     }
 
+    private void finishCapture() {
+        posingCaptive = null;
+        performer.land();
+        performer.restore();
+        modelMod.restore();
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerAfter(RenderPlayerEvent.Post event) {
+        if (posingCaptive != null) {
+            if (posingCaptive == event.entityPlayer) finishCapture();
+            return;
+        }
         if (isSubject(event.entityPlayer) && (active.review == null || active.review.effects)) {
             performer.wings(active.scene, time(event.partialRenderTick), animation(event.partialRenderTick),
                     event.entityPlayer, event.partialRenderTick);
@@ -891,6 +950,7 @@ public final class ClientDirector {
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && posingCaptive != null) finishCapture();
         if (active == null) {
             returnLook();
             return;

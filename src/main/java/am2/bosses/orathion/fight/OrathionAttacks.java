@@ -2,6 +2,7 @@ package am2.bosses.orathion.fight;
 
 import am2.bosses.magic.SpellElement;
 import am2.bosses.orathion.OrathionPose;
+import am2.cinematics.ritual.OrathionRitual;
 import am2.network.AMDataWriter;
 import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
@@ -586,6 +587,7 @@ final class OrathionAttacks {
 				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0);
 				f.sound("hand_grab", at[0], at[1], 1F);
 				rescue = OrathionRules.GRASP_BLOWS + OrathionRules.volley(f.standing().size()) - 1;
+				if (held) hand.capture(prey.getEntityId(), OrathionRitual.isVictor(prey));
 				hand.signal(held ? rescue : 0, 0);
 				if (!held) f.answered();
 			}
@@ -612,6 +614,12 @@ final class OrathionAttacks {
 				}
 				over = true;
 			}
+		}
+
+		@Override
+		void stop() {
+			if (held && hand != null) hand.signal(0, 0);
+			held = false;
 		}
 
 		@Override

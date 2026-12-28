@@ -155,13 +155,18 @@ final class BodyPerformer {
                 Stance.hide(model, false);
                 stance.legs(bender, body.bipedRightLeg, body.bipedLeftLeg);
                 stance.torso();
-                body.bipedHead.render(0.0625F);
-                body.bipedHeadwear.render(0.0625F);
-                body.bipedBody.render(0.0625F);
             }
-            bender.render(body.bipedRightArm, right, rightElbow, 1, 0);
-            bender.render(body.bipedLeftArm, left, leftElbow, 1, 0);
-            if (stance != null) stance.end();
+            try {
+                if (stance != null) {
+                    body.bipedHead.render(0.0625F);
+                    body.bipedHeadwear.render(0.0625F);
+                    body.bipedBody.render(0.0625F);
+                }
+                bender.render(body.bipedRightArm, right, rightElbow, 1, 0);
+                bender.render(body.bipedLeftArm, left, leftElbow, 1, 0);
+            } finally {
+                if (stance != null) stance.end();
+            }
         }
         if (scene == null) return;
         veins.draw(mc, scene, time, anim, body, acting ? bender : null, right, rightElbow, left, leftElbow, stance);

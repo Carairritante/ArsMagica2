@@ -37,7 +37,7 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	private int warn, stay;
 	/** Its own clock: the world counts ticksExisted by itself, and not always. */
 	private int age;
-	private static final int GAUGE = 20;
+	private static final int GAUGE = 20, CAPTIVE = 21, VETERAN = 22;
 	private int released = -1;
 	private OrathionFight fight;
 	OrathionFight.Attack owner;
@@ -46,7 +46,24 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 	protected void entityInit() {
 		super.entityInit();
 		dataWatcher.addObject(GAUGE, -1); // pending until the server resolves the grab
+		dataWatcher.addObject(CAPTIVE, -1);
+		dataWatcher.addObject(VETERAN, 0);
 	}
+
+	// Set once per hand. The gauge, not proximity to the palm, controls release.
+	void capture(int entityId, boolean veteran) {
+		dataWatcher.updateObject(CAPTIVE, entityId);
+		dataWatcher.updateObject(VETERAN, veteran ? 1 : 0);
+	}
+
+	public int captiveId() {
+		return kind == Kind.GRASP && !isDead && here() && gauge() > 0
+				? dataWatcher.getWatchableObjectInt(CAPTIVE) : -1;
+	}
+
+	public boolean captiveVeteran() { return dataWatcher.getWatchableObjectInt(VETERAN) != 0; }
+
+	public double captureAge(float partial) { return age - warn + partial; }
 
 	/** Server-only display snapshot, including for clients that start tracking mid-attack. */
 	void signal(int goal, double earned) {

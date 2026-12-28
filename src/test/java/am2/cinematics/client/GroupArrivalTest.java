@@ -32,6 +32,23 @@ public class GroupArrivalTest {
         assertTrue(y.lean - x.lean > 25 && y.right[0] - x.right[0] > 25);
     }
 
+    @Test public void captureKeepsTheFeetInsideTheLowerBarDuringTheCall() throws Exception {
+        Scene.Sample c = new Scene.Sample();
+        Pose.Key k = new Pose.Key();
+        RigSample r = new RigSample();
+        for (String name : new String[]{"chamado", "voz"}) {
+            Scene s = read(name);
+            for (double t = 236; t < 400; t += .25) {
+                s.sample(t, c);
+                Pose.sample(s.pose, t, k);
+                r.sample(k);
+                for (int i = 0; i < RigSample.CENTER; i++) {
+                    visible(c, s, r.points[i], 4./3, i == RigSample.NECK ? .53 : .15);
+                }
+            }
+        }
+    }
+
     @Test public void veteranFoldsArmsAndNoviceDives() throws Exception {
         Scene s = read("chegada");
         assertTrue(s.groupArrival);

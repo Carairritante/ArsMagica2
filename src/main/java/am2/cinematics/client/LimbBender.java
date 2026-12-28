@@ -56,15 +56,18 @@ final class LimbBender {
     private void render(ModelRenderer arm, float[] angles, double elbow, double widen, double center, double hinge) {
         this.hinge = hinge;
         GL11.glPushMatrix();
-        GL11.glTranslatef(arm.rotationPointX * PIXEL, arm.rotationPointY * PIXEL, arm.rotationPointZ * PIXEL);
-        GL11.glRotated(Math.toDegrees(angles[2]), 0, 0, 1);
-        GL11.glRotated(Math.toDegrees(angles[1]), 0, 1, 0);
-        GL11.glRotated(Math.toDegrees(angles[0]), 1, 0, 0);
-        boxes(arm, elbow, widen, center);
-        if (arm.childModels != null) {
-            for (Object child : arm.childModels) boxes((ModelRenderer) child, elbow, widen, center);
+        try {
+            GL11.glTranslatef(arm.rotationPointX * PIXEL, arm.rotationPointY * PIXEL, arm.rotationPointZ * PIXEL);
+            GL11.glRotated(Math.toDegrees(angles[2]), 0, 0, 1);
+            GL11.glRotated(Math.toDegrees(angles[1]), 0, 1, 0);
+            GL11.glRotated(Math.toDegrees(angles[0]), 1, 0, 0);
+            boxes(arm, elbow, widen, center);
+            if (arm.childModels != null) {
+                for (Object child : arm.childModels) boxes((ModelRenderer) child, elbow, widen, center);
+            }
+        } finally {
+            GL11.glPopMatrix();
         }
-        GL11.glPopMatrix();
     }
 
     private void boxes(ModelRenderer renderer, double elbow, double widen, double center) {

@@ -24,11 +24,14 @@ final class Stance {
 
     void legs(LimbBender bender, ModelRenderer right, ModelRenderer left) {
         GL11.glPushMatrix();
-        GL11.glTranslated(0, Pose.drop(pose) * PIXEL, 0);
-        if (pose.hipYaw != 0) GL11.glRotated(pose.hipYaw * pose.weight, 0, 1, 0);
-        leg(bender, right, true);
-        leg(bender, left, false);
-        GL11.glPopMatrix();
+        try {
+            GL11.glTranslated(0, Pose.drop(pose) * PIXEL, 0);
+            if (pose.hipYaw != 0) GL11.glRotated(pose.hipYaw * pose.weight, 0, 1, 0);
+            leg(bender, right, true);
+            leg(bender, left, false);
+        } finally {
+            GL11.glPopMatrix();
+        }
     }
 
     private void leg(LimbBender bender, ModelRenderer model, boolean right) {
