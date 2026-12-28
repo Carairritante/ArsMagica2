@@ -17,10 +17,11 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLContext;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -55,7 +56,7 @@ public final class TornadoVFX {
 
 	private static final Map<Integer, Storm> storms = new ConcurrentHashMap<Integer, Storm>();
 	private static final Random RANDOM = new Random();
-	private static final FloatBuffer FOG = BufferUtils.createFloatBuffer(16);
+	private static final FloatBuffer FOG = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder()).asFloatBuffer();
 	private static final float[] PALETTE = new float[12];
 
 	/** One sheet of vertices at a time: position from the camera, texture place, colour. */
@@ -176,11 +177,11 @@ public final class TornadoVFX {
 
 	public static boolean hasCataclysmicTornado() { return skyStrength() > 0; }
 
-	/** How dark the sky of the whole world gets, 0 to 0.72, only under storms of F4 and F5. */
+	/** How dark the sky of the whole world gets, 0 to 0.72. A little under F3, whose cloud is already above the vanilla ones, and nothing below that. */
 	public static float skyStrength() {
 		double most = 0;
-		for (Storm s : storms.values()) if (s.tier >= 4) most = Math.max(most, s.power());
-		return (float) (0.72 * most);
+		for (Storm s : storms.values()) if (s.tier >= 3) most = Math.max(most, s.power() * (s.tier == 3 ? 0.32 : 0.72));
+		return (float) most;
 	}
 
 	/** Real rain falls only with the waterspout; under the others the sky darkens without its cost. */
