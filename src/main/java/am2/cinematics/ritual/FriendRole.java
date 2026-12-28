@@ -24,8 +24,8 @@ public enum FriendRole {
     /** Onde os amigos ficam na cena do planeta (direita, frente), a partir do meio do disco; o veterano é o primeiro. */
     public static final double[][] MARKS = {
         { 8, -23 }, { -8, -23 }, { 15, -14 }, { -15, -14 },
-        { 23, -23 }, { -23, -23 }, { 30, -12 }, { -30, -12 },
-        { 22, -3 }, { -22, -3 }, { 8, -5 }, { -8, -5 }, { 16, -31 }, { -16, -31 }
+        { 9, -11 }, { -9, -11 }, { 11, -4 }, { -11, -4 },
+        { 21, -6 }, { -21, -6 }, { 16, 1 }, { -16, 1 }, { 24, 3 }, { -24, 3 }
     };
     public static final int MAX_GUESTS = MARKS.length;
     /** Duração da cena de cada um, em que a câmera mostra a pose e a magia. */
