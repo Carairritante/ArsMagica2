@@ -1,5 +1,11 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
+
+- **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.
+- Visual, travessia, custos de mana, exaustão e receita não mudam. Quem já a conhece continua com ela.
+- O contador de magias Prata da Jornada mostra o total certo, 16.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

@@ -55,9 +55,10 @@ public class GuardianProgressTest {
         checkPair("Tornado", AIR, LIGHTNING);
         checkPair("Arsenal", ARCANE, ENDER);
         checkPair("ColossusHand", EARTH, FIRE);
-        checkPair("Passage", EARTH, ENDER);
         checkPair("WorldSlash", FIRE, ENDER);
         assertNull(Golden.forSkill("other"));
+        // The Arcane Passage is a Silver spell: no Guardian is asked for it.
+        assertNull(Golden.forSkill("Passage"));
         assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(89, 1, true));
         assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(90, 0, true));
         assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(90, 1, false));

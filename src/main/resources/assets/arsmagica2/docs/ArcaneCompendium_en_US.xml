@@ -585,7 +585,7 @@
     </component>
     <component id="Passage">
       <name>Arcane Passage</name>
-      <desc>#1Golden Spell#0 !d A switch for walking through walls. Cast it once and the blocks around you let you through, on foot or flying; cast it again and the way closes. !p #1Awakening#0 !d Requires magic level 90, one Utility Silver skill and victories over both the Earth and the Ender Guardians. Its discovery is a secret of the Dig, Blink and Flight arts. !p #1Upkeep#0 !d Turning it on costs mana; while it lasts, a little of your own mana is taken every second, and it closes by itself when the mana is gone. Bedrock, protected land and blocks that hold items stay shut.</desc>
+      <desc>#1Silver Spell#0 !d A switch for walking through walls. Cast it once and the blocks around you let you through, on foot or flying; cast it again and the way closes. !p #1Awakening#0 !d It is a Silver skill of the Utility tree: it is not bought with skill points (see Silver Skills). Its discovery is a secret of the Dig, Blink and Flight arts. !p #1Upkeep#0 !d Turning it on costs mana; while it lasts, a little of your own mana is taken every second, and it closes by itself when the mana is gone. Bedrock, protected land and blocks that hold items stay shut.</desc>
       <modifiedBy></modifiedBy>
     </component>
     <component id="ColossusHand">
