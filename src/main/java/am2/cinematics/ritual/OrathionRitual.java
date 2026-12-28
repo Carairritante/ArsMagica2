@@ -214,8 +214,11 @@ public final class OrathionRitual {
         if (find(player.getUniqueID()) != null) {
             throw new IllegalArgumentException(player.getCommandSenderName() + " já está com o Orathion");
         }
-        List<FriendRole> doubles = doubles(from);
+        // Mesmo elenco de treino da ajuda, mas começando na queda.
+        boolean arrival = from.startsWith("chegada:");
+        List<FriendRole> doubles = doubles(arrival ? "ajuda" + from.substring("chegada".length()) : from);
         OrathionRun.Stage stage = doubles == null ? OrathionRun.Stage.named(from) : OrathionRun.Stage.PLANET;
+        if (arrival) stage = OrathionRun.Stage.ARRIVAL;
         if (doubles == null) doubles = Collections.emptyList();
         if (stage == null) throw new IllegalArgumentException("cenas: " + OrathionRun.Stage.names());
         int x = (int) Math.floor(player.posX), y = (int) Math.floor(player.boundingBox.minY), z = (int) Math.floor(player.posZ);

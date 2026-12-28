@@ -225,7 +225,9 @@ final class OrathionRun {
         if (stage == Stage.PLANET || stage == Stage.CUT && roles.isEmpty()) gather();
         Director director = stage == Stage.PLANET
                 ? new Shield(stage, Scene.parse(scenes.get(stage).replace("{player}", "x")).sustain)
-                : stage == Stage.CUT ? new Cut(stage) : new Director(stage);
+                : stage == Stage.CUT ? new Cut(stage)
+                : stage == Stage.ARRIVAL && Scene.parse(scenes.get(stage)).groupArrival
+                        ? new Arrival(stage) : new Director(stage);
         session = director.session = CinematicServer.INSTANCE.playRitual(player, scenes.get(stage), AUDIENCE, at, director);
     }
 
@@ -437,6 +439,82 @@ final class OrathionRun {
             EntityPlayerMP player = CinematicServer.find(host);
             if (completed && player != null) OrathionRitual.markSeen(player, at);
             done(at, won());
+        }
+    }
+
+    /**
+     * O convite ainda vale durante a chegada. Mantém cada convidado na mesma faixa,
+     * mesmo se um veterano entrar depois. Aqui ninguém é teleportado para o planeta,
+     * consome mana ou recebe um papel de combate.
+     */
+    private final class Arrival extends Director {
+        private final UUID[] slots = new UUID[OrathionRitual.MAX_GUESTS];
+        private EffortMessage lineup;
+
+        Arrival(Stage at) {
+            super(at);
+            refresh();
+        }
+
+        private boolean refresh() {
+            int count = Math.min(slots.length, doubles.size());
+            for (int i = count; i < slots.length; i++) {
+                if (!guests.contains(slots[i])) slots[i] = null;
+            }
+            for (UUID id : guests) {
+                int free = -1;
+                for (int i = count; i < slots.length; i++) {
+                    if (id.equals(slots[i])) {
+                        free = -1;
+                        break;
+                    }
+                    if (free < 0 && slots[i] == null) free = i;
+                }
+                if (free >= 0) slots[free] = id;
+            }
+            int[] ids = new int[slots.length];
+            java.util.Arrays.fill(ids, -1);
+            for (int i = 0; i < slots.length; i++) {
+                if (i < doubles.size()) ids[i] = -2 - i;
+                else if (slots[i] != null) {
+                    EntityPlayerMP guest = CinematicServer.find(slots[i]);
+                    if (guest == null || !guest.isEntityAlive() || guest.dimension != OrathionRealm.dimension()
+                            || OrathionRealm.slotOf(guest.posX) != slot) continue;
+                    ids[i] = guest.getEntityId();
+                    count = i + 1;
+                }
+            }
+            ids = java.util.Arrays.copyOf(ids, count);
+            if (lineup != null && java.util.Arrays.equals(lineup.friends, ids)) return false;
+            lineup = new EffortMessage();
+            lineup.friends = ids;
+            lineup.roles = new int[count];
+            lineup.ages = new int[count];
+            java.util.Arrays.fill(lineup.ages, -1);
+            lineup.giving = new boolean[count];
+            for (int i = 0; i < count; i++) {
+                if (i < doubles.size()) lineup.roles[i] = doubles.get(i).ordinal();
+                else if (ids[i] >= 0 && OrathionRitual.isVictor(CinematicServer.find(slots[i]))) {
+                    lineup.roles[i] = FriendRole.VETERAN.ordinal();
+                } else lineup.roles[i] = FriendRole.MANA.ordinal();
+            }
+            return true;
+        }
+
+        @Override
+        public Step tick(int age) {
+            Step step = super.tick(age);
+            if (step == Step.ADVANCE && refresh()) {
+                lineup.session = session;
+                CinematicServer.INSTANCE.sendToViewers(session, lineup, null);
+            }
+            return step;
+        }
+
+        @Override
+        public void admitted(EntityPlayerMP viewer) {
+            lineup.session = CinematicServer.INSTANCE.sessionOf(this);
+            Net.channel.sendTo(lineup, viewer);
         }
     }
 

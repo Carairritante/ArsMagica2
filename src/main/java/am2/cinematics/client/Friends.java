@@ -31,7 +31,8 @@ final class Friends {
         boolean giving;
         /** Lugar dele: direita e frente. */
         double[] mark;
-        private Entity body;
+        int lane, style;
+        private Entity body, unculled;
         private int heard = -1;
 
         /** Ticks desde o começo da cena dele, com a fração do quadro; negativo se ainda não começou. */
@@ -51,6 +52,7 @@ final class Friends {
             if (i == all.size()) all.add(new Friend());
             Friend friend = all.get(i);
             if (friend.id != message.friends[i]) dismiss(friend);
+            friend.lane = i;
             friend.id = message.friends[i];
             friend.role = FriendRole.at(message.roles[i]);
             friend.mark = FriendRole.MARKS[i];
@@ -63,6 +65,24 @@ final class Friends {
             if (friend.id < -1 && friend.body == null) friend.body = enter(friend, world, x, y, z, yaw);
             if (friend.body == null && friend.id >= 0) friend.body = world.getEntityByID(friend.id);
         }
+    }
+
+    /** A posição real dos amigos continua no chão, fora do campo da câmera aérea. */
+    void keepAirborne() {
+        for (Friend f : all) {
+            Entity actor = f.id == -1 ? null : world.getEntityByID(f.id);
+            if (actor == f.unculled) continue;
+            restoreVisibility(f);
+            if (actor != null && !actor.ignoreFrustumCheck) {
+                actor.ignoreFrustumCheck = true;
+                f.unculled = actor;
+            }
+        }
+    }
+
+    private static void restoreVisibility(Friend f) {
+        if (f.unculled != null) f.unculled.ignoreFrustumCheck = false;
+        f.unculled = null;
     }
 
     /** O ensaio não recebe a lista de atores pela rede. A segunda faixa precisa de um dublê local. */
@@ -89,6 +109,7 @@ final class Friends {
 
     /** Um dublê sai do mundo; um amigo de verdade fica. */
     private void dismiss(Friend friend) {
+        restoreVisibility(friend);
         if (friend.body instanceof StageDouble && world.getEntityByID(friend.id) == friend.body) {
             ((WorldClient) world).removeEntityFromWorld(friend.id);
         }

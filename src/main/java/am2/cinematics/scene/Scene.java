@@ -273,6 +273,8 @@ public final class Scene {
     public final int duration;
     public final double letterbox;
     public final boolean collide;
+    /** A chegada do Orathion pode enquadrar os convidados junto com o mago. */
+    public final boolean groupArrival;
     /** O servidor vira a cena (e o jogador-âncora) para o lado com mais espaço. */
     public final boolean align;
     public final List<Key> keys;
@@ -298,7 +300,8 @@ public final class Scene {
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
-            String altar, List<Gate> gates, int sustain, List<Pose.Key> second) {
+            String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival) {
+        this.groupArrival = groupArrival && stand != null && !pose.isEmpty();
         this.second = Collections.unmodifiableList(second);
         this.sustain = sustain;
         this.gates = Collections.unmodifiableList(gates);
@@ -444,7 +447,7 @@ public final class Scene {
         return new Scene(duration, letterbox, collide, bool(root, "align", false), keys, events, actors, pose,
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
                 root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
-                parsePoses(root, "second", duration));
+                parsePoses(root, "second", duration), bool(root, "groupArrival", false));
     }
 
     private static void removeLegacyGreeting(List<Event> events) {

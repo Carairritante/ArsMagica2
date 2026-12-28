@@ -12,6 +12,7 @@ import am2.cinematics.network.LeaveMessage;
 import am2.cinematics.network.Net;
 import am2.cinematics.network.PlayMessage;
 import am2.cinematics.network.StopMessage;
+import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.ritual.Minigame;
 import am2.cinematics.scene.Clearance;
 import am2.cinematics.scene.PlanetPressure;
@@ -331,7 +332,17 @@ public final class ClientDirector {
     private void apply(EffortMessage effort) {
         if (active == null || active.session != effort.session) return;
         active.effort.receive(effort);
-        active.effort.friends.receive(effort, active.world, active.x, active.y, active.z, active.yaw);
+        Friends cast = active.effort.friends;
+        cast.receive(effort, active.world, active.x, active.y, active.z, active.yaw);
+        if (active.scene.groupArrival) {
+            int novice = 0;
+            for (Friends.Friend f : cast.all) {
+                if (f.id == -1) continue;
+                f.style = f.role == FriendRole.VETERAN
+                        ? GroupArrival.VETERAN : GroupArrival.novice(novice++);
+            }
+            cast.keepAirborne();
+        }
         if (effort.released) active.freed = true;
     }
 
@@ -586,6 +597,7 @@ public final class ClientDirector {
 
     /** O jogo corta quem está fora da tela pela posição de verdade, que a pose da cena não muda. */
     private static void keepDrawn(Playback p) {
+        if (p.scene.groupArrival) p.effort.friends.keepAirborne();
         Entity subject = p.world.getEntityByID(p.subject);
         if (subject == p.unculled) return;
         releaseDrawn(p);
@@ -794,7 +806,15 @@ public final class ClientDirector {
     private Pose.Key poseOf(EntityPlayer player, float partial) {
         Friends.Friend friend = friend(player);
         if (friend != null) {
-            active.effort.friends.pose(friend, active.scene, time(partial), partial, animation(partial), bodyPose);
+            if (active.scene.groupArrival) {
+                double t = time(partial);
+                GroupArrival.pose(active.scene, t, friend.lane, friend.style, bodyPose);
+                // A marca virtual independe da posição física e do atraso de interpolação da entidade.
+                double x = player.lastTickPosX + partial * (player.posX - player.lastTickPosX) - active.x;
+                double y = player.lastTickPosY + partial * (player.posY - player.lastTickPosY) - player.yOffset - active.y;
+                double z = player.lastTickPosZ + partial * (player.posZ - player.lastTickPosZ) - active.z;
+                GroupArrival.anchor(bodyPose, active.scene.stand, t, active.yaw, x, y, z);
+            } else active.effort.friends.pose(friend, active.scene, time(partial), partial, animation(partial), bodyPose);
             return bodyPose;
         }
         return active.effortAt(partial).body(active.scene, time(partial), animation(partial), bodyPose);
@@ -939,6 +959,9 @@ public final class ClientDirector {
             return;
         }
         p.scene.sample(time, sample);
+        if (p.scene.groupArrival && !p.effort.friends.all.isEmpty()) {
+            GroupArrival.frame(sample, time, p.effort.friends.all.size(), mc.displayWidth / (double) Math.max(1, mc.displayHeight));
+        }
         boolean rehearsal = p.rehearsing();
         double age = rehearsal ? p.review.clock.sample(p.partial) : p.holdAge + p.partial;
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
