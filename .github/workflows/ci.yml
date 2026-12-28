@@ -55,16 +55,20 @@ jobs:
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
           printf '```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload JAR without ZIP
+        # O push da mesma branch já guarda o JAR; só o PR vindo de um fork precisa do seu.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: dist/*.jar
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.ref == 'refs/heads/correcoes' && 30 || 7 }}
       - name: Upload checksum without ZIP
+        # O push da mesma branch já guarda o JAR; só o PR vindo de um fork precisa do seu.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: dist/SHA256SUMS
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.ref == 'refs/heads/correcoes' && 30 || 7 }}
