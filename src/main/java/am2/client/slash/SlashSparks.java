@@ -122,7 +122,7 @@ final class SlashSparks {
 				continue;
 			}
 			place(s, age - (kind == BLOOD ? 0.05D : 0.07D), camX, camY, camZ, tail);
-			double[] side = SlashShapes.unit(SlashShapes.cross(new double[]{head[0] - tail[0], head[1] - tail[1], head[2] - tail[2]}, head));
+			double[] side = SlashDraw.sideways(new double[]{head[0] - tail[0], head[1] - tail[1], head[2] - tail[2]}, head);
 			double w = s.size * (kind == BLOOD ? 1.0D : left);
 			if (kind == BLOOD) t.setColorRGBA_F(0.42F, 0.01F, 0.03F, (float)Math.min(0.95D, left * 3.0D));
 			else SlashDraw.colour(t, s.tint, 0.4D + 0.5D * left, Math.min(1.0D, left * 1.8D));

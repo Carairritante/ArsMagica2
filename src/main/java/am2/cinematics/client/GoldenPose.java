@@ -136,8 +136,57 @@ public final class GoldenPose {
     }
 
     public static void slash(Pose.Key k, double contact, double slope) {
+        slash(k, contact, slope, 1);
+    }
+
+    /**
+     * slope: 1 cuts straight down, -1 straight up. across: positive toward the left of the caster (a forehand),
+     * negative toward the right (a backhand). The two diagonals must not look alike from afar.
+     */
+    public static void slash(Pose.Key k, double contact, double slope, double across) {
         Pose.sample(CUT, contact, k);
-        k.right[0] += Math.max(-1, Math.min(1, slope)) * 24 * (2 * ease(contact + 5, 7) - 1);
+        double s = Math.max(-1, Math.min(1, slope)), swing = 2 * ease(contact + 5, 7) - 1;
+        double hand = Math.max(-1, Math.min(1, across * 4));
+        if (Math.abs(hand) < .35) hand = hand < 0 ? -.35 : .35;
+        k.chestYaw *= hand;
+        k.right[1] *= hand;
+        k.chestRoll = k.chestRoll * hand + 7 * s * swing * k.weight;
+        // up from a crouch, or down from above the head
+        k.waist += 9 * s * swing * k.weight;
+        k.right[0] += s * 42 * swing;
+        if (hand < 0) k.right[2] *= 1 + .5 * hand;
+    }
+
+    /** The arm out toward the end of the line while it is drawn. x, y: -1..1 on the screen, right and up. */
+    public static void aim(Pose.Key k, double age, double x, double y, boolean drawing) {
+        double breath = Math.sin(age * Math.PI / 24), grip = drawing ? 1 : .72;
+        k.copy(rest(0));
+        k.weight = ease(age, 6);
+        k.waist = 3 - 6 * y + breath;
+        k.chestYaw = -4 - 15 * x;
+        k.chestRoll = 4 * x;
+        k.head = -8 * y;
+        k.right[0] = -88 * grip - 48 * y * grip + 1.5 * breath;
+        k.right[1] = 34 * x - 6;
+        k.right[2] = 8 + 10 * Math.max(0, x);
+        k.right[3] = drawing ? -5 : -28;
+        k.left[0] = 16 + 5 * y;
+        k.left[2] = -24 - 2 * breath;
+        k.left[3] = -26;
+    }
+
+    /** From one pose into another. u 0..1. */
+    public static void from(Pose.Key a, Pose.Key k, double u) {
+        double f = ease(u, 1);
+        k.weight = a.weight + (k.weight - a.weight) * f;
+        k.waist = a.waist + (k.waist - a.waist) * f;
+        k.chestYaw = a.chestYaw + (k.chestYaw - a.chestYaw) * f;
+        k.chestRoll = a.chestRoll + (k.chestRoll - a.chestRoll) * f;
+        k.head = a.head + (k.head - a.head) * f;
+        for (int i = 0; i < 4; i++) {
+            k.right[i] = a.right[i] + (k.right[i] - a.right[i]) * f;
+            k.left[i] = a.left[i] + (k.left[i] - a.left[i]) * f;
+        }
     }
 
     public static void tornado(Pose.Key k, double age) { Pose.sample(WIND, age, k); }
