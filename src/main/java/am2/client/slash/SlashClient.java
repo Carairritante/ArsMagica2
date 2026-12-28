@@ -1,5 +1,8 @@
 package am2.client.slash;
 
+import am2.cinematics.client.GoldenPose;
+import am2.cinematics.scene.Pose;
+
 import am2.AMCore;
 import am2.network.AMDataReader;
 import am2.spell.flight.FlightClient;
@@ -90,6 +93,27 @@ public final class SlashClient {
 	private static final List<Hit> HITS = new ArrayList<Hit>();
 	private static volatile Open pendingOpen;
 	private static final Random RANDOM = new Random();
+
+	public static boolean castingPose(int caster, Pose.Key pose){
+		synchronized (CUTS){
+			for (int i = CUTS.size() - 1; i >= 0; i--){
+				Cut cut = CUTS.get(i);
+				if (!cut.golden || cut.caster != caster) continue;
+				double contact = (now() - cut.born - cut.delay) * 20;
+				if (contact >= 14 || contact < -16) continue;
+				double slope = 0;
+				if (cut.dirs.length > 0 && cut.dirs[0].length > 1){
+					double[][] line = cut.dirs[0];
+					double[] a = line[0], b = line[line.length - 1];
+					double x = a[0]-b[0], y = a[1]-b[1], z = a[2]-b[2];
+					slope = y / Math.max(.0001, Math.sqrt(x*x + y*y + z*z));
+				}
+				GoldenPose.slash(pose, contact, slope);
+				return pose.weight > .001;
+			}
+		}
+		return false;
+	}
 
 	private static double now(){
 		return SlashEffects.now();

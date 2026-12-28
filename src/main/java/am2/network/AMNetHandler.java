@@ -259,6 +259,18 @@ public class AMNetHandler{
 			byte fujitaTier, byte celestialMode,
 			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count
 	){
+		sendTornadoDebrisToClients(world, tornadoEntityId, cx, cy, cz, radius, remainingTicks, totalDuration,
+				customColor, element, fujitaTier, celestialMode, blockIds, metas, bx, by, bz, count, -1, -1);
+	}
+
+	public void sendTornadoDebrisToClients(
+			World world, int tornadoEntityId,
+			double cx, double cy, double cz,
+			float radius, int remainingTicks, int totalDuration, int customColor, byte element,
+			byte fujitaTier, byte celestialMode,
+			int[] blockIds, int[] metas, int[] bx, int[] by, int[] bz, int count,
+			int caster, int age
+	){
 		if (world == null || world.isRemote) return;
 		int capped = Math.min(count, 24);
 		AMDataWriter writer = new AMDataWriter()
@@ -274,6 +286,9 @@ public class AMNetHandler{
 		for (int i = 0; i < capped; i++){
 			writer.add(blockIds[i]).add((byte) (metas[i] & 0xF)).add(bx[i]).add(by[i]).add(bz[i]);
 		}
+		// Optional trailer. Only the opening gesture needs the owner and age.
+		if (age >= 0 && age < 36 && caster >= 0 && world.getEntityByID(caster) instanceof EntityPlayer)
+			writer.add(caster).add(age);
 		sendPacketToAllClientsNear(world.provider.dimensionId, cx, cy, cz, 320, AMPacketIDs.TORNADO_DEBRIS, writer.generate());
 	}
 
