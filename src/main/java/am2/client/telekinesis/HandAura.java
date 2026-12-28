@@ -1,6 +1,7 @@
 package am2.client.telekinesis;
 
 import cpw.mods.fml.common.Loader;
+import am2.spell.telekinesis.Bodies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -312,7 +313,7 @@ public final class HandAura {
 		double y = target.lastTickPosY + (target.posY - target.lastTickPosY) * pt - RenderManager.renderPosY;
 		double z = target.lastTickPosZ + (target.posZ - target.lastTickPosZ) * pt - RenderManager.renderPosZ;
 		float yaw = target.prevRotationYaw + (target.rotationYaw - target.prevRotationYaw) * pt;
-		AxisAlignedBB box = target.boundingBox;
+		AxisAlignedBB box = Bodies.box(target);
 		double cy = y + (box.minY + box.maxY) / 2 - target.posY;
 		float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
 		GL11.glPushMatrix();
@@ -351,8 +352,14 @@ public final class HandAura {
 	// ------------------------------------------------------------------ places
 
 	private static AxisAlignedBB box(Entity target, float pt){
-		return target.boundingBox.getOffsetBoundingBox((target.lastTickPosX - target.posX) * (1 - pt),
+		return Bodies.box(target).getOffsetBoundingBox((target.lastTickPosX - target.posX) * (1 - pt),
 				(target.lastTickPosY - target.posY) * (1 - pt), (target.lastTickPosZ - target.posZ) * (1 - pt));
+	}
+
+	/** The middle of a thing as it is drawn this frame. */
+	static double[] middle(Entity target, float pt){
+		AxisAlignedBB box = box(target, pt);
+		return new double[]{(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2};
 	}
 
 	static double[] eye(Minecraft mc, EntityLivingBase caster, float pt){
