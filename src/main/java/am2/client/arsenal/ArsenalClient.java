@@ -59,6 +59,12 @@ public final class ArsenalClient {
 		if (ticks < needed) ticks++;
 	}
 
+	/** A dark band behind a line of text: there are hundreds of lights behind it. */
+	private static void back(ScaledResolution screen, FontRenderer font, String text, int top){
+		int half = font.getStringWidth(text) / 2 + 3, middle = screen.getScaledWidth() / 2;
+		Gui.drawRect(middle - half, top - 2, middle + half, top + 9, 0xA0100818);
+	}
+
 	@SubscribeEvent
 	public void overlay(RenderGameOverlayEvent.Post event){
 		if (!active && steering <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
@@ -67,6 +73,7 @@ public final class ArsenalClient {
 		ScaledResolution screen = event.resolution;
 		if (!active){
 			String hint = StatCollector.translateToLocal("am2.arsenal.hudSteer");
+			back(screen, font, hint, screen.getScaledHeight() - 90);
 			font.drawStringWithShadow(hint, screen.getScaledWidth() / 2 - font.getStringWidth(hint) / 2, screen.getScaledHeight() - 90, 0xFFD890);
 			return;
 		}
@@ -88,8 +95,10 @@ public final class ArsenalClient {
 				: !infinite && ticks >= ArsenalRules.QUICK_TICKS
 				? StatCollector.translateToLocalFormatted("am2.arsenal.hudQuick", seconds, total, (int)Math.round(ArsenalRules.power(ticks) * 100.0D))
 				: StatCollector.translateToLocalFormatted("am2.arsenal.hud", seconds, total);
+		back(screen, font, line, top - 12);
 		font.drawStringWithShadow(line, screen.getScaledWidth() / 2 - font.getStringWidth(line) / 2, top - 12, 0xFFF2D8);
 		String below = StatCollector.translateToLocalFormatted(infinite ? "am2.arsenal.hudInfinity" : "am2.arsenal.hudSwords", swords);
+		back(screen, font, below, top + height + 5);
 		font.drawStringWithShadow(below, screen.getScaledWidth() / 2 - font.getStringWidth(below) / 2, top + height + 5, infinite ? 0x7FF0FF : 0xE8D8B0);
 	}
 }

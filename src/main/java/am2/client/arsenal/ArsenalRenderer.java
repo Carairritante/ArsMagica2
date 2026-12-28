@@ -180,7 +180,8 @@ public final class ArsenalRenderer {
 	public static void onPacket(AMDataReader data){
 		byte kind = data.getByte();
 		int caster = data.getInt();
-		am2.LogHelper.info("Arsenal show packet %d for %d", (int)kind, caster);
+		// the aim comes ten times a second
+		if (kind != 5) am2.LogHelper.info("Arsenal show packet %d for %d", (int)kind, caster);
 		if (kind == 0){
 			long seed = data.getLong();
 			int dimension = data.getInt();
@@ -352,7 +353,7 @@ public final class ArsenalRenderer {
 			show.aimDist += (show.wantedDist - show.aimDist) * 0.45D;
 			if (isLocal(show) && !show.fired && show.stopAt < 0) ArsenalCamera.tick(mc, anim);
 			Entity king = mc.theWorld.getEntityByID(show.casterId);
-			if (king != null && t < ArsenalScene.CLOSE_FROM) show.haloY += (Math.max(1.2D, king.boundingBox.minY + 1.2D - show.oy) - show.haloY) * 0.25D;
+			if (king != null && t < ArsenalScene.CLOSE_FROM) show.haloY += (Math.max(1.2D, king.boundingBox.minY + 1.2D - show.oy) - show.haloY) * 0.5D;
 			if (show.debris == null) show.debris = new ArsenalDebris(show, mc.theWorld);
 			// the caster's own game: not holding the spell any more and nothing said about it for two seconds
 			if (!show.fired && show.stopAt < 0 && isLocal(show)){
@@ -752,6 +753,9 @@ public final class ArsenalRenderer {
 		sy /= sn;
 		sz /= sn;
 		double away = Math.sqrt(lx * lx + ly * ly + lz * lz);
+		// one that flies past the eye must not cover what the caster aims at
+		if (!planted) alpha *= (float)ArsenalScene.smooth((away - 4.0D) / 7.0D);
+		if (alpha <= 0.01F) return;
 		double solid = view.k < 1.0D ? 0.0D : ArsenalBlades.solid(away);
 		double shade = 1.0D;
 		if (solid > 0.0D){
