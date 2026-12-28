@@ -422,8 +422,11 @@ public final class SlashCasting {
 		for (Victim v : plan.victims) writer.add(v.entity.getEntityId()).add((float)v.direction[0]).add((float)v.direction[1]).add((float)v.direction[2]);
 		writer.add((float)drawn.back).add((float)forward[0]).add((float)forward[1]).add((float)forward[2]);
 		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(world.provider.dimensionId, eye[0], eye[1], eye[2], reach(session.golden), AMPacketIDs.SLASH_FX, writer.generate());
-		world.playSoundEffect(eye[0], eye[1], eye[2], "arsmagica2:slash.anticipation", session.golden ? 3.0F : 1.4F, session.golden ? 0.8F : 1.0F);
+		world.playSoundEffect(eye[0], eye[1], eye[2], session.golden ? "arsmagica2:slash.golden.line" : "arsmagica2:slash.anticipation", session.golden ? 6.0F : 1.4F, 1.0F);
 	}
+
+	/** The golden cut lands tens of blocks away from its caster: the game fades a sound to nothing at 16 blocks for each unit of this. */
+	private static final float GOLDEN_VOLUME = 14.0F;
 
 	private static double reach(boolean golden){
 		return golden ? 256.0D : 96.0D;
@@ -587,9 +590,9 @@ public final class SlashCasting {
 		}
 		FMLLog.info("[slash] landed: %d creatures hit, %d blocks broken (%d shown split)", hits.size(), taken, pieces.size());
 		AMNetHandler.INSTANCE.sendPacketToAllClientsNear(plan.dimension, plan.middle[0], plan.middle[1], plan.middle[2], reach(plan.golden), AMPacketIDs.SLASH_HIT, writer.generate());
-		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.world" : "arsmagica2:slash.cut", plan.golden ? 5.0F : 1.8F, 1.0F);
-		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], "arsmagica2:slash.rift", plan.golden ? 3.0F : 1.2F, plan.golden ? 0.9F : 1.1F);
-		if (taken > 0) world.playSoundEffect(centre[0], centre[1], centre[2], "arsmagica2:slash.stone", plan.golden ? 2.5F : 1.4F, plan.golden ? 0.8F : 1.0F);
+		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.golden.world" : "arsmagica2:slash.cut", plan.golden ? GOLDEN_VOLUME : 1.8F, 1.0F);
+		world.playSoundEffect(plan.middle[0], plan.middle[1], plan.middle[2], plan.golden ? "arsmagica2:slash.golden.rift" : "arsmagica2:slash.rift", plan.golden ? GOLDEN_VOLUME : 1.2F, plan.golden ? 1.0F : 1.1F);
+		if (taken > 0) world.playSoundEffect(centre[0], centre[1], centre[2], plan.golden ? "arsmagica2:slash.golden.debris" : "arsmagica2:slash.stone", plan.golden ? GOLDEN_VOLUME : 1.4F, 1.0F);
 	}
 
 	/**

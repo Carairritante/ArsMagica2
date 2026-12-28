@@ -8,6 +8,7 @@
 - **Clima**: o mundo escurece e perde cor por um instante, o ar se dobra em volta da fenda e o céu racha na mesma linha. Sem shaders, sobra o escurecimento simples.
 - **Peso**: lascas com a textura do bloco cortado, poeira e pedaços que caem para os dois lados. O que os blocos soltam vem junto em montes, para não encher o chão de itens.
 - **Pose** que acompanha a inclinação do traço, com punhos.
+- **Sons próprios**, feitos de gravações: a câmera que se afasta, a lâmina sob a mão, a linha que puxa o ar, o corte com o trovão atrasado, a fenda que se fecha com um estalo e os pedaços que caem. O impacto se ouve a mais de 200 blocos. O Desmantelar e o Orathion continuam com os sons deles.
 
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 

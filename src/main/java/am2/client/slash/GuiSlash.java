@@ -54,7 +54,10 @@ final class GuiSlash extends GuiScreen {
 
 	@Override
 	public void initGui(){
-		if (start == 0) start = System.nanoTime();
+		if (start == 0){
+			start = System.nanoTime();
+			if (golden) sound("slash.golden.open", 0.8F, 1.0F);
+		}
 	}
 
 	@Override
@@ -213,8 +216,15 @@ final class GuiSlash extends GuiScreen {
 		if (speed >= 6 && now - lastSound > 110){
 			lastSound = now;
 			float pitch = (float)Math.min(1.7D, 0.75D + speed / 70.0D);
-			mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("arsmagica2", "slash.draw"), pitch));
+			if (golden) sound("slash.golden.draw", 0.42F, 0.6F + 0.4F * pitch);
+			else mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("arsmagica2", "slash.draw"), pitch));
 		}
+	}
+
+	/** At the ear of the player, at the volume asked for: the sounds the game keeps for its screens are played at a quarter of it. */
+	private void sound(String name, float volume, float pitch){
+		if (mc.thePlayer == null) return;
+		mc.getSoundHandler().playSound(new PositionedSoundRecord(new ResourceLocation("arsmagica2", name), volume, pitch, (float)mc.thePlayer.posX, (float)mc.thePlayer.posY, (float)mc.thePlayer.posZ));
 	}
 
 	/** Rings round the creatures the strokes drawn so far would cut, so the player does not draw blind. */
