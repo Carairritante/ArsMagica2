@@ -18,7 +18,7 @@ import java.util.Random;
  */
 public final class Scene {
     public static final Charset UTF8 = Charset.forName("UTF-8");
-    public static final int MAX_BYTES = 30000;
+    public static final int MAX_BYTES = 48000;
     public static final int MAX_DURATION = 20 * 180;
     public static final int MAX_ENTRIES = 256;
     public static final int MAX_TEXT = 128;
@@ -73,7 +73,7 @@ public final class Scene {
             return 3 * v * t * (v * a + t * b) + t * t * t;
         }
     }
-    public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING }
+    public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING, IMPACT }
     public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
         /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
@@ -118,6 +118,8 @@ public final class Scene {
         GRIP, ROLL,
         /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
         ARM,
+        /** hand: quanto os dedos se fecham em volta do corpo do jogador até encostar nele (0 a 1). */
+        HOLD,
         /** wings: planando, recolhidas junto do corpo e quebradas (0 a 1). */
         GLIDE, FOLD, BROKEN,
         /** Céu da arena: 0 calmo, 1 em fúria. */
@@ -158,6 +160,8 @@ public final class Scene {
         public final double[] target = new double[3];
         public int travel;
         public double arc, scale;
+        /** impact: por quantos ticks o golpe quase congela a cena; {@code pos} é o centro das linhas. */
+        public double stop;
     }
 
     /** Pausa para um minigame, usada só quando a cena é um ritual de verdade. */
@@ -297,10 +301,14 @@ public final class Scene {
     public final int sustain;
     /** Pausas declaradas pela cena; o ritual usa {@link #ritualGates()}. */
     public final List<Gate> gates;
+    /** Luz e cor da tela ao longo da cena (vazia = a imagem do jogo, sem tratamento). */
+    public final List<ScreenLook.Key> look;
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
-            String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival) {
+            String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival,
+            List<ScreenLook.Key> look) {
+        this.look = Collections.unmodifiableList(look);
         this.groupArrival = groupArrival && stand != null && !pose.isEmpty();
         this.second = Collections.unmodifiableList(second);
         this.sustain = sustain;
@@ -447,7 +455,32 @@ public final class Scene {
         return new Scene(duration, letterbox, collide, bool(root, "align", false), keys, events, actors, pose,
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
                 root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
-                parsePoses(root, "second", duration), bool(root, "groupArrival", false));
+                parsePoses(root, "second", duration), bool(root, "groupArrival", false),
+                parseLook(root, duration));
+    }
+
+    private static List<ScreenLook.Key> parseLook(JsonObject root, int duration) {
+        List<ScreenLook.Key> keys = new ArrayList<ScreenLook.Key>();
+        if (!root.has("look")) return keys;
+        ScreenLook.Key last = new ScreenLook.Key();
+        last.t = -1;
+        for (JsonElement element : array(root, "look")) {
+            JsonObject o = element.getAsJsonObject();
+            ScreenLook.Key k = new ScreenLook.Key();
+            k.copy(last);
+            k.t = (int) number(o, "t", -1, 0, duration);
+            if (k.t <= last.t) throw new IllegalArgumentException("look.t deve ser crescente (t=" + k.t + ")");
+            k.bloom = number(o, "bloom", last.bloom, 0, 2);
+            k.shafts = number(o, "shafts", last.shafts, 0, 2);
+            k.vignette = number(o, "vignette", last.vignette, 0, 1);
+            k.grade = number(o, "grade", last.grade, 0, 1);
+            if (o.has("shadow")) ScreenLook.rgb(colorField(o, "shadow", "000000"), k.shadow);
+            if (o.has("light")) ScreenLook.rgb(colorField(o, "light", "ffffff"), k.light);
+            if (o.has("sun")) vector(o, "sun", k.sun, MAX_LOOK_DISTANCE);
+            keys.add(k);
+            last = k;
+        }
+        return keys;
     }
 
     private static void removeLegacyGreeting(List<Event> events) {
@@ -715,6 +748,13 @@ public final class Scene {
             e.type = Type.SHAKE;
             e.duration = (int) number(o, "duration", -1, 1, duration);
             e.strength = number(o, "strength", 1, 0, 10);
+        } else if ("impact".equals(type)) {
+            e.type = Type.IMPACT;
+            e.duration = (int) number(o, "duration", 12, 1, duration);
+            e.strength = number(o, "strength", 1, 0, 1);
+            e.stop = number(o, "stop", 0, 0, 6);
+            e.color = color(o, "ffffff");
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
         } else if ("particles".equals(type)) {
             e.type = Type.PARTICLES;
             e.duration = (int) number(o, "duration", -1, 1, duration);

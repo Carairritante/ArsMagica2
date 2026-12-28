@@ -79,6 +79,11 @@ public final class OrathionBody {
 	}
 
 	public static void drawHand(double time, float grip, float alpha) {
+		drawHand(time, grip, alpha, 0, null);
+	}
+
+	/** The fingers close round the given body as far as hold (0..1) says; see {@link OrathionRig#heldHand}. */
+	public static void drawHand(double time, float grip, float alpha, double hold, double[][] held) {
 		if (!load()) return;
 		State s = new State(UNIT);
 		try {
@@ -88,7 +93,7 @@ public final class OrathionBody {
 			body.use(s);
 			GL20.glUniform1f(body.at("uDepthOnly"), 0f);
 			bodyUniforms(f, false);
-			drawArm(OrathionRig.looseHand(time, Math.max(0f, Math.min(1f, grip))), 0f, 0f);
+			drawArm(OrathionRig.heldHand(time, Math.max(0f, Math.min(1f, grip)), hold, held), 0f, 0f);
 		} finally { s.restore(); }
 	}
 

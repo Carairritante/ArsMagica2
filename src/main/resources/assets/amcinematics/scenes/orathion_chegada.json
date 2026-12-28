@@ -44,6 +44,15 @@
     {"t": 454, "pos": [1.6, 1.4, -31.6], "look": [0, 40, 60], "fov": 74, "cut": true},
     {"t": 491, "pos": [0, 1.9, -30.6], "look": [0, 30, 60], "fov": 70, "ease": "inOut"}
   ],
+  "look": [
+    {"t": 0, "bloom": 0.7, "shafts": 0.8, "vignette": 0.5, "grade": 0.6, "shadow": "0A1440", "light": "FFF0DC", "sun": [0, 43.5, -28.6]},
+    {"t": 60, "shafts": 0.3},
+    {"t": 104, "shafts": 0},
+    {"t": 156, "bloom": 0.8, "sun": [0, 1, 0]},
+    {"t": 215, "shafts": 0.4},
+    {"t": 260, "shadow": "1B0A45", "light": "FFE9D2", "sun": [0, 40, 110]},
+    {"t": 491}
+  ],
   "pose": [
     {"t": 0, "w": 1, "kick": 0, "move": [0, 41, 0], "tremor": 0.3, "light": 0.5, "lean": 36, "roll": 14, "waist": 11, "head": -20, "chestYaw": -11, "right": [-97, 6, 22, -22], "left": [-45, 3, -54, -20], "rightLeg": [-50, 9, 63], "leftLeg": [-18, 8, 43]},
     {"t": 4, "move": [0, 40.91, 0], "tremor": 0.3, "light": 0.53, "ease": "bezier", "bezier": [0.333, -0.0, 0.667, 0.483], "lean": 49, "roll": 18.7, "waist": 9.5, "head": -23.8, "chestYaw": -14.1, "right": [-67.1, -0.3, 39.6, -29.9], "left": [-14.7, 5.1, -51.4, -15.7], "rightLeg": [-47.6, 9, 70], "leftLeg": [-9.1, 8, 33]},
@@ -166,6 +175,11 @@
       {"t": 451, "gazex": 8, "gazey": -1, "ease": "inOut"},
       {"t": 471, "gazex": 0, "gazey": -36, "ease": "easeInOutQuint"},
       {"t": 491, "gazey": -34, "ease": "inOut"}
+    ]},
+    {"type": "wings", "spin": 6, "keys": [
+      {"t": 0, "open": 1, "broken": 0.55, "fold": 0.35, "pulse": 0.2},
+      {"t": 30},
+      {"t": 74, "ease": "linear", "broken": 1}
     ]}
   ],
   "events": [
@@ -176,8 +190,8 @@
     {"t": 70, "type": "runes", "duration": 22, "travel": 18, "count": 50, "color": "4DB8FF", "pos": [0, 9, -28], "spread": [1, 1, 1], "to": [0, 0.2, -28], "arc": 2.5, "scale": 0.3},
     {"t": 78, "type": "sound", "name": "arsmagica2:orathion.arena_first"},
     {"t": 104, "type": "shake", "duration": 10, "strength": 1.8},
-    {"t": 104, "type": "fade", "from": 0.35, "to": 0, "duration": 8, "color": "BFEAFF"},
     {"t": 104, "type": "particles", "name": "cloud", "duration": 2, "count": 14, "pos": [0, 0.2, -28], "spread": [2, 0.1, 2], "velocitySpread": [0.3, 0.05, 0.3]},
+    {"t": 104, "type": "impact", "duration": 12, "strength": 0.8, "stop": 2, "color": "BFEAFF", "pos": [0, 0.3, -28]},
     {"t": 128, "type": "runes", "duration": 18, "travel": 14, "count": 40, "color": "7FD4FF", "pos": [0, 0.2, -28], "spread": [5, 0.2, 5], "to": [0, 3.1, -27.9], "arc": 1.5, "scale": 0.28},
     {"t": 130, "type": "sound", "name": "arsmagica2:orathion.shield_open", "pitch": 0.8},
     {"t": 156, "type": "sound", "name": "arsmagica2:orathion.arena_raise"},

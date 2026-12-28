@@ -749,8 +749,8 @@ public final class WingClient {
 		BlockbenchRigModel rig = model(WingKind.ARCANE);
 		if (rig == null || grown <= 0 || broken >= 1) return;
 		WingKind kind = WingKind.ARCANE;
-		String anim = broken > 0 ? "sumir" : grown < 1 ? "surgir" : null;
-		double animTime = broken > 0 ? broken * ArcaneWingPose.VANISH_SECONDS : grown * ArcaneWingPose.GROW_SECONDS;
+		String anim = grown < 1 ? "surgir" : null;
+		double animTime = grown * ArcaneWingPose.GROW_SECONDS;
 		String clip = anim != null ? anim : kind.restClip();
 		double clipTime = anim != null ? animTime : kind.restTime();
 		double[] controls = kind.controls(anim, animTime);
@@ -773,9 +773,11 @@ public final class WingClient {
 			RenderHelper.enableStandardItemLighting();
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
 			GL11.glColor4f(1, 1, 1, 1);
-			rig.render(clip, (float)clipTime, OVERRIDES, 1, 1, 1, 1);
-			if (!AMCore.config.NoGFX())
-				drawMagic(Minecraft.getMinecraft(), rig, SCENE_WING, seconds, anim, animTime, clip, clipTime, controls[1], glide, fold, currentAxes(), 1);
+			rig.renderBroken(clip, (float)clipTime, OVERRIDES, (float)broken);
+			// The first half of the break takes the magic with it: what is left is a bare, dead frame.
+			double life = Math.max(0, 1 - broken * 2);
+			if (!AMCore.config.NoGFX() && life > 0)
+				drawMagic(Minecraft.getMinecraft(), rig, SCENE_WING, seconds, anim, animTime, clip, clipTime, controls[1], glide, fold, currentAxes(), life);
 		} finally {
 			RenderHelper.disableStandardItemLighting();
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, prevX, prevY);

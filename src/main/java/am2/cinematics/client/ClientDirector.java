@@ -3,6 +3,7 @@ package am2.cinematics.client;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
+import am2.AMCore;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
 import am2.cinematics.ritual.ShieldRehearsal;
@@ -22,6 +23,7 @@ import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
+import am2.cinematics.scene.ScreenLook;
 import am2.spell.flight.WingClient;
 import am2.worldgen.orathion.OrathionRealm;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -1019,7 +1021,7 @@ public final class ClientDirector {
                 modelMod.restore();
                 if (mc.currentScreen == null) {
                     if (active.review != null) {
-                        if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), null);
+                        if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), time(event.renderTickTime), null);
                         if (active.rehearsing() && active.review.effects) {
                             int age = active.review.clock.tick();
                             EffortOverlay.rehearsal(mc, active.effortAt(event.renderTickTime), ShieldRehearsal.holding(age), age);
@@ -1027,7 +1029,7 @@ public final class ClientDirector {
                         active.review.hud(mc);
                         return;
                     }
-                    CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.canSkip()
+                    CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.elapsed + event.renderTickTime, active.canSkip()
                             ? GameSettings.getKeyDisplayString(skipKey.getKeyCode()) : null);
                     if (active.sustaining()) {
                         Entity holder = active.world.getEntityByID(active.subject);
@@ -1048,7 +1050,12 @@ public final class ClientDirector {
         if (active.rehearsing()) return active.scene.sustain;
         if (active.review != null) return active.review.clock.sample(partial);
         if (active.holding()) return active.heldAt();
-        return Math.min(active.scene.duration, active.elapsed + (double) partial);
+        return Math.min(active.scene.duration, struck(active.elapsed + (double) partial));
+    }
+
+    /** O golpe quase congela a imagem; som e servidor seguem no tempo real. */
+    private double struck(double time) {
+        return AMCore.config.slashImpactFrames() ? ScreenLook.struck(active.scene, time) : time;
     }
 
     /** Relógio do que se mexe sozinho (chamas, chuva, batidas): não para nas pausas. */

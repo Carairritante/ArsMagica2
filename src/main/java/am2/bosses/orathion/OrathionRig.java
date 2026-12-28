@@ -25,7 +25,7 @@ public final class OrathionRig {
 		{0.75, 12.8, 18.2, 1.0, 4.60, 6700}, {0.50, 9.8, 13.6, 2.4, 0.20, 3900}, {0.85, 14.6, 14.2, 1.5, 0.45, 8600},
 		{0.60, 12.6, 19.2, 0.9, 5.20, 7000}, {0.45, 10.6, 18.6, 1.2, 3.10, 4700}};
 
-	private static final double L1 = 3.5, L2 = 3.2, HAND_SCALE = 1.45, BACK_SCALE = 1.04;
+	static final double L1 = 3.5, L2 = 3.2, HAND_SCALE = 1.45, BACK_SCALE = 1.04;
 	private static final double[][] SHOULDER = {{-2.3, 11.35, .1}, {2.3, 11.35, .1}, {-1.7, 10.9, -.7}, {1.7, 10.9, -.7}};
 	/** For each arm: wrist, elbow hint, where the fingers point, where the palm faces, curl. */
 	private static final double[][] REST = {
@@ -121,25 +121,161 @@ public final class OrathionRig {
 
 	/** Curls the hand: 0 is open and flat, about 1.7 a fist. */
 	private static void fingers(float[][] out, float[] hand, double curl, double pointing, double t, double life, double seed) {
+		fingers(out, hand, curl, pointing, t, life, seed, 0, null);
+	}
+
+	/**
+	 * @param hold 0..1, how much of the curl gives way to fingers that close until they touch the body
+	 * @param held capsules of that body in the space of the hand: two ends and a radius each, or null
+	 */
+	private static void fingers(float[][] out, float[] hand, double curl, double pointing, double t, double life, double seed,
+			double hold, double[][] held) {
 		out[HAND] = hand;
+		double[] bend = new double[3], shut = new double[3];
 		for (int k = 0; k < 4; k++) {
 			double len = 1 - .13 * Math.abs(k - 1.4), c = curl * (1 + .10 * (3 - k)) + .10 * life * Math.sin(t / 95 + k * .7 + seed);
 			if (k == 3) c *= 1 - pointing;
-			double x = -.33 + k * .22, y = .84;
-			float[] m = mul(hand, joint(x, y, 0, rotate(1, Math.toDegrees(c * .55))));
-			out[FINGERS + 3 * k] = m;
-			x += (k - 1.5) * .05; y += .46 * len;
-			m = mul(m, joint(x, y, 0, rotate(1, Math.toDegrees(c * .90))));
-			out[FINGERS + 3 * k + 1] = m;
-			x += (k - 1.5) * .035; y += .36 * len;
-			out[FINGERS + 3 * k + 2] = mul(m, joint(x, y, 0, rotate(1, Math.toDegrees(c * .65))));
+			for (int j = 0; j < 3; j++) bend[j] = Math.toDegrees(c * CURL[j]);
+			// The little finger shuts first and the index last: a hand never closes all at once.
+			double own = held == null ? 0 : smooth(hold * 1.6 - .2 * k);
+			if (own > 0) {
+				close(hand, k, len, held, shut);
+				for (int j = 0; j < 3; j++) bend[j] += (shut[j] - bend[j]) * own;
+			}
+			float[] m = hand;
+			for (int j = 0; j < 3; j++) {
+				m = mul(m, joint(knuckleX(k, j), knuckleY(len, j), 0, rotate(1, bend[j])));
+				out[FINGERS + 3 * k + j] = m;
+			}
 		}
-		double[] axis = unit(new double[]{.62, -.45, .64});
 		double c = Math.min(curl, 1.5) + .06 * life * Math.sin(t / 105 + seed);
+		float[][] m = thumb(hand, c);
+		double own = held == null ? 0 : smooth(hold * 1.6 - .6);
+		if (own > 0) m = pressed(hand, m, held[0], own);
+		out[THUMB] = m[0];
+		out[THUMB + 1] = m[1];
+	}
+
+	private static final double[] CURL = {.55, .90, .65}, SHUT = {84, 100, 72}, PHALANX = {.46, .36, .32}, THICK = {.118, .108, .085};
+
+	/** Where joint j of finger k rests; j 3 is the tip. */
+	private static double knuckleX(int k, int j) {
+		return -.33 + k * .22 + (k - 1.5) * (j == 0 ? 0 : j == 1 ? .05 : .085);
+	}
+
+	private static double knuckleY(double len, int j) {
+		double y = .84;
+		for (int i = 0; i < j; i++) y += PHALANX[i] * len;
+		return y;
+	}
+
+	private static float[][] thumb(float[] hand, double c) {
+		double[] axis = {.62, -.45, .64};
 		float[] m = mul(hand, joint(.34, .20, .04, rotate(axis, Math.toDegrees(-c * .12))));
 		m = mul(m, joint(.34, .20, .04, rotate(new double[]{.35, .85, -.2}, Math.toDegrees(-c * .55))));
-		out[THUMB] = m;
-		out[THUMB + 1] = mul(m, joint(.70, .56, .10, rotate(axis, Math.toDegrees(c * .75))));
+		return new float[][]{m, mul(m, joint(.70, .56, .10, rotate(axis, Math.toDegrees(c * .75))))};
+	}
+
+	private static final double[] THUMB_BASE = {.34, .20, .04}, THUMB_JOINT = {.70, .56, .10}, THUMB_TIP = {.88, .98, .14};
+
+	/** The thumb passes behind the trunk and folds over its front, against the closed fingers. */
+	private static float[][] pressed(float[] hand, float[][] loose, double[] trunk, double own) {
+		double[] at = new double[3];
+		for (int i = 0; i < 3; i++) at[i] = (trunk[i] + (trunk[3 + i] - trunk[i]) * .5) / HAND_SCALE;
+		double girth = trunk[6] / HAND_SCALE;
+		double[] first = unit(sub(new double[]{at[0], at[1] - girth - .14, at[2] + .04}, THUMB_BASE));
+		first = blend(unit(sub(local(loose[0], THUMB_JOINT), local(loose[0], THUMB_BASE))), first, own);
+		double[] rest = unit(sub(THUMB_JOINT, THUMB_BASE));
+		float[] turn = between(rest, first), base = mul(hand, joint(THUMB_BASE[0], THUMB_BASE[1], THUMB_BASE[2], turn));
+		double[] knuckle = add(THUMB_BASE, scaled(first, length(sub(THUMB_JOINT, THUMB_BASE))));
+		double[] second = unit(sub(new double[]{at[0] - .04, at[1] + .06, at[2] + girth + .12}, knuckle));
+		second = blend(unit(sub(local(loose[1], THUMB_TIP), local(loose[1], THUMB_JOINT))), second, own);
+		float[] tip = between(unit(sub(THUMB_TIP, THUMB_JOINT)), turn(between(first, rest), second));
+		return new float[][]{base, mul(base, joint(THUMB_JOINT[0], THUMB_JOINT[1], THUMB_JOINT[2], tip))};
+	}
+
+	/** Where a bone took a point of the hand, in the units of the hand itself. */
+	private static double[] local(float[] m, double[] p) {
+		return scaled(resting(m, p[0], p[1], p[2]), 1 / HAND_SCALE);
+	}
+
+	private static double[] blend(double[] a, double[] b, double u) {
+		return unit(add(scaled(a, 1 - u), scaled(b, u)));
+	}
+
+	/** The shortest turn that takes one direction to the other. */
+	private static float[] between(double[] from, double[] to) {
+		double[] axis = cross(from, to);
+		double sin = length(axis), cos = from[0] * to[0] + from[1] * to[1] + from[2] * to[2];
+		return sin < 1e-6 ? rotate(0, 0) : rotate(axis, Math.toDegrees(Math.atan2(sin, cos)));
+	}
+
+	/** Joint after joint, from the knuckle out, each phalanx turns until it lies against the body, as a real grip does. */
+	private static void close(float[] hand, int k, double len, double[][] held, double[] shut) {
+		float[] m = hand;
+		for (int j = 0; j < 3; j++) {
+			double angle = 0;
+			while (angle < SHUT[j] && !stops(m, k, j, len, angle + 4, held)) angle += 4;
+			// Half steps to the contact, so the finger does not tremble while the body moves.
+			double lo = angle, hi = Math.min(SHUT[j], angle + 4);
+			for (int i = 0; i < 6; i++) {
+				double mid = (lo + hi) / 2;
+				if (stops(m, k, j, len, mid, held)) hi = mid; else lo = mid;
+			}
+			shut[j] = lo;
+			m = mul(m, joint(knuckleX(k, j), knuckleY(len, j), 0, rotate(1, lo)));
+		}
+	}
+
+	/** This phalanx touches the body at that angle, or leaves the next one no room to bend round it. */
+	private static boolean stops(float[] m, int k, int j, double len, double angle, double[][] held) {
+		float[] at = mul(m, joint(knuckleX(k, j), knuckleY(len, j), 0, rotate(1, angle)));
+		if (phalanx(at, k, j, len, held)) return true;
+		return j < 2 && phalanx(mul(at, joint(knuckleX(k, j + 1), knuckleY(len, j + 1), 0, rotate(1, 55))), k, j + 1, len, held);
+	}
+
+	private static boolean phalanx(float[] m, int k, int j, double len, double[][] held) {
+		return hits(m, knuckleX(k, j), knuckleY(len, j), 0, knuckleX(k, Math.min(2, j + 1)), knuckleY(len, j + 1), 0, THICK[j], held);
+	}
+
+	private static boolean hits(float[] m, double ax, double ay, double az, double bx, double by, double bz, double thick, double[][] held) {
+		double[] a = resting(m, ax, ay, az), b = resting(m, bx, by, bz);
+		for (double[] h : held) if (apart(a, b, h) < thick * HAND_SCALE + h[6]) return true;
+		return false;
+	}
+
+	/** A point of the resting hand mesh, taken by a bone. */
+	private static double[] resting(float[] m, double x, double y, double z) {
+		return apply(m, new double[]{x * HAND_SCALE, L1 + L2 + y * HAND_SCALE, z * HAND_SCALE});
+	}
+
+	/** Shortest distance between the segment a b and the one in the first six numbers of h. */
+	static double apart(double[] a, double[] b, double[] h) {
+		double[] u = new double[3], v = new double[3], w = new double[3];
+		double uu = 0, uv = 0, vv = 0, uw = 0, vw = 0;
+		for (int i = 0; i < 3; i++) {
+			u[i] = b[i] - a[i]; v[i] = h[3 + i] - h[i]; w[i] = a[i] - h[i];
+			uu += u[i] * u[i]; uv += u[i] * v[i]; vv += v[i] * v[i]; uw += u[i] * w[i]; vw += v[i] * w[i];
+		}
+		double det = uu * vv - uv * uv, s = det > 1e-12 ? unit(( uv * vw - vv * uw) / det) : 0;
+		double t = vv > 1e-12 ? unit((uv * s + vw) / vv) : 0;
+		s = uu > 1e-12 ? unit((uv * t - uw) / uu) : 0;
+		double d = 0;
+		for (int i = 0; i < 3; i++) { double q = w[i] + s * u[i] - t * v[i]; d += q * q; }
+		return Math.sqrt(d);
+	}
+
+	private static double unit(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+	private static double smooth(double v) { v = unit(v); return v * v * (3 - 2 * v); }
+
+	/** The loose hand closed round a body. Capsules are in the space {@link #looseHand} draws in, wrist at the origin. */
+	public static float[][] heldHand(double time, float grip, double hold, double[][] held) {
+		float[][] out = new float[ARM_BONES][];
+		float[] hand = translate(0, -(L1 + L2), 0);
+		out[UPPER] = out[FORE] = hand;
+		fingers(out, hand, .10 + 1.35 * grip, 0, time * 2 * Math.PI, 1 - .7 * grip, 0, hold, held);
+		return out;
 	}
 
 	/** Only the hand, with its wrist at the origin, fingers to +y and palm to +z. */

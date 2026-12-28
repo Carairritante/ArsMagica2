@@ -16,7 +16,8 @@ final class CinematicOverlay {
 
     private CinematicOverlay() {}
 
-    static void draw(Minecraft mc, Scene scene, double time, String skipKeyName) {
+    /** @param clock o tempo real da cena, que os golpes não seguram */
+    static void draw(Minecraft mc, Scene scene, double time, double clock, String skipKeyName) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
         for (Scene.Actor actor : scene.actors) {
@@ -30,6 +31,7 @@ final class CinematicOverlay {
             }
             break;
         }
+        ScreenPass.draw(mc, scene, time, clock);
         mc.entityRenderer.setupOverlayRendering();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         try {

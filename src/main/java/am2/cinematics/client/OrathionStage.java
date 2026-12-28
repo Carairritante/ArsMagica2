@@ -53,7 +53,8 @@ final class OrathionStage {
 
     private final Scene.ActorKey key = new Scene.ActorKey(), other = new Scene.ActorKey();
     private final Pose.Key pose = new Pose.Key();
-    private final RigSample soloRig = new RigSample();
+    private final RigSample soloRig = new RigSample(), heldRig = new RigSample();
+    private final Pose.Key heldPose = new Pose.Key();
     private final double[] chip = new double[3];
     private final double[][] stream = new double[15][3], shock = new double[41][3];
     private final double[] offset = new double[3];
@@ -1188,11 +1189,74 @@ final class OrathionStage {
         }
         for (Scene.Actor actor : scene.actors) {
             if (actor.type != Scene.ActorType.HAND || actor.meta != meta || !place(actor, time, ox, oy, oz, yaw)) continue;
-            hand(cut, ahead, anim, yaw);
+            hand(scene, time, cut, ahead, anim, yaw);
         }
     }
 
-    private void hand(double[] cut, double[] ahead, double anim, float yaw) {
+    /** Raios do corpo, em blocos: tronco, coxas e canelas. */
+    private static final double TRUNK = .24, LIMB = .15;
+    /** Onde o quadril fica dentro da mão, em blocos de escala 1 a partir do pulso: ao longo dos nós, para os dedos, fora da palma. */
+    private static final double[] SEAT = { 7.2, 10.4, 3.6 };
+
+    /** Até aqui {@code hold} leva a palma ao corpo; daqui até 1 fecha os dedos nele. */
+    private static final double REACHED = .4;
+
+    /**
+     * O corpo do jogador visto pela mão, para os dedos pararem nele. Com o corpo seguro, a mão vai junto do quadril:
+     * muda {@link #offset} pelo quanto {@code hold} manda.
+     */
+    private double[][] held(Scene scene, double time, double hold, float yaw) {
+        if (hold <= 0 || scene.stand == null || !Pose.sample(scene.pose, time, heldPose)) return null;
+        heldRig.sample(heldPose);
+        double[][] p = heldRig.points;
+        int[][] parts = { { RigSample.HIP, RigSample.NECK }, { RigSample.THIGH, RigSample.KNEE }, { RigSample.KNEE, RigSample.FOOT },
+                { RigSample.THIGH + RigSample.LEFT, RigSample.KNEE + RigSample.LEFT }, { RigSample.KNEE + RigSample.LEFT, RigSample.FOOT + RigSample.LEFT } };
+        double lock = Math.min(1, hold / REACHED);
+        lock *= lock * (3 - 2 * lock);
+        double[] seat = new double[3], shift = new double[3];
+        for (int i = 0; i < 3; i++) seat[i] = SEAT[i] * key.scale;
+        turned(seat, true, yaw);
+        double[] hip = new double[3];
+        for (int i = 0; i < 3; i++) hip[i] = p[RigSample.HIP][i] + scene.stand[i];
+        Scene.rotate(hip, yaw, hip = new double[3]);
+        double[] wrist = new double[3];
+        Scene.rotate(key.pos, yaw, wrist);
+        for (int i = 0; i < 3; i++) {
+            shift[i] = (hip[i] - seat[i] - wrist[i]) * lock;
+            offset[i] += shift[i];
+        }
+        double unit = 1 / (key.scale * OrathionRig.BLOCKS_PER_UNIT);
+        double[][] out = new double[parts.length][7];
+        for (int n = 0; n < parts.length; n++) {
+            for (int end = 0; end < 2; end++) {
+                double[] at = new double[3];
+                for (int i = 0; i < 3; i++) at[i] = p[parts[n][end]][i] + scene.stand[i];
+                Scene.rotate(at, yaw, at = new double[3]);
+                for (int i = 0; i < 3; i++) at[i] -= wrist[i] + shift[i];
+                turned(at, false, yaw);
+                for (int i = 0; i < 3; i++) out[n][3 * end + i] = at[i] * unit;
+            }
+            out[n][6] = (n == 0 ? TRUNK : LIMB) * unit;
+        }
+        return out;
+    }
+
+    /** O giro da mão ({@code key}) aplicado a um vetor do mundo, ou desfeito. */
+    private void turned(double[] v, boolean out, float yaw) {
+        if (out) {
+            Pose.rotateY(v, key.get(Channel.ROLL));
+            Pose.rotateX(v, key.tilt);
+            Pose.rotateY(v, -(yaw + key.yaw));
+        } else {
+            Pose.rotateY(v, yaw + key.yaw);
+            Pose.rotateX(v, -key.tilt);
+            Pose.rotateY(v, -key.get(Channel.ROLL));
+        }
+    }
+
+    private void hand(Scene scene, double time, double[] cut, double[] ahead, double anim, float yaw) {
+        double hold = key.get(Channel.HOLD);
+        double[][] body = held(scene, time, hold, yaw);
         GL11.glPushMatrix();
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
@@ -1211,7 +1275,8 @@ final class OrathionStage {
             GL11.glRotated(key.tilt, 1, 0, 0);
             GL11.glRotated(key.get(Channel.ROLL), 0, 1, 0);
             GL11.glScaled(key.scale, key.scale, key.scale);
-            OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP), (float) key.alpha);
+            OrathionBody.drawHand(anim, (float) key.get(Channel.GRIP), (float) key.alpha,
+                    Math.max(0, (hold - REACHED) / (1 - REACHED)), body);
             if (key.get(Channel.ARM) > 0) sleeve(key.get(Channel.ARM), anim);
         } finally {
             GL11.glDisable(GL11.GL_CLIP_PLANE0);

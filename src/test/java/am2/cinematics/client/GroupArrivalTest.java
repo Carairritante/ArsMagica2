@@ -32,7 +32,7 @@ public class GroupArrivalTest {
         assertTrue(y.lean - x.lean > 25 && y.right[0] - x.right[0] > 25);
     }
 
-    @Test public void captureKeepsTheFeetInsideTheLowerBarDuringTheCall() throws Exception {
+    @Test public void captureKeepsTheBodyInsideTheBarsDuringTheCall() throws Exception {
         Scene.Sample c = new Scene.Sample();
         Pose.Key k = new Pose.Key();
         RigSample r = new RigSample();
@@ -43,6 +43,9 @@ public class GroupArrivalTest {
                 Pose.sample(s.pose, t, k);
                 r.sample(k);
                 for (int i = 0; i < RigSample.CENTER; i++) {
+                    // Closed, the hand covers the legs: the frame then belongs to the trunk, the arms and the face.
+                    boolean leg = i >= RigSample.THIGH && i <= RigSample.FOOT || i >= RigSample.THIGH + RigSample.LEFT;
+                    if (leg && t >= 292 && t < 354) continue;
                     visible(c, s, r.points[i], 4./3, i == RigSample.NECK ? .53 : .15);
                 }
             }

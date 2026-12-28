@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 28/12/2026 (a captura e a chegada do Orathion, refeitas)
+
+- **A mão agarra de verdade**: cada dedo fecha junta por junta até encostar no corpo do jogador, o mindinho primeiro e o polegar por cima. A mão vai presa ao quadril dele, então os dois andam juntos do bote até o céu se fechar.
+- **As asas quebram e continuam quebradas**: em vez de sumir, elas se partem em pedaços, das pontas para a raiz. O que sobra continua nas costas durante o arrasto, cai com o jogador na arena e se desfaz no meio da queda.
+- **Impacto**: no aperto da mão e no pouso, a imagem quase para por um instante, vira tinta com linhas de força e volta num clarão. O som e o servidor seguem no tempo real.
+- **Luz e cor**: o que brilha transborda, raios saem do rasgo e cada cena tem a sua paleta e cantos escuros. Seguem a opção Partículas do jogo: em Mínimas, nada disso aparece; em Reduzidas, saem o brilho e os raios. `Slash_Impact_Frames` desliga o impacto, para quem é sensível a luz piscando.
+- **Câmera** mais perto e sem parar depois do aperto, em dois planos no lugar de três.
+- Para quem escreve cenas: a lista `look` (`bloom`, `shafts`, `vignette`, `grade`, `shadow`, `light`, `sun`), o evento `impact` (`stop`, `strength`, `pos`) e o canal `hold` da mão. O limite de uma cena passou de 30.000 para 48.000 bytes.
+
 ## CR-47 — 26/12/2026 (a luta do Orathion, o Primeiro Mago)
 
 - **A luta** entra entre a chegada e o planeta: 10.000 de vida (mais 70% por jogador a mais), no máximo 100 por golpe, em três partes com uma cena curta antes de cada uma: as Leis (até 70%), as Cinco Douradas (até 30%) e a Página em Branco (até 5%, quando ele puxa o planeta). Perder leva à cena da derrota.

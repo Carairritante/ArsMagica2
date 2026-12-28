@@ -290,7 +290,7 @@ public final class Pose {
         p[2] = z;
     }
 
-    static void rotateY(double[] p, double degrees) {
+    public static void rotateY(double[] p, double degrees) {
         double c = Math.cos(Math.toRadians(degrees)), s = Math.sin(Math.toRadians(degrees));
         double x = p[0] * c + p[2] * s, z = -p[0] * s + p[2] * c;
         p[0] = x;
