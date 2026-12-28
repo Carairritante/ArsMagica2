@@ -61,9 +61,9 @@ final class ArsenalCooldown {
 		return Math.min(longest, ArsenalRules.ticksLeft(saved(player).getLong(KEY), now()));
 	}
 
-	static void start(EntityPlayer player, boolean withInfinity){
+	static void start(EntityPlayer player, boolean withInfinity, double power){
 		if (player.capabilities.isCreativeMode) return;
 		int seconds = withInfinity ? AMCore.config.arsenalCooldownInfinitySeconds() : AMCore.config.arsenalCooldownSeconds();
-		saved(player).setLong(KEY, ArsenalRules.readyAt(now(), seconds));
+		saved(player).setLong(KEY, ArsenalRules.readyAt(now(), (int)Math.ceil(seconds * power)));
 	}
 }

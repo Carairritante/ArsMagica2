@@ -27,7 +27,7 @@ import java.util.Set;
  * lights up and a rainbow rim marks the radius.
  */
 final class ArsenalFinale {
-	private static final double[] OURO = {240, 176, 48}, CLARO = {255, 240, 196}, ESCURO = {150, 92, 20}, RUBI = {230, 44, 32}, LARANJA = {255, 130, 30};
+	private static final double[] OURO = {240, 176, 48}, CLARO = {255, 240, 196}, RUBI = {230, 44, 32}, LARANJA = {255, 130, 30};
 	private static final double[][] RAINBOW = {{255, 70, 90}, {255, 170, 50}, {255, 240, 90}, {90, 255, 140}, {80, 210, 255}, {150, 110, 255}, {255, 100, 220}};
 	/** Scale of the golden giant, whose full size is 66 blocks. */
 	private static final double GOLD_SCALE = 1.45D;
@@ -68,12 +68,14 @@ final class ArsenalFinale {
 
 	/** The giant sword, as solid pieces, falling point first. */
 	static void giant(Minecraft mc, View view, Show show, double t, double fade){
-		if (t < ArsenalScene.GIANT_FROM - 0.5D || t > ArsenalScene.IMPACT + 2.0D || fade <= 0.02D) return;
-		double born = ArsenalScene.smooth((t - ArsenalScene.GIANT_FROM + 0.5D) / 0.6D);
+		boolean rift = ArsenalRift.edge(show) != Double.MAX_VALUE;
+		if (t < (rift ? ArsenalScene.SLOW_FROM : ArsenalScene.GIANT_FROM - 0.5D) || t > ArsenalScene.IMPACT + 2.0D || fade <= 0.02D) return;
+		// out of the rift it comes whole; without one it takes shape in the clouds
+		double born = rift ? 1.0D : ArsenalScene.smooth((t - ArsenalScene.GIANT_FROM + 0.5D) / 0.6D);
 		double fadeOut = 1.0D - ArsenalScene.smooth((t - ArsenalScene.IMPACT - 1.2D) / 0.8D);
 		double alpha = Math.min(fade, fadeOut);
 		if (alpha <= 0.02D) return;
-		double tip = show.aimGround + ArsenalScene.giantTip(t);
+		double tip = tip(show, t);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_BLEND);
 		Tessellator tess = Tessellator.instance;
@@ -81,12 +83,17 @@ final class ArsenalFinale {
 		if (show.infinite){
 			List<Piece> pieces = infinityPieces();
 			if (pieces != null) infinity(tess, view, show, pieces, tip, born, t, alpha);
-			else golden(tess, view, show, tip, born, alpha);
+			else golden(tess, view, show, tip, born, t, alpha);
 		}else{
-			golden(tess, view, show, tip, born, alpha);
+			golden(tess, view, show, tip, born, t, alpha);
 		}
 		tess.draw();
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	/** The height of the giant's point, in the show's frame. */
+	private static double tip(Show show, double t){
+		return show.aimGround + (ArsenalRift.edge(show) != Double.MAX_VALUE ? ArsenalScene.infinityTip(t, ArsenalRift.HEIGHT) : ArsenalScene.giantTip(t));
 	}
 
 	/** An axis-aligned box in the caster's frame, in solid colour. */
@@ -109,28 +116,73 @@ final class ArsenalFinale {
 		}
 	}
 
-	/** The golden giant: a sword made of blocks, 66 high at scale 1. */
-	private static void golden(Tessellator tess, View view, Show show, double tip, double born, double alpha){
+	private static final double[] ACO = {255, 232, 170}, FIO = {255, 250, 226}, COURO = {120, 34, 34};
+	/** The blade from the point up: height, half width and half depth at the middle ridge. */
+	private static final double[][] BLADE = {{0, 0.05D, 0.05D}, {3, 1.15D, 0.45D}, {8, 2.7D, 0.85D}, {15, 3.35D, 1.05D}, {27, 2.75D, 1.05D}, {36, 3.25D, 1.15D}, {40, 4.1D, 1.25D}};
+
+	/** The golden giant, 66 high at scale 1: a blade with a ridge and sharp edges, a winged guard, a ruby and a pommel like a crown. */
+	private static void golden(Tessellator tess, View view, Show show, double tip, double born, double t, double alpha){
 		double s = GOLD_SCALE * born, cx = show.aimSide, cz = show.aimDist;
-		piece(tess, view, show, cx, cz, tip, s, 0.6D, 0, 2, 0.55D, CLARO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 1.3D, 2, 4, 0.65D, CLARO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 2.1D, 4, 7, 0.75D, CLARO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 2.8D, 7, 11, 0.85D, CLARO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 3.4D, 11, 40, 0.9D, CLARO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 0.55D, 3, 40, 1.15D, OURO, alpha);
-		for (int side = -1; side <= 1; side += 2){
-			box(tess, view, show, cx + (side * 3.4D - 0.35D) * s, tip + 11 * s, cz - 0.95D * s, cx + (side * 3.4D + 0.35D) * s, tip + 40 * s, cz + 0.95D * s, OURO, alpha);
-			box(tess, view, show, cx + (side * 10.5D - 1.1D) * s, tip + 36 * s, cz - 1.2D * s, cx + (side * 10.5D + 1.1D) * s, tip + 44 * s, cz + 1.2D * s, OURO, alpha);
+		for (int i = 0; i + 1 < BLADE.length; i++){
+			double[] a = BLADE[i], b = BLADE[i + 1];
+			for (int side = -1; side <= 1; side += 2)
+				for (int face = -1; face <= 1; face += 2){
+					// the flat between the ridge and the edge, then the sharpened edge itself
+					double lit = side * face > 0 ? 1.0D : 0.68D;
+					quad(tess, view, show, cx, cz, tip, s, new double[][]{{0, a[0], face * a[2]}, {side * a[1] * 0.72D, a[0], face * a[2] * 0.62D},
+							{side * b[1] * 0.72D, b[0], face * b[2] * 0.62D}, {0, b[0], face * b[2]}}, ACO, lit, alpha);
+					quad(tess, view, show, cx, cz, tip, s, new double[][]{{side * a[1] * 0.72D, a[0], face * a[2] * 0.62D}, {side * a[1], a[0], 0},
+							{side * b[1], b[0], 0}, {side * b[1] * 0.72D, b[0], face * b[2] * 0.62D}}, FIO, lit * 0.92D, alpha);
+				}
 		}
-		piece(tess, view, show, cx, cz, tip, s, 10.5D, 40, 43, 1.7D, OURO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 7.0D, 43, 45, 1.4D, ESCURO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 2.1D, 40.4D, 44.6D, 2.1D, RUBI, alpha);
+		// the inscription along the ridge: it burns from the hilt down while the sword falls
+		double lit = ArsenalScene.smooth((t - ArsenalScene.GIANT_FROM) / 0.9D) * 15.0D;
+		for (int k = 0; k < 14; k++){
+			double y = 37.0D - k * 2.0D, burning = Math.max(0.0D, Math.min(1.0D, lit - k));
+			double[] colour = {150 + 105 * burning, 92 + 60 * burning, 20 + 24 * burning};
+			double wide = k % 3 == 1 ? 0.75D : 0.38D, high = k % 3 == 1 ? 0.35D : 0.75D;
+			for (int face = -1; face <= 1; face += 2)
+				quad(tess, view, show, cx, cz, tip, s, new double[][]{{-wide, y, face * 1.28D}, {0, y - high, face * 1.28D}, {wide, y, face * 1.28D}, {0, y + high, face * 1.28D}},
+						colour, 1.0D, alpha);
+		}
+		// the guard: a block in the middle and two wings of three feathers each, that point at the enemy
+		piece(tess, view, show, cx, cz, tip, s, 4.6D, 40, 44.2D, 1.9D, OURO, alpha);
+		for (int side = -1; side <= 1; side += 2)
+			for (int k = 0; k < 3; k++){
+				double reach = 14.5D - 3.4D * k, low = 40.2D + k * 1.55D, drop = 4.6D - 2.0D * k, thick = 1.45D - 0.25D * k;
+				double[][] spine = {{4.2D, low, 0}, {reach * 0.62D, low + 1.3D, 0}, {reach, low - drop, 0}};
+				for (int p = 0; p < 2; p++){
+					double[] a = spine[p], b = spine[p + 1];
+					double ha = p == 0 ? 0.95D : 0.85D, hb = p == 0 ? 0.85D : 0.08D;
+					for (int face = -1; face <= 1; face += 2)
+						for (int half = -1; half <= 1; half += 2)
+							quad(tess, view, show, cx, cz, tip, s, new double[][]{{side * a[0], a[1], face * thick}, {side * b[0], b[1], face * thick * (p == 0 ? 0.9D : 0.2D)},
+									{side * b[0], b[1] + half * hb, 0}, {side * a[0], a[1] + half * ha, 0}}, k == 1 ? CLARO : OURO, half > 0 ? 1.0D : 0.66D, alpha);
+				}
+			}
+		// the ruby, cut
+		for (int face = -1; face <= 1; face += 2)
+			for (int side = -1; side <= 1; side += 2){
+				quad(tess, view, show, cx, cz, tip, s, new double[][]{{0, 42.1D, face * 3.1D}, {side * 2.2D, 42.1D, face * 1.95D}, {0, 45.0D, face * 1.95D}, {0, 42.1D, face * 3.1D}},
+						RUBI, side > 0 ? 1.15D : 0.85D, alpha);
+				quad(tess, view, show, cx, cz, tip, s, new double[][]{{0, 42.1D, face * 3.1D}, {side * 2.2D, 42.1D, face * 1.95D}, {0, 39.2D, face * 1.95D}, {0, 42.1D, face * 3.1D}},
+						RUBI, side > 0 ? 0.75D : 0.55D, alpha);
+			}
 		for (int k = 0; k < 5; k++){
-			piece(tess, view, show, cx, cz, tip, s, 1.3D, 45 + k * 3, 46.8D + k * 3, 1.0D, new double[]{150, 44, 36}, alpha);
-			piece(tess, view, show, cx, cz, tip, s, 1.0D, 46.8D + k * 3, 48 + k * 3, 0.8D, ESCURO, alpha);
+			piece(tess, view, show, cx, cz, tip, s, 1.35D, 44.2D + k * 3, 46.4D + k * 3, 1.1D, COURO, alpha);
+			piece(tess, view, show, cx, cz, tip, s, 1.1D, 46.4D + k * 3, 47.2D + k * 3, 0.9D, OURO, alpha);
 		}
-		piece(tess, view, show, cx, cz, tip, s, 3.0D, 60, 63.5D, 1.8D, OURO, alpha);
-		piece(tess, view, show, cx, cz, tip, s, 1.4D, 63.5D, 66, 1.0D, CLARO, alpha);
+		piece(tess, view, show, cx, cz, tip, s, 2.6D, 59.2D, 61.4D, 1.9D, OURO, alpha);
+		for (int k = -1; k <= 1; k++)
+			for (int face = -1; face <= 1; face += 2)
+				quad(tess, view, show, cx, cz, tip, s, new double[][]{{k * 1.8D - 0.85D, 61.4D, face * 1.2D}, {k * 1.8D + 0.85D, 61.4D, face * 1.2D},
+						{k * 2.3D, 66 - Math.abs(k) * 1.2D, 0}, {k * 2.3D, 66 - Math.abs(k) * 1.2D, 0}}, CLARO, face > 0 ? 1.0D : 0.8D, alpha);
+	}
+
+	/** Four points of the giant, given from its tip at scale 1. */
+	private static void quad(Tessellator tess, View view, Show show, double cx, double cz, double tip, double s, double[][] at, double[] colour, double lit, double alpha){
+		tess.setColorRGBA_F((float)Math.min(1.0D, colour[0] * lit / 255.0D), (float)Math.min(1.0D, colour[1] * lit / 255.0D), (float)Math.min(1.0D, colour[2] * lit / 255.0D), (float)alpha);
+		for (double[] p : at) vertex(tess, view, show, cx + p[0] * s, tip + p[1] * s, cz + p[2] * s);
 	}
 
 	private static void piece(Tessellator tess, View view, Show show, double cx, double cz, double tip, double s, double halfX, double y0, double y1, double halfZ,
@@ -242,8 +294,10 @@ final class ArsenalFinale {
 	}
 
 	private static void infinity(Tessellator tess, View view, Show show, List<Piece> list, double tip, double born, double t, double alpha){
-		double half = 1.8D * born, cz = show.aimDist;
+		double half = 1.8D * born, cz = show.aimDist, beyond = ArsenalRift.edge(show);
 		for (Piece piece : list){
+			// still on the other side of the rift
+			if (tip + piece.quad[0][1] * born > beyond) continue;
 			double[] colour = piece.colour;
 			if (piece.cosmic){
 				double flick = 0.5D + 0.5D * Math.sin(t * 3.1D + piece.px * 1.7D + piece.py * 2.3D);
@@ -336,7 +390,7 @@ final class ArsenalFinale {
 		if (t < ArsenalScene.IMPACT){
 			double born = ArsenalScene.smooth((t - ArsenalScene.GIANT_FROM + 0.5D) / 0.6D);
 			if (born > 0.01D){
-				double tip = ground + ArsenalScene.giantTip(t);
+				double tip = tip(show, t);
 				double size = show.infinite ? 34.0D : 18.0D * GOLD_SCALE;
 				double[] tint = show.infinite ? rainbow(t * 2.2D) : ArsenalRenderer.GOLD;
 				ArsenalRenderer.billboard(tess, view, wx, show.oy + tip + (show.infinite ? 46.0D : 24.0D * GOLD_SCALE), wz, size * 1.8D, tint, 0.34D * born * fade);
@@ -363,7 +417,7 @@ final class ArsenalFinale {
 		tess.startDrawingQuads();
 		double falling = ArsenalScene.smooth((t - ArsenalScene.GIANT_FROM) / 0.6D) * (1.0D - ArsenalScene.smooth((t - ArsenalScene.IMPACT) / 0.25D));
 		if (falling > 0.01D){
-			double tip = ground + ArsenalScene.giantTip(t);
+			double tip = tip(show, t);
 			double[][] lines = {{0, 0, 4.0D}, {-9, 2, 1.1D}, {9, -2, 1.1D}, {-4, -5, 0.8D}, {5, 5, 0.8D}, {-14, -1, 0.6D}, {14, 1, 0.6D}};
 			for (int i = 0; i < lines.length; i++){
 				double lx = gx + lines[i][0], lz = gz + lines[i][1];
@@ -407,13 +461,13 @@ final class ArsenalFinale {
 		double storm = ArsenalScene.smooth((t - (ArsenalScene.CLOSE_FROM - 0.15D)) / 1.2D) * (1.0D - ArsenalScene.smooth((t - ArsenalScene.IMPACT) / 0.6D));
 		if (storm > 0.01D)
 			for (int k = 0; k < 3; k++)
-				ArsenalRenderer.disc(tess, view, wx, show.oy + ground + 100.0D + k * 2, wz, 20 + 14 * k, t * (k == 1 ? -0.5D : 0.8D - 0.25D * k), 0, 1, 0, GOLD_RING(), 0.18D * storm * fade, false, 1);
+				if (ArsenalRift.edge(show) == Double.MAX_VALUE) ArsenalRenderer.disc(tess, view, wx, show.oy + ground + 100.0D + k * 2, wz, 20 + 14 * k, t * (k == 1 ? -0.5D : 0.8D - 0.25D * k), 0, 1, 0, GOLD_RING(), 0.18D * storm * fade, false, 1);
 		tess.draw();
 
 		mc.getTextureManager().bindTexture(ArsenalRenderer.FISSURE);
 		tess.startDrawingQuads();
 		if (d >= 0){
-			ArsenalRenderer.disc(tess, view, wx, wy + 0.10D, wz, 12 + 34 * ArsenalScene.smooth(d / 0.45D), 0.6D, 1, 0, 0, LARANJA, 1.0D - 0.45D * ArsenalScene.smooth((d - 0.8D) / 1.0D), false, 1);
+			ArsenalRenderer.disc(tess, view, wx, wy + 0.10D, wz, 12 + 34 * ArsenalScene.smooth(d / 0.45D), 0.6D, 1, 0, 0, LARANJA, (1.0D - 0.45D * ArsenalScene.smooth((d - 0.8D) / 1.0D)) * (1.0D - ArsenalScene.smooth((d - 2.4D) / 1.3D)), false, 1);
 			ArsenalRenderer.disc(tess, view, wx, wy + 0.14D, wz, 10 + 20 * ArsenalScene.smooth(d / 0.3D), 2.2D, 1, 0, 0, CLARO, 0.8D * (1 - ArsenalScene.smooth((d - 0.2D) / 0.9D)), false, 1);
 		}
 		tess.draw();

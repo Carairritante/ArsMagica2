@@ -8,7 +8,7 @@ Ars Magica 2.5
 - **Voo**: agora liga e desliga, com física própria e **asas conforme o bioma** (Arcana, Gelo, Natureza, Fogo, Ar e Terra). Gasta mana enquanto voa e pode ser lançado em outros jogadores.
 - **Portal de Recall**: junte **Retornar** e **Fenda** no mesmo estágio para abrir um portal até a marca, que mostra a vista do destino. Jogadores, mobs e itens atravessam.
 - **Mão Arcana** (Telecinese refeita): use **Canal + Telecinese** para agarrar, segurar e arremessar criaturas, jogadores, blocos e projéteis.
-- **Arsenal dos Reis** (magia Golden nova): agache e clique num baú ou numa rede ME com as suas espadas, canalize por pelo menos 8 segundos e solte para fazer chover espadas. Elas não são gastas.
+- **Arsenal dos Reis** (magia Golden nova): agache e clique num baú ou numa rede ME com as suas espadas, canalize por 8 segundos (3 para uma chuva rápida) e solte para fazer chover espadas. Olhe para onde a espada gigante deve cair. As espadas do baú não são gastas.
 
 ### Também nesta versão
 

@@ -26,7 +26,7 @@ final class ArsenalSounds {
 
 	/** Which of the sounds of a show were played. */
 	static final class State {
-		boolean gates, released, giant, boom;
+		boolean gates, released, giant, boom, burst;
 		int volleys;
 		double nextVolley = ArsenalScene.SHOOT_FROM;
 		Hum hum;
@@ -64,6 +64,14 @@ final class ArsenalSounds {
 			world.playSound(show.wx(side, ahead), show.oy + 15.0D + world.rand.nextDouble() * 20.0D, show.wz(side, ahead), VOLLEY, 3.0F,
 					0.9F + world.rand.nextFloat() * 0.25F, false);
 		}
+		double end = show.quick ? ArsenalScene.QUICK_BURST : ArsenalScene.IMPACT;
+		if (show.burst && !state.burst && t >= end + 0.12D){
+			// the swords in the ground going off, near and far
+			state.burst = true;
+			world.playSound(show.wx(0, 40), show.oy + 4.0D, show.wz(0, 40), RELEASE, 5.0F, 0.72F, false);
+			world.playSound(aimX, aimY, aimZ, VOLLEY, 5.0F, 0.6F, false);
+		}
+		if (show.quick) return;
 		if (!state.giant && t >= ArsenalScene.IMPACT - GIANT_LENGTH){
 			state.giant = true;
 			world.playSound(aimX, aimY + 25.0D, aimZ, GIANT, 6.0F, 1.0F, false);

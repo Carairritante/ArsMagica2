@@ -58,6 +58,7 @@ public final class ArsenalEvents {
 	public void onServerTick(TickEvent.ServerTickEvent event){
 		if (event.phase != TickEvent.Phase.END) return;
 		ArsenalRain.tick();
+		ArsenalCrater.tick();
 		ArsenalChains.tick();
 		ArsenalLift.tick();
 	}
@@ -75,6 +76,8 @@ public final class ArsenalEvents {
 		if (event.world.isRemote) return;
 		ArsenalLift.forgetWorld(event.world);
 		ArsenalChains.forgetWorld(event.world);
+		ArsenalRain.forgetWorld(event.world);
+		ArsenalCrater.forgetWorld(event.world);
 	}
 
 	/** Whatever the targets give back (thorns, reflection) does not reach the caster of the rain. */

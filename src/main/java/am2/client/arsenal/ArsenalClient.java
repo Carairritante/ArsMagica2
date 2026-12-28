@@ -17,6 +17,8 @@ import java.util.Locale;
 public final class ArsenalClient {
 	private static boolean active, infinite;
 	private static int ticks, needed, swords;
+	/** Ticks left in which the caster may still aim the giant sword with a look. */
+	private static int steering;
 
 	/** ARSENAL packet: what the server says about the channel. */
 	public static void onPacket(AMDataReader data){
@@ -34,6 +36,7 @@ public final class ArsenalClient {
 			return;
 		}
 		active = false;
+		steering = kind == 3 ? length : 0;
 		// the server ended the channel: the item stops being held here too
 		if ((kind == 1 || kind == 3) && mc.thePlayer != null) mc.thePlayer.clearItemInUse();
 	}
@@ -47,6 +50,7 @@ public final class ArsenalClient {
 			if (mc.theWorld == null) ArsenalLiftClient.clear();
 			return;
 		}
+		if (steering > 0 && !mc.isGamePaused()) steering--;
 		if (!active) return;
 		if (mc.thePlayer == null || mc.thePlayer.getItemInUse() == null){
 			active = false;
@@ -57,10 +61,15 @@ public final class ArsenalClient {
 
 	@SubscribeEvent
 	public void overlay(RenderGameOverlayEvent.Post event){
-		if (!active || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+		if (!active && steering <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
 		Minecraft mc = Minecraft.getMinecraft();
 		FontRenderer font = mc.fontRenderer;
 		ScaledResolution screen = event.resolution;
+		if (!active){
+			String hint = StatCollector.translateToLocal("am2.arsenal.hudSteer");
+			font.drawStringWithShadow(hint, screen.getScaledWidth() / 2 - font.getStringWidth(hint) / 2, screen.getScaledHeight() - 90, 0xFFD890);
+			return;
+		}
 		int width = 182, height = 12;
 		int left = screen.getScaledWidth() / 2 - width / 2, top = screen.getScaledHeight() - 78;
 		float done = Math.min(1.0F, ticks / (float)needed);
@@ -69,10 +78,15 @@ public final class ArsenalClient {
 		int fill = ticks >= needed && (Minecraft.getMinecraft().thePlayer.ticksExisted / 5) % 2 == 0 ? 0xFFFFD870 : 0xFFFFB428;
 		Gui.drawRect(left, top, left + (int)(width * done), top + height, fill);
 		Gui.drawRect(left, top, left + (int)(width * done), top + 3, 0xFFFFE8A0);
+		// from this mark on, letting go casts the quick rain
+		int mark = left + width * ArsenalRules.QUICK_TICKS / needed;
+		if (!infinite) Gui.drawRect(mark, top - 1, mark + 1, top + height + 1, 0xFFFFFFFF);
 		String seconds = String.format(Locale.ROOT, "%.1f", ArsenalRules.seconds(ticks));
 		String total = String.format(Locale.ROOT, "%d", needed / 20);
 		boolean ready = ticks >= needed;
 		String line = ready ? StatCollector.translateToLocal("am2.arsenal.hudRelease")
+				: !infinite && ticks >= ArsenalRules.QUICK_TICKS
+				? StatCollector.translateToLocalFormatted("am2.arsenal.hudQuick", seconds, total, (int)Math.round(ArsenalRules.power(ticks) * 100.0D))
 				: StatCollector.translateToLocalFormatted("am2.arsenal.hud", seconds, total);
 		font.drawStringWithShadow(line, screen.getScaledWidth() / 2 - font.getStringWidth(line) / 2, top - 12, 0xFFF2D8);
 		String below = StatCollector.translateToLocalFormatted(infinite ? "am2.arsenal.hudInfinity" : "am2.arsenal.hudSwords", swords);
