@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião da Natureza revisado)
+
+- **Mira que antecipa**: as raízes, a Foice Bumerangue e a saída de baixo da terra miram para onde o jogador está correndo. Antes a conta dava sempre zero. O dano não mudou.
+- **Avisos no chão** também nas ceifadas: um arco vermelho mostra o alcance antes de cada corte.
+- **Inverno**: a Árvore do Fim do Mundo é branca, com neve e pingentes de gelo, e as raízes deixam espinhos de gelo; a Foice dos Mil Invernos deixa um corte azul alto; na Última Colheita, a lua cai sobre as faixas marcadas.
+- **Outros efeitos**: o escudo pega fogo de verdade, e mais quanto menos falta para quebrar; o redemoinho ficou mais alto; no outono as folhas ficam no chão da arena.
+- **Sons novos** para a virada de cada estação, a árvore que nasce, golpeia e cai, a foice gigante, a passagem por baixo da terra e a voz dele no inverno.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

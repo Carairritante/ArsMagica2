@@ -918,6 +918,68 @@
 			"guardian/nature/whirl2"
 		]
 	},
+	"guardian.nature.burrow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/burrow"
+		]
+	},
+	"guardian.nature.turn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/turn"
+		]
+	},
+	"guardian.nature.freeze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/freeze"
+		]
+	},
+	"guardian.nature.winter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/winter"
+		]
+	},
+	"guardian.nature.treerise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/treerise"
+		]
+	},
+	"guardian.nature.lift": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/lift"
+		]
+	},
+	"guardian.nature.slam": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/slam1",
+			"guardian/nature/slam2"
+		]
+	},
+	"guardian.nature.treefall": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/treefall"
+		]
+	},
+	"guardian.nature.reap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/reap"
+		]
+	},
+	"mob.natureguardian.winter": {
+		"category": "hostile",
+		"sounds": [
+			"mob/natureguardian/winter1",
+			"mob/natureguardian/winter2"
+		]
+	},
 	"guardian.nature.clang": {
 		"category": "hostile",
 		"sounds": [
