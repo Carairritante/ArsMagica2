@@ -11,6 +11,32 @@
 - **Sons no tempo certo**: a carga do raio, da Biblioteca e da segunda fase termina junto com o golpe (sobrava até 1 segundo). Véu e Contramágica soam na hora. O som do raio e o da Contramágica param quando são quebrados. A Biblioteca ganhou um som próprio enquanto dura.
 - Testado em jogo, no cliente pequeno: todos os golpes, o dano deles e uma luta inteira.
 - Não testado: servidor dedicado, segundo jogador, Angelica, modpack inteiro, e ninguém ouviu os sons, só foram medidos.
+## CR-47 — 29/12/2026 (Guardião da Terra: revisão de efeitos, sons e ataques)
+
+- **Mira consertada**: a rocha arremessada e os monólitos deviam cair na frente de quem corre, mas caíam sempre onde o jogador estava. Agora antecipam a corrida.
+- **Na fúria, a esmagada solta uma segunda onda de pedra** pouco depois da primeira (pequeno reforço; pule de novo). Vida, dano dos outros golpes e orbes não mudam.
+- **Avisos mais claros**: círculo no chão antes da esmagada e faixa com setas antes da fissura, cujos espinhos ficaram mais baixos e somem mais cedo.
+- **Efeitos novos**: arco e impacto em cada soco, pedras que se juntam no punho durante o salto, magma no Juízo da Montanha, chamas na fúria, faíscas quando o corpo se monta, poeira ao andar e gelo que prende os punhos quando Dano de Gelo interrompe um golpe.
+- **Nove sons novos** para carregar golpe, soco, espinhos, passos, fúria, erupção, erguer pedras, Juízo da Montanha e volta da armadura, no tempo de cada golpe. Usam só gravações já creditadas.
+- Testado: compilação, JUnit, verificadores do JAR, cada golpe e resposta medidos no jogo e uma luta inteira com jogador automático (terreno igual no fim). Não testado: som ouvido por uma pessoa, servidor dedicado, segundo jogador, partículas reduzidas, Angelica e o modpack.
+
+## CR-47 — 29/12/2026 (Dríade nova: visual e comportamento)
+
+- **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
+- **Animações**: anda, respira, pisca, e faz uma semente brotar sobre a mão enquanto ajuda as plantas a crescer. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
+- **Humor**: cada dríade lembra de cada jogador e pode nascer desconfiada, amigável ou hostil. As flores do cabelo mostram: abrem para um amigo, fecham para um estranho e murcham quando ela está hostil. Mudas, flores e essências conquistam; bater nela irrita.
+- **Bênção**: ela para, levanta a mão e solta quatro ondas de luz que aceleram o crescimento de tudo num raio de 12 blocos, o dobro na chuva. Ela não colhe nem pega nada.
+- **Bênção por troca**: um presente dado no meio da plantação deixa a bênção ali por dias, mesmo sem ela: 1 por muda ou flor, 3 por essência, até 7.
+- **Guardiã**: cada uma adota uma árvore e protege 16 blocos em volta. Quem planta ali ganha a bênção; quem derruba árvores leva um aviso e depois tem todas as dríades por perto contra ele.
+- **Vida própria**: de dia toca as flores e senta perto da água, na chuva dança, à noite dorme encostada em uma árvore.
+- **Falas**: reclama quando fica tempo demais no escuro ou longe das plantas. Agachar e clicar com a mão vazia conversa com ela.
+- **Pedidos**: às vezes pede para plantar cinco mudas ou apagar um fogo, e agradece com confiança e um presente raro.
+- **Ajudante**: um amigo clica com a mão vazia para ela ficar abençoando dali, seguir ou ficar livre. Só com a confiança no máximo ela cura quem segue e prende os inimigos com raízes, e foge quando está muito ferida.
+- **Plantas de outros mods**: cada planta cresce pelas próprias regras, com suporte próprio para o IndustrialCraft 2.
+- **Inimiga**: uma hostil prende com raízes de longe (lentidão), bate e envenena.
+- **Onde vive**: nasce só no Bosque de Witchwood, em grupos de 2 a 4. As que nascem hostis não contam para invocar o Guardião da Natureza.
+- Configurações novas: `Dryads_Only_In_Ars_Biomes`, `Dryads_Grow_Plants` e `Dryads_Blessing_Radius`.
+- A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png`, `dryad_face_shut.png` e `dryad_face_angry.png`, todas geradas com o modelo por `tools/guardians/dryad.py`.
 
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 

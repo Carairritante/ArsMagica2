@@ -1687,6 +1687,63 @@
 			"guardian/earth/gather"
 		]
 	},
+	"guardian.earth.charge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/charge"
+		]
+	},
+	"guardian.earth.enrage": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/enrage"
+		]
+	},
+	"guardian.earth.erupt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/erupt"
+		]
+	},
+	"guardian.earth.judgement": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/judgement"
+		]
+	},
+	"guardian.earth.mend": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/mend"
+		]
+	},
+	"guardian.earth.raise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/raise"
+		]
+	},
+	"guardian.earth.punch": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/punch1",
+			"guardian/earth/punch2"
+		]
+	},
+	"guardian.earth.spike": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/spike1",
+			"guardian/earth/spike2"
+		]
+	},
+	"guardian.earth.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/step1",
+			"guardian/earth/step2"
+		]
+	},
 	"guardian.earth.whoosh": {
 		"category": "hostile",
 		"sounds": [
