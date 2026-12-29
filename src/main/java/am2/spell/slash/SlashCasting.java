@@ -341,6 +341,7 @@ public final class SlashCasting {
 			}
 			props.deductMana(cost);
 		}
+		am2.progression.MageXp.cast(caster, session.golden ? am2.spell.SkillManager.instance.getSkill("WorldSlash") : am2.spell.SkillManager.instance.getSkill("Dismantle"), cost);
 		World world = caster.worldObj;
 		double[] forward = SlashRules.forward(caster.rotationYaw, caster.rotationPitch), right = SlashRules.right(caster.rotationYaw), up = SlashRules.up(right, forward);
 		double tan = SlashRules.tanHalf(drawn.fov);

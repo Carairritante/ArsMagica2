@@ -18,6 +18,8 @@ import am2.lore.CompendiumEntrySpellShape;
 import am2.lore.CompendiumEntryType;
 import am2.playerextensions.AffinityData;
 import am2.playerextensions.ExtendedProperties;
+import am2.progression.MageRank;
+import am2.progression.ProgressView;
 import am2.playerextensions.SkillData;
 import am2.spell.SkillManager;
 import am2.spell.SkillTreeManager;
@@ -59,7 +61,7 @@ import java.util.Set;
 public class GuiGrimoire extends GuiScreen {
 	private static final int BG = 0x11152A, PANEL = 0x171D3A, PANEL_LIGHT = 0x242C5E, BORDER = 0x3D4C8A;
 	private static final int TEXT = 0xEEF1FF, MUTED = 0x909AC9, GOLD = 0xFFE08C, CYAN = 0x7FE3FF;
-	private static final int CARD_H = 32, CARD_GAP = 4, CARD_MIN_W = 112, HEADER_H = 18, FILTER_H = 16, ROW_H = 14, SIG_H = 26;
+	private static final int CARD_H = 32, CARD_GAP = 4, CARD_MIN_W = 112, HEADER_H = 18, FILTER_H = 16, ROW_H = 14, SIG_H = 48;
 	private static final RenderItem ITEMS = new RenderItem();
 	private static final String CAT_GUIDES = "guides";
 	private static final String CAT_JOURNEY = "journey";
@@ -294,7 +296,12 @@ public class GuiGrimoire extends GuiScreen {
 		}
 		if (isJourneyView()) {
 			state.parentId = null;
+			if (resetScroll) {
+				journey.selectGoal(mc.thePlayer);
+				if (journey.selected() != null) journeyScroll = journey.offsetOf(journey.selected());
+			}
 			journeyScroll = clamp(journeyScroll, 0, maxJourneyScroll());
+			if (resetScroll) journeyScrollShown = journeyScroll;
 			return;
 		}
 		List<CompendiumEntry> list = new ArrayList<CompendiumEntry>();
@@ -459,6 +466,7 @@ public class GuiGrimoire extends GuiScreen {
 		drawSidebar(mouseX, mouseY, timeSec);
 		List<String> mainTip = drawMainPanel(mouseX, mouseY, now, timeSec, dt);
 		if (mainTip != null) tooltip = mainTip;
+		if (inside(mouseX, mouseY, left + 7, bodyY + sideListH + 3, sideW, SIG_H)) tooltip = signatureTip();
 		drawDetail(mouseX, mouseY, now, timeSec);
 		super.drawScreen(mouseX, mouseY, partial);
 
@@ -598,6 +606,20 @@ public class GuiGrimoire extends GuiScreen {
 		drawMageSignature(left + 7, bodyY + sideListH + 3, sideW, SIG_H);
 	}
 
+	private List<String> signatureTip() {
+		List<String> tip = new ArrayList<String>();
+		ExtendedProperties props = ExtendedProperties.For(mc.thePlayer);
+		MageRank rank = ProgressView.rank(), next = rank.next();
+		tip.add(tr(rank.nameKey()));
+		if (next != null) tip.add("\2477" + GrimoireLang.trFmt("am2.progress.rank.next", tr(next.nameKey()), tr(next.deedKey())));
+		if (props.getMagicLevel() < ExtendedProperties.maxMagicLevel)
+			tip.add("\247b" + GrimoireLang.trFmt("am2.progress.toNext", props.getMagicLevel() + 1, String.format(Locale.ROOT, "%.1f", props.getMagicXP()), String.format(Locale.ROOT, "%.1f", props.getXPToNextLevel())));
+		if (ProgressView.inspiration() >= 0.1F) tip.add("\247d" + GrimoireLang.trFmt("am2.progress.inspiration", String.format(Locale.ROOT, "%.0f", Math.ceil(ProgressView.inspiration()))));
+		if (ProgressView.mixLimit() > 0 && props.getMagicLevel() < ExtendedProperties.maxMagicLevel)
+			tip.add("\247e" + GrimoireLang.trFmt("am2.progress.mixes", ProgressView.mixesToday(), ProgressView.mixLimit()));
+		return tip;
+	}
+
 	private void drawMageSignature(int x, int y, int sw, int sh) {
 		ExtendedProperties props = mc.thePlayer != null ? ExtendedProperties.For(mc.thePlayer) : null;
 		AffinityData affData = mc.thePlayer != null ? AffinityData.For(mc.thePlayer) : null;
@@ -620,6 +642,28 @@ public class GuiGrimoire extends GuiScreen {
 		GrimoireDraw.panel(x, y, sw, sh, 0x121730, 0x35447A);
 		GrimoireDraw.rect(x + 1, y + 2, 2, sh - 4, domColor, 0.9f);
 		GrimoireDraw.hGrad(x + 3, y + 1, sw - 5, sh - 2, domColor, 0.12f, domColor, 0f, true);
+
+		// Row 0: the rank, one light for each of the five, and what makes the next one (told when pointed at)
+		MageRank rank = ProgressView.rank();
+		GL11.glPushMatrix();
+		GL11.glScalef(0.75f, 0.75f, 1f);
+		fontRendererObj.drawStringWithShadow(tr(rank.nameKey()), (int) ((x + 6) / 0.75f), (int) ((y + 4) / 0.75f), rank.colour);
+		GL11.glPopMatrix();
+		for (int i = 1; i <= MageRank.ASCENDED.ordinal(); i++) {
+			boolean lit = i <= rank.ordinal();
+			GrimoireDraw.star(x + sw - 6 - (MageRank.ASCENDED.ordinal() - i) * 5.5f, y + 7, lit ? 2.7f : 1.5f, lit ? MageRank.at(i).colour : 0x3D4C8A, 1f, 0);
+		}
+		GrimoireDraw.hGrad(x + 5, y + 12, sw - 10, 1, rank.colour, 0.5f, rank.colour, 0f, true);
+		// The road to the next level, with what is left of the inspiration ahead of it
+		float need = props != null ? props.getXPToNextLevel() : 0f, have = props != null ? props.getMagicXP() : 0f;
+		boolean last = level >= ExtendedProperties.maxMagicLevel;
+		int bx = x + 6, bw = sw - 11, by = y + sh - 6;
+		float full = last ? 1f : need <= 0 ? 0f : Math.min(1f, have / need);
+		GrimoireDraw.rect(bx, by, bw, 3, 0x0C1022, 0.9f);
+		if (!last && need > 0 && ProgressView.inspiration() > 0)
+			GrimoireDraw.rect(bx + bw * full, by, bw * Math.min(1f - full, ProgressView.inspiration() / need), 3, 0xFF9BF0, 0.45f);
+		GrimoireDraw.rect(bx, by, bw * full, 3, last ? GOLD : CYAN, 0.95f);
+		y += 11;
 
 		// Row 1: Level + Dominant Affinity %
 		String lvStr = (prefs.isPortuguese() ? "Nv." : "Lv.") + level;
@@ -771,14 +815,14 @@ public class GuiGrimoire extends GuiScreen {
 		GrimoireDraw.hGrad(gridX + 4, bodyY + HEADER_H - 4, (gridW - 8) * 0.65f, 1, themeColor, 0.42f, themeColor, 0f, true);
 
 		boolean showGuideBtn = hasRitualGuideButton();
-		String missing = (!showGuideBtn && hidden > 0) ? GrimoireLang.trFmt("am2.grimoire.undiscovered", hidden) : "";
+		String missing = isJourneyView() ? journey.goalLine(mc.thePlayer) : (!showGuideBtn && hidden > 0) ? GrimoireLang.trFmt("am2.grimoire.undiscovered", hidden) : "";
 		int rightReserved = showGuideBtn ? (fontRendererObj.getStringWidth(tr("am2.grimoire.ritualGuide")) + 14) : fontRendererObj.getStringWidth(missing);
 		fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(headerText(), gridW - 18 - rightReserved), gridX + 6, bodyY + 4,
 				overBack(mouseX, mouseY) ? CYAN : GOLD);
 		if (showGuideBtn) {
 			ritualGuideButton(mouseX, mouseY, true);
 		} else if (!missing.isEmpty()) {
-			fontRendererObj.drawString(missing, gridX + gridW - 6 - rightReserved, bodyY + 4, MUTED);
+			fontRendererObj.drawString(missing, gridX + gridW - 6 - rightReserved, bodyY + 4, isJourneyView() ? GOLD : MUTED);
 		}
 
 		// Central rotating astrolabe mandala softly visible through the translucent cards/tracks
@@ -1100,9 +1144,17 @@ public class GuiGrimoire extends GuiScreen {
 				&& card.entry.description != null && !card.entry.description.trim().isEmpty();
 	}
 
+	private boolean canFollow() {
+		return isJourneyView() && journey.selected() != null && !journey.isDone(journey.selected(), mc.thePlayer, skills);
+	}
+
+	private boolean followed() {
+		return journey.selected().key.equals(am2.progression.ProgressView.goal());
+	}
+
 	private int detailButtonWidth() {
 		int widest = 44;
-		for (String key : new String[]{"open", "openGuide", "items", "read"})
+		for (String key : new String[]{"open", "openGuide", "items", "read", "follow", "unfollow"})
 			widest = Math.max(widest, fontRendererObj.getStringWidth(tr("am2.grimoire." + key)));
 		return widest + 14;
 	}
@@ -1110,7 +1162,8 @@ public class GuiGrimoire extends GuiScreen {
 	private int detailButton(int mouseX, int mouseY, boolean draw) {
 		String main = actionLabel();
 		if (main == null) return -1;
-		String[] labels = canReadParent() ? new String[]{main, tr("am2.grimoire.read")} : new String[]{main};
+		String[] labels = canFollow() ? new String[]{main, tr(followed() ? "am2.grimoire.unfollow" : "am2.grimoire.follow")}
+				: canReadParent() ? new String[]{main, tr("am2.grimoire.read")} : new String[]{main};
 		int found = -1;
 		int bw = detailButtonWidth();
 		for (int i = 0; i < labels.length; i++) {
@@ -1311,7 +1364,11 @@ public class GuiGrimoire extends GuiScreen {
 		}
 
 		int action = detailButton(mouseX, mouseY, false);
-		if (action == 1) {
+		if (action == 1 && isJourneyView()) {
+			am2.network.AMNetHandler.INSTANCE.sendPacketToServer(am2.network.AMPacketIDs.MAGE_PROGRESS,
+					new am2.network.AMDataWriter().add(followed() ? "" : journey.selected().key).generate());
+			click(1.25f);
+		} else if (action == 1) {
 			Card card = selectedCard();
 			if (card != null) show(new GuiArcaneCompendium(card.entry.getID()));
 		} else if (action == 0) {

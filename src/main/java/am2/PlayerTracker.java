@@ -396,6 +396,15 @@ public class PlayerTracker{
 		//================================================================================
 	}
 
+	/**
+	 * The player is about to be made again. Coming back from the End used to give back what was stored on the way in
+	 * (levels, points and spells won there were lost), and a restart between dying and respawning left nothing to give back.
+	 * What was stored at death still comes first: it is from the same moment.
+	 */
+	static void storeForClone(EntityPlayer original){
+		storeExtendedPropertiesForDimensionChange(original);
+	}
+
 	public static void storeSoulboundItemForRespawn(EntityPlayer player, ItemStack stack){
 		if (!soulbound_Storage.containsKey(player.getUniqueID()))
 			return;

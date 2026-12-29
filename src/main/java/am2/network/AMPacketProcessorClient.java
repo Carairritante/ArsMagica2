@@ -226,6 +226,9 @@ public class AMPacketProcessorClient extends AMPacketProcessorServer{
 			case AMPacketIDs.SLASH_HIT:
 				am2.client.slash.SlashClient.onHit(new AMDataReader(remaining, false));
 				break;
+			case AMPacketIDs.MAGE_PROGRESS:
+				am2.progression.ProgressView.receive(new AMDataReader(remaining, false).getNBTTagCompound());
+				break;
 			case AMPacketIDs.GUARDIAN_FX:
 				am2.client.guardian.EarthEffects.onPacket(new AMDataReader(remaining, false));
 				break;

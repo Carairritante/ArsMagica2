@@ -479,7 +479,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	}
 
 	public float getXPToNextLevel(){
-		return (float)Math.pow(magicLevel * 0.25f, 1.5f);
+		return am2.progression.ProgressRules.xpToNext(magicLevel);
 	}
 
 	public float getMagicXP(){
@@ -663,7 +663,8 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 		if (entity instanceof EntityPlayer)
 			MinecraftForge.EVENT_BUS.post(new PlayerMagicLevelChangeEvent(entity, magicLevel));
 
-		ticksForFullRegen = (int)Math.round(baseTicksForFullRegen * (0.75 - (0.25 * (getMagicLevel() / maxMagicLevel))));
+		// Whole numbers used to erase the level here: everybody took 90 seconds. Now it goes from 90 to 60 at level 99.
+		ticksForFullRegen = am2.progression.ProgressRules.regenTicks(magicLevel);
 
 		this.magicLevel = magicLevel;
 		this.setUpdateFlag(UPD_MAGIC_LEVEL);
@@ -1124,6 +1125,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 		}
 		compound.setInteger("persistentobjsize", extra_properties.size());
 
+		c = 0; // each list is read from zero
 		for (Object o : compendium_entries.keySet()) {
 			String iS = (String)o;
 			String iValue = compendium_entries.get(iS);
@@ -1202,7 +1204,9 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 			extra_properties.put(compound.getString("persistentobjname" + j), compound.getString("persistentobj" + j));
 		}
 
-		for (int j = 0; j < compound.getInteger("compendiumsize"); j++) {
+		// Older saves wrote this list after the other one's numbers, and lost its last entries here.
+		int from = compound.hasKey("compentryname0") ? 0 : compound.getInteger("persistentobjsize");
+		for (int j = from; j < from + compound.getInteger("compendiumsize"); j++) {
 			compendium_entries.put(compound.getString("compentryname" + j), compound.getString("compentry" + j));
 		}
 	}
@@ -1334,7 +1338,14 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	public void init(Entity entity, World world){
 		if (world == null || entity == null || !(entity instanceof EntityLivingBase)) return;
 
+		// Coming back from the End, Forge hands this same object to the new player and starts it again: the level, the mana
+		// and the marked place are still the player's, and wiping them here lost what was won there.
+		boolean again = this.entity instanceof EntityPlayer && entity instanceof EntityPlayer && this.entity != entity;
 		setEntityReference((EntityLivingBase)entity);
+		if (again){
+			numSummons = 0;
+			return;
+		}
 
 		if (entity instanceof EntityPlayer){
 			maxMana = 0;
@@ -1481,14 +1492,16 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	public void addMagicXP(float amt){
 		if (magicLevel == maxMagicLevel || !(this.entity instanceof EntityPlayer)) return;
 
+		if (!(amt > 0)) return;
 		this.magicXP += amt;
-		float xpToLevel = getXPToNextLevel();
-		if (magicXP >= xpToLevel){
-			magicXP = 0;
-
+		boolean grew = false;
+		// What is left over counts for the next level: a big reward may give several at once.
+		while (magicLevel < maxMagicLevel && magicXP >= getXPToNextLevel()){
+			magicXP -= getXPToNextLevel();
 			setMagicLevelWithMana(magicLevel + 1);
+			grew = true;
 
-			if (this.entity instanceof EntityPlayer && magicLevel % 2 == 0){
+			if (magicLevel % 2 == 0){
 				EntityPlayer ent = (EntityPlayer)this.entity;
 				if (magicLevel <= 20)
 					SkillData.For(ent).incrementSpellPoints(SkillPointTypes.BLUE);
@@ -1498,8 +1511,10 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 					SkillData.For(ent).incrementSpellPoints(SkillPointTypes.RED);
 
 			}
-			this.entity.worldObj.playSoundAtEntity(entity, "arsmagica2:misc.event.magic_level_up", 1, 1);
 		}
+		if (magicLevel == maxMagicLevel) magicXP = 0;
+		if (grew && !this.entity.worldObj.isRemote) SkillData.For((EntityPlayer)this.entity).forceSync(); // the new points show at once
+		if (grew) this.entity.worldObj.playSoundAtEntity(entity, "arsmagica2:misc.event.magic_level_up", 1, 1);
 		setUpdateFlag(UPD_MAGIC_LEVEL);
 		forceSync();
 	}

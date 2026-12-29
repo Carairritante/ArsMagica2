@@ -1,5 +1,8 @@
 package am2.cinematics.ritual;
 
+import am2.playerextensions.ExtendedProperties;
+import am2.progression.ProgressConfig;
+import am2.progression.ProgressRules;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -29,9 +32,19 @@ public final class FusionReward {
     private static final String DONE_TAG = "amcinematicsRitualNovo";
     private static final int CHECK_TICKS = 20;
 
+    /** Em {@code PlayerPersisted}: fez a Fusão com o crescimento ligado, então a mana vem aos poucos. */
+    private static final String GROWS_TAG = "amcinematicsRitualCresce";
+
     private static final int ADD = 0, MULTIPLY = 2;
-    private static final AttributeModifier MANA = modifier("6f1d3a52-0c1e-4b8a-9d57-1a2b7c9e4101",
-            "ritual: mana", 80000 - 23000, ADD);
+
+    /** O {@code hasRitual} do AM2 já dá 23.000. */
+    private static AttributeModifier mana(EntityPlayer player) {
+        boolean grows = ProgressConfig.fusionGrows
+                && player.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG).getBoolean(GROWS_TAG);
+        return modifier("6f1d3a52-0c1e-4b8a-9d57-1a2b7c9e4101", "ritual: mana",
+                ProgressRules.fusionMana(grows, ExtendedProperties.For(player).getMagicLevel()) - 23000, ADD);
+    }
+
     private static final AttributeModifier BURNOUT = modifier("6f1d3a52-0c1e-4b8a-9d57-1a2b7c9e4102",
             "ritual: burnout", 1000, ADD);
     // O atributo do AM2 é o tempo para encher a barra: 2/3 do tempo é 50% mais rápido.
@@ -66,8 +79,13 @@ public final class FusionReward {
 
     void setCompleted(EntityPlayer player, boolean value) {
         NBTTagCompound data = player.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
-        if (value) data.setBoolean(DONE_TAG, true);
-        else data.removeTag(DONE_TAG);
+        if (value) {
+            if (ProgressConfig.fusionGrows && !data.getBoolean(DONE_TAG)) data.setBoolean(GROWS_TAG, true);
+            data.setBoolean(DONE_TAG, true);
+        } else {
+            data.removeTag(DONE_TAG);
+            data.removeTag(GROWS_TAG);
+        }
         player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, data);
     }
 
@@ -90,7 +108,7 @@ public final class FusionReward {
     /** Põe ou tira os modificadores conforme o estado atual do jogador. */
     void update(EntityPlayer player) {
         boolean earned = completed(player) && am2.fused(player);
-        set(player, am2.attribute("maxManaBonus"), MANA, earned);
+        set(player, am2.attribute("maxManaBonus"), mana(player), earned);
         set(player, am2.attribute("maxBurnoutBonus"), BURNOUT, earned);
         set(player, am2.attribute("manaRegenTimeModifier"), REGENERATION, earned);
         set(player, am2.attribute("burnoutReductionRate"), RECOVERY, earned);
@@ -101,6 +119,10 @@ public final class FusionReward {
         IAttributeInstance instance = player.getAttributeMap().getAttributeInstance(attribute);
         if (instance == null) return;
         AttributeModifier current = instance.getModifier(modifier.getID());
+        if (wanted && current != null && current.getAmount() != modifier.getAmount()) {
+            instance.removeModifier(current);
+            current = null;
+        }
         if (wanted && current == null) instance.applyModifier(modifier);
         else if (!wanted && current != null) instance.removeModifier(current);
     }
