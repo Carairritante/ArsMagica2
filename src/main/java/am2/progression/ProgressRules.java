@@ -114,6 +114,20 @@ public final class ProgressRules{
 		return Math.max(0F, total);
 	}
 
+	/** The level the Compendium recommends for each Guardian. Advice, never a lock. */
+	public static int recommendedLevel(String guardian){
+		switch (guardian){
+			case "WATER": return 10;
+			case "EARTH": return 25;
+			case "AIR": return 35;
+			case "ARCANE": case "WINTER": return 45;
+			case "LIFE": return 50;
+			case "NATURE": return 60;
+			case "LIGHTNING": return 70;
+			default: return 90;
+		}
+	}
+
 	/** Red points after level 50, one every few levels: with four, at 54, 58... 98, twelve in all. */
 	public static int redPointsUntil(int level, int every){
 		return every <= 0 || level <= 50 ? 0 : (Math.min(level, MAX_LEVEL) - 50) / every;

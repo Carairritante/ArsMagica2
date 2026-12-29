@@ -14,6 +14,7 @@ import am2.spell.SkillTreeManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.util.FakePlayer;
 
@@ -25,14 +26,18 @@ import java.util.UUID;
 public final class MageXp{
 	private MageXp(){}
 
-	private static final class Student{
+	/** What is known of a player only while they are here. */
+	static final class Student{
 		final ProgressRules.Reserve reserve = new ProgressRules.Reserve();
 		long fightUntil = Long.MIN_VALUE;
+		/** Needs of the followed step already met, one bit each; -1 before the first look. */
+		int goalMet = -1;
+		NBTTagCompound sent;
 	}
 
 	private static final Map<UUID, Student> STUDENTS = new HashMap<UUID, Student>();
 
-	private static Student of(EntityPlayer player){
+	static Student of(EntityPlayer player){
 		Student student = STUDENTS.get(player.getUniqueID());
 		if (student == null) STUDENTS.put(player.getUniqueID(), student = new Student());
 		return student;

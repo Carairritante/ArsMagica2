@@ -294,7 +294,12 @@ public class GuiGrimoire extends GuiScreen {
 		}
 		if (isJourneyView()) {
 			state.parentId = null;
+			if (resetScroll) {
+				journey.selectGoal(mc.thePlayer);
+				if (journey.selected() != null) journeyScroll = journey.offsetOf(journey.selected());
+			}
 			journeyScroll = clamp(journeyScroll, 0, maxJourneyScroll());
+			if (resetScroll) journeyScrollShown = journeyScroll;
 			return;
 		}
 		List<CompendiumEntry> list = new ArrayList<CompendiumEntry>();
@@ -771,14 +776,14 @@ public class GuiGrimoire extends GuiScreen {
 		GrimoireDraw.hGrad(gridX + 4, bodyY + HEADER_H - 4, (gridW - 8) * 0.65f, 1, themeColor, 0.42f, themeColor, 0f, true);
 
 		boolean showGuideBtn = hasRitualGuideButton();
-		String missing = (!showGuideBtn && hidden > 0) ? GrimoireLang.trFmt("am2.grimoire.undiscovered", hidden) : "";
+		String missing = isJourneyView() ? journey.goalLine(mc.thePlayer) : (!showGuideBtn && hidden > 0) ? GrimoireLang.trFmt("am2.grimoire.undiscovered", hidden) : "";
 		int rightReserved = showGuideBtn ? (fontRendererObj.getStringWidth(tr("am2.grimoire.ritualGuide")) + 14) : fontRendererObj.getStringWidth(missing);
 		fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(headerText(), gridW - 18 - rightReserved), gridX + 6, bodyY + 4,
 				overBack(mouseX, mouseY) ? CYAN : GOLD);
 		if (showGuideBtn) {
 			ritualGuideButton(mouseX, mouseY, true);
 		} else if (!missing.isEmpty()) {
-			fontRendererObj.drawString(missing, gridX + gridW - 6 - rightReserved, bodyY + 4, MUTED);
+			fontRendererObj.drawString(missing, gridX + gridW - 6 - rightReserved, bodyY + 4, isJourneyView() ? GOLD : MUTED);
 		}
 
 		// Central rotating astrolabe mandala softly visible through the translucent cards/tracks
@@ -1100,9 +1105,17 @@ public class GuiGrimoire extends GuiScreen {
 				&& card.entry.description != null && !card.entry.description.trim().isEmpty();
 	}
 
+	private boolean canFollow() {
+		return isJourneyView() && journey.selected() != null && !journey.isDone(journey.selected(), mc.thePlayer, skills);
+	}
+
+	private boolean followed() {
+		return journey.selected().key.equals(am2.progression.ProgressView.goal());
+	}
+
 	private int detailButtonWidth() {
 		int widest = 44;
-		for (String key : new String[]{"open", "openGuide", "items", "read"})
+		for (String key : new String[]{"open", "openGuide", "items", "read", "follow", "unfollow"})
 			widest = Math.max(widest, fontRendererObj.getStringWidth(tr("am2.grimoire." + key)));
 		return widest + 14;
 	}
@@ -1110,7 +1123,8 @@ public class GuiGrimoire extends GuiScreen {
 	private int detailButton(int mouseX, int mouseY, boolean draw) {
 		String main = actionLabel();
 		if (main == null) return -1;
-		String[] labels = canReadParent() ? new String[]{main, tr("am2.grimoire.read")} : new String[]{main};
+		String[] labels = canFollow() ? new String[]{main, tr(followed() ? "am2.grimoire.unfollow" : "am2.grimoire.follow")}
+				: canReadParent() ? new String[]{main, tr("am2.grimoire.read")} : new String[]{main};
 		int found = -1;
 		int bw = detailButtonWidth();
 		for (int i = 0; i < labels.length; i++) {
@@ -1311,7 +1325,11 @@ public class GuiGrimoire extends GuiScreen {
 		}
 
 		int action = detailButton(mouseX, mouseY, false);
-		if (action == 1) {
+		if (action == 1 && isJourneyView()) {
+			am2.network.AMNetHandler.INSTANCE.sendPacketToServer(am2.network.AMPacketIDs.MAGE_PROGRESS,
+					new am2.network.AMDataWriter().add(followed() ? "" : journey.selected().key).generate());
+			click(1.25f);
+		} else if (action == 1) {
 			Card card = selectedCard();
 			if (card != null) show(new GuiArcaneCompendium(card.entry.getID()));
 		} else if (action == 0) {

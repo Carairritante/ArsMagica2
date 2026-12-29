@@ -104,4 +104,6 @@ public class AMPacketIDs{
 	public static final byte ENDER_STEP = 105;
 	/** The key of the Archmage's armour: open the domain. */
 	public static final byte ARCHMAGE_DOMAIN = 110;
+	/** The progression: to the client, the player's own page; to the server, the step they want to follow. */
+	public static final byte MAGE_PROGRESS = 111;
 }

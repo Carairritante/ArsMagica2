@@ -142,6 +142,11 @@ public final class AMCinematics {
         }
     }
 
+    /** O nível que a Fusão do Mundo pede neste servidor. */
+    public static int fusionLevel() {
+        return ritualEnabled ? ritualLevel : 0;
+    }
+
     public static void guardianDefeated(net.minecraft.entity.player.EntityPlayerMP player,
             am2.bosses.GuardianProgress victory, double x, double z) {
         if (guardians != null) guardians.queue(player, GuardianVictoryTrigger.Guardian.valueOf(victory.name()), x, z);

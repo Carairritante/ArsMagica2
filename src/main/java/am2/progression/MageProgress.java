@@ -1,6 +1,10 @@
 package am2.progression;
 
 import am2.api.spell.enums.SkillPointTypes;
+import am2.cinematics.AMCinematics;
+import am2.network.AMDataWriter;
+import am2.network.AMNetHandler;
+import am2.network.AMPacketIDs;
 import am2.playerextensions.ExtendedProperties;
 import am2.playerextensions.SkillData;
 import net.minecraft.entity.player.EntityPlayer;
@@ -9,6 +13,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 
+import java.util.List;
+
 /**
  * What the progression remembers of one player, inside {@code PlayerPersisted}: it survives death and dimension changes
  * by itself, without the snapshots the older data needs.
@@ -16,7 +22,7 @@ import net.minecraft.util.EnumChatFormatting;
 public final class MageProgress{
 	private MageProgress(){}
 
-	private static final String TAG = "am2progress", DEEDS = "deeds", INSPIRATION = "inspiration", RED = "redPoints";
+	private static final String TAG = "am2progress", DEEDS = "deeds", INSPIRATION = "inspiration", RED = "redPoints", STEPS = "steps", GOAL = "goal";
 	/** How a deed was written down: paid, or already done before the mod started to count. */
 	private static final byte PAID = 1, OLD = 2;
 
@@ -53,6 +59,77 @@ public final class MageProgress{
 			reward(player, props, deed);
 		}
 		redPoints(player, props, mine);
+		if (player.ticksExisted % 40 < 20) for (String step : StepWatch.carried(player)) mark(player, step);
+		followGoal(player, mine);
+		sync(player);
+	}
+
+	// ------------------------------------------------------------------ steps and goal
+
+	public static boolean step(EntityPlayer player, String step){
+		return read(player).getCompoundTag(STEPS).getBoolean(step);
+	}
+
+	static void mark(EntityPlayer player, String step){
+		if (step(player, step)) return;
+		NBTTagCompound mine = open(player);
+		if (!mine.hasKey(STEPS, 10)) mine.setTag(STEPS, new NBTTagCompound());
+		mine.getCompoundTag(STEPS).setBoolean(step, true);
+	}
+
+	/** Asked by the Compendium: follow a step, or none with "". */
+	public static void follow(EntityPlayerMP player, String step){
+		if (!step.isEmpty() && (!Goals.exists(step) || Goals.done(step, player))) return;
+		open(player).setString(GOAL, step);
+		MageXp.of(player).goalMet = -1;
+		sync(player);
+	}
+
+	/** Says what was just met of the followed step, what is still missing, and what could come next. */
+	private static void followGoal(EntityPlayerMP player, NBTTagCompound mine){
+		String goal = mine.getString(GOAL);
+		if (goal.isEmpty()) return;
+		if (!Goals.exists(goal)){
+			mine.setString(GOAL, "");
+			return;
+		}
+		List<Goals.Need> needs = Goals.needs(goal, player);
+		int met = 0;
+		for (int i = 0; i < needs.size(); i++) if (needs.get(i).met) met |= 1 << i;
+		MageXp.Student student = MageXp.of(player);
+		int before = student.goalMet;
+		student.goalMet = met;
+		ChatComponentTranslation name = new ChatComponentTranslation("am2.grimoire.j." + goal + ".name");
+		if (needs.get(needs.size() - 1).met){
+			mine.setString(GOAL, "");
+			String next = Goals.suggest(player);
+			ChatComponentTranslation line = next == null ? new ChatComponentTranslation("am2.progress.goal.done", name)
+					: new ChatComponentTranslation("am2.progress.goal.doneNext", name, new ChatComponentTranslation("am2.grimoire.j." + next + ".name"));
+			line.getChatStyle().setColor(EnumChatFormatting.GREEN);
+			player.addChatMessage(line);
+			return;
+		}
+		if (before == -1 || (met & ~before) == 0) return;
+		for (int i = 0; i < needs.size(); i++){
+			if ((met & ~before & 1 << i) == 0) continue;
+			ChatComponentTranslation line = new ChatComponentTranslation("am2.progress.goal.met", name, needs.get(i).line(), Integer.bitCount(met), needs.size());
+			line.getChatStyle().setColor(EnumChatFormatting.AQUA);
+			player.addChatMessage(line);
+		}
+	}
+
+	/** Sends the player their own page, only when something in it changed. */
+	private static void sync(EntityPlayerMP player){
+		if (player.playerNetServerHandler == null) return;
+		NBTTagCompound mine = read(player), page = new NBTTagCompound();
+		page.setTag(STEPS, mine.getCompoundTag(STEPS).copy());
+		page.setString(GOAL, mine.getString(GOAL));
+		page.setFloat(INSPIRATION, Math.round(mine.getFloat(INSPIRATION) * 10) / 10F);
+		page.setInteger("fusionLevel", AMCinematics.fusionLevel());
+		MageXp.Student student = MageXp.of(player);
+		if (page.equals(student.sent)) return;
+		student.sent = page;
+		AMNetHandler.INSTANCE.sendPacketToClientPlayer(player, AMPacketIDs.MAGE_PROGRESS, new AMDataWriter().add(page).generate());
 	}
 
 	/** Up to three levels at once; the rest waits as inspiration and doubles what each cast teaches until it is spent. */
