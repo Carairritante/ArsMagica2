@@ -1627,6 +1627,7 @@ am2.orathion.element.9=Magia arcana
 
 am2.guardian.won=Vitória registrada — %s
 am2.guardian.missing=Falta derrotar — %s
+am2.guardian.together=Vencido em grupo — %s
 am2.guardian.total=Guardiões derrotados — %s/%s
 am2.guardian.offense=Nível mágico 90+ e uma magia Prata de Ofensa
 am2.guardian.utility=Nível mágico 90+ e uma magia Prata de Utilidade

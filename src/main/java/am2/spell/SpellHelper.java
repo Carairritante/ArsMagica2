@@ -174,6 +174,8 @@ public class SpellHelper{
 	private boolean canApplyToEntity(ItemStack stack, EntityLivingBase caster, World world, Entity target){
 		// Custom NPCs are untouched by spells (checked here, not in applyStageToEntity, which addons transform).
 		if (SpellImmunity.protects(target)) return false;
+		// Healing or shielding somebody who fights a Guardian is fighting it too (here for the same reason).
+		if (target instanceof EntityPlayer) am2.bosses.GuardianCredit.helped(caster, target);
 		if (SpellUtils.instance.getModifiedInt_Add(SpellModifiers.KEYSTONE_REC, stack, caster, target, world, 0) != 0 && target instanceof EntityPlayer && caster instanceof EntityPlayer) {
 			long casterKey = -1;
 			long targetKey = -1;

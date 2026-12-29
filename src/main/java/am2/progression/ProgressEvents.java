@@ -19,11 +19,29 @@ public final class ProgressEvents{
 		Entity by = event.source.getEntity();
 		if (event.entity instanceof EntityPlayerMP){
 			if (by instanceof IMob) MageXp.fought((EntityPlayer)event.entity);
+			else if (by instanceof EntityPlayerMP && by != event.entity) GuardianCredit.betrayed((EntityPlayerMP)by, event.entity);
 		}else if (event.entity instanceof IMob){
 			EntityPlayerMP player = GuardianCredit.owner(by);
 			if (player == null) player = GuardianCredit.owner(event.source.getSourceOfDamage());
 			if (player != null) MageXp.fought(player);
 		}
+	}
+
+	// After PlayerTracker gave back what the player had.
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void onRespawn(PlayerEvent.PlayerRespawnEvent event){
+		if (event.player instanceof EntityPlayerMP) GuardianCredit.deliver((EntityPlayerMP)event.player);
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void onLogin(PlayerEvent.PlayerLoggedInEvent event){
+		if (event.player instanceof EntityPlayerMP && event.player.isEntityAlive()) GuardianCredit.deliver((EntityPlayerMP)event.player);
+	}
+
+	/** The server is going down: what was only in memory must not reach the next world. */
+	public static void serverStopping(){
+		MageXp.clear();
+		GuardianCredit.forgetWaiting();
 	}
 
 	@SubscribeEvent
