@@ -104,6 +104,13 @@ public final class ScreenLook {
         out[2] = amount * (.26 * Math.sin(clock * .073 + 1.9) + .10 * Math.sin(clock * .191));
     }
 
+    /** O tremor de um impacto: ondas que nunca se repetem juntas, em vez de um zumbido parelho. Entre -1 e 1. */
+    public static void quake(double clock, double[] out) {
+        out[0] = .52 * Math.sin(clock * 1.13) + .31 * Math.sin(clock * 1.97 + 2.1) + .17 * Math.sin(clock * 3.31 + .4);
+        out[1] = .50 * Math.sin(clock * 1.41 + 1.3) + .32 * Math.sin(clock * 2.29 + 4.2) + .18 * Math.sin(clock * 3.83);
+        out[2] = .60 * Math.sin(clock * .97 + 2.7) + .40 * Math.sin(clock * 1.73 + .9);
+    }
+
     /**
      * O tempo da imagem durante os golpes: anda devagar por {@code stop} ticks e recupera o atraso em outros tantos
      * vezes dois, sem voltar nem saltar.

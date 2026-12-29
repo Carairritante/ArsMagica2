@@ -30,16 +30,16 @@ public class OrathionDirectionTest {
             assertTrue(e.type != Scene.Type.TITLE);
             assertTrue(!"arsmagica2:orathion.phrase".equals(e.sound));
         }
-        String json = new String(Files.readAllBytes(Paths.get(
-                "src/main/resources/assets/amcinematics/scenes/orathion_chegada.json")), Scene.UTF8);
-        String old = json.replace("\"events\": [", "\"events\": ["
-                + "{\"t\":387,\"type\":\"sound\",\"name\":\"arsmagica2:orathion.phrase\"},"
-                + "{\"t\":389,\"type\":\"title\",\"text\":\"Enfim, maduro.\",\"voice\":\"orathion\",\"duration\":62},");
-        assertTrue(!json.equals(old));
-        int expected = arrival.events.size();
-        assertTrue(Scene.parse(old).events.size() == expected);
-        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "At last… ripe.")).events.size() == expected);
-        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "Fala personalizada")).events.size() == expected + 2);
+        // The stock script of the versions with the greeting lasted 491 ticks; the current one is longer.
+        String head = "{\"duration\":491,\"camera\":[{\"t\":0,\"pos\":[0,2,-4],\"look\":[0,1,0],\"fov\":60}],\"events\":[";
+        String kept = "{\"t\":302,\"type\":\"shake\",\"duration\":34,\"strength\":1.8}]}";
+        String old = head + "{\"t\":387,\"type\":\"sound\",\"name\":\"arsmagica2:orathion.phrase\"},"
+                + "{\"t\":389,\"type\":\"title\",\"text\":\"Enfim, maduro.\",\"voice\":\"orathion\",\"duration\":62}," + kept;
+        int expected = Scene.parse(head + kept).events.size();
+        assertEquals(1, expected);
+        assertEquals(expected, Scene.parse(old).events.size());
+        assertEquals(expected, Scene.parse(old.replace("Enfim, maduro.", "At last… ripe.")).events.size());
+        assertEquals(expected + 2, Scene.parse(old.replace("Enfim, maduro.", "Fala personalizada")).events.size());
     }
 
     @Test public void arrivalLooksIntoTheCloseUpThenDownToTheMage() throws Exception {
@@ -47,13 +47,13 @@ public class OrathionDirectionTest {
         Scene.Sample camera = new Scene.Sample();
         Scene.ActorKey k = new Scene.ActorKey();
         OrathionFrame f = new OrathionFrame();
-        for (int t : new int[]{387, 390, 403, 451, 471, 491}) {
+        for (int t : new int[]{479, 482, 495, 543, 563, 583}) {
             s.sample(t, camera);
             assertTrue(boss(s).sample(t, k) && k.yaw == 180);
             OrathionDirection.sample(f, s, k, t, t, 0);
             float[] head = new OrathionRig().compute(f).body[OrathionRig.HEAD];
             double[] face = OrathionRig.apply(head, new double[]{0, 13.85, 1.4});
-            double[] target = t < 454 ? camera.pos : new double[]{s.stand[0], s.stand[1] + 1.6, s.stand[2]};
+            double[] target = t < 546 ? camera.pos : new double[]{s.stand[0], s.stand[1] + 1.6, s.stand[2]};
             double x = target[0] - k.pos[0] - 10 * face[0], y = target[1] - k.pos[1] - 10 * face[1];
             double z = k.pos[2] - target[2] - 10 * face[2];
             double dot = (x * head[8] + y * head[9] + z * head[10]) / Math.hypot(x, Math.hypot(y, z));

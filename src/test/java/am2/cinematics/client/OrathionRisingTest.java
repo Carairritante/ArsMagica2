@@ -41,7 +41,7 @@ public class OrathionRisingTest {
         for (int t = 0; t <= s.duration; t++) {
             actor(s, Scene.ActorType.COLOSSUS).sample(t, k);
             OrathionDirection.sample(f, s, k, t, t, 0);
-            assertEquals("t=" + t, t < 300 ? 0 : 1, f.alpha, 1e-6);
+            assertEquals("t=" + t, t < 366 ? 0 : 1, f.alpha, 1e-6);
             assertTrue("t=" + t, f.death <= last + 1e-6);
             last = f.death;
         }

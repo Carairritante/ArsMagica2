@@ -17,6 +17,9 @@ final class CinematicOverlay {
     private CinematicOverlay() {}
 
     /** @param clock o tempo real da cena, que os golpes não seguram */
+    /** A dica de pular aparece no começo e some, para não ficar em cima do filme. */
+    private static final int HINT_TICKS = 110;
+
     static void draw(Minecraft mc, Scene scene, double time, double clock, String skipKeyName) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
@@ -57,11 +60,12 @@ final class CinematicOverlay {
             }
 
             // Quem faz o ritual não pode pular, então não vê a dica.
-            if (skipKeyName != null) {
+            double hinted = Math.min(1, (HINT_TICKS - clock) / 20);
+            if (skipKeyName != null && hinted > .05) {
                 String hint = I18n.format("amcinematics.skip_hint", skipKeyName);
                 GL11.glEnable(GL11.GL_BLEND);
                 mc.fontRenderer.drawStringWithShadow(hint, width - mc.fontRenderer.getStringWidth(hint) - 6,
-                        height - 12, 0x90FFFFFF);
+                        height - 12, (int) (0x90 * hinted) << 24 | 0xFFFFFF);
             }
         } finally {
             GL11.glPopAttrib();

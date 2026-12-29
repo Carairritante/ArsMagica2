@@ -45,18 +45,18 @@ public class CapturePoseTest {
             Scene scene = Scene.parse(new String(Files.readAllBytes(Paths.get(path)), Scene.UTF8));
             Pose.Key key = new Pose.Key();
             RigSample rig = new RigSample();
-            for (int tick : new int[]{247, 291}) {
+            for (int tick : new int[]{311, 355}) {
                 Pose.sample(scene.pose, tick, key);
                 assertTrue(key.lean < -15 && key.right[2] > 60 && key.left[2] < -60);
             }
-            Pose.sample(scene.pose, 297, key);
+            Pose.sample(scene.pose, 361, key);
             assertTrue(key.waist > 30 && key.rightLeg[2] > 80);
-            for (double t = 320; t <= 332; t += .25) {
+            for (double t = 384; t <= 396; t += .25) {
                 Pose.sample(scene.pose, t, key);
                 rig.sample(key);
                 assertTrue(rig.points[RigSample.HAND][1] > rig.points[RigSample.NECK][1] + .22);
             }
-            Pose.sample(scene.pose, 363, key);
+            Pose.sample(scene.pose, 427, key);
             assertTrue(key.lean > 55 && key.left[0] > 0);
         }
     }

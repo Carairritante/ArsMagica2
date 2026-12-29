@@ -66,7 +66,7 @@ final class OrathionRun {
 
     private static final String HEARD_SCENE = "orathion_voz";
     /** Tick da primeira cena em que a mana dele parte para os outros jogadores. */
-    static final int CALL_AT = 330;
+    static final int CALL_AT = 394;
     /** Todos na arena assistem: o disco inteiro cabe no raio. */
     private static final int AUDIENCE = 50;
     /** Ticks entre chegar e a cena, para o cliente receber os blocos. */

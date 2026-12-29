@@ -35,8 +35,8 @@ public class BrokenWingsTest {
         Scene.ActorKey fallen = wings(load("orathion_chegada"), 0);
         for (String name : new String[] { "orathion_chamado", "orathion_voz" }) {
             Scene scene = load(name);
-            assertEquals(0, wings(scene, 290).get(Scene.Channel.BROKEN), 0);
-            Scene.ActorKey taken = wings(scene, 399);
+            assertEquals(0, wings(scene, 354).get(Scene.Channel.BROKEN), 0);
+            Scene.ActorKey taken = wings(scene, 463);
             assertEquals(taken.get(Scene.Channel.BROKEN), fallen.get(Scene.Channel.BROKEN), 1e-6);
             assertEquals(taken.get(Scene.Channel.FOLD), fallen.get(Scene.Channel.FOLD), 1e-6);
             assertTrue(fallen.get(Scene.Channel.BROKEN) < 1);
@@ -51,7 +51,7 @@ public class BrokenWingsTest {
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.HAND || actor.meta != 0) continue;
                 Scene.ActorKey key = new Scene.ActorKey();
-                for (int t = 296; t < 400; t++) {
+                for (int t = 360; t < 464; t++) {
                     assertTrue(name + " t=" + t, actor.sample(t, key));
                     assertEquals(name + " t=" + t, 1, key.get(Scene.Channel.HOLD), 1e-9);
                 }

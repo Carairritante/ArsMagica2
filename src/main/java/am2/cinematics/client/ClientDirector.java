@@ -1139,10 +1139,11 @@ public final class ClientDirector {
             if (p.review != null && !p.review.shake) break;
             if (e.type != Scene.Type.SHAKE || time < e.t || time >= e.t + e.duration) continue;
             // Tremor determinístico (igual para todos), enfraquecendo até o fim.
-            double power = e.strength * (1 - (time - e.t) / e.duration);
-            yaw += power * Math.sin(time * 2.9);
-            pitch += power * Math.sin(time * 3.7 + 1.3);
-            roll += power * 0.6 * Math.sin(time * 2.3 + 2.1);
+            double left = 1 - (time - e.t) / e.duration, power = e.strength * left * Math.sqrt(left);
+            ScreenLook.quake(time + 11.3 * e.t, sway);
+            yaw += power * sway[0];
+            pitch += power * sway[1];
+            roll += power * 0.6 * sway[2];
         }
         if (p.holding() || rehearsal && p.review.shake) {
             // Um leve balanço para a pausa não parecer travamento.
@@ -1154,9 +1155,10 @@ public final class ClientDirector {
                 double wave = effort.wave(p.scene, time, rehearsal ? clock : clock + p.partial);
                 sample.fov += 3.2 * wave;
                 double strain = ramp * (.13 + .42 * effort.danger + .58 * wave);
-                yaw += strain * Math.sin(clock * 2.9);
-                pitch += strain * Math.sin(clock * 3.7 + 1.3);
-                roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);
+                ScreenLook.quake(clock, sway);
+                yaw += strain * sway[0];
+                pitch += strain * sway[1];
+                roll += 0.5 * strain * sway[2];
             }
             yaw += 0.35 * ramp * Math.sin(clock * 0.07);
             pitch += 0.2 * ramp * Math.sin(clock * 0.05 + 1.3);
