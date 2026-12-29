@@ -24,17 +24,25 @@ public final class ArsenalScene {
 	/** Height the giant starts from, above the ground it falls on. */
 	public static final double GIANT_START = 138.0D;
 	/** Blocks around the aimed point that the Infinity Sword reaches by default (the server tells the real one). */
-	public static final double INFINITY_RADIUS = 30.0D;
+	public static final double INFINITY_RADIUS = 60.0D;
 	/** Blocks per second of a sword in flight, and the length of one. */
 	public static final double SPEED = 105.0D, LENGTH = 6.6D;
 	/** How much of a sword shows while it waits in its gate. */
 	public static final double EMERGE = 0.86D;
-	/** The wall is centred on this height, and spreads this wide and this high. */
-	public static final double FLY_HEIGHT = 22.0D, HALF_WIDTH = 80.0D, LOW = 7.0D, HIGH = 60.0D;
+	/** The gates stand in arcs around this height, like the rays of a crown, and spread this wide and this high. */
+	public static final double FLY_HEIGHT = 22.0D, HALF_WIDTH = 78.0D, LOW = 7.0D, HIGH = 65.0D;
+	/** The innermost arc leaves this much room, up and down, for the king and the seal behind him. */
+	private static final double INNER = 10.0D;
 	/** The field the swords fall in: sideways and ahead. */
-	public static final double FIELD_SIDE = 66.0D, FIELD_NEAR = 14.0D, FIELD_FAR = 116.0D;
+	public static final double FIELD_SIDE = 93.0D, FIELD_NEAR = 14.0D, FIELD_FAR = 157.0D;
+	/** The field of a show that does not say its own (the one of Orathion). */
+	public static final double OLD_SIDE = 66.0D, OLD_FAR = 116.0D;
 	/** How long a sword left in the ground stays, and how much of the end of that it spends coming apart into dust. */
 	public static final double STUCK = 4.8D, DUST = 1.1D;
+	/** The swords in the ground go off in a wave this fast (blocks a second), from this moment when there is no giant to set them off. */
+	public static final double BURST_SPEED = 90.0D, QUICK_BURST = 13.85D;
+	/** The Infinity Sword leaves its rift slowly: between these two moments the show's clock takes this many seconds more. */
+	public static final double SLOW_FROM = 13.1D, SLOW_TO = 14.2D, LATE = 2.6D;
 
 	/** Gates, decoration gates and volleys per gate, for quality 0, 1 and 2. */
 	private static final int[] GATES = {160, 300, 440}, FAKES = {0, 120, 300}, SHOTS = {1, 2, 3};
@@ -75,7 +83,9 @@ public final class ArsenalScene {
 			this.far = far;
 			this.closeDelay = closeDelay;
 			this.sword = sword;
-			double[] face = unit(-x / 160.0D, -0.18D, 1.0D), wait = unit(-x / 160.0D, -0.38D, 1.0D);
+			// the higher ones lean over, like a vault
+			double lean = Math.max(0.0D, y - FLY_HEIGHT) / 110.0D;
+			double[] face = unit(-x / 160.0D, -0.18D - lean, 1.0D), wait = unit(-x / 160.0D, -0.30D - lean, 1.0D);
 			fx = face[0];
 			fy = face[1];
 			fz = face[2];
@@ -165,23 +175,31 @@ public final class ArsenalScene {
 	public final int swordTypes;
 	/** Seconds after the first volley that every volley has landed and every sword in the ground is gone. */
 	public final double over = END;
+	public final long seed;
+	/** Only the gates that opened before this moment took part: a quick rain lets go before the rest. */
+	public volatile double limit = Double.MAX_VALUE;
 
 	public ArsenalScene(long seed, int swordTypes, int quality){
+		this(seed, swordTypes, quality, FIELD_FAR, FIELD_SIDE);
+	}
+
+	public ArsenalScene(long seed, int swordTypes, int quality, double fieldFar, double fieldSide){
 		this.swordTypes = Math.max(0, swordTypes);
+		this.seed = seed;
 		int level = Math.max(0, Math.min(2, quality));
 		int count = GATES[level], perGate = SHOTS[level];
 		Random random = new Random(seed);
 
-		List<double[]> cells = grid(random, count, HALF_WIDTH, LOW, HIGH);
+		List<double[]> cells = arcs(random, count);
 		Collections.sort(cells, new Comparator<double[]>(){
 			@Override
 			public int compare(double[] a, double[] b){
-				return Double.compare(Math.hypot(a[0], (a[1] - FLY_HEIGHT) * 1.5D), Math.hypot(b[0], (b[1] - FLY_HEIGHT) * 1.5D));
+				return Double.compare(Math.hypot(a[0], (a[1] - FLY_HEIGHT) * STRETCH), Math.hypot(b[0], (b[1] - FLY_HEIGHT) * STRETCH));
 			}
 		});
 		cells = new ArrayList<double[]>(cells.subList(0, count));
 		double farthest = 1.0D;
-		for (double[] cell : cells) farthest = Math.max(farthest, Math.hypot(cell[0], cell[1] - FLY_HEIGHT));
+		for (double[] cell : cells) farthest = Math.max(farthest, Math.hypot(cell[0], (cell[1] - FLY_HEIGHT) * STRETCH));
 
 		// every kind of sword shows at least once, the rest are drawn at random
 		List<Integer> every = new ArrayList<Integer>();
@@ -190,11 +208,12 @@ public final class ArsenalScene {
 		for (int k = 0; k < cells.size(); k++){
 			double[] cell = cells.get(k);
 			double x = cell[0], y = cell[1];
-			double z = -13.0D + x * x / 430.0D + uniform(random, -1.6D, 1.6D);
+			double up = Math.max(0.0D, y - FLY_HEIGHT);
+			double z = -13.0D + x * x / 430.0D + up * up / 190.0D + uniform(random, -0.8D, 0.8D);
 			int sword = this.swordTypes == 0 ? -1 : k < every.size() ? every.get(k) : random.nextInt(this.swordTypes);
 			double opens = OPEN_FROM + (OPEN_TO - OPEN_FROM) * Math.pow((k + 1) / (double)cells.size(), 0.62D) + uniform(random, 0, 0.08D);
-			gates.add(new Gate(x, y, z, uniform(random, 1.9D, 2.9D), uniform(random, 0, Math.PI * 2), opens,
-					Math.hypot(x, y - FLY_HEIGHT) / farthest, uniform(random, 0, 0.55D), sword, uniform(random, 0, Math.PI * 2), uniform(random, 4.0D, 22.0D)));
+			gates.add(new Gate(x, y, z, cell[2] + uniform(random, -0.15D, 0.15D), uniform(random, 0, Math.PI * 2), opens,
+					Math.hypot(x, (y - FLY_HEIGHT) * STRETCH) / farthest, uniform(random, 0, 0.55D), sword, uniform(random, 0, Math.PI * 2), uniform(random, 4.0D, 22.0D)));
 		}
 
 		for (int i = 0; i < 70; i++)
@@ -232,7 +251,7 @@ public final class ArsenalScene {
 						: SHOOT_FROM + (SHOOT_TO - SHOOT_FROM) * Math.pow((i + random.nextDouble()) / total, 1 / 1.7D);
 				Gate gate = gates.get(order.get(i));
 				gate.shots.add(new Shot(gate, t, random.nextDouble() < 0.55D,
-						uniform(random, -FIELD_SIDE, FIELD_SIDE), uniform(random, FIELD_NEAR, FIELD_FAR), random.nextDouble(),
+						uniform(random, -fieldSide, fieldSide), uniform(random, FIELD_NEAR, fieldFar), random.nextDouble(),
 						uniform(random, -1, 1), uniform(random, -1, 1), uniform(random, -1, 1)));
 			}
 			for (Gate gate : gates){
@@ -244,6 +263,40 @@ public final class ArsenalScene {
 				});
 			}
 		}
+	}
+
+	/** How much wider than high the arcs are. */
+	private static final double STRETCH = HALF_WIDTH / (HIGH - FLY_HEIGHT);
+
+	/** At least {@code count} places on arcs around the king, the odd ones set between those of the arc before: x, y and size. */
+	private static List<double[]> arcs(Random random, int count){
+		double top = HIGH - FLY_HEIGHT, step = Math.sqrt(5200.0D / count);
+		while (true){
+			List<double[]> cells = new ArrayList<double[]>();
+			int row = 0;
+			for (double r = INNER; r <= top + 1.0E-6D; r += step, row++){
+				// where the arc meets the lowest height
+				double low = r <= FLY_HEIGHT - LOW ? Math.PI / 2 : Math.asin((FLY_HEIGHT - LOW) / r), from = -low, to = Math.PI + low;
+				double length = 0;
+				for (int i = 0; i < 64; i++) length += arc(r, from + (to - from) * (i + 0.5D) / 64) * (to - from) / 64;
+				int n = Math.max(3, (int)(length / (step * 1.18D)));
+				double each = length / n, walked = 0, next = each * (row % 2 == 0 ? 0.5D : 1.0D);
+				for (int i = 0; i < 1024; i++){
+					double a = from + (to - from) * (i + 0.5D) / 1024;
+					walked += arc(r, a) * (to - from) / 1024;
+					if (walked < next) continue;
+					next += each;
+					cells.add(new double[]{Math.cos(a) * r * STRETCH + uniform(random, -0.4D, 0.4D), FLY_HEIGHT + Math.sin(a) * r + uniform(random, -0.3D, 0.3D),
+							row % 2 == 0 ? 2.5D : 1.95D});
+				}
+			}
+			if (cells.size() >= count) return cells;
+			step *= 0.985D;
+		}
+	}
+
+	private static double arc(double r, double angle){
+		return Math.hypot(Math.sin(angle) * r * STRETCH, Math.cos(angle) * r);
 	}
 
 	/** A staggered grid fitted to the rectangle, with at least {@code count} cells, each knocked a little off its place. */
@@ -274,6 +327,15 @@ public final class ArsenalScene {
 		return FIRE_AT + sinceFire;
 	}
 
+	/** The show's clock with the Infinity Sword: the same, but slow while the sword leaves its rift. */
+	public static double withInfinity(double t){
+		if (t <= SLOW_FROM) return t;
+		double part = SLOW_TO - SLOW_FROM, takes = part + LATE;
+		if (t >= SLOW_FROM + takes) return t - LATE;
+		double u = (t - SLOW_FROM) / takes, ends = 0.6D * takes, u2 = u * u, u3 = u2 * u;
+		return SLOW_FROM + ends * (u3 - 2 * u2 + u) + part * (3 * u2 - 2 * u3) + ends * (u3 - u2);
+	}
+
 	public static double smooth(double x){
 		x = Math.min(1.0D, Math.max(0.0D, x));
 		return x * x * (3 - 2 * x);
@@ -301,9 +363,12 @@ public final class ArsenalScene {
 		return GIANT_START * (1 - (0.50D * u + 0.50D * u * u * u)) - 9.0D * u * u * u * u;
 	}
 
-	/** How long this one stays in the ground: all of {@link #STUCK}, unless the show ends sooner. */
-	public static double stay(Shot shot){
-		return Math.min(STUCK, END - shot.arrive);
+	/** How the tip of the Infinity Sword comes: out of its rift slowly, then down. {@code rift} is the height of the rift. */
+	public static double infinityTip(double t, double rift){
+		double out = smooth((t - SLOW_FROM - 0.15D) / (SLOW_TO - SLOW_FROM - 0.15D));
+		double u = Math.min(1.0D, Math.max(0.0D, (t - SLOW_TO) / (IMPACT - SLOW_TO)));
+		double from = rift + 4.0D - 40.0D * out;
+		return from + (-9.0D - from) * (0.25D * u + 0.75D * u * u * u);
 	}
 
 	/** The flash that runs from the middle of the wall to its edges when the channel completes. */

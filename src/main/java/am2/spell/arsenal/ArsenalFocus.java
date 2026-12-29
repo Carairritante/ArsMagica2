@@ -13,14 +13,15 @@ import net.minecraft.util.Vec3;
 import java.util.ArrayList;
 
 /**
- * The focused Arsenal (server): beginning the channel with a boss in the crosshair turns every gate on it. It takes
+ * The focused Arsenal (server): beginning the channel with a boss in the crosshair, or any creature when crouching, turns
+ * every gate on it. It takes
  * fewer blows than the rain has waves, but each is the whole arsenal and they are far enough apart for a boss that
  * ignores whatever hits it within a second of the last.
  */
 final class ArsenalFocus {
 	/** Maximum health from which a creature without a boss bar counts as one. */
 	private static final float BOSS_HEALTH = 200.0F;
-	private static final double SIGHT = 120.0D, KEPT = 140.0D;
+	private static final double SIGHT = 160.0D, KEPT = 180.0D;
 
 	private ArsenalFocus(){}
 
@@ -30,8 +31,8 @@ final class ArsenalFocus {
 		return entity instanceof IBossDisplayData || entity.getMaxHealth() >= BOSS_HEALTH;
 	}
 
-	/** The nearest boss the caster is looking at and may hit, or null. */
-	static EntityLivingBase aimed(EntityPlayerMP player){
+	/** The nearest boss (or, with {@code any}, the nearest creature) the caster is looking at and may hit, or null. */
+	static EntityLivingBase aimed(EntityPlayerMP player, boolean any){
 		Vec3 eye = Vec3.createVectorHelper(player.posX, player.posY + player.getEyeHeight(), player.posZ);
 		Vec3 look = player.getLookVec();
 		Vec3 end = Vec3.createVectorHelper(eye.xCoord + look.xCoord * SIGHT, eye.yCoord + look.yCoord * SIGHT, eye.zCoord + look.zCoord * SIGHT);
@@ -42,7 +43,8 @@ final class ArsenalFocus {
 		double nearest = wall == null ? SIGHT : eye.distanceTo(wall.hitVec) + 3.0D;
 		EntityLivingBase found = null;
 		for (Object each : new ArrayList<Object>(player.worldObj.loadedEntityList)){
-			if (!(each instanceof EntityLivingBase) || each == player || !boss((EntityLivingBase)each)) continue;
+			if (!(each instanceof EntityLivingBase) || each == player) continue;
+			if (any ? each instanceof AM2Boss || each instanceof EntityDragon : !boss((EntityLivingBase)each)) continue;
 			EntityLivingBase entity = (EntityLivingBase)each;
 			AxisAlignedBB box = entity.boundingBox.expand(1.0D, 1.0D, 1.0D);
 			MovingObjectPosition hit = box.calculateIntercept(eye, end);

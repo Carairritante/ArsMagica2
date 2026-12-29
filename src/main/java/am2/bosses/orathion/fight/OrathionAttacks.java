@@ -338,7 +338,7 @@ final class OrathionAttacks {
 				bz[found++] = z;
 			}
 			AMNetHandler.INSTANCE.sendTornadoDebrisToClients(f.world, this.ids[i], at[i][0], FLOOR, at[i][1], radius, Math.max(1, LAST - age), LAST, 0xFFC93C, (byte)0,
-					(byte)(count == 1 ? 5 : 3), Tornado.CELESTIAL_NONE, ids, metas, bx, by, bz, found);
+					(byte)(count == 1 ? 5 : 3), ids, metas, bx, by, bz, found);
 		}
 
 		@Override
@@ -352,7 +352,7 @@ final class OrathionAttacks {
 
 		private void scatter(int i) {
 			OrathionShow.at(f.world, 0, OrathionShow.BREAK, at[i][0], FLOOR + 6D, at[i][1], 5D);
-			AMNetHandler.INSTANCE.sendTornadoDebrisToClients(f.world, ids[i], at[i][0], FLOOR, at[i][1], radius, 0, LAST, 0xFFC93C, (byte)0, (byte)3, Tornado.CELESTIAL_NONE, new int[0], new int[0], new int[0], new int[0], new int[0], 0);
+			AMNetHandler.INSTANCE.sendTornadoDebrisToClients(f.world, ids[i], at[i][0], FLOOR, at[i][1], radius, 0, LAST, 0xFFC93C, (byte)0, (byte)3, new int[0], new int[0], new int[0], new int[0], new int[0], 0);
 			f.sound("guardian.ender.shatter", at[i][0], at[i][1], .8F);
 			eyes[i].setDead();
 			eyes[i] = null;

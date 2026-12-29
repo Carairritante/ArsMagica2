@@ -1,5 +1,6 @@
 package am2.spell.arsenal;
 
+import am2.AMCore;
 import am2.api.events.ManaCostEvent;
 import am2.api.events.SpellCastingEvent;
 import am2.api.spell.ItemSpellBase;
@@ -33,30 +34,32 @@ final class ArsenalCast {
 	}
 
 	/** The language key of what stops the cast, or null when it may go on. */
-	static String check(EntityPlayerMP player, ItemStack stack){
+	static String check(EntityPlayerMP player, ItemStack stack, double power){
 		ItemStack spell = parsed(stack);
 		SpellRequirements requirements = SpellUtils.instance.getSpellRequirements(spell, player);
 		ManaCostEvent cost = new ManaCostEvent(spell, player, requirements.manaCost, requirements.burnout);
 		MinecraftForge.EVENT_BUS.post(cost);
-		SpellCastingEvent.Pre event = new SpellCastingEvent().new Pre(spell, (ItemSpellBase)spell.getItem(), player, cost.manaCost, cost.burnout, false);
+		float mana = (float)(cost.manaCost * power), burnout = (float)(cost.burnout * power);
+		SpellCastingEvent.Pre event = new SpellCastingEvent().new Pre(spell, (ItemSpellBase)spell.getItem(), player, mana, burnout, false);
 		OURS.set(1);
 		try {
 			if (MinecraftForge.EVENT_BUS.post(event)) return "locked";
 		} finally {
 			OURS.remove();
 		}
-		return SpellUtils.instance.casterHasMana(player, cost.manaCost) ? null : "mana";
+		return SpellUtils.instance.casterHasMana(player, mana) ? null : "mana";
 	}
 
-	/** Pays for the spell. */
-	private static void charge(EntityPlayerMP player, ItemStack stack){
+	/** Pays for the spell, or for the part of it that goes off. */
+	private static void charge(EntityPlayerMP player, ItemStack stack, double power){
 		ItemStack spell = parsed(stack);
 		SpellRequirements requirements = SpellUtils.instance.getSpellRequirements(spell, player);
 		ManaCostEvent cost = new ManaCostEvent(spell, player, requirements.manaCost, requirements.burnout);
 		MinecraftForge.EVENT_BUS.post(cost);
-		ExtendedProperties.For(player).deductMana(cost.manaCost);
-		ExtendedProperties.For(player).addBurnout(cost.burnout);
-		MinecraftForge.EVENT_BUS.post(new SpellCastingEvent().new Post(spell, (ItemSpellBase)spell.getItem(), player, cost.manaCost, cost.burnout, false, SpellCastResult.SUCCESS));
+		float mana = (float)(cost.manaCost * power), burnout = (float)(cost.burnout * power);
+		ExtendedProperties.For(player).deductMana(mana);
+		ExtendedProperties.For(player).addBurnout(burnout);
+		MinecraftForge.EVENT_BUS.post(new SpellCastingEvent().new Post(spell, (ItemSpellBase)spell.getItem(), player, mana, burnout, false, SpellCastResult.SUCCESS));
 	}
 
 	static void tell(EntityPlayerMP player, EnumChatFormatting colour, String key, Object... args){
@@ -75,27 +78,34 @@ final class ArsenalCast {
 	}
 
 	/** The channel was running and cannot end in a cast: refuse, and close the gates for everyone. */
-	private static boolean abort(EntityPlayerMP player, String key){
+	private static int abort(EntityPlayerMP player, String key){
 		refuse(player, key);
 		ArsenalPackets.showStop(player);
-		return false;
+		return 0;
 	}
 
-	/** The channel is complete: look again at the arsenal, pay, start the wait. */
-	static boolean fire(EntityPlayerMP player, ItemStack stack, ArsenalChannel.Channel at){
+	/**
+	 * The button was let go in time: look again at the arsenal, pay, start the wait. Below full power it is the quick
+	 * rain, which costs and waits in proportion. Returns how many ticks the caster stays in the air, 0 when nothing was cast.
+	 */
+	static int fire(EntityPlayerMP player, ItemStack stack, ArsenalChannel.Channel at, double power){
+		boolean whole = power >= 1.0D;
 		ArsenalLink.Resolved found = ArsenalLink.resolve(player, stack);
 		if (found.status != ArsenalLink.Status.OK) return abort(player, found.status.key());
 		ArsenalSwords.Arsenal arsenal = ArsenalSwords.collect(found);
-		if (arsenal.isEmpty()) return abort(player, "noSwords");
-		String problem = check(player, stack);
+		// the Infinity Sword only comes with the whole spell
+		if (arsenal.isEmpty() || !whole && arsenal.swords.isEmpty()) return abort(player, "noSwords");
+		String problem = check(player, stack, power);
 		if (problem != null) return abort(player, problem);
-		charge(player, stack);
-		ArsenalCooldown.start(player, arsenal.infinite);
+		charge(player, stack, power);
+		boolean infinite = whole && arsenal.infinite, giant = whole && (arsenal.infinite || AMCore.config.arsenalGiantDamagePercent() > 0);
+		ArsenalCooldown.start(player, infinite, power);
 		ArsenalCooldown.lock(player);
-		ArsenalPackets.send(player, ArsenalPackets.FIRED, 0, arsenal.total(), arsenal.infinite);
-		ArsenalPackets.showFire(player);
-		ArsenalRain.begin(player, arsenal, at);
-		tell(player, EnumChatFormatting.GOLD, arsenal.infinite ? "firedInfinity" : "fired", arsenal.total());
-		return true;
+		ArsenalPackets.send(player, ArsenalPackets.FIRED, giant && at.focus == null ? ArsenalRules.STEER_TICKS : 0, arsenal.total(), infinite);
+		ArsenalPackets.showFire(player, power);
+		ArsenalRain.begin(player, arsenal, at, power);
+		if (whole) tell(player, EnumChatFormatting.GOLD, infinite ? "firedInfinity" : "fired", arsenal.total());
+		else tell(player, EnumChatFormatting.GOLD, "firedQuick", (int)Math.round(power * 100.0D));
+		return ArsenalRules.HOVER_AFTER_FIRE + (infinite ? ArsenalRules.INFINITY_LATE : 0);
 	}
 }

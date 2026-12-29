@@ -73,6 +73,18 @@ public class GoldenPoseTest {
         assertEquals(0, k.weight, 0);
     }
 
+    @Test public void aBackhandTurnsTheOtherWayAndDrawingFlowsIntoTheStroke() {
+        GoldenPose.slash(k, 0, .7, .7);
+        GoldenPose.slash(other, 0, .7, -.7);
+        assertTrue(k.chestYaw > 15 && other.chestYaw < -15);
+        GoldenPose.aim(k, 30, .5, .5, true);
+        Pose.Key first = new Pose.Key();
+        GoldenPose.slash(first, -16, 1, 1);
+        GoldenPose.from(k, first, 0);
+        assertArrayEquals(k.right, first.right, 1e-8);
+        assertEquals(1, first.weight, 1e-8);
+    }
+
     @Test public void repeatedDebrisDoesNotRestartAndPlayersStayIndependent() {
         GoldenTimeline timeline = new GoldenTimeline();
         for (int id = 1; id <= 15; id++) timeline.tornado(id, 100 + id, id);

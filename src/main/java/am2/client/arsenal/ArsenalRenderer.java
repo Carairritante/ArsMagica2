@@ -38,13 +38,12 @@ import java.util.List;
  */
 public final class ArsenalRenderer {
 	static final ResourceLocation CLOUD = light("nuvem"), FISSURE = light("fenda"), GATE = light("portao"), GLOW = light("brilho"), STAR = light("estrela"),
-			WAVE = light("onda"), STREAK = light("risco");
-	static final double[] GOLD = {255, 190, 70}, PALE = {255, 236, 170};
+			WAVE = light("onda"), STREAK = light("risco"), ABYSS = light("abismo");
+	static final double[] GOLD = {255, 190, 70}, PALE = {255, 236, 170}, EMBER = {255, 120, 40}, WHITE = {255, 255, 255};
 	/** Most shows drawn at once. */
 	private static final int MAX_SHOWS = 3;
 	/** Seconds a show may wait for the caster to let go before it is given up (the server tells when he stops). */
 	private static final double WAIT_LIMIT = 300.0D;
-	private static final double FIELD_WIDE = 70.0D;
 	private static final double SQRT2 = Math.sqrt(2.0D);
 
 	private static ResourceLocation light(String name){
@@ -56,6 +55,8 @@ public final class ArsenalRenderer {
 		final float minU, maxU, minV, maxV, red, green, blue;
 		final boolean blocks;
 		final IIcon icon;
+		/** The outline of the drawing, for the swords near enough to have a thickness, or null. */
+		final ArsenalBlades.Outline outline;
 
 		Layer(IIcon icon, int colour, boolean blocks){
 			minU = icon.getMinU();
@@ -67,6 +68,7 @@ public final class ArsenalRenderer {
 			blue = (colour & 255) / 255.0F;
 			this.blocks = blocks;
 			this.icon = icon;
+			outline = ArsenalBlades.outline(icon);
 		}
 	}
 
@@ -88,6 +90,17 @@ public final class ArsenalRenderer {
 		volatile int ticks;
 		int fireTick = -1, idle;
 		volatile boolean fired;
+		/** Let go before the 8 seconds: fewer gates and no giant. */
+		volatile boolean quick;
+		/** The swords in the ground wait for the end and go off together (not in the show of Orathion, whose rules are his own). */
+		boolean burst;
+		/** Where the giant is aimed, as the server says; what is drawn goes there softly. */
+		double wantedSide, wantedDist = 65.0D;
+		/** The ground where the giant fell: the crater it digs must not take the lights down with it. */
+		double landed = Double.NaN;
+		ArsenalDebris debris;
+		/** The seal follows the caster up, above where they stood, and stays there when they come down. */
+		double haloY = 3.0D;
 		/** When it was told to stop, on the clock that never waits ({@link #anim}). */
 		volatile double stopAt = -1.0D;
 		/** Creatures in the field, in the scene's frame: x, y, z each. */
@@ -131,7 +144,20 @@ public final class ArsenalRenderer {
 
 		/** Time on the show's timeline: it waits, ready, until the caster lets go of the button. */
 		double time(float partial){
-			return ArsenalScene.sequence(anim(partial), fired ? (ticks + partial - fireTick) / 20.0D : -1.0D);
+			double t = ArsenalScene.sequence(anim(partial), fired ? (ticks + partial - fireTick) / 20.0D : -1.0D);
+			return infinite && burst && !quick ? ArsenalScene.withInfinity(t) : t;
+		}
+
+		/** Whether this gate takes part. */
+		boolean uses(Gate gate){
+			return gate.opens <= scene.limit;
+		}
+
+		/** When a sword in the ground is gone: it goes off, or in the old way comes apart after a while. */
+		double gone(Shot shot){
+			if (!burst) return shot.arrive + Math.min(ArsenalScene.STUCK, ArsenalScene.END - shot.arrive);
+			double x = shot.tx - aimSide, z = shot.tz - aimDist;
+			return Math.max(shot.arrive + 0.3D, (quick ? ArsenalScene.QUICK_BURST : ArsenalScene.IMPACT) + Math.sqrt(x * x + z * z) / ArsenalScene.BURST_SPEED);
 		}
 	}
 
@@ -145,7 +171,7 @@ public final class ArsenalRenderer {
 		double age = current.ticks + (double)partial;
 		double release = current.fired ? age - current.fireTick :
 				current.stopAt < 0 ? -1 : Math.max(0, age - current.stopAt * 20);
-		if (release >= 21) return false;
+		if (release >= 21) return current.fired && !current.quick && current.burst && ArsenalPose.sentence(pose, current.time(partial));
 		GoldenPose.arsenal(pose, age, release, current.fired);
 		return pose.weight > .001;
 	}
@@ -154,7 +180,8 @@ public final class ArsenalRenderer {
 	public static void onPacket(AMDataReader data){
 		byte kind = data.getByte();
 		int caster = data.getInt();
-		am2.LogHelper.info("Arsenal show packet %d for %d", (int)kind, caster);
+		// the aim comes ten times a second
+		if (kind != 5) am2.LogHelper.info("Arsenal show packet %d for %d", (int)kind, caster);
 		if (kind == 0){
 			long seed = data.getLong();
 			int dimension = data.getInt();
@@ -172,17 +199,22 @@ public final class ArsenalRenderer {
 			}
 			boolean infinite = data.getBoolean();
 			float aimDist = data.getFloat(), radius = data.getFloat();
+			boolean own = data.remaining() >= 8;
+			double far = own ? data.getFloat() : ArsenalScene.OLD_FAR, side = own ? data.getFloat() : ArsenalScene.OLD_SIDE;
 			Show running = find(caster);
 			// the button held after the cast asks for another: the show that is raining goes on
 			if (running != null && running.fired && running.time(0) < ArsenalScene.END) return;
-			start(caster, seed, dimension, x, y, z, yaw, ids, metas, looks, elements, infinite, aimDist, radius);
+			start(caster, seed, dimension, x, y, z, yaw, ids, metas, looks, elements, infinite, aimDist, radius, own, far, side);
 		}else{
 			Show show = find(caster);
 			if (show == null) return;
-			if (kind == 4){
+			if (kind == 5){
+				show.wantedSide = data.getFloat();
+				show.wantedDist = data.getFloat();
+			}else if (kind == 4){
 				show.focus = data.getInt();
-				show.aimSide = data.getFloat();
-				show.aimDist = data.getFloat();
+				show.aimSide = show.wantedSide = data.getFloat();
+				show.aimDist = show.wantedDist = data.getFloat();
 				if (Minecraft.getMinecraft().theWorld != null) gather(Minecraft.getMinecraft().theWorld, show);
 			}else if (kind == 3){
 				show.chainTicks = data.getInt();
@@ -192,6 +224,11 @@ public final class ArsenalRenderer {
 				show.chainFrom = show.ticks;
 			}else if (kind == 1){
 				if (show.fired) return;
+				double power = data.remaining() >= 4 ? data.getFloat() : 1.0D;
+				if (power < 1.0D){
+					show.quick = true;
+					show.scene.limit = show.anim(0);
+				}
 				show.fireTick = show.ticks;
 				show.fired = true;
 				if (isLocal(show)) ArsenalCamera.end(Minecraft.getMinecraft());
@@ -219,7 +256,7 @@ public final class ArsenalRenderer {
 	}
 
 	private static void start(int caster, long seed, int dimension, double x, double y, double z, float yaw, int[] ids, int[] metas, NBTTagCompound[] looks, int[] elements, boolean infinite, float aimDist,
-			float radius){
+			float radius, boolean own, double far, double side){
 		Show old = find(caster);
 		if (old != null) SHOWS.remove(old);
 		if (SHOWS.size() >= MAX_SHOWS) SHOWS.remove(0);
@@ -233,10 +270,11 @@ public final class ArsenalRenderer {
 			// a sword that says nothing about its element takes it from the colour of its blade
 			if (elements[i] == ArsenalRules.PLAIN && tint[i] != GOLD) elements[i] = ArsenalRules.elementByColour(tint[i][0], tint[i][1], tint[i][2]);
 		}
-		Show show = new Show(caster, dimension, x, y, z, yaw, new ArsenalScene(seed, ids.length, AMCore.config.arsenalQuality()), layers, tint);
+		Show show = new Show(caster, dimension, x, y, z, yaw, new ArsenalScene(seed, ids.length, AMCore.config.arsenalQuality(), far, side), layers, tint);
+		show.burst = own;
 		show.element = elements;
 		show.infinite = infinite;
-		show.aimDist = aimDist;
+		show.aimDist = show.wantedDist = aimDist;
 		show.radius = radius;
 		SHOWS.add(show);
 		if (isLocal(show)) ArsenalCamera.begin(Minecraft.getMinecraft());
@@ -297,8 +335,10 @@ public final class ArsenalRenderer {
 
 	@SubscribeEvent
 	public void tick(TickEvent.ClientTickEvent event){
-		if (event.phase != TickEvent.Phase.END || SHOWS.isEmpty()) return;
+		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
+		ArsenalSky.clouds(mc, SHOWS);
+		if (SHOWS.isEmpty()) return;
 		for (Show show : SHOWS){
 			if (mc.theWorld == null || mc.theWorld.provider.dimensionId != show.dimension){
 				am2.LogHelper.info("Arsenal show dropped: other dimension");
@@ -309,13 +349,19 @@ public final class ArsenalRenderer {
 			if (mc.isGamePaused()) continue;
 			show.ticks++;
 			double anim = show.ticks / 20.0D, t = show.time(0);
+			show.aimSide += (show.wantedSide - show.aimSide) * 0.45D;
+			show.aimDist += (show.wantedDist - show.aimDist) * 0.45D;
+			if (isLocal(show) && !show.fired && show.stopAt < 0) ArsenalCamera.tick(mc, anim);
+			Entity king = mc.theWorld.getEntityByID(show.casterId);
+			if (king != null && t < ArsenalScene.CLOSE_FROM) show.haloY += (Math.max(1.2D, king.boundingBox.minY + 1.2D - show.oy) - show.haloY) * 0.5D;
+			if (show.debris == null) show.debris = new ArsenalDebris(show, mc.theWorld);
 			// the caster's own game: not holding the spell any more and nothing said about it for two seconds
 			if (!show.fired && show.stopAt < 0 && isLocal(show)){
 				show.idle = mc.thePlayer != null && mc.thePlayer.getItemInUse() == null ? show.idle + 1 : 0;
 				if (show.idle > 40) stop(show);
 			}
 			if (!show.fired && show.stopAt < 0 && anim > WAIT_LIMIT) stop(show);
-			boolean over = show.stopAt >= 0 ? anim > show.stopAt + 1.2D : t > ArsenalScene.END;
+			boolean over = show.stopAt >= 0 ? anim > show.stopAt + 1.2D : t > (show.quick ? ArsenalScene.QUICK_BURST + 3.0D : ArsenalScene.END);
 			if (over){
 				am2.LogHelper.info("Arsenal show over at tick %d", show.ticks);
 				if (isLocal(show)) ArsenalCamera.end(mc);
@@ -338,14 +384,15 @@ public final class ArsenalRenderer {
 			gatherFocus(world, show);
 			return;
 		}
-		double[] found = new double[96];
+		double[] found = new double[180];
 		int n = 0;
 		for (Object each : world.loadedEntityList){
 			if (!(each instanceof EntityLivingBase) || ((Entity)each).isDead || ((Entity)each).getEntityId() == show.casterId) continue;
 			Entity e = (Entity)each;
 			double dx = e.posX - show.ox, dz = e.posZ - show.oz;
 			double x = dx * show.rx + dz * show.rz, z = dx * show.fx + dz * show.fz;
-			if (Math.abs(x) > FIELD_WIDE || z < ArsenalScene.FIELD_NEAR - 6 || z > ArsenalScene.FIELD_FAR + 4) continue;
+			if (Math.abs(x) > (show.burst ? ArsenalScene.FIELD_SIDE : ArsenalScene.OLD_SIDE) + 4 || z < ArsenalScene.FIELD_NEAR - 6
+					|| z > (show.burst ? ArsenalScene.FIELD_FAR : ArsenalScene.OLD_FAR) + 4) continue;
 			if (n + 3 > found.length) break;
 			found[n++] = x;
 			found[n++] = e.posY + e.height * 0.6D - show.oy;
@@ -416,8 +463,16 @@ public final class ArsenalRenderer {
 	static final class View {
 		double cx, cy, cz, rightX, rightY, rightZ, upX, upY, upZ, reach;
 		float partial;
+		/** The camera itself, from the point everything is drawn from: apart from it in third person. */
+		double ex, ey, ez;
 		/** Set by place(): the centre relative to the camera, pulled in if too far, and the factor that shrank it. */
 		double px, py, pz, k;
+
+		/** Blocks from the camera to a world point. */
+		double away(double x, double y, double z){
+			double dx = x - cx - ex, dy = y - cy - ey, dz = z - cz - ez;
+			return Math.sqrt(dx * dx + dy * dy + dz * dz);
+		}
 
 		/** A world point, relative to the camera. Beyond the far plane it moves along its line of sight, and so must the size. */
 		void place(double x, double y, double z){
@@ -441,6 +496,9 @@ public final class ArsenalRenderer {
 		view.cx = eye.lastTickPosX + (eye.posX - eye.lastTickPosX) * event.partialTicks;
 		view.cy = eye.lastTickPosY + (eye.posY - eye.lastTickPosY) * event.partialTicks;
 		view.cz = eye.lastTickPosZ + (eye.posZ - eye.lastTickPosZ) * event.partialTicks;
+		view.ex = ActiveRenderInfo.objectX;
+		view.ey = ActiveRenderInfo.objectY;
+		view.ez = ActiveRenderInfo.objectZ;
 		view.rightX = ActiveRenderInfo.rotationX;
 		view.rightY = 0;
 		view.rightZ = ActiveRenderInfo.rotationZ;
@@ -458,6 +516,7 @@ public final class ArsenalRenderer {
 		GL11.glEnable(GL11.GL_DEPTH_TEST);
 		GL11.glColor4f(1, 1, 1, 1);
 		try {
+			ArsenalSky.draw(mc, view, SHOWS);
 			for (Show show : SHOWS){
 				if (mc.theWorld.provider.dimensionId != show.dimension) continue;
 				Ground ground = new Ground(mc.theWorld, show);
@@ -465,25 +524,41 @@ public final class ArsenalRenderer {
 				double fade = show.stopAt < 0 ? 1.0D : 1.0D - ArsenalScene.smooth((show.anim(event.partialTicks) - show.stopAt) / 0.8D);
 				if (fade <= 0.01D) continue;
 				launch(show, t, ground);
-				show.aimGround = ground.ground(show.aimSide, show.aimDist);
+				if (Double.isNaN(show.landed)){
+					show.aimGround = ground.ground(show.aimSide, show.aimDist);
+					if (t >= ArsenalScene.IMPACT){
+						show.landed = show.aimGround;
+						double fx = show.wx(show.aimSide, show.aimDist) - view.cx, fz = show.wz(show.aimSide, show.aimDist) - view.cz, away = Math.sqrt(fx * fx + fz * fz);
+						if (show.burst && !show.quick && away < 200.0D) am2.spell.flight.FlightClient.shake((show.infinite ? 1.1D : 0.8D) * (1.0D - away / 260.0D));
+					}
+				}
+				ArsenalRift.interior(mc, view, show, t, fade);
 				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 				GL11.glDepthMask(true);
 				GL11.glEnable(GL11.GL_ALPHA_TEST);
 				GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
 				swords(mc, view, show, t, fade, false);
 				swords(mc, view, show, t, fade, true);
-				ArsenalFinale.giant(mc, view, show, t, fade);
+				if (show.debris != null) show.debris.draw(mc, view, t, fade);
+				if (!show.quick) ArsenalFinale.giant(mc, view, show, t, fade);
 				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 				GL11.glDepthMask(false);
 				GL11.glDisable(GL11.GL_ALPHA_TEST);
-				ArsenalFinale.clouds(mc, view, show, t, fade);
+				abysses(mc, view, show, t, fade);
+				if (!show.quick) ArsenalFinale.clouds(mc, view, show, t, fade);
 				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 				GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
 				GL11.glPolygonOffset(-1.0F, -2.0F);
+				ArsenalSky.halo(mc, view, show, t, fade);
 				lights(mc, view, show, t, fade);
 				ArsenalImpacts.lights(mc, view, show, t, fade);
+				ArsenalImpacts.bursts(mc, view, show, t, fade);
+				steering(mc, view, show, t, fade);
 				ArsenalChainLights.lights(mc, view, show, fade);
-				ArsenalFinale.lights(mc, view, show, t, fade);
+				if (!show.quick){
+					ArsenalFinale.lights(mc, view, show, t, fade);
+					ArsenalRift.lights(mc, view, show, t, fade);
+				}
 				GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 			}
 		} finally {
@@ -499,11 +574,13 @@ public final class ArsenalRenderer {
 
 	/** Settles where every volley that has just left its gate goes. */
 	private static void launch(Show show, double t, Ground ground){
-		for (Gate gate : show.scene.gates)
+		for (Gate gate : show.scene.gates){
+			if (!show.uses(gate)) continue;
 			for (Shot shot : gate.shots){
 				if (shot.t > t) break;
 				shot.resolve(ground, show.focus >= 0);
 			}
+		}
 	}
 
 	// the swords
@@ -516,10 +593,10 @@ public final class ArsenalRenderer {
 		double anim = show.anim(view.partial);
 		for (int g = 0; g < scene.gates.size(); g++){
 			Gate gate = scene.gates.get(g);
-			if (gate.sword < 0 || gate.sword >= show.layers.length) continue;
+			if (gate.sword < 0 || gate.sword >= show.layers.length || !show.uses(gate)) continue;
 			Layer[] layers = show.layers[gate.sword];
 			double open = ArsenalScene.open(gate, t);
-			double rising = ArsenalScene.rise(gate, t);
+			double rising = show.quick ? -1.0D : ArsenalScene.rise(gate, t);
 			// the last sword rises to the storm
 			if (rising >= 0 && rising < ArsenalScene.RISE_TIME && fade > 0.02D) ArsenalFinale.risingSword(tess, view, show, gate, layers, fromBlocks, rising, fade);
 			// the sword that waits in the gate, and comes out between volleys
@@ -534,21 +611,33 @@ public final class ArsenalRenderer {
 				}
 				double since = t - (last != null ? last.t : gate.opens + 0.18D);
 				if (!(last == null && since < 0)){
-					double shown = ArsenalScene.EMERGE * ArsenalScene.smooth((since - (last != null ? 0.12D : 0.0D)) / 0.38D) * open;
+					double shown = ArsenalScene.EMERGE * ArsenalScene.smooth((since - (last != null ? 0.12D : 0.0D)) / (last != null || show.fired ? 0.38D : 1.3D)) * open;
 					double dx = gate.wx, dy = gate.wy, dz = gate.wz;
+					// the sentence: before the first volley every blade turns to where the king points, from the middle out
+					double turned = show.fired ? ArsenalScene.smooth((t - ArsenalScene.FIRE_AT - gate.far * 0.16D) / 0.24D) : 0.0D;
+					if (turned > 0.0D){
+						double[] to = ArsenalScene.unit(show.aimSide + gate.x * 0.25D - gate.x, show.aimGround - gate.y, show.aimDist - gate.z);
+						dx = gate.wx * (1 - turned) + to[0] * turned;
+						dy = gate.wy * (1 - turned) + to[1] * turned;
+						dz = gate.wz * (1 - turned) + to[2] * turned;
+					}
 					if (next != null && next.t - t < 0.35D && next.resolved){
 						double turn = ArsenalScene.smooth(1 - (next.t - t) / 0.35D);
-						double[] aim = ArsenalScene.unit(gate.wx * (1 - turn) + next.dx * turn, gate.wy * (1 - turn) + next.dy * turn,
-								gate.wz * (1 - turn) + next.dz * turn);
+						double[] aim = ArsenalScene.unit(dx * (1 - turn) + next.dx * turn, dy * (1 - turn) + next.dy * turn, dz * (1 - turn) + next.dz * turn);
 						dx = aim[0];
 						dy = aim[1];
 						dz = aim[2];
 					}
 					if (shown > 0.03D){
-						double length = ArsenalScene.LENGTH * shown;
+						double[] straight = ArsenalScene.unit(dx, dy, dz);
+						dx = straight[0];
+						dy = straight[1];
+						dz = straight[2];
+						double length = ArsenalScene.LENGTH * shown - 0.9D * kick(gate, t);
 						double wobble = Math.sin(anim * 31 + g) * 0.03D;
 						sword(tess, view, layers, fromBlocks, show.wx(gate.x, gate.z) + (wobble + dx * length) * 1, show.oy + gate.y + dy * length + wobble,
-								show.wz(gate.x, gate.z) + dz * length, wx(show, dx, dz), dy, wz(show, dx, dz), length, 1.0F + (float)(0.5D * ArsenalScene.wave(gate, t)), (float)fade);
+								show.wz(gate.x, gate.z) + dz * length, wx(show, dx, dz), dy, wz(show, dx, dz), Math.max(0.3D, length), 1.0F + (float)(0.5D * ArsenalScene.wave(gate, t)), (float)fade,
+								0.65D * Math.sin(anim * 0.9D + g * 1.7D) * (1 - turned), false);
 					}
 				}
 			}
@@ -561,16 +650,64 @@ public final class ArsenalRenderer {
 					double done = Math.min(shot.dist, (t - shot.t) * ArsenalScene.SPEED + ArsenalScene.LENGTH * 0.45D);
 					double lx = gate.x + shot.dx * done, ly = gate.y + shot.dy * done, lz = gate.z + shot.dz * done;
 					sword(tess, view, layers, fromBlocks, show.wx(lx, lz), show.oy + ly, show.wz(lx, lz), wx(show, shot.dx, shot.dz), shot.dy, wz(show, shot.dx, shot.dz),
-							ArsenalScene.LENGTH, 1.12F, (float)fade);
-				}else if (shot.ground && passed < ArsenalScene.stay(shot)){
+							ArsenalScene.LENGTH, 1.12F, (float)fade, (t - shot.t) * 9.0D + g, false);
+				}else if (shot.ground && t < show.gone(shot)){
+					double gone = show.gone(shot);
 					double lx = shot.tx + shot.dx * 1.3D, ly = shot.ty + shot.dy * 1.3D, lz = shot.tz + shot.dz * 1.3D;
-					float dim = (float)(1.15D - 0.53D * ArsenalScene.smooth(passed / 1.2D));
-					float alpha = (float)(1.0D - ArsenalScene.smooth((passed - (ArsenalScene.stay(shot) - ArsenalScene.DUST)) / (ArsenalScene.DUST * 0.8D)));
+					// before it goes off the blade lights up
+					float dim = (float)(1.15D - 0.35D * ArsenalScene.smooth(passed / 1.2D) + (show.burst ? 0.9D * ArsenalScene.smooth(1.0D - (gone - t) / 0.5D) : 0.0D));
+					float alpha = show.burst ? 1.0F : (float)(1.0D - ArsenalScene.smooth((t - gone + ArsenalScene.DUST) / (ArsenalScene.DUST * 0.8D)));
 					sword(tess, view, layers, fromBlocks, show.wx(lx, lz), show.oy + ly, show.wz(lx, lz), wx(show, shot.dx, shot.dz), shot.dy, wz(show, shot.dx, shot.dz),
-							ArsenalScene.LENGTH, dim, alpha * (float)fade);
+							ArsenalScene.LENGTH, dim, alpha * (float)fade, g * 2.399D + shot.t * 7.0D, true);
 				}
 			}
 		}
+		tess.draw();
+	}
+
+	/** The push a gate gives when it throws a sword: 1 at once, gone in a fifth of a second. */
+	static double kick(Gate gate, double t){
+		double since = 9.0D;
+		for (Shot shot : gate.shots){
+			if (shot.t > t) break;
+			since = t - shot.t;
+		}
+		return since > 0.6D ? 0.0D : Math.exp(-since / 0.10D);
+	}
+
+	/** The dark behind every gate: seen through it, not the sky but a deep place. */
+	private static void abysses(Minecraft mc, View view, Show show, double t, double fade){
+		mc.getTextureManager().bindTexture(ABYSS);
+		Tessellator tess = Tessellator.instance;
+		tess.startDrawingQuads();
+		double anim = show.anim(view.partial);
+		for (Gate gate : show.scene.gates){
+			if (!show.uses(gate)) continue;
+			double open = ArsenalScene.open(gate, t);
+			if (open <= 0.02D) continue;
+			double x = show.wx(gate.x, gate.z), y = show.oy + gate.y, z = show.wz(gate.x, gate.z), back = 0.05D + 0.5D * kick(gate, t);
+			double fx = face(show, gate.fx, gate.fz), fz = face2(show, gate.fx, gate.fz);
+			double dist = view.away(x, y, z);
+			disc(tess, view, x - fx * back, y - gate.fy * back, z - fz * back, gate.radius * open, gate.spin - anim * 0.5D, fx, gate.fy, fz, WHITE,
+					0.94D * open * fade * ArsenalScene.smooth((dist - 5.0D) / 9.0D), false, 0);
+		}
+		tess.draw();
+	}
+
+	/** The mark on the ground that follows where the caster looks while the giant can still be aimed. Only they see it. */
+	private static void steering(Minecraft mc, View view, Show show, double t, double fade){
+		if (!show.burst || show.quick || show.focus >= 0 || !show.fired || !isLocal(show)) return;
+		double force = ArsenalScene.smooth((t - ArsenalScene.FIRE_AT - 0.2D) / 0.4D) * (1.0D - ArsenalScene.smooth((t - ArsenalScene.CLOSE_FROM - 0.4D) / 0.6D)) * fade;
+		if (force <= 0.01D) return;
+		double x = show.wx(show.aimSide, show.aimDist), y = show.oy + show.aimGround, z = show.wz(show.aimSide, show.aimDist), anim = show.anim(view.partial);
+		Tessellator tess = Tessellator.instance;
+		mc.getTextureManager().bindTexture(GATE);
+		tess.startDrawingQuads();
+		disc(tess, view, x, y + 0.2D, z, 9.0D, anim * 1.3D, 1, 0, 0, EMBER, 0.75D * force, false, 1);
+		tess.draw();
+		mc.getTextureManager().bindTexture(STREAK);
+		tess.startDrawingQuads();
+		streak(tess, view, x, y, z, 0, -1, 0, 42.0D, 0.9D, EMBER, 0.65D * force * (0.8D + 0.2D * Math.sin(anim * 6)));
 		tess.draw();
 	}
 
@@ -590,6 +727,15 @@ public final class ArsenalRenderer {
 	 */
 	static void sword(Tessellator tess, View view, Layer[] layers, boolean fromBlocks, double tipX, double tipY, double tipZ,
 			double dirX, double dirY, double dirZ, double length, float bright, float alpha){
+		sword(tess, view, layers, fromBlocks, tipX, tipY, tipZ, dirX, dirY, dirZ, length, bright, alpha, 0.0D, false);
+	}
+
+	/**
+	 * The same, turned around its own length by an angle. Near the camera it is a solid thing with a thickness and keeps
+	 * that angle ({@code planted}: from the world, not from the viewer); farther away it flattens and faces the camera.
+	 */
+	static void sword(Tessellator tess, View view, Layer[] layers, boolean fromBlocks, double tipX, double tipY, double tipZ,
+			double dirX, double dirY, double dirZ, double length, float bright, float alpha, double angle, boolean planted){
 		if (alpha <= 0.01F) return;
 		double n = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
 		if (n < 1.0E-6D) return;
@@ -599,12 +745,38 @@ public final class ArsenalRenderer {
 		double midX = tipX - dirX * length / 2, midY = tipY - dirY * length / 2, midZ = tipZ - dirZ * length / 2;
 		view.place(midX, midY, midZ);
 		// the side to the viewer: across the direction and the line of sight
-		double sx = dirY * view.pz - dirZ * view.py, sy = dirZ * view.px - dirX * view.pz, sz = dirX * view.py - dirY * view.px;
+		double lx = view.px - view.ex, ly = view.py - view.ey, lz = view.pz - view.ez;
+		double sx = dirY * lz - dirZ * ly, sy = dirZ * lx - dirX * lz, sz = dirX * ly - dirY * lx;
 		double sn = Math.sqrt(sx * sx + sy * sy + sz * sz);
 		if (sn < 1.0E-9D) return;
 		sx /= sn;
 		sy /= sn;
 		sz /= sn;
+		double away = Math.sqrt(lx * lx + ly * ly + lz * lz);
+		// one that flies past the eye must not cover what the caster aims at
+		if (!planted) alpha *= (float)ArsenalScene.smooth((away - 4.0D) / 7.0D);
+		if (alpha <= 0.01F) return;
+		double solid = view.k < 1.0D ? 0.0D : ArsenalBlades.solid(away);
+		double shade = 1.0D;
+		if (solid > 0.0D){
+			double nx = dirY * sz - dirZ * sy, ny = dirZ * sx - dirX * sz, nz = dirX * sy - dirY * sx;
+			double a = angle;
+			if (planted){
+				// the angle is measured from a direction of the world: find it from the side that faces the camera
+				double[] flat = ArsenalScene.unit(dirZ, 0.0D, -dirX);
+				a += Math.atan2(flat[0] * nx + flat[1] * ny + flat[2] * nz, flat[0] * sx + flat[1] * sy + flat[2] * sz);
+			}
+			// both faces are the same, so the short way round is enough when it flattens
+			a -= Math.PI * Math.round(a / Math.PI);
+			a *= solid;
+			double c = Math.cos(a), s = Math.sin(a);
+			sx = sx * c + nx * s;
+			sy = sy * c + ny * s;
+			sz = sz * c + nz * s;
+			double fx = dirY * sz - dirZ * sy, fy = dirZ * sx - dirX * sz, fz = dirX * sy - dirY * sx;
+			shade = 1.0D - solid * 0.34D * (1.0D - Math.abs(fx * 0.36D + fy * 0.74D + fz * 0.57D));
+		}
+		bright *= (float)shade;
 		double h = length * view.k / (2 * SQRT2);
 		double inv = 1.0D / SQRT2;
 		// the icon's right edge and its upper edge, in the plane of the blade
@@ -612,6 +784,10 @@ public final class ArsenalRenderer {
 		double eyX = (dirX + sx) * inv, eyY = (dirY + sy) * inv, eyZ = (dirZ + sz) * inv;
 		for (Layer layer : layers){
 			if (layer.blocks != fromBlocks) continue;
+			if (solid > 0.0D && layer.outline != null){
+				ArsenalBlades.draw(tess, view, layer, exX * h, exY * h, exZ * h, eyX * h, eyY * h, eyZ * h, solid, bright, alpha);
+				continue;
+			}
 			tess.setColorRGBA_F(Math.min(1.0F, layer.red * bright), Math.min(1.0F, layer.green * bright), Math.min(1.0F, layer.blue * bright), alpha);
 			tess.addVertexWithUV(view.px + (-exX - eyX) * h, view.py + (-exY - eyY) * h, view.pz + (-exZ - eyZ) * h, layer.minU, layer.maxV);
 			tess.addVertexWithUV(view.px + (exX - eyX) * h, view.py + (exY - eyY) * h, view.pz + (exZ - eyZ) * h, layer.maxU, layer.maxV);
@@ -632,6 +808,7 @@ public final class ArsenalRenderer {
 		mc.getTextureManager().bindTexture(GATE);
 		tess.startDrawingQuads();
 		for (Fake fake : scene.fakes){
+			if (fake.opens > scene.limit) continue;
 			double open = ArsenalScene.smooth((t - fake.opens) / 0.5D) * (1.0D - ArsenalScene.smooth((t - ArsenalScene.CLOSE_FROM - 0.6D) / 0.9D));
 			if (open <= 0.02D) continue;
 			disc(tess, view, show.wx(fake.x, fake.z), show.oy + fake.y, show.wz(fake.x, fake.z), fake.radius * open, fake.spin + anim * 0.7D,
@@ -639,20 +816,27 @@ public final class ArsenalRenderer {
 		}
 		for (Gate gate : scene.gates){
 			double open = ArsenalScene.open(gate, t);
-			if (open <= 0.01D) continue;
+			if (open <= 0.01D || !show.uses(gate)) continue;
+			double kick = kick(gate, t);
 			double age = t - gate.opens;
 			double wave = ArsenalScene.wave(gate, t);
 			double gx = show.wx(gate.x, gate.z), gy = show.oy + gate.y, gz = show.wz(gate.x, gate.z);
-			double dist = Math.sqrt((gx - view.cx) * (gx - view.cx) + (gy - view.cy) * (gy - view.cy) + (gz - view.cz) * (gz - view.cz));
+			double dist = view.away(gx, gy, gz);
 			double near = 0.45D + 0.55D * ArsenalScene.smooth((dist - 14.0D) / 46.0D);
 			double alpha = open * (0.74D + 0.45D * wave + 0.5D * Math.exp(-age / 0.2D)) * near * fade;
 			// ready and waiting: the gates breathe
 			if (waiting && t > ArsenalScene.OPEN_TO) alpha *= 0.9D + 0.1D * Math.sin(anim * 2.6D + gate.spin * 3);
-			double radius = gate.radius * (0.35D + 0.65D * open) * (1 + 0.25D * wave);
+			double radius = gate.radius * (0.35D + 0.65D * open) * (1 + 0.25D * wave + 0.16D * kick);
 			double spin = gate.spin + anim * 1.1D;
 			double fxw = face(show, gate.fx, gate.fz), fzw = face2(show, gate.fx, gate.fz);
-			disc(tess, view, gx, gy, gz, radius, spin, fxw, gate.fy, fzw, GOLD, alpha * 0.85D, false, 0);
-			if (dist < 70.0D) disc(tess, view, gx, gy, gz, radius * 0.58D, spin, fxw, gate.fy, fzw, PALE, alpha * 0.55D, true, 0);
+			disc(tess, view, gx, gy, gz, radius, spin, fxw, gate.fy, fzw, GOLD, alpha, false, 0);
+			// two more behind it, smaller and slower, give the hole its depth
+			if (dist < 90.0D)
+				for (int k = 1; k <= 2; k++){
+					double back = k * 0.95D + 0.9D * kick;
+					disc(tess, view, gx - fxw * back, gy - gate.fy * back, gz - fzw * back, radius * (1.0D - 0.27D * k), spin, fxw, gate.fy, fzw, k == 1 ? GOLD : EMBER,
+							alpha * (0.62D - 0.12D * k), k == 1, 0);
+				}
 		}
 		tess.draw();
 
@@ -660,6 +844,7 @@ public final class ArsenalRenderer {
 		mc.getTextureManager().bindTexture(GLOW);
 		tess.startDrawingQuads();
 		for (Gate gate : scene.gates){
+			if (!show.uses(gate)) continue;
 			double age = t - gate.opens;
 			double wave = ArsenalScene.wave(gate, t);
 			double gx = show.wx(gate.x, gate.z), gy = show.oy + gate.y, gz = show.wz(gate.x, gate.z);
@@ -693,6 +878,7 @@ public final class ArsenalRenderer {
 		for (Gate gate : scene.gates){
 			for (Shot shot : gate.shots){
 				if (shot.t > t) break;
+				if (!show.uses(gate)) break;
 				if (t - shot.t < 0.14D){
 					double f = (t - shot.t) / 0.14D;
 					double x = gate.x + gate.wx * 1.5D, z = gate.z + gate.wz * 1.5D;
@@ -725,9 +911,19 @@ public final class ArsenalRenderer {
 		}
 		tess.draw();
 
-		// rings on the ground where the swords landed
+		// rings on the ground where the swords landed, and the ripple of a gate that has just thrown one
 		mc.getTextureManager().bindTexture(WAVE);
 		tess.startDrawingQuads();
+		for (Gate gate : scene.gates){
+			if (!show.uses(gate)) continue;
+			for (Shot shot : gate.shots){
+				if (shot.t > t) break;
+				double q = (t - shot.t) / 0.38D;
+				if (q >= 1.0D) continue;
+				disc(tess, view, show.wx(gate.x, gate.z), show.oy + gate.y, show.wz(gate.x, gate.z), gate.radius * (0.4D + 1.5D * q), 0.0D, face(show, gate.fx, gate.fz), gate.fy,
+						face2(show, gate.fx, gate.fz), PALE, 0.8D * (1 - q) * (1 - q) * fade, false, 0);
+			}
+		}
 		for (Gate gate : scene.gates){
 			for (Shot shot : gate.shots){
 				if (shot.t > t) break;
@@ -819,7 +1015,8 @@ public final class ArsenalRenderer {
 		dirY /= n;
 		dirZ /= n;
 		view.place(x - dirX * length / 2, y - dirY * length / 2, z - dirZ * length / 2);
-		double sx = dirY * view.pz - dirZ * view.py, sy = dirZ * view.px - dirX * view.pz, sz = dirX * view.py - dirY * view.px;
+		double lx = view.px - view.ex, ly = view.py - view.ey, lz = view.pz - view.ez;
+		double sx = dirY * lz - dirZ * ly, sy = dirZ * lx - dirX * lz, sz = dirX * ly - dirY * lx;
 		double sn = Math.sqrt(sx * sx + sy * sy + sz * sz);
 		if (sn < 1.0E-9D) return;
 		double side = Math.max(width, Math.sqrt(view.px * view.px + view.py * view.py + view.pz * view.pz) / view.k * 0.0022D) * view.k / sn;

@@ -52,12 +52,20 @@ import java.util.UUID;
  */
 public final class ArcaneHand {
 	/** TK_ACTION: the caster throws or turns the wheel; a held player struggles. */
-	public static final byte THROW = 0, WHEEL = 1, STRUGGLE = 2, DISMEMBER = 3;
+	public static final byte THROW = 0, WHEEL = 1, STRUGGLE = 2, DISMEMBER = 3, SLAM = 4;
 	public static final int DEFAULT_COLOR = 0xCC4CB3;
 
 	private static final class Hold {
 		boolean colossus;
-		byte gesture;
+		/** The Colossus Hand: how the hold ended, what it is doing, since when, and the ground it strikes. */
+		byte gesture, phase;
+		long phaseSince;
+		double[] ground;
+		/** Blows given while holding a boss, which wear the hand, and when each creature was last hit by what is swung. */
+		int blows;
+		boolean boss;
+		double span;
+		final Map<Integer, Long> clubbed = new HashMap<Integer, Long>();
 		EntityPlayerMP caster;
 		World world;
 		final List<Entity> targets = new ArrayList<Entity>();
@@ -155,7 +163,7 @@ public final class ArcaneHand {
 		if (wait != null && now < wait && wait - now <= HandRules.AFTER_THROW) return true;
 		// pressed as something comes in: that is caught first, whatever lies under the aim
 		if (catchComing(caster, stack)) return true;
-		double range = HandRules.range(SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0));
+		double range = reach(stack);
 		Entity aimed = aim(caster, range);
 		if (aimed != null && !mayGrab(caster, aimed)){
 			warn(caster, now, aimed instanceof EntityPlayer ? "am2.telekinesis.playerProtected" : "am2.telekinesis.cantGrab");
@@ -168,6 +176,11 @@ public final class ArcaneHand {
 		return true;
 	}
 
+	private static double reach(ItemStack stack){
+		int modifiers = SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0);
+		return grand ? ColossusRules.range(modifiers) : HandRules.range(modifiers);
+	}
+
 	/**
 	 * The hand closes on something.
 	 *
@@ -176,7 +189,7 @@ public final class ArcaneHand {
 	private static Hold start(EntityPlayerMP caster, ItemStack stack, Entity aimed, double near){
 		UUID id = caster.getUniqueID();
 		long now = caster.worldObj.getTotalWorldTime();
-		double range = HandRules.range(SpellUtils.instance.countModifiers(SpellModifiers.RANGE, stack, 0));
+		double range = reach(stack);
 		Hold hold = new Hold();
 		hold.colossus = grand;
 		hold.caster = caster;
@@ -187,7 +200,7 @@ public final class ArcaneHand {
 		hold.velocityModifiers = SpellUtils.instance.countModifiers(SpellModifiers.VELOCITY_ADDED, stack, 0);
 		hold.damageBonus = SpellUtils.instance.countModifiers(SpellModifiers.DAMAGE, stack, 0) == 0 ? 0
 				: (float)SpellUtils.instance.getModifiedDouble_Add(0, stack, caster, aimed, caster.worldObj, 0, SpellModifiers.DAMAGE);
-		hold.refreshed = hold.started = now;
+		hold.refreshed = hold.started = hold.phaseSince = now;
 		hold.crushParts = grand ? SpellUtils.instance.countModifiers(SpellModifiers.DISMEMBERING_LEVEL, stack, 0) : 0;
 		hold.crush = hold.crushParts > 0;
 		hold.targets.add(aimed);
@@ -195,7 +208,10 @@ public final class ArcaneHand {
 		else area(caster, stack, hold.targets, aimed, now);
 		double[] centre = centre(aimed);
 		double dx = centre[0] - caster.posX, dy = centre[1] - (caster.posY + caster.getEyeHeight()), dz = centre[2] - caster.posZ;
-		hold.distance = HandRules.wheel(near > 0 ? near : Math.sqrt(dx * dx + dy * dy + dz * dz), 0, range);
+		double away = near > 0 ? near : Math.sqrt(dx * dx + dy * dy + dz * dz);
+		hold.span = isCargo(aimed) ? 0.3D : aimed instanceof EntityHeldBlock && hold.targets.size() > 1 ? 1.5D : ColossusRules.span(Bodies.width(aimed), Bodies.height(aimed));
+		hold.boss = grand && ColossusBlows.boss(aimed);
+		hold.distance = grand && !isCargo(aimed) && !(aimed instanceof EntityHeldProjectile) ? ColossusRules.wheel(away, 0, hold.span, range) : HandRules.wheel(away, 0, range);
 		if (aimed instanceof EntityHeldProjectile) ((EntityHeldProjectile)aimed).point(look(caster));
 		HOLDS.put(id, hold);
 		show(hold, true);
@@ -337,8 +353,10 @@ public final class ArcaneHand {
 		Hold hold = HOLDS.get(caster.getUniqueID());
 		if (hold == null) return;
 		if (action == WHEEL){
-			hold.distance = HandRules.wheel(hold.distance, notches, hold.range);
+			hold.distance = strong(hold) ? ColossusRules.wheel(hold.distance, notches, hold.span, hold.range) : HandRules.wheel(hold.distance, notches, hold.range);
 			show(hold, true);
+		}else if (strong(hold)){
+			if (caster.worldObj.getTotalWorldTime() - hold.started >= 4) order(hold, action);
 		}else if (action == THROW){
 			// a throw needs the thing to have been held for a moment, so one click cannot grab and throw
 			if (caster.worldObj.getTotalWorldTime() - hold.started < 2) return;
@@ -354,13 +372,139 @@ public final class ArcaneHand {
 		}
 	}
 
+	/** Whether this is the Colossus Hand with something it can swing, not a handful of items or a caught shot. */
+	private static boolean strong(Hold hold){
+		if (!hold.colossus) return false;
+		for (Entity target : hold.targets)
+			if (target instanceof EntityLivingBase || target instanceof EntityHeldBlock) return true;
+		return false;
+	}
+
+	/** The caster's order to the Colossus Hand; the one it is carrying out is finished first. */
+	private static void order(Hold hold, byte action){
+		if (hold.phase != ColossusRules.HOLD || hold.world.getTotalWorldTime() - hold.phaseSince < ColossusRules.REST_TICKS) return;
+		EntityPlayerMP caster = hold.caster;
+		if (action == THROW){
+			phase(hold, ColossusRules.WIND);
+			caster.worldObj.playSoundAtEntity(caster, "arsmagica2:guardian.earth.whoosh", 0.7F, 0.8F);
+		}else if (action == SLAM){
+			double[] eye = {caster.posX, caster.posY + caster.getEyeHeight(), caster.posZ};
+			double[] ground = ColossusBlows.ground(caster, eye, look(caster), centre(hold.targets.get(0)), hold.span, hold.range);
+			if (ground == null || !charge(caster, ColossusRules.SLAM_COST)) return;
+			hold.ground = ground;
+			phase(hold, ColossusRules.SLAM);
+			caster.worldObj.playSoundAtEntity(caster, "arsmagica2:guardian.earth.whoosh", 0.9F, 0.65F);
+		}else if (action == DISMEMBER){
+			// tearing apart is paid for by the health of each; a plain crush has one price
+			if (!hold.crush && !charge(caster, ColossusRules.CRUSH_COST)) return;
+			phase(hold, ColossusRules.CRUSH);
+			caster.worldObj.playSoundAtEntity(caster, "arsmagica2:guardian.earth.gather", 0.8F, 1.3F);
+		}
+	}
+
+	private static void phase(Hold hold, byte phase){
+		hold.phase = phase;
+		hold.phaseSince = hold.world.getTotalWorldTime();
+		show(hold, true);
+	}
+
+	/**
+	 * One tick of what the Colossus Hand is carrying out.
+	 *
+	 * @return true when the hold is over
+	 */
+	private static boolean carryOut(Hold hold){
+		if (hold.phase == ColossusRules.HOLD) return false;
+		long at = hold.world.getTotalWorldTime() - hold.phaseSince;
+		if (hold.phase == ColossusRules.WIND){
+			if (at < ColossusRules.WIND_TICKS) return false;
+			throwAll(hold.caster, hold);
+			return true;
+		}
+		if (hold.phase == ColossusRules.SLAM){
+			if (at == ColossusRules.RAISE_TICKS + ColossusRules.FALL_TICKS) strike(hold);
+			if (at >= ColossusRules.SLAM_TICKS) phase(hold, ColossusRules.HOLD);
+			return false;
+		}
+		if (at == ColossusRules.CRUSH_TICKS - 2) crush(hold);
+		if (hold.targets.isEmpty()) return true;
+		if (at >= ColossusRules.CRUSH_TICKS){
+			hold.gesture = ColossusRules.RELEASED;
+			phase(hold, ColossusRules.HOLD);
+		}
+		return false;
+	}
+
+	/** What is held meets the ground: it is hurt, and so is everyone near; the hand leaves its print. */
+	private static void strike(Hold hold){
+		double[] g = hold.ground;
+		EntityPlayerMP caster = hold.caster;
+		Impacts.fx(hold.world, Impacts.SLAM, g[0], g[1], g[2], hold.span, hold.targets.get(0).getEntityId(), hold.color, hold.world.getBlock((int)Math.floor(g[0]), (int)Math.floor(g[1] - 0.01D), (int)Math.floor(g[2])),
+				hold.world.getBlockMetadata((int)Math.floor(g[0]), (int)Math.floor(g[1] - 0.01D), (int)Math.floor(g[2])));
+		hold.world.playSoundEffect(g[0], g[1], g[2], "arsmagica2:guardian.earth.impact", 2.0F, (float)(1.0D - 0.05D * Math.min(5.0D, hold.span)));
+		for (Entity target : new ArrayList<Entity>(hold.targets))
+			if (target instanceof EntityLivingBase)
+				ColossusBlows.hurt(caster, target, ColossusRules.slamDamage(((EntityLivingBase)target).getMaxHealth(), ColossusBlows.boss(target)) + hold.damageBonus);
+		ColossusBlows.area(caster, hold.world, g[0], g[1], g[2], hold.span, hold.damageBonus, hold.targets);
+		double yaw = Math.atan2(-(g[0] - caster.posX), g[2] - caster.posZ);
+		Entity first = hold.targets.get(0);
+		ColossusBlows.print(caster, hold.world, g, yaw, first instanceof EntityHeldBlock ? 2.0D : ColossusRules.size(Bodies.width(first), Bodies.height(first)));
+		hold.blows++;
+	}
+
+	/** The fingers close: with Dismembering what can be is torn apart, the rest is only crushed and stays held. */
+	private static void crush(Hold hold){
+		EntityPlayerMP caster = hold.caster;
+		for (Entity target : new ArrayList<Entity>(hold.targets)){
+			if (target.isDead) continue;
+			double[] at = centre(target);
+			if (target instanceof EntityHeldBlock){
+				Impacts.fx(hold.world, Impacts.CRUSH, at[0], at[1], at[2], 0.8D, target.getEntityId(), hold.color, ((EntityHeldBlock)target).block(), ((EntityHeldBlock)target).meta());
+				((EntityHeldBlock)target).shatter();
+				hold.targets.remove(target);
+				continue;
+			}
+			if (!(target instanceof EntityLivingBase)) continue;
+			EntityLivingBase living = (EntityLivingBase)target;
+			Impacts.fx(hold.world, Impacts.CRUSH, at[0], at[1], at[2], ColossusRules.span(Bodies.width(living), Bodies.height(living)), living.getEntityId(), hold.color, null, 0);
+			if (hold.crush && dismember(caster, hold, living)){
+				if (living.isDead || living.getHealth() <= 0) hold.targets.remove(target);
+				continue;
+			}
+			ColossusBlows.hurt(caster, living, ColossusRules.crushDamage(living.getMaxHealth(), ColossusBlows.boss(living)) + hold.damageBonus);
+			if (living.isDead || living.getHealth() <= 0) hold.targets.remove(target);
+		}
+		hold.world.playSoundAtEntity(caster, "arsmagica2:guardian.earth.crack", 1.0F, 0.8F);
+		hold.gesture = ColossusRules.CRUSHED;
+		hold.blows++;
+	}
+
+	/** What is swung fast enough hits whoever it goes through. */
+	private static void club(Hold hold, Entity body){
+		double speed = Math.sqrt(body.motionX * body.motionX + body.motionY * body.motionY + body.motionZ * body.motionZ);
+		if (speed < ColossusRules.CLUB_SPEED || hold.world.getTotalWorldTime() - hold.started < 8) return;
+		long now = hold.world.getTotalWorldTime();
+		for (Object o : hold.world.getEntitiesWithinAABBExcludingEntity(body, Bodies.box(body).addCoord(body.motionX, body.motionY, body.motionZ).expand(0.3D, 0.3D, 0.3D))){
+			Entity other = (Entity)o;
+			if (hold.targets.contains(other) || ColossusBlows.spared(hold.caster, other)) continue;
+			Long last = hold.clubbed.get(other.getEntityId());
+			if (last != null && now - last < ColossusRules.CLUB_GAP) continue;
+			hold.clubbed.put(other.getEntityId(), now);
+			if (!ColossusBlows.hurt(hold.caster, other, ColossusRules.throwDamage(speed, ((EntityLivingBase)other).getMaxHealth(), ColossusBlows.boss(other)) * 0.7F + hold.damageBonus * 0.5F)) continue;
+			other.addVelocity(body.motionX * 1.2D, 0.35D, body.motionZ * 1.2D);
+			other.velocityChanged = true;
+			Impacts.impact(hold.world, other.posX, (other.boundingBox.minY + other.boundingBox.maxY) / 2, other.posZ, speed, volume(body), -1, hold.color);
+		}
+	}
+
 	/** Throws everything the hand holds, along the caster's look. */
 	private static void throwAll(EntityPlayerMP caster, Hold hold){
 		hold.gesture = 1;
 		double[] look = look(caster);
 		for (Entity target : hold.targets){
 			if (target.isDead) continue;
-			double[] v = HandRules.throwVelocity(look, hold.swing, volume(target), hold.velocityModifiers);
+			boolean great = strong(hold);
+			double[] v = great ? ColossusRules.throwVelocity(look, volume(target), hold.velocityModifiers) : HandRules.throwVelocity(look, hold.swing, volume(target), hold.velocityModifiers);
 			if (target instanceof EntityPlayerMP){
 				HandRules.cap(v, HandRules.PLAYER_THROW_MAX);
 				// told first: their game must stop following before the velocity arrives
@@ -374,7 +518,7 @@ public final class ArcaneHand {
 			if (target instanceof EntityHeldBlock) ((EntityHeldBlock)target).thrown(v);
 			else push(target, v);
 			// items and experience only fly: there is nothing to hit with
-			if (!isCargo(target)) Impacts.launch(target, caster, v, hold.damageBonus, hold.color);
+			if (!isCargo(target)) Impacts.launch(target, caster, v, hold.damageBonus, hold.color, great);
 		}
 	}
 
@@ -439,6 +583,12 @@ public final class ArcaneHand {
 			Hold hold = entry.getValue();
 			// Touch: held for a set time, then thrown
 			if (hold.until > 0 && hold.world.getTotalWorldTime() >= hold.until && keep(hold)){
+				if (strong(hold) && !(hold.drop && !hold.crush)){
+					if (hold.phase == ColossusRules.HOLD) phase(hold, ColossusRules.WIND);
+					move(hold);
+					if (carryOut(hold)) finish(it, hold);
+					continue;
+				}
 				if (hold.drop && !hold.crush) letGo(hold);
 				else throwAll(hold.caster, hold);
 				WAIT.put(hold.caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
@@ -454,7 +604,14 @@ public final class ArcaneHand {
 				continue;
 			}
 			move(hold);
+			if (carryOut(hold)) finish(it, hold);
 		}
+	}
+
+	private static void finish(Iterator<Map.Entry<UUID, Hold>> it, Hold hold){
+		WAIT.put(hold.caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
+		it.remove();
+		show(hold, false);
 	}
 
 	/** A held player presses jump: enough presses open the hand. */
@@ -488,7 +645,16 @@ public final class ArcaneHand {
 			hold.ended = "caster gone";
 			return false;
 		}
-		if (hold.until == 0 && HandRules.silent(hold.world.getTotalWorldTime() - hold.refreshed, caster.isUsingItem())){
+		if (hold.boss && ColossusRules.strain(hold.world.getTotalWorldTime() - hold.started, hold.blows) >= 1 && hold.phase == ColossusRules.HOLD){
+			for (Entity target : hold.targets) if (ColossusBlows.boss(target)) ColossusBlows.rest(target);
+			hold.gesture = ColossusRules.BROKEN;
+			hold.ended = "the boss broke free";
+			hold.world.playSoundAtEntity(caster, "arsmagica2:tk.break", 1.0F, 0.6F);
+			WAIT.put(caster.getUniqueID(), hold.world.getTotalWorldTime() + HandRules.AFTER_THROW);
+			return false;
+		}
+		// an order once given is carried out, even if the button is let go meanwhile
+		if (hold.until == 0 && hold.phase == ColossusRules.HOLD && HandRules.silent(hold.world.getTotalWorldTime() - hold.refreshed, caster.isUsingItem())){
 			hold.ended = "channel stopped";
 			return false;
 		}
@@ -527,7 +693,7 @@ public final class ArcaneHand {
 		}
 		float cost = 0;
 		for (Entity target : hold.targets)
-			cost += HandRules.weightCost(volume(target), isCargo(target)) * (target instanceof EntityPlayer ? HandRules.PLAYER_COST : 1.0F);
+			cost += (hold.colossus ? ColossusRules.holdCost(volume(target), isCargo(target), ColossusBlows.boss(target)) : HandRules.weightCost(volume(target), isCargo(target))) * (target instanceof EntityPlayer ? HandRules.PLAYER_COST : 1.0F);
 		if (cost > 0 && !caster.capabilities.isCreativeMode){
 			ExtendedProperties props = ExtendedProperties.For(caster);
 			if (props.getCurrentMana() < cost){
@@ -541,10 +707,15 @@ public final class ArcaneHand {
 
 	private static void move(Hold hold){
 		double[] eye = {hold.caster.posX, hold.caster.posY + hold.caster.getEyeHeight(), hold.caster.posZ};
-		double[] goal = HandRules.goal(eye, look(hold.caster), hold.distance);
+		boolean great = strong(hold);
+		double[] goal = great ? ColossusRules.goal(eye, look(hold.caster), hold.distance, hold.span, hold.phase, hold.world.getTotalWorldTime() - hold.phaseSince + 1, hold.ground)
+				: HandRules.goal(eye, look(hold.caster), hold.distance);
+		double wide = 0;
+		if (great) for (Entity target : hold.targets) wide = Math.max(wide, Bodies.width(target));
 		int index = 0;
 		for (Entity target : hold.targets){
-			double[] spread = HandRules.spread(index++);
+			double[] spread = !great ? HandRules.spread(index) : target instanceof EntityHeldBlock ? ColossusRules.boulder(index) : ColossusRules.spread(index, wide);
+			index++;
 			double[] wanted = {goal[0] + spread[0], goal[1] + spread[1], goal[2] + spread[2]};
 			if (index == 1) hold.lastGoal = wanted;
 			if (target instanceof EntityHeldProjectile) ((EntityHeldProjectile)target).point(look(hold.caster));
@@ -552,11 +723,13 @@ public final class ArcaneHand {
 				movePlayer(hold, (EntityPlayerMP)target, wanted);
 				continue;
 			}
-			double[] v = HandRules.pull(centre(target), wanted, new double[]{target.motionX, target.motionY, target.motionZ}, volume(target));
+			double[] motion = {target.motionX, target.motionY, target.motionZ};
+			double[] v = great ? ColossusRules.pull(centre(target), wanted, motion, volume(target), hold.phase) : HandRules.pull(centre(target), wanted, motion, volume(target));
 			if (index == 1) hold.swing = v;
 			// items fall before they move; this tick's fall is made up for
 			push(target, new double[]{v[0], v[1] + (target instanceof EntityItem || target instanceof EntityXPOrb ? 0.04D : 0), v[2]});
 			target.fallDistance = 0;
+			if (great && hold.phase == ColossusRules.HOLD) club(hold, target);
 			if (target instanceof EntityLiving){
 				EntityLiving living = (EntityLiving)target;
 				living.getNavigator().clearPathEntity();
@@ -658,6 +831,7 @@ public final class ArcaneHand {
 	static void forget(World world){
 		for (Iterator<Hold> it = HOLDS.values().iterator(); it.hasNext(); )
 			if (it.next().world == world) it.remove();
+		ColossusBlows.forget(world);
 	}
 
 	/** What a caster currently holds (tests). */
@@ -915,6 +1089,8 @@ public final class ArcaneHand {
 	 */
 	private static void area(EntityPlayerMP caster, ItemStack stack, List<Entity> into, Entity aimed, long now){
 		int spread = spread(stack);
+		// the Colossus Hand tears out a boulder; crouching, a single block
+		if (grand && aimed instanceof EntityHeldBlock && !caster.isSneaking()) spread++;
 		if (spread <= 0) return;
 		int room = capacity();
 		for (Entity held : into) if (!isCargo(held)) room--;
@@ -1002,7 +1178,7 @@ public final class ArcaneHand {
 			boolean projectile = Projectiles.catchable(entity, caster);
 			if (entity.isDead || !(entity instanceof EntityLivingBase || isCargo(entity) || projectile)) continue;
 			double margin = projectile ? 0.6D : isCargo(entity) ? 0.4D : 0.15D + entity.getCollisionBorderSize();
-			AxisAlignedBB box = entity.boundingBox.expand(margin, margin, margin);
+			AxisAlignedBB box = Bodies.box(entity).expand(margin, margin, margin);
 			MovingObjectPosition hit = box.calculateIntercept(eye, far);
 			double distance = box.isVecInside(eye) ? 0 : hit == null ? -1 : hit.hitVec.distanceTo(eye);
 			if (distance >= 0 && distance < nearest){
@@ -1019,7 +1195,8 @@ public final class ArcaneHand {
 		if (isCargo(target) || Projectiles.catchable(target, caster)) return true;
 		if (target instanceof EntityPlayer) return !isHeld(target) && HeldPlayers.mayGrab(caster, (EntityPlayer)target);
 		// the same creatures a portal carries: no Custom NPCs, bosses, vehicles or training dummies
-		if (PortalCargo.kind(target) != PortalCargo.Kind.MOB) return false;
+		boolean boss = grand && ColossusBlows.boss(target);
+		if (boss ? !ColossusBlows.mayGrabBoss(target) : PortalCargo.kind(target) != PortalCargo.Kind.MOB) return false;
 		if (target.ridingEntity != null || target.riddenByEntity != null) return false;
 		if (!grand && volume(target) > AMCore.config.telekinesisMaxSize()) return false;
 		String owner = owner(target);
@@ -1055,11 +1232,11 @@ public final class ArcaneHand {
 	static double volume(Entity entity){
 		if (entity instanceof EntityHeldBlock) return ((EntityHeldBlock)entity).weight();
 		if (entity instanceof EntityHeldProjectile) return ((EntityHeldProjectile)entity).shot() == HandRules.Shot.TNT ? 0.9D : 0.1D;
-		return HandRules.volume(entity.width, entity.height);
+		return HandRules.volume(Bodies.width(entity), Bodies.height(entity));
 	}
 
 	static double[] centre(Entity entity){
-		AxisAlignedBB b = entity.boundingBox;
+		AxisAlignedBB b = Bodies.box(entity);
 		return new double[]{(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2};
 	}
 
@@ -1082,7 +1259,14 @@ public final class ArcaneHand {
 		int count = holding ? Math.min(HandRules.COLOSSUS_MAX, hold.targets.size()) : 0;
 		writer.add(count);
 		for (int i = 0; i < count; i++) writer.add(hold.targets.get(i).getEntityId());
-		if (hold.colossus) writer.add(hold.gesture);
+		if (hold.colossus){
+			writer.add(hold.gesture);
+			writer.add(hold.phase);
+			writer.add((int)(hold.world.getTotalWorldTime() - hold.phaseSince));
+			double[] ground = hold.ground == null ? new double[3] : hold.ground;
+			for (double part : ground) writer.add((float)part);
+			writer.add((float)(hold.boss ? ColossusRules.strain(hold.world.getTotalWorldTime() - hold.started, hold.blows) : 0));
+		}
 		byte[] data = writer.generate();
 		if (caster.playerNetServerHandler != null) AMNetHandler.INSTANCE.sendPacketToClientPlayer(caster, AMPacketIDs.TK_HAND, data);
 		if (!(hold.world instanceof WorldServer)) return;

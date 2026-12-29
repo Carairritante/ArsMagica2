@@ -92,6 +92,7 @@ public class SlashRulesTest {
 	@Test public void theModifiersHelpButAreCapped(){
 		assertTrue(SlashRules.far(false, 2) > SlashRules.far(false, 0));
 		assertEquals(SlashRules.far(false, 4), SlashRules.far(false, 50), 0);
+		assertEquals(SlashRules.MAX_FAR, SlashRules.far(true, 4), 0);
 		assertTrue(SlashRules.seconds(false, 99) <= SlashRules.MAX_SECONDS);
 		assertTrue(SlashRules.slab(false, 3) > SlashRules.slab(false, 0));
 	}
@@ -107,8 +108,8 @@ public class SlashRulesTest {
 
 	@Test public void theGoldenSlashTakesAShareOfHealthButAPlayerOnlySoMuch(){
 		assertEquals(6.0F, SlashRules.damage(false, 0, 200.0D, false), 1.0E-6F);
-		assertEquals(90.0F, SlashRules.damage(true, 0, 200.0D, false), 1.0E-4F);
-		assertEquals(25.0F, SlashRules.damage(true, 0, 20.0D, false), 1.0E-4F);
+		assertEquals(150.0F, SlashRules.damage(true, 0, 200.0D, false), 1.0E-4F);
+		assertEquals(100.0F, SlashRules.damage(true, 0, 20.0D, false), 1.0E-4F);
 		assertEquals(12.0F, SlashRules.damage(true, 0, 20.0D, true), 1.0E-4F);
 		assertEquals(9.0F, SlashRules.damage(false, 3.0F, 20.0D, false), 1.0E-6F);
 	}
@@ -198,5 +199,33 @@ public class SlashRulesTest {
 		assertTrue(SlashRules.bleedTicks(true) > SlashRules.bleedTicks(false));
 		assertTrue(SlashRules.bleedDamage(true, 0, 400.0D) > SlashRules.bleedDamage(false, 0, 400.0D));
 		assertTrue(SlashRules.bleedDamage(false, 10.0F, 20.0D) > SlashRules.bleedDamage(false, 0, 20.0D));
+	}
+
+	@Test
+	public void theCameraStandsBehindAndAboveOnTheScreenOfTheCaster(){
+		double[] f = SlashRules.forward(35.0F, -25.0F), r = SlashRules.right(35.0F), u = SlashRules.up(r, f);
+		double[] c = SlashRules.camera(35.0F, -25.0F, SlashRules.CAMERA_BACK, SlashRules.CAMERA_LIFT);
+		double[] caster = SlashRules.project(f, r, u, TAN, -c[0], -c[1], -c[2], 1.0D);
+		assertEquals(0.0D, caster[0], 1.0E-9D);
+		assertTrue(caster[1] < -0.3D && caster[1] > -0.7D);
+		assertEquals(SlashRules.CAMERA_BACK, caster[3], 1.0E-9D);
+	}
+
+	@Test
+	public void nothingBesideOrBehindTheCasterIsCutFromTheFarCamera(){
+		double[] f = SlashRules.forward(0.0F, 0.0F), r = SlashRules.right(0.0F), u = SlashRules.up(r, f);
+		for (double x = 0.0D; x <= 1.0D; x += 0.1D){
+			double[] ray = SlashRules.ray(f, r, u, TAN, ASPECT, x, 1.0D);
+			double t = SlashRules.along(SlashRules.NEAR + 16.0D, 16.0D, ray, f);
+			assertTrue(t * ray[2] - 16.0D >= SlashRules.NEAR - 1.0E-9D);
+			assertEquals(5.0D, SlashRules.along(5.0D, 0.0D, ray, f), 0);
+		}
+	}
+
+	@Test
+	public void aCameraFromTheNetworkStaysWhereItMayBe(){
+		assertEquals(16.0D, SlashRules.within(900.0D, 16.0D), 0);
+		assertEquals(0.0D, SlashRules.within(-3.0D, 16.0D), 0);
+		assertEquals(0.0D, SlashRules.within(Double.NaN, 16.0D), 0);
 	}
 }

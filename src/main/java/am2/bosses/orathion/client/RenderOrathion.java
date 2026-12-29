@@ -3,6 +3,9 @@ package am2.bosses.orathion.client;
 import org.lwjgl.opengl.GL11;
 
 import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.OrathionFrame;
+import am2.worldgen.orathion.OrathionRealm;
+import am2.worldgen.orathion.OrathionSky;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.entity.Render;
@@ -20,7 +23,9 @@ public class RenderOrathion extends Render {
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
 		GL11.glRotatef(-entity.rotationYaw, 0F, 1F, 0F);
-		OrathionBody.draw(((EntityOrathion)entity).frame(partial));
+		OrathionFrame frame = ((EntityOrathion)entity).frame(partial);
+		if (OrathionRealm.isRealm(entity.worldObj)) frame.orbit = OrathionSky.orbit();
+		OrathionBody.draw(frame);
 		GL11.glPopMatrix();
 	}
 

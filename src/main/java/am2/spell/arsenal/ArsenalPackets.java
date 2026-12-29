@@ -17,7 +17,7 @@ final class ArsenalPackets {
 	static final byte FIRED = 3;
 
 	/** ARSENAL_SHOW kinds, for everyone near. */
-	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2, SHOW_CHAINS = 3, SHOW_FOCUS = 4;
+	static final byte SHOW_START = 0, SHOW_FIRE = 1, SHOW_STOP = 2, SHOW_CHAINS = 3, SHOW_FOCUS = 4, SHOW_AIM = 5;
 	/** Blocks around the caster whose players see the show. */
 	private static final double SHOW_RANGE = 220.0D;
 
@@ -36,11 +36,18 @@ final class ArsenalPackets {
 			writer.add((byte)(burns ? ArsenalRules.FIRE : ArsenalRules.elementByName(sword.name)));
 		}
 		writer.add(arsenal.infinite).add((float)at.aimDist).add((float)Math.max(1.0D, Math.min(100.0D, arsenal.infinite ? am2.AMCore.config.arsenalInfinityRadius() : am2.AMCore.config.arsenalGiantRadius())));
+		// the field, which also says that the swords left in the ground go off at the end
+		writer.add((float)ArsenalRules.FIELD_FAR).add((float)ArsenalRules.FIELD_SIDE);
 		broadcast(caster, writer.generate());
 	}
 
-	static void showFire(EntityPlayerMP caster){
-		broadcast(caster, new AMDataWriter().add(SHOW_FIRE).add(caster.getEntityId()).generate());
+	static void showFire(EntityPlayerMP caster, double power){
+		broadcast(caster, new AMDataWriter().add(SHOW_FIRE).add(caster.getEntityId()).add((float)power).generate());
+	}
+
+	/** Where the giant is aimed now, in the caster's frame. */
+	static void showAim(EntityPlayerMP caster, double side, double ahead){
+		broadcast(caster, new AMDataWriter().add(SHOW_AIM).add(caster.getEntityId()).add((float)side).add((float)ahead).generate());
 	}
 
 	/** Who the golden chains hold, and for how long. */

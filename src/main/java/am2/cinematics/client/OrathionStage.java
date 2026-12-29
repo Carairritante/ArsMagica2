@@ -201,7 +201,10 @@ final class OrathionStage {
 
     /** Amostra o ator em {@link #key} e deixa em {@link #offset} a posição relativa à câmera. */
     private boolean place(Scene.Actor actor, double time, double ox, double oy, double oz, float yaw) {
-        if (!actor.sample(time, key) || key.alpha <= 0.01) return false;
+        if (!actor.sample(time, key)) return false;
+        // Sem ele, os planetas dele continuam no céu.
+        boolean sky = actor.type == Scene.ActorType.COLOSSUS && key.get(Channel.PLANETS) > 0;
+        if (key.alpha <= 0.01 && !sky) return false;
         Scene.rotate(key.pos, yaw, offset);
         offset[0] += ox;
         offset[1] += oy;
@@ -811,6 +814,8 @@ final class OrathionStage {
     private void colossus(Scene scene, double time, double anim, float yaw, double wave) {
         OrathionDirection.sample(frame, scene, key, time, anim, wave);
         // O mundo vivo sai da órbita quando a cena tem o dela.
+        frame.ownSky = true;
+        frame.orbit = OrathionSky.orbit();
         frame.pulledPlanet = -1;
         for (Scene.Actor a : scene.actors) {
             if (a.type == Scene.ActorType.PLANET && a.meta == 0) frame.pulledPlanet = 0;
@@ -831,6 +836,10 @@ final class OrathionStage {
      */
     private void strands(Scene scene, Scene.Actor actor, double time, double anim, Effort.View effort, double ox,
             double oy, double oz, float yaw) {
+        if (actor.meta == GATHER) {
+            gather(scene, time, anim, ox, oy, oz, yaw);
+            return;
+        }
         double reach = key.open, alpha = key.alpha;
         double[] world = new double[3], centre = null;
         double radius = 0;
@@ -866,6 +875,30 @@ final class OrathionStage {
                 for (int i = 0; i < 6; i++) strand(from, centre, radius, arm * 6 + i, reach, alpha, anim);
             }
             coils(centre, radius, reach, alpha, anim);
+            return;
+        }
+    }
+
+    /** strands: em vez de sair dele, a mana de todos os planetas em órbita corre para o ponto do ator. */
+    private static final int GATHER = 9;
+
+    private void gather(Scene scene, double time, double anim, double ox, double oy, double oz, float yaw) {
+        double reach = key.open, alpha = key.alpha, orbit = OrathionSky.orbit();
+        double[] core = offset.clone();
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.COLOSSUS || !place(a, time, ox, oy, oz, yaw)) continue;
+            double turn = Math.toRadians(yaw + key.yaw), sin = Math.sin(turn), cos = Math.cos(turn), scale = key.scale * OrathionRig.BLOCKS_PER_UNIT;
+            additive();
+            for (int i = 0; i < OrathionRig.PLANETS.length; i++) {
+                double[] p = OrathionRig.planet(i, orbit);
+                double px = p[0] * scale, pz = p[2] * scale;
+                double[] world = { offset[0] + px * cos - pz * sin, offset[1] + p[1] * scale, offset[2] + px * sin + pz * cos };
+                // Um depois do outro: o céu se apaga aos poucos na direção dele.
+                double own = Math.max(0, Math.min(1, reach * 1.8 - i * .08));
+                if (own <= 0) continue;
+                star(world, p[3] * scale * 2.4 * own, STRAND_COLORS[i % STRAND_COLORS.length], (int) (120 * alpha * own));
+                for (int n = 0; n < 2; n++) strand(world, core, 3, i * 2 + n, own, alpha * .85, anim);
+            }
             return;
         }
     }

@@ -5,6 +5,8 @@ import am2.network.AMNetHandler;
 import am2.network.AMPacketIDs;
 import am2.spell.slash.SlashRules;
 import am2.spell.slash.SlashTargets;
+import am2.cinematics.client.GoldenPose;
+import am2.cinematics.scene.Pose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -35,6 +38,8 @@ final class GuiSlash extends GuiScreen {
 	private long start;
 	private boolean sent, cancelled;
 	private int mouseX, mouseY;
+	/** The button was pressed before the camera had arrived. */
+	private boolean waiting;
 
 	GuiSlash(boolean golden, double seconds, int maxStrokes, int maxPoints, double near, double far, double[] eye, float[] tint){
 		this.near = near;
@@ -49,7 +54,10 @@ final class GuiSlash extends GuiScreen {
 
 	@Override
 	public void initGui(){
-		if (start == 0) start = System.nanoTime();
+		if (start == 0){
+			start = System.nanoTime();
+			if (golden) sound("slash.golden.open", 0.8F, 1.0F);
+		}
 	}
 
 	@Override
@@ -65,6 +73,10 @@ final class GuiSlash extends GuiScreen {
 	public void drawScreen(int mx, int my, float partialTicks){
 		mouseX = mx;
 		mouseY = my;
+		if (waiting && SlashCamera.settled()){
+			waiting = false;
+			if (Mouse.isButtonDown(0)) mouseClicked(mx, my, 0);
+		}
 		if (!sent && elapsed() >= seconds){
 			finish();
 			return;
@@ -80,7 +92,7 @@ final class GuiSlash extends GuiScreen {
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
 			t.startDrawingQuads();
 			float shown = (float)SlashShapes.easeOut(elapsed() / 0.25D);
-			t.setColorRGBA_F(0.10F * tint[0], 0.10F * tint[1], 0.10F * tint[2], (golden ? 0.42F : 0.28F) * shown);
+			t.setColorRGBA_F(0.10F * tint[0], 0.10F * tint[1], 0.10F * tint[2], (golden ? 0.20F : 0.28F) * shown);
 			t.addVertex(0, height, zLevel);
 			t.addVertex(width, height, zLevel);
 			t.addVertex(width, 0, zLevel);
@@ -89,7 +101,7 @@ final class GuiSlash extends GuiScreen {
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			mc.renderEngine.bindTexture(SlashClient.VIGNETTE);
 			t.startDrawingQuads();
-			t.setColorRGBA_F(0.22F * tint[0], 0.22F * tint[1], 0.22F * tint[2], shown);
+			t.setColorRGBA_F(0.22F * tint[0], 0.22F * tint[1], 0.22F * tint[2], golden ? 0.7F * shown : shown);
 			t.addVertexWithUV(0, height, zLevel, 0, 1);
 			t.addVertexWithUV(width, height, zLevel, 1, 1);
 			t.addVertexWithUV(width, 0, zLevel, 1, 0);
@@ -177,6 +189,10 @@ final class GuiSlash extends GuiScreen {
 	@Override
 	protected void mouseClicked(int x, int y, int button){
 		if (button != 0 || current != null || strokes.size() >= maxStrokes) return;
+		if (golden && !SlashCamera.settled()){
+			waiting = true;
+			return;
+		}
 		current = new ArrayList<float[]>();
 		current.add(new float[]{x, y});
 	}
@@ -200,8 +216,15 @@ final class GuiSlash extends GuiScreen {
 		if (speed >= 6 && now - lastSound > 110){
 			lastSound = now;
 			float pitch = (float)Math.min(1.7D, 0.75D + speed / 70.0D);
-			mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("arsmagica2", "slash.draw"), pitch));
+			if (golden) sound("slash.golden.draw", 0.42F, 0.6F + 0.4F * pitch);
+			else mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("arsmagica2", "slash.draw"), pitch));
 		}
+	}
+
+	/** At the ear of the player, at the volume asked for: the sounds the game keeps for its screens are played at a quarter of it. */
+	private void sound(String name, float volume, float pitch){
+		if (mc.thePlayer == null) return;
+		mc.getSoundHandler().playSound(new PositionedSoundRecord(new ResourceLocation("arsmagica2", name), volume, pitch, (float)mc.thePlayer.posX, (float)mc.thePlayer.posY, (float)mc.thePlayer.posZ));
 	}
 
 	/** Rings round the creatures the strokes drawn so far would cut, so the player does not draw blind. */
@@ -213,7 +236,12 @@ final class GuiSlash extends GuiScreen {
 		if (drawn.isEmpty()) return;
 		double aspect = (double)mc.displayWidth / Math.max(1, mc.displayHeight);
 		double[] forward = SlashRules.forward(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch), right = SlashRules.right(mc.thePlayer.rotationYaw), up = SlashRules.up(right, forward);
-		double tan = SlashRules.tanHalf(mc.gameSettings.fovSetting);
+		double tan = SlashRules.tanHalf(mc.gameSettings.fovSetting), back = golden ? SlashCamera.back() : 0;
+		double[] from = eye;
+		if (back > 0){
+			double[] c = SlashRules.camera(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch, back, SlashCamera.lift());
+			from = new double[]{eye[0] + c[0], eye[1] + c[1], eye[2] + c[2]};
+		}
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 		GL11.glLineWidth(2.0F);
@@ -222,9 +250,9 @@ final class GuiSlash extends GuiScreen {
 			if (!(o instanceof EntityLivingBase) || o == mc.thePlayer) continue;
 			EntityLivingBase e = (EntityLivingBase)o;
 			if (e.isDead || e.getHealth() <= 0 || SlashTargets.tamed(e) || e.getDistance(eye[0], eye[1], eye[2]) > far + 2.0D) continue;
-			double[] seen = SlashRules.project(forward, right, up, tan, e.posX - eye[0], e.posY + e.height / 2 - eye[1], e.posZ - eye[2], Math.max(e.width, e.height) / 2.0D);
+			double[] seen = SlashRules.project(forward, right, up, tan, e.posX - from[0], e.posY + e.height / 2 - from[1], e.posZ - from[2], Math.max(e.width, e.height) / 2.0D);
 			boolean hit = false;
-			for (double[][] stroke : drawn) hit |= SlashRules.crosses(stroke[0], stroke[1], stroke[0].length, aspect, seen, near, far);
+			for (double[][] stroke : drawn) hit |= SlashRules.crosses(stroke[0], stroke[1], stroke[0].length, aspect, seen, near + back, far + back);
 			if (!hit) continue;
 			double px = ((seen[0] / aspect + 1.0D) / 2.0D) * width, py = ((1.0D - seen[1]) / 2.0D) * height, radius = Math.max(8.0D, Math.min(120.0D, seen[2] * height / 2.0D));
 			GL11.glColor4f(0.35F + 0.65F * tint[0], 0.35F + 0.65F * tint[1], 0.35F + 0.65F * tint[2], (float)pulse);
@@ -247,6 +275,14 @@ final class GuiSlash extends GuiScreen {
 		GL11.glLineWidth(1.0F);
 		GL11.glColor4f(1, 1, 1, 1);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	/** The arm of the caster follows the line while it is drawn. */
+	boolean pose(Pose.Key k){
+		if (!golden || sent) return false;
+		double x = Math.max(-1.0D, Math.min(1.0D, 2.0D * mouseX / Math.max(1, width) - 1.0D)), y = Math.max(-1.0D, Math.min(1.0D, 1.0D - 2.0D * mouseY / Math.max(1, height)));
+		GoldenPose.aim(k, elapsed() * 20.0D, x, y, current != null);
+		return true;
 	}
 
 	private double[][] arrays(List<float[]> stroke){
@@ -314,10 +350,12 @@ final class GuiSlash extends GuiScreen {
 			for (float[] p : points) writer.add(p[0] / Math.max(1, width)).add(p[1] / Math.max(1, height));
 		}
 		if (golden && !cancelled) SlashScreen.bars();
+		if (golden) SlashCamera.release(!cancelled && !strokes.isEmpty());
 		Minecraft mc = Minecraft.getMinecraft();
 		// the connection was lost while drawing: there is no player any more and nobody to send it to
 		if (mc.thePlayer == null || mc.theWorld == null) return;
 		writer.add((float)mc.displayWidth / Math.max(1, mc.displayHeight)).add(mc.gameSettings.fovSetting);
+		if (golden) writer.add((float)SlashCamera.back()).add((float)SlashCamera.lift());
 		if (strokes.isEmpty() && !cancelled) mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentTranslation("am2.slash.empty"));
 		AMNetHandler.INSTANCE.sendPacketToServer(AMPacketIDs.SLASH_DRAW, writer.generate());
 		if (mc.currentScreen == this) mc.displayGuiScreen(null);

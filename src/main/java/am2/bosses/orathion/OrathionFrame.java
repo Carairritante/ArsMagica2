@@ -29,6 +29,10 @@ public class OrathionFrame {
 	public float gazeX, gazeY;
 	/** Planets in orbit around him, 0 to 1. */
 	public float planets = 1f;
+	/** The planets do not fade with him: they were in the sky before he came. */
+	public boolean ownSky;
+	/** The clock of the orbits in ticks, one for everybody who draws them; not a number follows {@link #time}. */
+	public double orbit = Double.NaN;
 	/** The planet that is not drawn in its orbit (see OrathionRig.PLANETS), or -1. */
 	public int pulledPlanet = -1;
 	public float alpha = 1f;

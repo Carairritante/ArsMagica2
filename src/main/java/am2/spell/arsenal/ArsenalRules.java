@@ -16,9 +16,20 @@ public final class ArsenalRules {
 	/** The giant sword lands this many ticks after the cast (the timeline of the show: 15.6 s, the cast being at 8.0 s). */
 	public static final int IMPACT_TICK = 152;
 	/** Blocks around the aimed point that the Infinity Sword reaches, sideways. */
-	public static final double INFINITY_RADIUS = 30.0D;
+	public static final double INFINITY_RADIUS = 60.0D;
 	/** The field the swords fall in: blocks ahead of where the caster stood, to each side, and the height around the aimed point. */
-	public static final double FIELD_NEAR = 14.0D, FIELD_FAR = 116.0D, FIELD_SIDE = 66.0D, BELOW = 16.0D, ABOVE = 48.0D;
+	public static final double FIELD_NEAR = 14.0D, FIELD_FAR = 157.0D, FIELD_SIDE = 93.0D, BELOW = 16.0D, ABOVE = 48.0D;
+
+	/** Letting go after this many ticks, but before the 8 seconds, casts a quick rain: weaker, cheaper and without the giant sword. */
+	public static final int QUICK_TICKS = 60;
+	/** The Infinity Sword takes this many ticks more to come: it leaves its rift slowly. */
+	public static final int INFINITY_LATE = 52;
+	/** Until this tick after the cast the caster moves the place where the giant lands by looking, this many blocks a tick. */
+	public static final int STEER_TICKS = 112;
+	public static final double STEER_STEP = 1.6D;
+	/** The swords left in the ground go off in a wave that leaves the giant at this many blocks a tick; without a giant, at this tick. */
+	public static final double BURST_SPEED = 4.5D;
+	public static final int QUICK_BURST_TICK = 117;
 
 	/** The jump of the channel: the least worth rising, blocks per tick going up and down, and how fast the speed may change. */
 	public static final int LIFT_MIN = 8;
@@ -82,6 +93,39 @@ public final class ArsenalRules {
 
 	public static boolean complete(int heldTicks){
 		return heldTicks >= CHANNEL_TICKS;
+	}
+
+	/** How much of the spell goes off when the button is let go: 0 nothing, 1 all of it, between them the quick rain. */
+	public static double power(int heldTicks){
+		if (heldTicks < QUICK_TICKS) return 0.0D;
+		return Math.min(1.0D, heldTicks / (double)CHANNEL_TICKS);
+	}
+
+	/** The tick after the cast at which the giant lands. */
+	public static int impactTick(boolean infinite){
+		return IMPACT_TICK + (infinite ? INFINITY_LATE : 0);
+	}
+
+	/** Ticks the burst of the swords in the ground takes to reach somebody that far from where it begins. */
+	public static int burstDelay(double distance){
+		return (int)Math.round(Math.max(0.0D, distance) / BURST_SPEED);
+	}
+
+	/**
+	 * Where the giant is aimed one tick later: from the place it has now towards the one the caster looks at, no faster
+	 * than {@link #STEER_STEP} and never out of the field. {ahead, side}.
+	 */
+	public static double[] steer(double ahead, double side, double wantedAhead, double wantedSide){
+		double da = Math.max(FIELD_NEAR, Math.min(FIELD_FAR, wantedAhead)) - ahead, ds = Math.max(-FIELD_SIDE, Math.min(FIELD_SIDE, wantedSide)) - side;
+		double d = Math.sqrt(da * da + ds * ds), part = d <= STEER_STEP ? 1.0D : STEER_STEP / d;
+		return new double[]{ahead + da * part, side + ds * part};
+	}
+
+	/** Blocks dug at that distance from the middle of the crater: a bowl with a ragged edge ({@code rough} is 0..1). */
+	public static int craterDepth(double distance, double radius, double rough){
+		if (radius <= 0.0D) return 0;
+		double u = distance / (radius * (0.86D + 0.14D * rough));
+		return u >= 1.0D ? 0 : (int)Math.round(radius * 0.42D * (1.0D - u * u) + 0.4D * rough);
 	}
 
 	public static long readyAt(long now, int seconds){

@@ -706,6 +706,44 @@
 			"slash/stone"
 		]
 	},
+	"slash.golden.open": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_open"
+		]
+	},
+	"slash.golden.draw": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_draw1",
+			"slash/golden_draw2",
+			"slash/golden_draw3"
+		]
+	},
+	"slash.golden.line": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_line"
+		]
+	},
+	"slash.golden.world": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_world"
+		]
+	},
+	"slash.golden.rift": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_rift"
+		]
+	},
+	"slash.golden.debris": {
+		"category": "player",
+		"sounds": [
+			"slash/golden_debris"
+		]
+	},
 	"guardian.fire.rise": {
 		"category": "hostile",
 		"sounds": [

@@ -90,7 +90,7 @@ public enum GuardianProgress {
 
     public enum Golden {
         TORNADO("Tornado", AIR, LIGHTNING), ARSENAL("Arsenal", ARCANE, ENDER),
-        COLOSSUS("ColossusHand", EARTH, FIRE), PASSAGE("Passage", EARTH, ENDER),
+        COLOSSUS("ColossusHand", EARTH, FIRE),
         SLASH("WorldSlash", FIRE, ENDER);
 
         final String skill;

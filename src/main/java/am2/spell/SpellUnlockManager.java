@@ -107,9 +107,9 @@ public class SpellUnlockManager{
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Tornado"), SkillManager.instance.getSkill("Storm"), SkillManager.instance.getSkill("Fling"), SkillManager.instance.getSkill("Lunar")));
 		// Golden Spell: Arsenal of Kings
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Arsenal"), SkillManager.instance.getSkill("Appropriation"), SkillManager.instance.getSkill("Telekinesis"), SkillManager.instance.getSkill("Piercing")));
-		// Golden Spell: Arcane Passage (Dig + Blink + Flight)
 		// Golden Spell: Colossus Hand (Arcane Hand + Dismembering + Damage)
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("ColossusHand"), SkillManager.instance.getSkill("ArcaneHand"), SkillManager.instance.getSkill("Dismembering"), SkillManager.instance.getSkill("Damage")));
+		// Arcane Passage (Silver): Dig + Blink + Flight
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Passage"), SkillManager.instance.getSkill("Dig"), SkillManager.instance.getSkill("Blink"), SkillManager.instance.getSkill("Flight")));
 		// Dismantle (Silver): the cut drawn on the screen
 		entries.add(new UnlockEntry(SkillManager.instance.getSkill("Dismantle"), SkillManager.instance.getSkill("Dismembering"), SkillManager.instance.getSkill("Piercing"), SkillManager.instance.getSkill("PhysicalDamage")));

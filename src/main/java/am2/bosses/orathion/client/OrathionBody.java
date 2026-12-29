@@ -57,6 +57,7 @@ public final class OrathionBody {
 	// ------------------------------------------------------------------ what others call
 
 	public static void draw(OrathionFrame f) {
+		if (f.alpha <= .004f && f.ownSky && f.planets > 0f) { drawOrbits(f); return; }
 		if (f.alpha <= .004f || !load()) { if (tried && !ready && f.alpha > .5f && f.death < .7f) drawPlain(); return; }
 		rig.compute(f);
 		State s = new State(UNIT);
@@ -70,6 +71,15 @@ public final class OrathionBody {
 			}
 			if (f.planets > 0f) drawPlanets(f, s);
 			if (f.death < 1f) drawLights(f, s);
+		} finally { s.restore(); }
+	}
+
+	/** Only the planets, where they turn round the place of his body, whether he is there or not. */
+	public static void drawOrbits(OrathionFrame f) {
+		if (!load()) return;
+		State s = new State(UNIT);
+		try {
+			drawPlanets(f, s);
 		} finally { s.restore(); }
 	}
 
@@ -179,12 +189,13 @@ public final class OrathionBody {
 
 	private static void drawPlanets(OrathionFrame f, State s) {
 		planet.use(s);
+		double orbit = Double.isNaN(f.orbit) ? f.time : f.orbit;
 		// far ones first, for the air around them
 		final double[][] p = new double[OrathionRig.PLANETS.length][];
 		Integer[] order = new Integer[p.length];
 		final double[] far = new double[p.length];
 		for (int i = 0; i < p.length; i++) {
-			p[i] = OrathionRig.planet(i, f.time);
+			p[i] = OrathionRig.planet(i, orbit);
 			double tremble = .05 * f.pull;
 			for (int k = 0; k < 3; k++) { p[i][k] += tremble * Math.sin(f.time * (1.9 + .3 * k) + i * 2.1 + k); far[i] += (p[i][k] - s.eye[k]) * (p[i][k] - s.eye[k]); }
 			order[i] = i;
@@ -195,7 +206,7 @@ public final class OrathionBody {
 		for (int i : order) {
 			if (i == f.pulledPlanet) continue;
 			// on his death each world lights up again with the mana he stole
-			onePlanet(OrathionRig.PLANETS[i], p[i][0], p[i][1], p[i][2], p[i][3], 0f, f.time + i * 900, f.alpha * f.planets, s);
+			onePlanet(OrathionRig.PLANETS[i], p[i][0], p[i][1], p[i][2], p[i][3], 0f, orbit + i * 900, (f.ownSky ? 1f : f.alpha) * f.planets, s);
 		}
 	}
 

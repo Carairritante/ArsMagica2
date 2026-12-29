@@ -1,15 +1,22 @@
 package am2.worldgen.orathion;
 
+import am2.AMCore;
+import am2.bosses.orathion.EntityOrathion;
+import am2.bosses.orathion.OrathionFrame;
+import am2.bosses.orathion.client.OrathionBody;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.client.IRenderHandler;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
 import java.util.Random;
 
 /** The sky of Orathion's place: nebula, stars, dead planets and a sea of clouds with no end. */
@@ -44,12 +51,69 @@ public final class OrathionSky extends IRenderHandler {
 
 	static void forget(){
 		mood = shown = 0;
+		began = 0;
 	}
 
 	/** The colour of what is far away. */
 	static Vec3 haze(){
 		float[] h = OrathionArt.HAZE;
 		return Vec3.createVectorHelper(OrathionArt.mix(h[0], WRATH[0], shown), OrathionArt.mix(h[1], WRATH[1], shown), OrathionArt.mix(h[2], WRATH[2], shown));
+	}
+
+	private static double began;
+	private static boolean staged;
+	private static final OrathionFrame FRAME = new OrathionFrame();
+	private static final FloatBuffer LENS = BufferUtils.createFloatBuffer(16);
+	private static final double SHOWN = 4000, CLOSEST = .5;
+
+	/** The clock of the great planets, in ticks since the place was entered. */
+	public static double orbit(){
+		if (began == 0) began = seconds();
+		return (seconds() - began) * 20;
+	}
+
+	/** While a scene draws the sky it also draws the great planets, or leaves them out. */
+	public static void stage(boolean on){
+		staged = on;
+	}
+
+	/** The planets that turn over the arena. When Orathion is there he carries them, with the same clock. */
+	private static void greatPlanets(float partialTicks, WorldClient world, Minecraft mc, float seen){
+		EntityLivingBase eye = mc.renderViewEntity;
+		if (staged || eye == null || !OrathionRealm.isRealm(world)) return;
+		int slot = OrathionRealm.slotOf(eye.posX);
+		for (Object o : world.loadedEntityList)
+			if (o instanceof EntityOrathion && OrathionRealm.slotOf(((EntityOrathion)o).posX) == slot) return;
+		LENS.clear();
+		GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, LENS);
+		LENS.put(10, (float)(-(SHOWN + CLOSEST) / (SHOWN - CLOSEST))).put(14, (float)(-2 * SHOWN * CLOSEST / (SHOWN - CLOSEST))).rewind();
+		GL11.glMatrixMode(GL11.GL_PROJECTION);
+		GL11.glPushMatrix();
+		GL11.glLoadMatrix(LENS);
+		GL11.glMatrixMode(GL11.GL_MODELVIEW);
+		GL11.glPushMatrix();
+		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+		try {
+			GL11.glDisable(GL11.GL_FOG);
+			GL11.glEnable(GL11.GL_DEPTH_TEST);
+			GL11.glDepthMask(true);
+			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+			GL11.glTranslated(OrathionRealm.bossX(slot) - eye.lastTickPosX - (eye.posX - eye.lastTickPosX) * partialTicks,
+					OrathionRealm.bossY() - eye.lastTickPosY - (eye.posY - eye.lastTickPosY) * partialTicks,
+					OrathionRealm.bossZ() - eye.lastTickPosZ - (eye.posZ - eye.lastTickPosZ) * partialTicks);
+			FRAME.ownSky = true;
+			FRAME.planets = seen;
+			FRAME.time = FRAME.orbit = orbit();
+			OrathionBody.drawOrbits(FRAME);
+			GL11.glDepthMask(true);
+			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glPopMatrix();
+			GL11.glMatrixMode(GL11.GL_PROJECTION);
+			GL11.glPopMatrix();
+			GL11.glMatrixMode(GL11.GL_MODELVIEW);
+		}
 	}
 
 	static double seconds(){
@@ -87,6 +151,7 @@ public final class OrathionSky extends IRenderHandler {
 			stars(seen);
 			planets(seen);
 			OrathionFarIslands.draw(partialTicks, seen);
+			if (!AMCore.config.NoGFX()) greatPlanets(partialTicks, world, mc, seen);
 		}
 		GL11.glPopAttrib();
 		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);

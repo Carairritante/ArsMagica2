@@ -38,7 +38,7 @@ final class SlashEffects {
 	private static final double CORPSE_LIFE = 2.1D, PIECE_LIFE = 1.7D, BURST_LIFE = 0.45D, OVERLAY_LIFE = 0.6D;
 	/** Seconds that something cut stays whole before its halves move. */
 	private static final double CORPSE_WAIT = 0.22D, PIECE_WAIT = 0.12D;
-	private static final int MAX_CORPSES = 8, MAX_PIECES = 90, MAX_BURSTS = 40;
+	private static final int MAX_CORPSES = 8, MAX_PIECES = 200, MAX_BURSTS = 40;
 
 	private static final class Corpse {
 		EntityLivingBase entity;
@@ -52,7 +52,9 @@ final class SlashEffects {
 	private static final class Piece {
 		Block block;
 		int meta, x, y, z;
-		double born;
+		double born, wait, life, floor;
+		/** Away from the wall, toward whoever cut, or null when it only falls apart where it stands. */
+		double[] out;
 		double[] normal, direction;
 		float spin;
 		float[] tint;
@@ -92,6 +94,7 @@ final class SlashEffects {
 		BURSTS.clear();
 		BLEEDING.clear();
 		SlashSparks.clear();
+		SlashDebris.clear();
 		overlayStart = -1.0D;
 	}
 
@@ -170,7 +173,7 @@ final class SlashEffects {
 	}
 
 	/** A block was cut. */
-	static void block(Minecraft mc, int x, int y, int z, int blockId, int meta, double[] normal, double[] direction, float[] tint){
+	static void block(Minecraft mc, int x, int y, int z, int blockId, int meta, double[] normal, double[] direction, boolean golden, float[] tint){
 		if (PIECES.size() >= MAX_PIECES || AMCore.config.NoGFX()) return;
 		Block block = Block.getBlockById(blockId);
 		if (block == null || block.getMaterial().isLiquid() || block.getRenderType() != 0) return;
@@ -186,6 +189,17 @@ final class SlashEffects {
 		piece.spin = 18.0F + RANDOM.nextFloat() * 30.0F;
 		piece.tint = tint;
 		piece.face = SlashShapes.section(normal);
+		piece.wait = PIECE_WAIT;
+		piece.life = PIECE_LIFE;
+		if (golden){
+			// the view of whoever cut lies in the plane and across the line
+			double[] ray = SlashShapes.unit(SlashShapes.cross(direction, normal));
+			piece.out = new double[]{-ray[0], -ray[1], -ray[2]};
+			piece.wait = 0.10D + 0.10D * RANDOM.nextDouble();
+			piece.floor = SlashDebris.floor(mc, x + 0.5D + piece.out[0] * 2.0D, y, z + 0.5D + piece.out[2] * 2.0D);
+			piece.life = Math.min(3.4D, piece.wait + Math.sqrt(Math.max(0.0D, y - piece.floor) / 5.0D) + 1.1D);
+			SlashDebris.block(mc, x, y, z, block, meta, normal, piece.out);
+		}
 		PIECES.add(piece);
 		// dust and chips blown out of the cut
 		String chips = "blockdust_" + blockId + "_" + meta;
@@ -205,6 +219,7 @@ final class SlashEffects {
 		}
 		double now = now();
 		SlashSparks.tick();
+		SlashDebris.tick();
 		// in the end what is left of the halves goes up as embers
 		for (Corpse corpse : CORPSES){
 			if (corpse.embers || now - corpse.born < CORPSE_LIFE - 0.45D) continue;
@@ -214,7 +229,7 @@ final class SlashEffects {
 				SlashSparks.add(SlashSparks.LIGHT, corpse.x + (RANDOM.nextDouble() - 0.5D) * w * 2.2D, corpse.y + RANDOM.nextDouble() * h * 0.6D, corpse.z + (RANDOM.nextDouble() - 0.5D) * w * 2.2D, RANDOM.nextGaussian() * 0.4D, 2.5D + RANDOM.nextDouble() * 2.5D, RANDOM.nextGaussian() * 0.4D, 0.8D, 0.03D, corpse.tint);
 		}
 		for (Iterator<Corpse> it = CORPSES.iterator(); it.hasNext(); ) if (now - it.next().born > CORPSE_LIFE) it.remove();
-		for (Iterator<Piece> it = PIECES.iterator(); it.hasNext(); ) if (now - it.next().born > PIECE_LIFE) it.remove();
+		for (Iterator<Piece> it = PIECES.iterator(); it.hasNext(); ) if (piecesOver(now, it.next())) it.remove();
 		for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ) if (now - it.next().born > BURST_LIFE) it.remove();
 		synchronized (BLEEDING){
 			for (Iterator<Bleeding> it = BLEEDING.iterator(); it.hasNext(); ){
@@ -231,17 +246,22 @@ final class SlashEffects {
 		}
 	}
 
+	private static boolean piecesOver(double now, Piece piece){
+		return now - piece.born > piece.life;
+	}
+
 	// ---------------------------------------------------------------- the picture
 
 	/** Called while the world's last things are drawn, with the GL state of {@link SlashClient#draw} already set. */
 	static void draw(Minecraft mc, float partial){
-		if (CORPSES.isEmpty() && PIECES.isEmpty() && BURSTS.isEmpty()) return;
+		if (CORPSES.isEmpty() && PIECES.isEmpty() && BURSTS.isEmpty() && SlashDebris.isEmpty()) return;
 		double camX = RenderManager.renderPosX, camY = RenderManager.renderPosY, camZ = RenderManager.renderPosZ;
 		double now = now();
 		try {
 			drawBursts(mc, now, camX, camY, camZ);
-			if (!PIECES.isEmpty()) drawPieces(mc, now, camX, camY, camZ, partial);
+			if (!PIECES.isEmpty() || !SlashDebris.isEmpty()) drawPieces(mc, now, camX, camY, camZ, partial);
 			if (!CORPSES.isEmpty()) drawCorpses(mc, now, camX, camY, camZ, partial);
+			SlashDebris.dust(now, camX, camY, camZ);
 		} finally {
 			GL11.glDisable(GL11.GL_CLIP_PLANE0);
 			GL11.glColor4f(1, 1, 1, 1);
@@ -297,22 +317,34 @@ final class SlashEffects {
 		Tessellator t = Tessellator.instance;
 		for (Piece piece : PIECES){
 			double age = now - piece.born;
-			if (age < 0 || age > PIECE_LIFE) continue;
-			double moved = Math.max(0.0D, age - PIECE_WAIT);
-			float shrink = (float)Math.min(1.0D, (PIECE_LIFE - age) / 0.3D);
-			int light = mc.theWorld.getLightBrightnessForSkyBlocks(piece.x, piece.y, piece.z, 0);
+			if (age < 0 || age > piece.life) continue;
+			double moved = Math.max(0.0D, age - piece.wait);
+			float shrink = (float)Math.min(1.0D, (piece.life - age) / 0.3D);
+			int light = SlashDebris.light(mc, piece.x, piece.y, piece.z, piece.out);
 			double[] downhill = SlashShapes.slide(piece.normal, piece.direction);
 			for (int half = -1; half <= 1; half += 2){
 				// the half on top slides off first; the other one gives way a little later
 				boolean top = downhill != null && piece.normal[1] * half > 0;
 				double loose = downhill == null || top ? moved : Math.max(0.0D, moved - 0.18D), fall = 5.0D * loose * loose;
 				double slide = half * (0.02D + (downhill == null ? 1.0D : 0.45D) * moved);
+				double outward = 0;
+				if (piece.out != null){
+					// it leaves the wall while it falls, and stops where the ground is
+					double most = Math.max(0.0D, piece.y - piece.floor), stops = Math.sqrt(most / 5.0D);
+					if (fall > most){
+						fall = most;
+						loose = stops;
+					}
+					double free = Math.min(moved, stops + 0.25D);
+					outward = 2.6D * free * free / (0.35D + free);
+					slide = half * (0.02D + 0.9D * Math.min(moved, stops + 0.25D));
+				}
 				double[] along = downhill == null ? piece.direction : downhill;
 				double run = downhill == null ? half * 0.5D * moved : (top ? 1.5D : 0.15D) * SlashShapes.easeIn(moved * 1.4D);
 				GL11.glPushMatrix();
-				GL11.glTranslated(piece.x + 0.5D + piece.normal[0] * slide + along[0] * run - camX,
+				GL11.glTranslated(piece.x + 0.5D + piece.normal[0] * slide + along[0] * run + (piece.out == null ? 0 : piece.out[0] * outward) - camX,
 						piece.y + 0.5D + piece.normal[1] * slide + along[1] * run - fall - camY,
-						piece.z + 0.5D + piece.normal[2] * slide + along[2] * run - camZ);
+						piece.z + 0.5D + piece.normal[2] * slide + along[2] * run + (piece.out == null ? 0 : piece.out[2] * outward) - camZ);
 				GL11.glRotatef((float)(half * piece.spin * loose * 3.0D), (float)piece.direction[0], (float)piece.direction[1], (float)piece.direction[2]);
 				GL11.glScalef(shrink, shrink, shrink);
 				clip(piece.normal[0] * half, piece.normal[1] * half, piece.normal[2] * half);
@@ -322,6 +354,8 @@ final class SlashEffects {
 				GL11.glPopMatrix();
 			}
 		}
+		mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture);
+		SlashDebris.chips(now, camX, camY, camZ);
 		mc.entityRenderer.disableLightmap(partial);
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glDepthMask(false);

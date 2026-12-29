@@ -26,6 +26,7 @@ import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.ScreenLook;
 import am2.spell.flight.WingClient;
 import am2.worldgen.orathion.OrathionRealm;
+import am2.worldgen.orathion.OrathionSky;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -718,7 +719,13 @@ public final class ClientDirector {
         @Override
         public void render(float partialTicks, WorldClient world, Minecraft minecraft) {
             if (playback.savedSky != null) {
-                playback.savedSky.render(partialTicks, world, minecraft);
+                // Os planetas da arena são da cena enquanto ela dura.
+                OrathionSky.stage(true);
+                try {
+                    playback.savedSky.render(partialTicks, world, minecraft);
+                } finally {
+                    OrathionSky.stage(false);
+                }
             } else {
                 // Sem céu próprio, o jogo desenha o dele quando não há um renderizador.
                 world.provider.setSkyRenderer(null);
