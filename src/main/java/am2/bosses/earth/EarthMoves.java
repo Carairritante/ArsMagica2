@@ -74,6 +74,9 @@ public final class EarthMoves {
 	/** Blows taken since it began to gather the boulder. */
 	private int hurt;
 	private int judgementReady;
+	/** Whom it watches, where they were in the last tick, and how fast they go. The game's own last position of a player is already the new one when the Guardian thinks. */
+	private EntityLivingBase watched;
+	private double watchedX, watchedZ, paceX, paceZ;
 
 	public void markFloor(ArenaRoutes routes) {
 		for (Stone s : stones) routes.mark(s.x, s.z, EarthRules.RAIN_RADIUS, s.left, s.left);
@@ -95,7 +98,30 @@ public final class EarthMoves {
 		boss.getNavigator().clearPathEntity();
 		boss.setCurrentAction(action);
 		if (action == BossActions.JUDGEMENT) judgementReady = EarthRules.JUDGE_COOLDOWN;
-		if (action == BossActions.LEAPING) sound("guardian.earth.gather", 1.4F, 1.5F);
+		if (action == BossActions.LEAPING){
+			sound("guardian.earth.charge", 2.0F, 1.25F);
+			EarthShow.send(boss, EarthShow.CHARGE, boss.posX, boss.posY, boss.posZ, 1, EarthRules.LEAP_JUMP, 0);
+		}
+		if (action == BossActions.SMASH){
+			sound("guardian.earth.charge", 2.0F, 1.0F);
+			EarthShow.send(boss, EarthShow.CHARGE, boss.posX, boss.posY, boss.posZ, 0, EarthRules.SMASH_HIT, EarthRules.SMASH_RADIUS);
+		}
+		if (action == BossActions.FISSURE){
+			sound("guardian.earth.charge", 2.0F, 1.0F);
+			EarthShow.send(boss, EarthShow.CHARGE, boss.posX, boss.posY, boss.posZ, 1, EarthRules.FISSURE_HIT, 0);
+		}
+	}
+
+	private void watch(){
+		if (target == null || target != watched) paceX = paceZ = 0;
+		else {
+			paceX = EarthRules.pace(paceX, target.posX - watchedX);
+			paceZ = EarthRules.pace(paceZ, target.posZ - watchedZ);
+		}
+		watched = target;
+		if (target == null) return;
+		watchedX = target.posX;
+		watchedZ = target.posZ;
 	}
 
 	/** Whether there is room above to jump. */
@@ -119,6 +145,7 @@ public final class EarthMoves {
 		stones();
 		boulders();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
+		watch();
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
 		case RISING: rising(tick); break;
@@ -265,12 +292,11 @@ public final class EarthMoves {
 	private void enraging(int tick){
 		if (tick == 1){
 			EarthShow.send(boss, EarthShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
-			sound("guardian.earth.crack", 3.0F, 0.7F);
-			sound("guardian.earth.gather", 3.0F, 1.6F);
+			sound("guardian.earth.enrage", 4.0F, 1.0F);
 		}
-		if (tick == 14 || tick == 24) sound("guardian.earth.crack", 2.5F, 0.8F + tick * 0.01F);
 		if (tick == EarthRules.ENRAGE_BURST){
 			roar(1);
+			sound("guardian.earth.erupt", 4.0F, 1.0F);
 			wave(boss.posX, boss.posY, boss.posZ, 12.0D, 4);
 		}
 	}
@@ -294,17 +320,25 @@ public final class EarthMoves {
 		if (tick != EarthRules.PUNCH_ONE && tick != EarthRules.PUNCH_TWO) return;
 		sound(boss.getAttackSound(), 4.0F, 1.0F);
 		double[] look = look();
+		EarthShow.send(boss, EarthShow.PUNCH, boss.posX + look[0] * 3.0D, boss.posY + 1.9D, boss.posZ + look[1] * 3.0D, look[0], look[1], tick == EarthRules.PUNCH_ONE ? 0 : 1);
+		sound("guardian.earth.punch", 2.5F, tick == EarthRules.PUNCH_ONE ? 1.1F : 0.9F);
 		for (EntityLivingBase e : near(boss.posX + look[0] * 2.4D, boss.posY + 1.0D, boss.posZ + look[1] * 2.4D, 2.9D, 3.0D))
 			if (attack(e, tick == EarthRules.PUNCH_ONE ? 5 : 6)) push(e, boss.posX, boss.posZ, tick == EarthRules.PUNCH_ONE ? 0.35D : 0.95D, 0.25D);
 	}
 
 	private void smash(int tick){
 		if (tick < EarthRules.SMASH_HIT - 4) face(target, 12);
-		if (tick != EarthRules.SMASH_HIT) return;
+		boolean again = boss.isEnraged() && tick == EarthRules.SMASH_HIT + EarthRules.SMASH_AGAIN;
+		if (tick != EarthRules.SMASH_HIT && !again) return;
 		double[] look = look();
-		double x = boss.posX + look[0] * 2.0D, z = boss.posZ + look[1] * 2.0D, y = ground(x, boss.posY, z);
+		double x = boss.posX + look[0] * EarthRules.SMASH_AHEAD, z = boss.posZ + look[1] * EarthRules.SMASH_AHEAD, y = ground(x, boss.posY, z);
+		if (again){
+			sound("guardian.earth.erupt", 2.0F, 1.35F);
+			wave(x, y, z, 10.0D, 4);
+			return;
+		}
 		impact(x, y, z, 0.55D);
-		for (EntityLivingBase e : near(x, y, z, 4.0D, 2.5D)) if (attack(e, 8)) lift(e, 1.0D);
+		for (EntityLivingBase e : near(x, y, z, EarthRules.SMASH_RADIUS, 2.5D)) if (attack(e, 8)) lift(e, 1.0D);
 		wave(x, y, z, 10.0D, 4);
 	}
 
@@ -318,7 +352,7 @@ public final class EarthMoves {
 		Boulder b = new Boulder();
 		b.from = new double[]{boss.posX + look[0] * 1.6D, boss.posY + 4.4D, boss.posZ + look[1] * 1.6D};
 		double lead = 0.6D * target.getDistanceToEntity(boss) / EarthRules.ROCK_SPEED;
-		double dx = target.posX + (target.posX - target.lastTickPosX) * lead - b.from[0], dy = target.boundingBox.minY + target.height * 0.4D - b.from[1], dz = target.posZ + (target.posZ - target.lastTickPosZ) * lead - b.from[2];
+		double dx = target.posX + paceX * lead - b.from[0], dy = target.boundingBox.minY + target.height * 0.4D - b.from[1], dz = target.posZ + paceZ * lead - b.from[2];
 		double far = 45.0D / Math.max(0.1D, Math.sqrt(dx * dx + dy * dy + dz * dz));
 		b.to = new double[]{b.from[0] + dx * far, b.from[1] + dy * far, b.from[2] + dz * far};
 		MovingObjectPosition block = boss.worldObj.rayTraceBlocks(Vec3.createVectorHelper(b.from[0], b.from[1], b.from[2]), Vec3.createVectorHelper(b.to[0], b.to[1], b.to[2]));
@@ -453,8 +487,8 @@ public final class EarthMoves {
 				continue;
 			}
 			if (f.age < EarthRules.FISSURE_WARNING) continue;
-			if (f.age % 4 == 0) boss.worldObj.playSoundEffect(f.x + f.lines[0][0] * f.age, f.y, f.z + f.lines[0][1] * f.age, "arsmagica2:guardian.earth.crack", 1.6F, 1.1F + 0.3F * boss.getRNG().nextFloat());
 			double front = (f.age - EarthRules.FISSURE_WARNING) * EarthRules.FISSURE_SPEED;
+			if (f.age % 4 == 0) boss.worldObj.playSoundEffect(f.x + f.lines[0][0] * front, f.y, f.z + f.lines[0][1] * front, "arsmagica2:guardian.earth.spike", 2.0F, 0.85F + 0.3F * boss.getRNG().nextFloat());
 			boolean stopped = false;
 			for (double[] w : walls()) for (int i = 0; i < f.lines.length && Math.abs(w[4] - f.y) < 4.0D; i++){
 				double[] line = f.lines[i];
@@ -490,7 +524,7 @@ public final class EarthMoves {
 		face(target, 10);
 		if (tick == 4){
 			EarthShow.send(boss, EarthShow.MONOLITHS, boss.posX, boss.posY, boss.posZ);
-			sound("guardian.earth.rise", 2.0F, 1.5F);
+			sound("guardian.earth.raise", 3.0F, 1.0F);
 		}
 		int since = tick - EarthRules.RAIN_FIRST;
 		if (since < 0 || since % EarthRules.RAIN_EVERY != 0 || since / EarthRules.RAIN_EVERY >= EarthRules.RAIN_COUNT || target == null) return;
@@ -499,8 +533,8 @@ public final class EarthMoves {
 		// one falls on the target, the next beside it: standing still is hit, running straight is too
 		double lead = number % 3 == 1 ? 14.0D : number % 3 == 2 ? 7.0D : 0.0D, spread = number % 3 == 0 ? 0.0D : 2.0D;
 		Stone stone = new Stone();
-		stone.x = target.posX + (target.posX - target.lastTickPosX) * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread;
-		stone.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread;
+		stone.x = target.posX + paceX * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread;
+		stone.z = target.posZ + paceZ * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread;
 		stone.y = ground(stone.x, target.posY, stone.z);
 		stone.left = EarthRules.RAIN_FLIGHT;
 		stones.add(stone);
@@ -528,7 +562,6 @@ public final class EarthMoves {
 		if (tick == 1){
 			EarthShow.send(boss, EarthShow.GATHER, boss.posX, boss.posY, boss.posZ);
 			sound("guardian.earth.gather", 4.0F, 1.0F);
-			sound("guardian.earth.rise", 3.0F, 0.8F);
 		}
 		if (tick == EarthRules.JUDGE_AIM){
 			double[] look = look();
@@ -544,7 +577,7 @@ public final class EarthMoves {
 		}
 		if (tick == EarthRules.JUDGE_LAND){
 			impact(aimX, aimY, aimZ, 1.5D);
-			boss.worldObj.playSoundEffect(aimX, aimY, aimZ, "arsmagica2:guardian.earth.shatter", 5.0F, 0.7F);
+			boss.worldObj.playSoundEffect(aimX, aimY, aimZ, "arsmagica2:guardian.earth.judgement", 6.0F, 1.0F);
 			for (EntityLivingBase e : near(aimX, aimY, aimZ, EarthRules.JUDGE_FAR, 6.0D))
 				if (attack(e, Math.hypot(e.posX - aimX, e.posZ - aimZ) < EarthRules.JUDGE_NEAR ? 18 : 9)) push(e, aimX, aimZ, 1.2D, 0.9D);
 			wave(aimX, aimY, aimZ, 18.0D, 5);

@@ -38,6 +38,10 @@ public final class EarthShow {
 	public static final int ARMOR = 19;
 	/** direction x, z, which blow of the row; for a plate: where the blow came from and how many are left; landing: how far it reaches, 0, how far they fell */
 	public static final int ARMOR_PUNCH = 0, ARMOR_METEOR = 1, ARMOR_BREAKS = 2, ARMOR_GROWS = 3, ARMOR_LANDS = 4, ARMOR_WAKES = 5;
+	/** It draws its fist back, or both. x, y, z, which (0 both, 1 the right one), ticks until the blow, how far around the point in front of it the blow reaches, 0 when it has a warning of its own */
+	public static final int CHARGE = 20;
+	/** A fist lands, or meets nothing but air. x, y, z, direction x, z, 0 the first or 1 the second */
+	public static final int PUNCH = 21;
 	/** From 40 on the kinds are of the Arcane Guardian. */
 
 	private static final double REACH = 96.0D;

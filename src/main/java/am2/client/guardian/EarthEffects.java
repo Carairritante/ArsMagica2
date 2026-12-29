@@ -104,7 +104,7 @@ public final class EarthEffects {
 		}
 	}
 
-	private static EntityEarthGuardian boss(int id){
+	static EntityEarthGuardian boss(int id){
 		Entity e = world == null ? null : world.getEntityByID(id);
 		return e instanceof EntityEarthGuardian ? (EntityEarthGuardian)e : null;
 	}
@@ -176,6 +176,7 @@ public final class EarthEffects {
 			add(new EarthScenes.Shout(x, y + 3.6D, z, c, enraged ? 1.3D : 1.0D));
 			add(new EarthScenes.Cracks(world, seed, x, y, z, enraged ? 11.0D : 7.5D, enraged ? 11 : 8, c, 5.0D));
 			add(new EarthScenes.Slabs(world, seed, x, y, z, enraged ? 6.0D : 5.0D));
+			if (enraged) add(new EarthScenes.Vents(world, seed, x, y, z, 8.0D, 11));
 			GuardianBits.burst(world, x, y, z, enraged ? 1.4D : 1.0D, c);
 			GuardianScreen.hit(x, y + 3.6D, z, (enraged ? 1.1D : 0.85D) * felt(mc, x, y, z, 48), c);
 			if (!enraged && felt(mc, x, y, z, 48) > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossEarthGuardian.name"), StatCollector.translateToLocal("am2.guardian.earth.title"), c);
@@ -191,6 +192,7 @@ public final class EarthEffects {
 			add(new EarthScenes.Blow(x, y, z, power, tint));
 			if (power > 0.2D) add(new EarthScenes.Cracks(world, seed, x, y, z, 2.0D + 6.5D * power, 5 + (int)(6 * power), tint, 2.5D + 2.0D * power));
 			if (power > 0.25D) add(new EarthScenes.Slabs(world, seed, x, y, z, 1.4D + 4.2D * power));
+			if (power > 1.4D) add(new EarthScenes.Vents(world, seed, x, y, z, 7.0D, 9));
 			GuardianBits.burst(world, x, y, z, power, tint);
 			GuardianScreen.hit(x, y, z, power * (0.25D + 0.75D * felt(mc, x, y, z, 40)) * (felt(mc, x, y, z, 64) > 0 ? 1 : 0), tint);
 			break;
@@ -239,6 +241,13 @@ public final class EarthEffects {
 			GuardianScreen.hit(x, y, z, 0.6D * felt(mc, x, y, z, 48), c);
 			break;
 		}
+		case EarthShow.CHARGE:
+			add(new EarthScenes.Charge(id, x, y, z, v[3] > 0, v[4] / 20.0D, v[5], tint));
+			break;
+		case EarthShow.PUNCH:
+			add(new EarthScenes.Punch(world, x, y, z, v[3], v[4], v[5] > 0, tint));
+			GuardianScreen.hit(x, y, z, (v[5] > 0 ? 0.40D : 0.28D) * felt(mc, x, y, z, 20), tint);
+			break;
 		case EarthShow.STOPPED:
 			for (EarthScenes.Scene s : showing()) if (s instanceof EarthScenes.Fissure) ((EarthScenes.Fissure)s).stop(x, z, v[3], v[4], v[5]);
 			break;
