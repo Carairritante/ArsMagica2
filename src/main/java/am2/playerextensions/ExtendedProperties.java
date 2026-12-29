@@ -1338,7 +1338,14 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	public void init(Entity entity, World world){
 		if (world == null || entity == null || !(entity instanceof EntityLivingBase)) return;
 
+		// Coming back from the End, Forge hands this same object to the new player and starts it again: the level, the mana
+		// and the marked place are still the player's, and wiping them here lost what was won there.
+		boolean again = this.entity instanceof EntityPlayer && entity instanceof EntityPlayer && this.entity != entity;
 		setEntityReference((EntityLivingBase)entity);
+		if (again){
+			numSummons = 0;
+			return;
+		}
 
 		if (entity instanceof EntityPlayer){
 			maxMana = 0;
