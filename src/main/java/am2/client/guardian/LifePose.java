@@ -16,7 +16,7 @@ final class LifePose {
 	 * negative when they close in front. EYE: 0 shut.
 	 */
 	static final int Y = 0, PITCH = 1, OPEN = 2, GRIP = 3, SPREAD = 4, LIFT = 5, SWEEP = 6, EYE = 7, SIZE = 8;
-	private static final double[] REST = {0, 0, 17, 9, 0.72D, 2, 26, 1};
+	private static final double[] REST = {3, 0, 17, 9, 0.80D, 13, 24, 1};
 	private static final double[] SHUT = {0, 0, 0, -13, 0, -10, 40, 0};
 
 	private static final class Key {
@@ -105,8 +105,8 @@ final class LifePose {
 		k.add(new Key(LifeRules.length(BossActions.JUDGEMENT, true), 's', REST));
 
 		k = move(BossActions.STAGGERED);
-		k.add(new Key(5, 'o', -12, 20, 78, 50, 0.3D, -34, 30, 0.3D));
-		k.add(new Key(LifeRules.STAGGER_END - 14, 's', -14, 24, 84, 56, 0.2D, -42, 30, 0.35D));
+		k.add(new Key(5, 'o', -9, 16, 78, 50, 0.45D, -2, 30, 0.3D));
+		k.add(new Key(LifeRules.STAGGER_END - 14, 's', -11, 20, 84, 56, 0.42D, -6, 30, 0.35D));
 		k.add(new Key(LifeRules.STAGGER_END, 's', REST));
 
 		DYING.add(new Key(0, 's', REST));

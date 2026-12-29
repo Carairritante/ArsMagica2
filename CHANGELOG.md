@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião da Vida: revisão)
+
+- **Mira corrigida**: as sementes e as penas agora caem à frente de quem anda. No servidor a velocidade do jogador era lida sempre como zero, então bastava andar para nunca ser atingido.
+- **Penas do Serafim** terminam com uma pena do tamanho de uma torre, que cai sobre quem ele enfrenta (14 de dano, círculo de 4,2 blocos, 1,8 segundo de aviso).
+- **Visual**: asas de luz se fecham no Abraço, o coração fica exposto enquanto ele está atordoado, com um anel que mostra o tempo que resta, flores abrem na chegada, um casulo de pétalas envolve a segunda fase e pétalas caem na morte. Os corações correm presos ao Fio do Destino e as asas não atravessam mais o chão.
+- **Sons**: chamado dos filhos, batida das asas, gole do fio, notas que sobem a cada pulso da cura e queda da pena gigante. O som do golpe das sementes e da invocação sai na hora, sem atraso.
+- Magia sagrada continua curando o Guardião, e agora isso aparece e tem som.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

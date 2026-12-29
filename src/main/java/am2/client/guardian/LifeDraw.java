@@ -102,6 +102,25 @@ final class LifeDraw {
 		leaf(t, FEATHER, root, way, side, length, half, from, to, 0.13D, alpha, 0, null);
 	}
 
+	/** A great feather seen near: a shaft with barbs on both sides, each a feather, with ink around them. */
+	static void plume(Tessellator t, double[] root, double[] way, double[] side, double length, double half, float[] from, float[] to){
+		int n = 20;
+		double[] over = GuardianShapes.cross(way, side);
+		for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++) for (int s = -1; s <= 1; s += 2){
+			double k = (i + 0.5D) / n, wide = half * Math.min(1, 0.45D + 2.2D * k) * Math.sqrt(Math.max(0.05D, 1 - Math.pow(k, 5))), lean = GuardianShapes.lerp(1.0D, 0.35D, k), ink = pass == 0 ? 0.05D * half / 0.4D : 0, z = (i % 2 == 0 ? 0.012D : -0.012D) + (pass == 0 ? 0 : 0.02D);
+			// a gap here and there, as in any feather that has been used
+			if (i == (s < 0 ? 7 : 12)) wide *= 0.6D;
+			double c = Math.cos(lean), d = Math.sin(lean) * s;
+			double[] barb = {way[0] * c + side[0] * d, way[1] * c + side[1] * d, way[2] * c + side[2] * d}, across = {side[0] * c - way[0] * d, side[1] * c - way[1] * d, side[2] * c - way[2] * d};
+			double along = length * k * 0.9D;
+			double[] at = {root[0] + way[0] * along + over[0] * z, root[1] + way[1] * along + over[1] * z, root[2] + way[2] * along + over[2] * z};
+			float[] tone = GuardianDraw.mix(from, to, k * k);
+			leaf(t, FEATHER, at, barb, across, wide * 1.35D + ink * 2, length * 0.055D + ink, pass == 0 ? INK : tone, pass == 0 ? INK : GuardianDraw.mix(tone, to, 0.6D), 0.13D, 1, 0, null);
+		}
+		t.setColorOpaque_F(from[0], from[1], from[2]);
+		GuardianDraw.line(t, root, new double[]{root[0] + way[0] * length, root[1] + way[1] * length, root[2] + way[2] * length}, half * 0.10D, half * 0.02D);
+	}
+
 	/** up is where its tip curls to, by so many blocks. */
 	static void petal(Tessellator t, double[] root, double[] way, double[] side, double length, double half, float[] from, float[] to, double alpha, double curl, double[] up){
 		leaf(t, PETAL, root, way, side, length, half, from, to, 0.16D, alpha, curl, up);
@@ -178,6 +197,14 @@ final class LifeDraw {
 				before = now;
 			}
 		}
+	}
+
+	/** Where the middle of a thread is, k from 0 to 1: for what runs along it. */
+	static double[] on(double[] a, double[] b, double k, double time, double wave){
+		double[] d = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, u = GuardianShapes.unit(d);
+		double[] side = Math.abs(u[1]) > 0.98D ? X : GuardianShapes.unit(new double[]{-u[2], 0, u[0]}), up = GuardianShapes.unit(GuardianShapes.cross(side, u));
+		double length = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), bow = Math.sin(Math.PI * k), sag = 0.10D * length * bow + wave * bow * Math.sin(k * 7 - time * 3);
+		return new double[]{a[0] + d[0] * k + up[0] * sag, a[1] + d[1] * k + up[1] * sag, a[2] + d[2] * k + up[2] * sag};
 	}
 
 	/** Where a thread is, k from 0 to 1. */

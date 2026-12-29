@@ -1694,6 +1694,43 @@
 			"guardian/earth/dying"
 		]
 	},
+	"guardian.life.call": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/call"
+		]
+	},
+	"guardian.life.clap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/clap"
+		]
+	},
+	"guardian.life.drink": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/drink1",
+			"guardian/life/drink2"
+		]
+	},
+	"guardian.life.grow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/grow"
+		]
+	},
+	"guardian.life.reborn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/reborn"
+		]
+	},
+	"guardian.life.plunge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/plunge"
+		]
+	},
 	"guardian.life.rise": {
 		"category": "hostile",
 		"sounds": [

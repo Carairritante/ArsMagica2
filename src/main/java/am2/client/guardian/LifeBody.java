@@ -66,6 +66,7 @@ public final class LifeBody {
 		double death = dying ? Math.max(0.0D, boss.getDyingTicks() - 1 + partial) : 0;
 		if (dying && death >= LifeRules.DIE_BURST) return;
 		if (real) LifeScenes.threads(boss);
+		if (real && !dying && action == BossActions.STAGGERED) LifeScenes.open(boss);
 		double turn = real ? boss.prevBodyYaw + MathHelper.wrapAngleTo180_float(boss.bodyYaw - boss.prevBodyYaw) * partial : yaw;
 		float[] pose = pose(boss, action, tick, dying, death, age, real);
 		boolean enraged = boss.isEnraged();
@@ -274,8 +275,10 @@ public final class LifeBody {
 	}
 
 	private static void wing(Tessellator t, double[] body, float[] pose, double age, int pair, int s, boolean ink, float[] from, float[] to, double size){
-		double big = (pair == 0 ? 1.0D : pair == 1 ? 0.84D : 0.72D) * size, spread = pose[LifePose.SPREAD], flap = 7.0D * Math.sin(age * 0.11D - pair * 0.7D) * (0.4D + 0.6D * spread);
-		double lift = pose[LifePose.LIFT] + (pair == 1 ? 34 : pair == 2 ? -40 : 0) * (0.3D + 0.7D * spread) + flap, back = Math.toRadians(pose[LifePose.SWEEP] + (pair == 1 ? 10 : pair == 2 ? -4 : 0) + 4 * Math.sin(age * 0.11D - 1.2D));
+		double spread = pose[LifePose.SPREAD],
+			// folded, they draw in, or they would hang through the ground
+			big = (pair == 0 ? 1.0D : pair == 1 ? 0.84D : 0.72D) * size * GuardianShapes.lerp(0.55D, 1, GuardianShapes.clamp(spread / 0.45D)), flap = 7.0D * Math.sin(age * 0.11D - pair * 0.7D) * (0.4D + 0.6D * spread);
+		double lift = pose[LifePose.LIFT] + (pair == 1 ? 34 : pair == 2 ? -30 : 0) * (0.3D + 0.7D * spread) + flap, back = Math.toRadians(pose[LifePose.SWEEP] + (pair == 1 ? 10 : pair == 2 ? -4 : 0) + 4 * Math.sin(age * 0.11D - 1.2D));
 		double[] shoulder = {s * 8, 44 + (pair == 1 ? 7 : pair == 2 ? -8 : 0), -12 - pair}, right = {s * Math.cos(back), 0, -Math.sin(back)}, normal = {s * Math.sin(back), 0, Math.cos(back)};
 		double a1 = Math.toRadians(lift + GuardianShapes.lerp(-52, 40, spread)), a2 = Math.toRadians(lift + flap + GuardianShapes.lerp(-78, 6, spread)), l1 = 17 * big, l2 = 30 * big;
 		double ex = Math.cos(a1) * l1, ey = Math.sin(a1) * l1, wx = ex + Math.cos(a2) * l2, wy = ey + Math.sin(a2) * l2;
