@@ -2,6 +2,8 @@ package am2.client.vfx;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.MovingSound;
 import net.minecraft.util.ResourceLocation;
 
@@ -14,6 +16,8 @@ final class TornadoSound extends MovingSound {
 		super(new ResourceLocation("arsmagica2", "guardian.air.spin"));
 		this.storm = storm;
 		this.repeat = true;
+		// the game fixes the reach of a sound when it starts, and this one is born almost silent
+		this.field_147666_i = ISound.AttenuationType.NONE;
 		update();
 	}
 
@@ -24,8 +28,16 @@ final class TornadoSound extends MovingSound {
 		xPosF = (float) storm.x;
 		yPosF = (float) (storm.y + 6);
 		zPosF = (float) storm.z;
-		// above 1 the volume only widens how far it is heard
-		volume = (float) (0.05 + power * (1.2 + storm.shownTier * 0.75));
+		volume = (float) Math.max(0.01, Math.min(1, power * 1.25) * heard());
 		field_147663_c = (float) (0.92 - storm.shownTier * 0.07 + power * 0.06);
+	}
+
+	/** 1 at the foot of the funnel, 0 where it is no longer heard: some 240 blocks for an F5. */
+	private double heard() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc == null || mc.thePlayer == null) return 0;
+		double dx = mc.thePlayer.posX - storm.x, dz = mc.thePlayer.posZ - storm.z, foot = storm.shownRadius * 0.6;
+		double far = Math.max(0, Math.sqrt(dx * dx + dz * dz) - foot);
+		return Math.pow(Math.max(0, 1 - far / (48 + storm.shownRadius * 2)), 1.3);
 	}
 }
