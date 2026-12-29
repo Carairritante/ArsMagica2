@@ -1,11 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
-## CR-47 — 29/12/2026 (o Orathion dá os braços pelo planeta e foge ferido)
+## CR-47 — 29/12/2026 (o Orathion joga o planeta e foge)
 
-- **O sacrifício**: para jogar o planeta, ele entrega os dois braços da frente. Eles racham, queimam das mãos até o ombro e viram a força das mãos de mana. No último empurrão da disputa, vão os outros dois.
-- **Ele não morre mais**: vencido, sem braços, com o corpo rachado e o elmo quebrado, ele ameaça voltar, rasga o céu e foge por ele enquanto os cinco mundos recuperam a mana.
-- A vitória vale o mesmo que antes, com o livro e tudo o que ela libera. A derrota do jogador termina igual.
-- Para quem escreve cenas: o `colossus` aceita `offer` (braços da frente), `offerback` (braços de trás) e `bare` (elmo).
+- **O sacrifício**: para jogar o planeta, ele entrega os quatro braços. Eles racham, queimam das mãos até o ombro e viram as mãos de mana que empurram o planeta.
+- **A fuga**: assim que joga, sem braços, com o corpo rachado e o elmo quebrado, ele rasga o céu e some por ele. Ele não morre mais, e a cena dele se desfazendo saiu.
+- **O planeta é o foco**: dali em diante só ficam o planeta, as mãos que ele deixou e quem segura. A câmera não para: abre das costas do mago para o mundo inteiro, voa rente ao escudo por baixo da crosta e gira em torno dele até o fim da disputa.
+- **Com um veterano**, quem dá o segundo empurrão são as mãos que ficaram, e as metades do planeta cortado se perdem no céu.
+- **No fim**, o planeta salvo se cura e devolve a mana aos cinco mundos. A vitória vale o mesmo que antes, com o livro e tudo o que ela libera. Na derrota, o planeta cai como antes, e dele só se ouve a voz.
+- Para quem escreve cenas: o `colossus` aceita `offer` (braços da frente), `offerback` (braços de trás) e `bare` (elmo). Com `alpha` 0 e `grip`, restam só as mãos no planeta. Sem `colossus` na cena, os `strands` dos outros mundos saem do planeta 0. `orathion_planeta` ganhou 64 ticks: a pausa do escudo passou do 338 para o 402.
 
 ## CR-47 — 29/12/2026 (o Orathion arranca o planeta com as mãos)
 

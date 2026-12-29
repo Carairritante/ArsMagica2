@@ -31,12 +31,12 @@ public class PlanetPressureTest {
 
     @Test public void impactAndPushHoldTheWholePoseForThreeTicks() throws Exception {
         Scene s = planet();
-        assertEquals(442, s.duration);
-        assertEquals(338, s.sustain);
-        assertTrue(at(s, 332).rootDrop > at(s, 329).rootDrop + 3);
-        assertTrue(at(s, 369).rootDrop < at(s, 364).rootDrop - 3);
+        assertEquals(506, s.duration);
+        assertEquals(402, s.sustain);
+        assertTrue(at(s, 396).rootDrop > at(s, 393).rootDrop + 3);
+        assertTrue(at(s, 433).rootDrop < at(s, 428).rootDrop - 3);
         RigSample start = new RigSample(), next = new RigSample();
-        for (int t : new int[] {332, 369}) {
+        for (int t : new int[] {396, 433}) {
             start.sample(at(s, t));
             for (int i = 1; i <= 12; i++) {
                 Pose.Key k = at(s, t + i / 4.);
@@ -55,13 +55,13 @@ public class PlanetPressureTest {
         Scene s = planet();
         RigSample rig = new RigSample();
         double[] center = new double[3];
-        for (int i = 268 * 10; i <= s.duration * 10; i++) {
+        for (int i = 332 * 10; i <= s.duration * 10; i++) {
             Pose.Key k = at(s, i / 10.);
             planted(k, rig);
             PlanetPressure.center(k, center);
             double[] right = rig.points[RigSample.HAND], left = rig.points[RigSample.HAND + RigSample.LEFT];
             for (int n = 0; n < 3; n++) assertEquals((right[n] + left[n]) / 2, center[n], EPS);
-            if (i >= 2750 && i <= 3720) assertTrue(right[0] - left[0] > .55);
+            if (i >= 3390 && i <= 4360) assertTrue(right[0] - left[0] > .55);
         }
     }
 
@@ -77,12 +77,12 @@ public class PlanetPressureTest {
             assertTrue(low.rootDrop > high.rootDrop && low.waist > high.waist);
             assertTrue(low.right[Pose.ELBOW] < high.right[Pose.ELBOW]);
         }
-        Pose.Key a = at(s, 338), b = at(s, 338);
+        Pose.Key a = at(s, 402), b = at(s, 402);
         PlanetPressure.apply(a, 38, 0, .5, 1, .5, 0, 0);
         PlanetPressure.apply(b, 38, 0, .5, 1, .5, 1, 1);
         assertTrue(a.rootDrop - b.rootDrop > 1);
         for (int release : new int[] {0, 9}) {
-            Pose.Key k = at(s, 338 + release);
+            Pose.Key k = at(s, 402 + release);
             rig.sample(k);
             PlanetPressure.apply(k, release == 0 ? 0 : 160, release, 1, .35, 1, 1, 1);
             RigSample other = new RigSample();
@@ -105,9 +105,9 @@ public class PlanetPressureTest {
         Scene s = planet();
         Scene.Sample c = new Scene.Sample();
         RigSample rig = new RigSample();
-        for (int i = 268 * 4; i < 373 * 4; i++) {
+        for (int i = 332 * 4; i < 437 * 4; i++) {
             double t = i / 4.;
-            if (t >= 293 && t < 319) continue;
+            if (t >= 357 && t < 383) continue;
             s.sample(t, c);
             rig.sample(at(s, t));
             for (double[] p : rig.points) inFrame(c, s.stand, p, t == s.sustain ? .79 : .88);
@@ -123,10 +123,10 @@ public class PlanetPressureTest {
     @Test public void rearFootStepsAndTheHipLeadsTheRelease() throws Exception {
         Scene s = planet();
         RigSample rig = new RigSample();
-        for (int i = 2590; i <= 2680; ++i) planted(at(s, i / 10.), rig);
-        assertTrue(at(s, 265).rightFoot.target[1] > .04);
-        assertEquals(0, at(s, 268).rightFoot.target[1], EPS);
-        Pose.Key start = at(s, 364), drive = at(s, 366), chest = at(s, 368), snap = at(s, 369);
+        for (int i = 3230; i <= 3320; ++i) planted(at(s, i / 10.), rig);
+        assertTrue(at(s, 329).rightFoot.target[1] > .04);
+        assertEquals(0, at(s, 332).rightFoot.target[1], EPS);
+        Pose.Key start = at(s, 428), drive = at(s, 430), chest = at(s, 432), snap = at(s, 433);
         assertTrue(start.rootDrop - drive.rootDrop > 2);
         assertTrue(drive.waist > 30 && chest.waist < 8);
         assertTrue(drive.right[Pose.ELBOW] < -76 && chest.right[Pose.ELBOW] < -40);
@@ -137,7 +137,7 @@ public class PlanetPressureTest {
     @Test public void oneHandGivesWayAndPressureDoesNotMoveTheSoles() throws Exception {
         Scene s = planet();
         RigSample rig = new RigSample();
-        Pose.Key steady = at(s, 338), loose = at(s, 338);
+        Pose.Key steady = at(s, 402), loose = at(s, 402);
         PlanetPressure.apply(steady, 47, 0, .2, 1, .26, 0, 0);
         PlanetPressure.apply(loose, 47, 0, .2, .35, .26, 0, 0);
         planted(steady, rig);
@@ -149,7 +149,7 @@ public class PlanetPressureTest {
         for (int t = 0; t < 160; ++t) {
             double wave = PlanetPressure.wave(t);
             assertTrue(wave >= 0 && wave <= 1);
-            Pose.Key k = at(s, 338);
+            Pose.Key k = at(s, 402);
             PlanetPressure.apply(k, t, 0, 1, .35, 0, 0, 0, wave);
             planted(k, rig);
             if (t >= 92 && t < 132) {
@@ -167,16 +167,16 @@ public class PlanetPressureTest {
         Scene s = planet();
         RigSample rig = new RigSample();
         Scene.Sample c = new Scene.Sample();
-        for (int t = 405; t < 432; t++) {
+        for (int t = 469; t < 496; t++) {
             s.sample(t, c);
             planted(at(s, t), rig);
             for (double[] point : rig.points) inFrame(c, s.stand, point, .88);
-            if (t < 416) continue;
+            if (t < 480) continue;
             assertTrue(rig.points[RigSample.KNEE][1] < .08);
             assertTrue(rig.points[RigSample.KNEE + RigSample.LEFT][1] > .2);
             assertTrue(rig.points[RigSample.HAND][1] > 0 && rig.points[RigSample.HAND][1] < .1);
         }
         for (Scene.Event event : s.events) if (event.type == Scene.Type.FADE)
-            assertTrue(event.t >= 432 || event.t + event.duration <= 405);
+            assertTrue(event.t >= 496 || event.t + event.duration <= 469);
     }
 }

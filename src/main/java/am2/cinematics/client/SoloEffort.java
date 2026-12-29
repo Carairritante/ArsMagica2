@@ -6,7 +6,7 @@ import am2.cinematics.scene.Scene;
 
 /** Disputa sem aliados. O relógio da sustentação para quando o roteiro volta a avançar. */
 final class SoloEffort {
-    // Ticks depois da sustentação. No roteiro original, extensão no 369 e corte de câmera no 373.
+    // Ticks depois da sustentação. No roteiro original, extensão no 433 e corte de câmera no 437.
     static final int LAUNCH = 31;
     private SoloEffort() {}
 

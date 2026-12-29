@@ -117,8 +117,8 @@ void main() {
 		float rim = pow(1. - abs(dot(n, d)), 1.6), flow = smoothstep(.055, .0, abs(fbm(r * 2.6 + vec3(0., -uTime * .02, 0.)) - .5));
 		c = c * .40 + mix(vec3(.16, .05, .55), vec3(.34, .55, 1.0), rim) * (.16 + 1.0 * rim) + vec3(.55, .35, .80) * flow * .30;
 		float gold = uSpirit - 1.;   // the arms he gave up burn inside it
-		c = mix(c, vec3(1.0, .50, .14) * (.25 + 1.0 * rim) + vec3(1.0, .78, .40) * flow * .7, .62 * gold);
-		alpha *= clamp((.40 + .12 * gold) + .60 * rim + .3 * flow, 0., .95) * smoothstep(5.2, 6.6, r.y);
+		c = mix(c, vec3(1.0, .50, .14) * (.25 + 1.0 * rim) + vec3(1.0, .78, .40) * flow * .7, .85 * gold);
+		alpha *= clamp((.40 + .30 * gold) + .60 * rim + .3 * flow, 0., .95) * smoothstep(5.2, 6.6, r.y);
 	}
 	gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(.4545)), alpha);
 }

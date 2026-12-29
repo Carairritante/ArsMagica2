@@ -74,9 +74,9 @@ public class PlanetFragmentsTest {
         Scene.Actor planet = find(s, Scene.ActorType.PLANET);
         Scene.ActorKey k = new Scene.ActorKey();
         PlanetFragments f = PlanetFragments.prepare(s);
-        assertTrue(f.solo && f.start == 373 && f.end == 404);
+        assertTrue(f.solo && f.start == 437 && f.end == 468);
         for (PlanetFragments.Piece p : f.pieces) {
-            assertTrue(!p.heavy && !p.sample(372.99, 0) && !p.sample(404, 0));
+            assertTrue(!p.heavy && !p.sample(436.99, 0) && !p.sample(468, 0));
             assertTrue(planet.sample(p.born, k));
             assertEquals(0, k.get(Scene.Channel.SPLIT), 0);
             assertTrue(p.origin[1] < k.pos[1]);

@@ -1089,10 +1089,10 @@ public final class ClientDirector {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
                 PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
             } else lookAt(p, friend, (float) p.partial);
-        } else if ((rehearsal || p.sustaining()) && p.effort.friends.all.isEmpty() && age >= 54 && age < 132
-                && OrathionStage.worldWard(p.scene) != null) {
-            if (age < 92) PlanetWard.profile(sample, age);
-            else if (age >= 106) PlanetWard.underside(sample, age);
+        } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
+            if (!p.effort.friends.all.isEmpty() || age >= 106) PlanetWard.orbit(sample, age);
+            else if (age < 54) PlanetWard.crane(sample, age);
+            else if (age < 92) PlanetWard.skim(sample, age);
             else {
                 Effort.View v = p.effortAt(p.partial);
                 Pose.Key key = v.body(p.scene, time, time + age, closePose);

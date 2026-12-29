@@ -873,8 +873,24 @@ final class OrathionStage {
             break;
         }
         if (centre == null) return;
+        if (actor.meta != 0 && !present(scene, Scene.ActorType.COLOSSUS)) {
+            // Ele já fugiu: a mana volta do mundo que ele jogou.
+            for (Scene.Actor a : scene.actors) {
+                if (a.type != Scene.ActorType.PLANET || a.meta != 0 || !place(a, time, ox, oy, oz, yaw)) continue;
+                double[] from = offset.clone();
+                additive();
+                for (int i = 0; i < 6; i++) strand(from, centre, radius, i, reach, alpha, anim);
+                coils(centre, radius, reach, alpha, anim);
+                return;
+            }
+            return;
+        }
         for (Scene.Actor a : scene.actors) {
-            if (a.type != Scene.ActorType.COLOSSUS || !place(a, time, ox, oy, oz, yaw)) continue;
+            if (a.type != Scene.ActorType.COLOSSUS || !a.sample(time, key)) continue;
+            // Depois da fuga, os braços que ele deu continuam no planeta, sem ele e sem os feixes.
+            boolean here = place(a, time, ox, oy, oz, yaw) && key.alpha > .01;
+            if (!here && (actor.meta != 0 || key.get(Channel.GRIP) <= .02)) continue;
+            double presence = Math.min(1, key.alpha);
             // Todos os feixes do quadro saem do primeiro colosso visível.
             if (!originsReady) {
                 OrathionDirection.sample(frame, scene, key, time, anim, effort.wave(scene, time, anim));
@@ -890,21 +906,26 @@ final class OrathionStage {
                 manaHands(centre, radius, key.scale, yaw + key.yaw, form, anim, wrists);
                 additive();
             }
-            for (int arm = 0; arm < (giving ? 1 : 4); arm++) {
+            for (int arm = 0; here && arm < (giving ? 1 : 4); arm++) {
                 double[] palm = giving ? OrathionRig.apply(origins.body[OrathionRig.CHEST], CORE) : origins.burning(arm, arm < 2 ? frame.offer : frame.offerBack);
                 double scale = key.scale * OrathionRig.BLOCKS_PER_UNIT;
                 double px = palm[0] * scale, pz = palm[2] * scale;
                 double[] from = { offset[0] + px * cos - pz * sin, offset[1] + palm[1] * scale,
                         offset[2] + px * sin + pz * cos };
                 double pulse = 1 + 0.2 * Math.sin(anim * 0.9 + arm);
-                star(from, 9 * pulse, 0xC77DFF, (int) (200 * alpha));
-                star(from, 3.6 * pulse, 0xFFFFFF, (int) (255 * alpha));
-                if (holding && arm < 2) for (int i = 0; i < 4; i++) strand(from, wrists[arm], radius * .16, arm * 6 + i, reach, alpha, anim);
-                else for (int i = 0; i < (holding ? 3 : 6); i++) strand(from, centre, radius, arm * 6 + i, reach, alpha, anim);
+                star(from, 9 * pulse, 0xC77DFF, (int) (200 * alpha * presence));
+                star(from, 3.6 * pulse, 0xFFFFFF, (int) (255 * alpha * presence));
+                if (holding && arm < 2) for (int i = 0; i < 4; i++) strand(from, wrists[arm], radius * .16, arm * 6 + i, reach, alpha * presence, anim);
+                else for (int i = 0; i < (holding ? 3 : 6); i++) strand(from, centre, radius, arm * 6 + i, reach, alpha * presence, anim);
             }
             coils(centre, radius, reach, holding ? alpha * .35 : alpha, anim);
             return;
         }
+    }
+
+    private static boolean present(Scene scene, Scene.ActorType type) {
+        for (Scene.Actor a : scene.actors) if (a.type == type) return true;
+        return false;
     }
 
     /** As mãos dele, do tamanho do planeta: a mesma pose em volta da cópia, ampliada em volta do mundo de verdade. */
