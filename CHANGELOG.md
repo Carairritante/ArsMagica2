@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Armadura do Arquimago: efeitos e sons novos)
+
+- **Domínio do Arquimago**: a noite agora sobe do chão e se fecha em uma cúpula de estrelas, com quatro constelações, uma para cada pedra, que brilham quando ela golpeia. No fim o céu quebra como vidro. De fora, a cúpula fica quase transparente. Se o mago morre, o Domínio dele se fecha.
+- **Golpes do Domínio**: cada pedra tem o seu. O fogo cai e explode, cristais saem do chão, a água sobe em espiral e o fim abre um buraco negro.
+- **Magia Suprema**: as quatro luzes são puxadas para o mago e estouram em uma coluna com quatro fitas coloridas. Enquanto dura, as fitas correm em volta dele e as pedras deixam rastro.
+- **Pedras**: cada magia lança uma luz da mão até a pedra, que se acende. Vestir a última peça abre um círculo no chão, e um golpe recebido acende um escudo do lado de onde veio.
+- **16 sons próprios** (`archmage.*`, 365 KB), feitos de gravações CC0 por `tools/guardians/archmage_sounds.py`. Antes a armadura usava os sons dos Guardiões. Cada pedra é uma nota, e a Magia Suprema é o acorde inteiro.
+- Em primeira pessoa os clarões são mais fracos. Os números da armadura não mudam. Os golpes de terra do Domínio não mostram mais, junto, o efeito e o som do soco da armadura da Terra.
+
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
 - **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.

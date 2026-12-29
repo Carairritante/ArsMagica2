@@ -44,6 +44,25 @@ public class SoundListTest {
 		}
 	}
 
+	/** What the Archmage's armour plays by name is there, and it is heard from where he stands. */
+	@Test public void theArchmageHasHisSounds() throws Exception {
+		Set<String> played = new TreeSet<String>(), clips = new TreeSet<String>();
+		for (String place : new String[]{"armor/archmage/ArchmagePower", "client/guardian/ArchmageAura"}){
+			String code = new String(java.nio.file.Files.readAllBytes(new File("src/main/java/am2/" + place + ".java").toPath()), "UTF-8");
+			java.util.regex.Matcher name = java.util.regex.Pattern.compile("archmage\\.(\\w+)\"").matcher(code);
+			while (name.find()) if (!name.group(1).equals("stone")) played.add(name.group(1));
+		}
+		played.addAll(Arrays.asList("stone1", "stone2", "stone3", "fire", "earth", "tide", "end"));
+		File folder = new File(ROOT, "sounds/archmage");
+		collect(folder, "", clips);
+		assertEquals(clips, played);
+		for (String clip : clips){
+			byte[] head = new byte[64];
+			try (FileInputStream in = new FileInputStream(new File(folder, clip + ".ogg"))){ assertEquals(64, in.read(head)); }
+			assertEquals(clip, 1, head[39]);
+		}
+	}
+
 	private static void collect(File folder, String path, Set<String> files){
 		for (File file : folder.listFiles()){
 			if (file.isDirectory()) collect(file, path + file.getName() + "/", files);

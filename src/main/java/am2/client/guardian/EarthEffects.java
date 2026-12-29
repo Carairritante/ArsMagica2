@@ -313,6 +313,7 @@ public final class EarthEffects {
 		}
 		arenas();
 		EarthArmorEffects.tick(world);
+		ArchmageAura.tick(mc);
 		// a scene may add others while it is asked
 		for (EarthScenes.Scene s : showing()){
 			s.tick(world);
@@ -353,6 +354,7 @@ public final class EarthEffects {
 		if (mc.theWorld == null) return;
 		double[] cam = {RenderManager.renderPosX, RenderManager.renderPosY, RenderManager.renderPosZ};
 		GuardianScreen.project(cam);
+		GuardianDraw.partial = event.partialTicks;
 		double[][] view = GuardianDraw.view();
 		Tessellator t = Tessellator.instance;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_POLYGON_BIT);

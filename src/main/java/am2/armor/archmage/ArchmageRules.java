@@ -31,6 +31,9 @@ public final class ArchmageRules {
 	public static final int DOMAIN = 200, DOMAIN_FIRST = 20, DOMAIN_EVERY = 12, DOMAIN_AGAIN = 1200, DOMAIN_MOST = 12;
 	public static final double DOMAIN_REACH = 14.0D, DOMAIN_HIGH = 8.0D;
 	public static final float DOMAIN_DAMAGE = 12.0F, DOMAIN_SHARE = 0.04F, DOMAIN_SHARE_MOST = 40.0F, DOMAIN_SHELTER = 0.5F, DOMAIN_MANA = 0.02F;
+	/** Of pictures and sounds alone, in ticks: how long before its end the domain is heard to close, and what a blow needs to light the shield, at most this often. */
+	public static final int DOMAIN_CLOSE = 18, GUARD_EVERY = 8, DRESS_EVERY = 100;
+	public static final float GUARD_LEAST = 2.0F;
 
 	private ArchmageRules(){}
 
