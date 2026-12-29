@@ -1,5 +1,16 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Revisão da luta contra o Orathion)
+
+- **Golpes com peso**: punhos, planetas, Mão do Colosso, Passagem e a espada gigante do Arsenal empurram o ar, levantam poeira e lançam pedaços do chão. O braço que desce arrasta o ar atrás dele.
+- **Varredura**: a palma desce, raspa o disco com faíscas e deixa cinco sulcos quentes. A faixa vermelha agora fica até a mão passar; antes sumia antes do golpe.
+- **Passagem Arcana**: o disco se rasga em um buraco com luz e rachaduras, e a mão sai de dentro dele.
+- **Ponto Final** nasce maior, com um redemoinho de luz em volta e blocos da arena sendo puxados (só na imagem, o chão não quebra).
+- **Leis**: cada uma carimba um selo próprio na frente dele, que fica fraco enquanto a Lei vale e some quando a runa quebra.
+- **Tela mais limpa**: nomes de ataques e de Guardiões aparecem pequenos embaixo da barra dele, sem tapar o chão. O clarão que inverte a tela tem 4 segundos de descanso, e os cortes em série escurecem bem menos.
+- **Mira**: do segundo punho em diante, nos cortes seguintes e em um a cada quatro planetas, ele mira para onde o jogador está correndo (no máximo 9 blocos à frente). O aviso no chão continua com o mesmo tempo e dá para sair mudando de direção. Dano igual.
+- **24 sons próprios da luta**, feitos com gravações de domínio público: antes ela reaproveitava os sons das cenas. Receitas em `tools/guardians/orathion_fight_sounds.py`.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

@@ -186,9 +186,9 @@ final class OrathionScenes {
 
 	/** A band of the disc that something is about to cross. A thin one is the World Slash: white, and brighter to the end. */
 	static final class Line extends Warning {
-		private final double dx, dz, length, half;
+		private final double dx, dz, length, half, full;
 
-		Line(double x, double y, double z, double dx, double dz, double length, double half, double life) {
+		Line(double x, double y, double z, double dx, double dz, double length, double half, double full, double stays) {
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -196,13 +196,14 @@ final class OrathionScenes {
 			this.dz = dz;
 			this.length = length;
 			this.half = half;
-			this.life = life;
+			this.full = full;
+			life = full + stays;
 			tint = half < 5D ? GOLD : GuardianDraw.DANGER;
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view) {
-			double k = GuardianShapes.clamp(age() / life), run = length * GuardianShapes.easeOut(k * 4D), cx = x - cam[0], cy = y + .05D - cam[1], cz = z - cam[2];
+			double k = GuardianShapes.clamp(age() / full), run = length * GuardianShapes.easeOut(k * 4D), cx = x - cam[0], cy = y + .05D - cam[1], cz = z - cam[2];
 			boolean cut = half < 5D;
 			t.startDrawingQuads();
 			GuardianDraw.colour(t, tint, .1D, .16D + .16D * k);
@@ -562,6 +563,7 @@ final class OrathionScenes {
 		@Override
 		void tick(World world) {
 			if (!burns) return;
+			OrathionSounds.loop("fight.gaze", .85F, 1F);
 			double cx = place(px, x), cz = place(pz, z);
 			for (int i = GuardianBits.many(9); i > 0; i--) GuardianBits.streak(cx, y + .2D, cz, GuardianBits.jitter(10), 5 + GuardianBits.jitter(5), GuardianBits.jitter(10), .5D, .08D, i % 2 == 0 ? GOLD : GuardianDraw.EMBER);
 			for (int i = GuardianBits.many(2); i > 0; i--) GuardianBits.dust(cx, y + .4D, cz, GuardianBits.jitter(3), 3, GuardianBits.jitter(3), 1D, 1D, new float[]{.5F, .42F, .38F});
@@ -713,6 +715,8 @@ final class OrathionScenes {
 		private final double grows;
 		private double ended = -1D;
 		private boolean closed;
+		private static final int PIECES = 64;
+		private GuardianRock.Look[] looks;
 
 		Stop(double x, double y, double z, double grows) {
 			this.x = x;
@@ -732,7 +736,7 @@ final class OrathionScenes {
 		}
 
 		private double size() {
-			double k = GuardianShapes.clamp(age() / grows), r = (1D + 11D * GuardianShapes.smooth(k)) * (1 + .02D * Math.sin(age() * 7D));
+			double k = GuardianShapes.clamp(age() / grows), r = (3.2D * GuardianShapes.overshoot(age() / .8D) + 8.8D * k) * (1 + .02D * Math.sin(age() * 7D));
 			if (ended < 0) return r;
 			double e = (age() - ended) / 1.1D;
 			return closed ? r * (1 - GuardianShapes.easeIn(e * 2.5D)) : r + 60D * GuardianShapes.easeOut(e);
@@ -742,7 +746,46 @@ final class OrathionScenes {
 		void tick(World world) {
 			if (ended >= 0) return;
 			double r = size();
+			OrathionSounds.loop("fight.stop", (float)(.30D + .55D * GuardianShapes.clamp(age() / grows)), (float)(.8D + .45D * GuardianShapes.clamp(age() / grows)));
+			if (looks == null) {
+				looks = new GuardianRock.Look[PIECES];
+				for (int i = 0; i < PIECES; i++) looks[i] = GuardianRock.ground(world, x + 40D * (GuardianShapes.hash(i, 1, 1) - .5D), y - 12D, z + 40D * (GuardianShapes.hash(i, 1, 2) - .5D));
+			}
 			for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.inward(x, y, z, r + 20D, .7D, .16D, i % 3 == 0 ? GOLD : VIOLET);
+		}
+
+		/** Pieces of the disc leave it, circle and go in. Only a picture: the floor stays whole. */
+		@Override
+		void stones(Tessellator t, double[] cam) {
+			if (looks == null || ended >= 0) return;
+			double r = size(), strength = GuardianShapes.clamp(age() / grows * 1.6D);
+			int shown = GuardianBits.many((int)(PIECES * (.25D + .75D * strength)));
+			for (int i = 0; i < shown; i++) {
+				double turn = age() / (2.6D + 1.4D * GuardianShapes.hash(i, 3, 3)) + GuardianShapes.hash(i, 3, 4), k = turn - Math.floor(turn);
+				double a = Math.PI * 2 * GuardianShapes.hash(i, 3, 5) + 5.2D * k * k, far = GuardianShapes.lerp(24D + 16D * GuardianShapes.hash(i, 3, 6), r * .8D, k * k), h = GuardianShapes.lerp(-12D, 0, GuardianShapes.smooth(k * 1.25D));
+				double s = (.45D + .75D * GuardianShapes.hash(i, 3, 7)) * Math.min(1D, k * 9D) * (1 - .55D * k);
+				double[] m = GuardianShapes.at(x + Math.cos(a) * far - cam[0], y + h - cam[1], z + Math.sin(a) * far - cam[2]);
+				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, age() * 110D + i * 40D), 0, age() * 80D * (i % 2 == 0 ? 1 : -1));
+				GuardianRock.cube(t, m, s, s, s, looks[i], false);
+			}
+		}
+
+		/** What is falling into it: a flat whirl of light, brighter on the side that comes at the viewer. */
+		private void whirl(Tessellator t, double cx, double cy, double cz, double r) {
+			double tilt = .30D, turn = age() * 2.4D;
+			for (int band = 0; band < 5; band++) {
+				double in = r * (1.18D + .30D * band), out = in + r * .34D;
+				t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+				for (int i = 0; i <= 72; i++) {
+					double a = Math.PI * 2 * i / 72, c = Math.cos(a), s = Math.sin(a);
+					double arm = .5D + .5D * Math.sin(3 * a - turn * (2.2D - .25D * band) + band * 1.1D), side = .55D + .45D * Math.cos(a - .6D), bright = Math.min(1D, (.40D + 1.0D * arm * arm) * side * (1 - band * .13D));
+					GuardianDraw.colour(t, band < 3 ? GOLD : VIOLET, band == 0 ? .8D : .25D, bright);
+					t.addVertex(cx + c * in, cy + c * in * tilt, cz + s * in);
+					GuardianDraw.colour(t, band < 2 ? GOLD : VIOLET, .1D, band == 4 ? 0 : bright * .55D);
+					t.addVertex(cx + c * out, cy + c * out * tilt, cz + s * out);
+				}
+				t.draw();
+			}
 		}
 
 		@Override
@@ -779,8 +822,7 @@ final class OrathionScenes {
 				}
 				t.draw();
 			}
-			GuardianDraw.ring(t, cx, cy, cz, r * 1.35D, r * 1.75D, GOLD, .5D, 0, .55D);
-			GuardianDraw.ring(t, cx, cy, cz, r * 1.75D, r * 1.95D, GOLD, .2D, .55D, 0);
+			whirl(t, cx, cy, cz, r);
 		}
 
 		@Override

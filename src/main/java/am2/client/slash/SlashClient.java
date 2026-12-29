@@ -453,7 +453,9 @@ public final class SlashClient {
 		double distance = Math.min(mc.thePlayer.getDistance(cut.ex, cut.ey, cut.ez), mc.thePlayer.getDistance(middle[0], middle[1], middle[2])), near = 1.0D - distance / 110.0D;
 		if (near <= 0) return;
 		FlightClient.shake(0.10D + 0.22D * near);
-		SlashAir.land(line, mc.thePlayer.getEntityId() == cut.caster ? 1.0D : 0.35D + 0.65D * near);
+		// Orathion cuts three to six times in a row: the players must see the next line
+		boolean chain = mc.theWorld.getEntityByID(cut.caster) instanceof am2.bosses.orathion.EntityOrathion;
+		SlashAir.land(line, mc.thePlayer.getEntityId() == cut.caster ? 1.0D : (0.35D + 0.65D * near) * (chain ? 0.30D : 1.0D));
 	}
 
 	private static double jitter(double most){

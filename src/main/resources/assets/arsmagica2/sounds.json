@@ -2081,6 +2081,154 @@
 			"orathion/far4"
 		]
 	},
+	"orathion.fight.all_ten": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/all_ten"
+		]
+	},
+	"orathion.fight.answered": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/answered"
+		]
+	},
+	"orathion.fight.crush": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/crush"
+		]
+	},
+	"orathion.fight.echo_call": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/echo_call"
+		]
+	},
+	"orathion.fight.echo_gone": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/echo_gone"
+		]
+	},
+	"orathion.fight.fallen": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fallen"
+		]
+	},
+	"orathion.fight.fist_fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fist_fall"
+		]
+	},
+	"orathion.fight.fist_hit": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fist_hit1",
+			"orathion/fight/fist_hit2"
+		]
+	},
+	"orathion.fight.gaze": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze"
+		]
+	},
+	"orathion.fight.gaze_charge": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze_charge"
+		]
+	},
+	"orathion.fight.gaze_end": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze_end"
+		]
+	},
+	"orathion.fight.law1": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law1"
+		]
+	},
+	"orathion.fight.law2": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law2"
+		]
+	},
+	"orathion.fight.law3": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law3"
+		]
+	},
+	"orathion.fight.law_break": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law_break"
+		]
+	},
+	"orathion.fight.passage_burst": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/passage_burst"
+		]
+	},
+	"orathion.fight.passage_open": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/passage_open"
+		]
+	},
+	"orathion.fight.planet_fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/planet_fall1",
+			"orathion/fight/planet_fall2"
+		]
+	},
+	"orathion.fight.planet_land": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/planet_land1",
+			"orathion/fight/planet_land2",
+			"orathion/fight/planet_land3"
+		]
+	},
+	"orathion.fight.risen": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/risen"
+		]
+	},
+	"orathion.fight.stop": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop"
+		]
+	},
+	"orathion.fight.stop_burst": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop_burst"
+		]
+	},
+	"orathion.fight.stop_shut": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop_shut"
+		]
+	},
+	"orathion.fight.sweep": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/sweep"
+		]
+	},
 	"orathion.void": {
 		"category": "ambient",
 		"sounds": [
