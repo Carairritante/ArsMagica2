@@ -2,7 +2,7 @@
 
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
-- **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122).
+- **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.
 - **Vitória dividida**: o Guardião conta para todos que lutaram (três golpes ou ajuda), não só para quem deu o último golpe.
 - **Primeira vez**: vencer cada Guardião, completar a Fusão do Mundo e aprender magias Prata e Douradas dão XP uma vez por jogador (no máximo três níveis de uma vez; a sobra vira inspiração, que dobra o XP das magias).
 - **Combinação nova**: na primeira vez que dois ou mais efeitos funcionam juntos em uma magia, o mago ganha 10% do XP do nível em que está, até cinco vezes por dia. O Compêndio mostra quantas já foram no dia.

@@ -64,7 +64,25 @@ public class ProgressRulesTest{
 		float first = reserve.cast(1, 20000, true, 1, true, 0), at = reserve.cast(1, 20000, true, 1, true, 1);
 		assertEquals(0.05 * 6 * Math.sqrt(20000 / 300D), first, 0.01);
 		assertTrue("nothing right after", at < first * 0.01);
-		assertEquals(first, reserve.cast(1, 20000, true, 1, true, 301), 0.01);
+		assertEquals("a minute later it is whole", first, reserve.cast(1, 20000, true, 1, true, 1300), 0.01);
+	}
+
+	@Test
+	public void aStrongMageTakesAboutTenHoursFromFiftyToNinety(){
+		double three = hours(50, 90, 1851, 40, true, 1, 2, 3), faster = hours(50, 90, 1851, 20, true, 1, 2, 3);
+		double giant = hours(50, 90, 23387, 100, true, 1, 2);
+		System.out.println(String.format("[progression] strong, 50-90: three elements %.1f h, giant area %.1f h", three, giant));
+		assertEquals(10, three, 1);
+		assertEquals("clicking faster does not help", three, faster, 0.3);
+		assertTrue("the giant one is still the best: " + giant, giant < three && giant > 6);
+	}
+
+	@Test
+	public void simpleSpellsTeachWhatTheyDidBeforeTheStrongLimit(){
+		assertEquals(46.8, hours(50, 90, 100, 60, true, A), 1);
+		assertEquals(23.7, hours(50, 90, 389, 60, true, A), 0.5);
+		assertEquals(13.4, hours(50, 90, 1218, 60, true, A), 0.3);
+		assertEquals("three small elements too", 15.6, hours(50, 90, 100, 20, true, 1, 2, 3), 0.4);
 	}
 
 	@Test

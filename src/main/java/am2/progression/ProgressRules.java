@@ -26,6 +26,14 @@ public final class ProgressRules{
 	public static final float RESERVE_MAX = 6F;
 	/** All the components of a player together: three different ones pay in full, a fourth does not. */
 	public static final float SHARED_PER_SECOND = 1.2F, SHARED_MAX = 12F;
+	/**
+	 * What is taken times {@link #costFactor}, all the spells of a player together: up to this much a second pays in
+	 * full, about what one component of 1,300 mana gives, and the rest pays {@link #STRONG_REST}. So a strong mage takes
+	 * about ten hours from level 50 to 90, and a simple spell teaches what it always did.
+	 */
+	public static final float STRONG_PER_SECOND = 0.84F, STRONG_REST = 0.1F;
+	/** Kept for a big spell that rested for a minute. It never changes what an hour is worth. */
+	public static final float STRONG_MAX = 60F;
 	/** A channelled spell applies twice a second and pays mana every tick; this is about what it spends in three seconds. */
 	public static final float CHANNEL_COST = 8F;
 	/** Out of a fight the same component is worth less and less, down to this. */
@@ -59,14 +67,16 @@ public final class ProgressRules{
 		}
 
 		private final Map<Integer, Drop> drops = new HashMap<Integer, Drop>();
-		private float shared = SHARED_MAX;
+		private float shared = SHARED_MAX, strong = STRONG_MAX;
 		private long sharedAt = Long.MIN_VALUE;
 
 		/** @return the base experience of this cast, before talents and armour. */
 		public float cast(int component, float mana, boolean fight, float fightBonus, boolean routine, long tick){
 			if (mana <= 0) return 0;
 			if (sharedAt == Long.MIN_VALUE || tick < sharedAt) sharedAt = tick;
-			shared = Math.min(SHARED_MAX, shared + (tick - sharedAt) / 20F * SHARED_PER_SECOND);
+			float rested = (tick - sharedAt) / 20F;
+			shared = Math.min(SHARED_MAX, shared + rested * SHARED_PER_SECOND);
+			strong = Math.min(STRONG_MAX, strong + rested * STRONG_PER_SECOND);
 			sharedAt = tick;
 
 			Drop drop = drops.get(component);
@@ -92,7 +102,9 @@ public final class ProgressRules{
 				worth = routine ? 1F - (1F - ROUTINE_FLOOR) * drop.routine / ROUTINE_UNITS : 1F;
 				drop.routine = Math.min(ROUTINE_UNITS, drop.routine + take);
 			}
-			return XP_BASE * take * costFactor(mana) * worth;
+			float lesson = take * costFactor(mana), full = Math.min(lesson, strong);
+			strong -= full;
+			return XP_BASE * (full + (lesson - full) * STRONG_REST) * worth;
 		}
 
 		private void forget(long tick){

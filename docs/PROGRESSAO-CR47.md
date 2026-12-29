@@ -5,6 +5,7 @@ O código fica em `am2.progression`. `ProgressRules` tem só números e é testa
 ## De onde vem a experiência
 
 - **Magias** (`MageXp`): cada componente que funciona dá `0,05 × raiz(mana / 300)`, com o mana antes do desconto da afinidade. Cada componente tem uma reserva que enche com o tempo, então clicar mais rápido não rende mais.
+- **Magias fortes**: tudo que o mago lança soma em um limite por segundo, perto do que rende um componente de 1.300 de mana sem parar. Até ele, o XP é inteiro; o que passa vale um décimo. Do 50 ao 90, lutando sem parar, três elementos com 1.851 de mana levam cerca de 10 horas (seriam 4), e uma área de 23 mil, cerca de 7. Magias simples não mudam.
 - **Em luta** (até 10 segundos depois de bater ou apanhar): 1,5 vez.
 - **Rotina**: fora de luta, repetir o mesmo componente rende cada vez menos, até um quarto, e volta ao normal em 10 minutos.
 - **Primeiras vezes** (`Deed`), uma vez por jogador:
