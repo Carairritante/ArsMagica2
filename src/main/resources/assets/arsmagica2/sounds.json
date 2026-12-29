@@ -1594,6 +1594,30 @@
 			"guardian/lightning/static"
 		]
 	},
+	"guardian.lightning.surge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/surge"
+		]
+	},
+	"guardian.lightning.burn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/burn"
+		]
+	},
+	"guardian.lightning.throw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/throw"
+		]
+	},
+	"guardian.lightning.carve": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/carve"
+		]
+	},
 	"guardian.lightning.lift": {
 		"category": "hostile",
 		"sounds": [

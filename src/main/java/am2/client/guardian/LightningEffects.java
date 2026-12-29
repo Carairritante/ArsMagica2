@@ -59,6 +59,7 @@ final class LightningEffects {
 			EarthEffects.add(new EarthScenes.Shout(x, y + 2.6D, z, LightningBody.PALE, 0.9D));
 			for (int i = GuardianBits.many(60); i > 0; i--) GuardianBits.streak(x, y + 2.6D, z, GuardianBits.jitter(10), 3 + GuardianBits.jitter(8), GuardianBits.jitter(10), 0.9D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 			for (int i = GuardianBits.many(16); i > 0; i--) GuardianBits.dust(x, y + 3, z, GuardianBits.jitter(3), 1.5D, GuardianBits.jitter(3), 1.6D, 0.8D, LightningScenes.SMOKE);
+			EarthEffects.add(new LightningScenes.Broken(id, x, EarthShow.ground(world, x, y, z, 2, 6), z, tint, bolt));
 			GuardianScreen.hit(x, y + 2.6D, z, 0.95D * near, LightningBody.PALE);
 			break;
 		case LightningShow.STATIC:
@@ -88,6 +89,9 @@ final class LightningEffects {
 			EarthEffects.add(new LightningScenes.Rune(id, (int)v[4], (int)v[5], x, y, z, tint, bolt));
 			if (boss != null) BoltClient.discharge(boss.hand(), new double[]{x, y, z}, 0.05D, 1, 0.03D * v[4], bolt, 0);
 			break;
+		case LightningShow.RUNE_LIT:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof LightningScenes.Rune) ((LightningScenes.Rune)s).light(id, (int)v[4], v[5] / 20.0D);
+			break;
 		case LightningShow.RUNE_GONE:
 		case LightningShow.RUNE_HIT:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof LightningScenes.Rune) ((LightningScenes.Rune)s).end(id, (int)v[4]);
@@ -98,7 +102,7 @@ final class LightningEffects {
 			GuardianScreen.hit(x, y + 1, z, 0.55D * near, tint);
 			break;
 		case LightningShow.MARK:
-			EarthEffects.add(new LightningScenes.Mark(x, y, z, v[4] / 20.0D, tint));
+			EarthEffects.add(new LightningScenes.Mark(v[5] > 0 ? -1 : id, x, y, z, v[4] / 20.0D, tint, bolt));
 			break;
 		case LightningShow.LANCE: {
 			double[] from = {x, y, z}, to = {v[4], v[5], v[6]};
@@ -118,6 +122,7 @@ final class LightningEffects {
 			break;
 		case LightningShow.LIFT_END:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof LightningScenes.Lift && ((LightningScenes.Lift)s).boss == id) ((LightningScenes.Lift)s).stop();
+			if (v[5] > 0) EarthEffects.add(new LightningScenes.Thrown((int)v[4], x, y, z, tint, bolt));
 			break;
 		case LightningShow.STEP_LINE:
 			EarthEffects.add(new LightningScenes.Line(new double[]{x, y, z}, new double[]{v[4], v[5], v[6]}, v[7] / 20.0D, tint));
@@ -153,12 +158,24 @@ final class LightningEffects {
 			break;
 		case LightningShow.DRUMS: {
 			boolean out = v[4] < v[5];
-			EarthEffects.add(new EarthScenes.Shout(x, y + 3, z, tint, out ? 0.22D : 0.35D));
-			if (out) for (int i = GuardianBits.many(6 * (int)(v[5] - v[4])); i > 0; i--) GuardianBits.streak(x, y + 3.2D, z, GuardianBits.jitter(7), 2 + GuardianBits.jitter(5), GuardianBits.jitter(7), 0.7D, 0.05D, i % 2 == 0 ? GuardianDraw.WHITE : tint);
-			else for (int i = GuardianBits.many(36); i > 0; i--) GuardianBits.inward(x, y + 3, z, 5, 0.4D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			if (!out){
+				EarthEffects.add(new EarthScenes.Shout(x, y + 3, z, tint, 0.35D));
+				for (int i = GuardianBits.many(36); i > 0; i--) GuardianBits.inward(x, y + 3, z, 5, 0.4D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			}
+			// what is seen is the drum itself, as it goes out or is lit
+			for (int d = LightningRules.DRUMS - 1; d >= 0; d--){
+				int before = LightningRules.marks((int)v[5], d), after = LightningRules.marks((int)v[4], d);
+				double[] at = before == after || boss == null ? null : LightningBody.drum(boss, d);
+				if (at == null) continue;
+				EarthEffects.add(new LightningScenes.Flash(at, after == 0 ? 2.2D : 1.3D, tint));
+				BoltClient.burst(at, after == 0 ? 1.9D : 1.1D, after == 0 ? 8 : 4, 0, bolt);
+				if (out) for (int i = GuardianBits.many(9 * (before - after)); i > 0; i--) GuardianBits.streak(at[0], at[1], at[2], GuardianBits.jitter(6), 2 + GuardianBits.jitter(5), GuardianBits.jitter(6), 0.7D, 0.055D, i % 2 == 0 ? GuardianDraw.WHITE : tint);
+				if (after == 0) for (int i = GuardianBits.many(4); i > 0; i--) GuardianBits.dust(at[0], at[1], at[2], GuardianBits.jitter(1.2D), 1.4D, GuardianBits.jitter(1.2D), 1.1D, 0.4D, LightningScenes.SMOKE);
+			}
 			break;
 		}
 		case LightningShow.CALL: {
+			if (v[4] >= 0 && v[4] < BossActions.values().length) EarthEffects.add(new LightningScenes.Windup(id, BossActions.values()[(int)v[4]], (int)v[5], (int)v[6], x, y, z, tint, bolt));
 			if (near <= 0 || v[4] < 0 || v[4] >= BossActions.values().length) break;
 			String key = "am2.guardian.lightning." + BossActions.values()[(int)v[4]].name().toLowerCase(Locale.ENGLISH), text = StatCollector.translateToLocal(key);
 			if (!text.equals(key)) ArcaneEffects.say(text, tint);
