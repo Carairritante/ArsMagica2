@@ -10,6 +10,7 @@ import am2.playerextensions.SkillData;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 
@@ -22,7 +23,7 @@ import java.util.List;
 public final class MageProgress{
 	private MageProgress(){}
 
-	private static final String TAG = "am2progress", DEEDS = "deeds", INSPIRATION = "inspiration", RED = "redPoints", STEPS = "steps", GOAL = "goal";
+	private static final String TAG = "am2progress", DEEDS = "deeds", INSPIRATION = "inspiration", RED = "redPoints", STEPS = "steps", GOAL = "goal", RANK = "rank";
 	/** How a deed was written down: paid, or already done before the mod started to count. */
 	private static final byte PAID = 1, OLD = 2;
 
@@ -60,8 +61,32 @@ public final class MageProgress{
 		}
 		redPoints(player, props, mine);
 		if (player.ticksExisted % 40 < 20) for (String step : StepWatch.carried(player)) mark(player, step);
+		rank(player, mine, first);
 		followGoal(player, mine);
 		sync(player);
+	}
+
+	public static MageRank rank(EntityPlayer player){
+		return MageRank.at(read(player).getInteger(RANK));
+	}
+
+	/** Whoever was already something when the ranks came gets the name quietly; from then on the server hears of it. */
+	private static void rank(EntityPlayerMP player, NBTTagCompound mine, boolean first){
+		MageRank now = MageRank.of(player), before = MageRank.at(mine.getInteger(RANK));
+		if (now.ordinal() <= before.ordinal()) return;
+		boolean quiet = first || !mine.hasKey(RANK) && now != MageRank.APPRENTICE;
+		mine.setInteger(RANK, now.ordinal());
+		if (quiet || !ProgressConfig.ranks) return;
+		ChatComponentTranslation name = new ChatComponentTranslation(now.nameKey()), line = new ChatComponentTranslation("am2.progress.rank.up", player.func_145748_c_(), name);
+		name.getChatStyle().setColor(now.chat).setBold(true);
+		if (now == MageRank.APPRENTICE) player.addChatMessage(line);
+		else MinecraftServer.getServer().getConfigurationManager().sendChatMsg(line);
+		player.worldObj.playSoundAtEntity(player, now == MageRank.APPRENTICE ? "random.levelup" : "arsmagica2:misc.event.magic_level_up", 1F, 0.75F);
+		if (now.next() != null){
+			ChatComponentTranslation next = new ChatComponentTranslation("am2.progress.rank.next", new ChatComponentTranslation(now.next().nameKey()), new ChatComponentTranslation(now.next().deedKey()));
+			next.getChatStyle().setColor(EnumChatFormatting.GRAY);
+			player.addChatMessage(next);
+		}
 	}
 
 	// ------------------------------------------------------------------ steps and goal
@@ -124,6 +149,7 @@ public final class MageProgress{
 		NBTTagCompound mine = read(player), page = new NBTTagCompound();
 		page.setTag(STEPS, mine.getCompoundTag(STEPS).copy());
 		page.setString(GOAL, mine.getString(GOAL));
+		page.setInteger(RANK, ProgressConfig.ranks ? mine.getInteger(RANK) : 0);
 		page.setFloat(INSPIRATION, Math.round(mine.getFloat(INSPIRATION) * 10) / 10F);
 		page.setInteger("fusionLevel", AMCinematics.fusionLevel());
 		MageXp.Student student = MageXp.of(player);
@@ -137,7 +163,7 @@ public final class MageProgress{
 		int level = props.getMagicLevel();
 		float xp = deed.xp * ProgressConfig.deedMultiplier;
 		if (level >= ExtendedProperties.maxMagicLevel || xp <= 0) return;
-		float now = Math.min(xp, ProgressRules.upTo(level, props.getMagicXP(), ProgressRules.DEED_LEVELS)), later = xp - now;
+		float now = Math.min(xp, ProgressRules.upTo(level, props.getMagicXP(), ProgressRules.DEED_LEVELS) + 0.001F), later = xp - now;
 		ChatComponentTranslation line = new ChatComponentTranslation(later > 0.5F ? "am2.progress.first.inspired" : "am2.progress.first",
 				deed.name(), Math.round(now), Math.round(later));
 		line.getChatStyle().setColor(EnumChatFormatting.LIGHT_PURPLE);

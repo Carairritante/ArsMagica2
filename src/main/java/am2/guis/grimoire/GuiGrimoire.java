@@ -18,6 +18,8 @@ import am2.lore.CompendiumEntrySpellShape;
 import am2.lore.CompendiumEntryType;
 import am2.playerextensions.AffinityData;
 import am2.playerextensions.ExtendedProperties;
+import am2.progression.MageRank;
+import am2.progression.ProgressView;
 import am2.playerextensions.SkillData;
 import am2.spell.SkillManager;
 import am2.spell.SkillTreeManager;
@@ -59,7 +61,7 @@ import java.util.Set;
 public class GuiGrimoire extends GuiScreen {
 	private static final int BG = 0x11152A, PANEL = 0x171D3A, PANEL_LIGHT = 0x242C5E, BORDER = 0x3D4C8A;
 	private static final int TEXT = 0xEEF1FF, MUTED = 0x909AC9, GOLD = 0xFFE08C, CYAN = 0x7FE3FF;
-	private static final int CARD_H = 32, CARD_GAP = 4, CARD_MIN_W = 112, HEADER_H = 18, FILTER_H = 16, ROW_H = 14, SIG_H = 26;
+	private static final int CARD_H = 32, CARD_GAP = 4, CARD_MIN_W = 112, HEADER_H = 18, FILTER_H = 16, ROW_H = 14, SIG_H = 48;
 	private static final RenderItem ITEMS = new RenderItem();
 	private static final String CAT_GUIDES = "guides";
 	private static final String CAT_JOURNEY = "journey";
@@ -625,6 +627,28 @@ public class GuiGrimoire extends GuiScreen {
 		GrimoireDraw.panel(x, y, sw, sh, 0x121730, 0x35447A);
 		GrimoireDraw.rect(x + 1, y + 2, 2, sh - 4, domColor, 0.9f);
 		GrimoireDraw.hGrad(x + 3, y + 1, sw - 5, sh - 2, domColor, 0.12f, domColor, 0f, true);
+
+		// Row 0: the rank, one light for each of the five, and what makes the next one (told when pointed at)
+		MageRank rank = ProgressView.rank();
+		GL11.glPushMatrix();
+		GL11.glScalef(0.75f, 0.75f, 1f);
+		fontRendererObj.drawStringWithShadow(tr(rank.nameKey()), (int) ((x + 6) / 0.75f), (int) ((y + 4) / 0.75f), rank.colour);
+		GL11.glPopMatrix();
+		for (int i = 1; i <= MageRank.ASCENDED.ordinal(); i++) {
+			boolean lit = i <= rank.ordinal();
+			GrimoireDraw.star(x + sw - 6 - (MageRank.ASCENDED.ordinal() - i) * 5.5f, y + 7, lit ? 2.7f : 1.5f, lit ? MageRank.at(i).colour : 0x3D4C8A, 1f, 0);
+		}
+		GrimoireDraw.hGrad(x + 5, y + 12, sw - 10, 1, rank.colour, 0.5f, rank.colour, 0f, true);
+		// The road to the next level, with what is left of the inspiration ahead of it
+		float need = props != null ? props.getXPToNextLevel() : 0f, have = props != null ? props.getMagicXP() : 0f;
+		boolean last = level >= ExtendedProperties.maxMagicLevel;
+		int bx = x + 6, bw = sw - 11, by = y + sh - 6;
+		float full = last ? 1f : need <= 0 ? 0f : Math.min(1f, have / need);
+		GrimoireDraw.rect(bx, by, bw, 3, 0x0C1022, 0.9f);
+		if (!last && need > 0 && ProgressView.inspiration() > 0)
+			GrimoireDraw.rect(bx + bw * full, by, bw * Math.min(1f - full, ProgressView.inspiration() / need), 3, 0xFF9BF0, 0.45f);
+		GrimoireDraw.rect(bx, by, bw * full, 3, last ? GOLD : CYAN, 0.95f);
+		y += 11;
 
 		// Row 1: Level + Dominant Affinity %
 		String lvStr = (prefs.isPortuguese() ? "Nv." : "Lv.") + level;

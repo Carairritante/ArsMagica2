@@ -1506,6 +1506,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 			}
 		}
 		if (magicLevel == maxMagicLevel) magicXP = 0;
+		if (grew && !this.entity.worldObj.isRemote) SkillData.For((EntityPlayer)this.entity).forceSync(); // the new points show at once
 		if (grew) this.entity.worldObj.playSoundAtEntity(entity, "arsmagica2:misc.event.magic_level_up", 1, 1);
 		setUpdateFlag(UPD_MAGIC_LEVEL);
 		forceSync();

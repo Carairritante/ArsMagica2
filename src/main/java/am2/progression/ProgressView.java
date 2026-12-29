@@ -21,6 +21,10 @@ public final class ProgressView{
 		return seen.getString("goal");
 	}
 
+	public static MageRank rank(){
+		return MageRank.at(seen.getInteger("rank"));
+	}
+
 	public static float inspiration(){
 		return seen.getFloat("inspiration");
 	}

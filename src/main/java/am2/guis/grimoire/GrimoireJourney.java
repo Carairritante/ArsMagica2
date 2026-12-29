@@ -171,10 +171,12 @@ final class GrimoireJourney {
 		StringBuilder text = new StringBuilder();
 		List<Goals.Need> needs = Goals.needs(step.key, player);
 		if (needs.size() == 1 && needs.get(0).met) return "\247a\u2714 " + need(needs.get(0)) + "\247r. " + step.hint();
-		for (Goals.Need need : needs) {
-			if (text.length() > 0) text.append("  ");
-			text.append(need.met ? "\247a\u2714 " : "\247c\u2716 ").append(need(need)).append("\247r");
-		}
+		int met = 0;
+		for (Goals.Need need : needs) if (need.met) met++;
+		// three lines are all there is: what is already done is only counted
+		if (met == needs.size()) return "\247a\u2714 " + need(needs.get(met - 1)) + "\247r. " + step.hint();
+		if (met > 0) text.append("\247a\u2714 ").append(met).append("/").append(needs.size()).append("\247r");
+		for (Goals.Need need : needs) if (!need.met) text.append(text.length() > 0 ? "  " : "").append("\247c\u2716 ").append(need(need)).append("\247r");
 		return text.append(". ").append(step.hint()).toString();
 	}
 
