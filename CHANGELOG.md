@@ -1,5 +1,15 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Revisão do Guardião da Água)
+
+- **Água nova**: tons lisos em vez de manchas quadradas. O respingo vira uma coroa que se abre em dedos e gotas, o gêiser jorra e cai em volta como uma fonte, e o redemoinho tem corpo.
+- **Avisos mais claros**: as gotas das agulhas se formam atrás dele, esticam e brilham antes de sair. A segunda fase tem cena própria, com um poço escuro e tentáculos, no lugar das pedras da Terra.
+- **Dragão das Profundezas** refeito e maior: focinho, dentes, chifres, juba, bigodes, barriga clara e patas. Ele nasce das mãos do Guardião. O dano e o alcance não mudam.
+- **Clones falsos** agora também lançam as Lâminas da Maré Lunar junto com ele (4 de dano cada; a dele continua 8).
+- **Mira corrigida**: as agulhas alternadas e os gêiseres da inundação deviam mirar onde o jogador vai estar, mas sempre miravam onde ele estava. Agora correr em linha reta não basta.
+- **Seis sons novos**, no tempo de cada golpe: preparar as agulhas, separar os clones, chamar os golpes grandes, a risada de quem enganou você, o corpo do dragão e a correnteza da inundação, que antes ficava muda depois de 6 segundos.
+- A superfície da inundação não atravessa mais a visão do jogador.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

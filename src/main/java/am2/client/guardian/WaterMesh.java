@@ -3,12 +3,17 @@ package am2.client.guardian;
 import net.minecraft.client.renderer.Tessellator;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Water as it is drawn in anime: closed shapes made anew for every frame, in a few flat tones that run over them, with a
- * line of ink around the whole and a pale rim. One is filled with shapes and drawn at once, so that what overlaps melts
+ * line of ink around the whole and a pale rim. The tones are looked up for every point of the screen, so their borders are
+ * smooth however few faces a shape has. One is filled with shapes and drawn at once, so that what overlaps melts
  * together. Places are relative to the camera.
  */
 final class WaterMesh {
@@ -25,6 +30,12 @@ final class WaterMesh {
 		int material;
 		double phase;
 	}
+
+	/** The tones as a picture: how much light goes across, how much it faces the eye goes down, one strip for each material. */
+	private static final int WIDE = 128, HIGH = 32;
+	private static final double DIM = -1.2D, BRIGHT = 1.6D, AWAY = -0.25D;
+	/** The pictures made so far, by the colours in them; the one unused for longest is painted over. */
+	private static final Map<Integer, Integer> PAINTED = new LinkedHashMap<Integer, Integer>(32, 0.75F, true);
 
 	private final java.util.List<Shape> shapes = new java.util.ArrayList<Shape>();
 	/** Moves a place before it is kept, or null. */
@@ -109,20 +120,26 @@ final class WaterMesh {
 		GL11.glDepthMask(true);
 		// first only how far it is, so that nothing of it shows through itself
 		GL11.glColorMask(false, false, false, false);
-		skin(t, null, 0, 0, 0, 0);
+		skin(t, null, 0, 0, 0);
 		GL11.glColorMask(true, true, true, true);
 		GL11.glDepthMask(false);
 		GuardianDraw.normal();
 		if (ink > 0){
 			GL11.glCullFace(GL11.GL_FRONT);
-			skin(t, tones, alpha, ink, time, white);
+			skin(t, tones, alpha, ink, time);
 			GL11.glCullFace(GL11.GL_BACK);
 		}
-		skin(t, tones, alpha, 0, time, white);
+		int before = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glBindTexture(GL11.GL_TEXTURE_2D, painted(tones, white));
+		skin(t, tones, alpha, 0, time);
+		GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 	}
 
-	private void skin(Tessellator t, float[][] tones, double alpha, double grow, double time, double white){
+	private void skin(Tessellator t, float[][] tones, double alpha, double grow, double time){
+		boolean lit = tones != null && grow == 0;
 		double[][] view = look != null ? look : page ? page() : GuardianDraw.view();
 		double[] back = view.length > 2 ? view[2] : GuardianShapes.cross(view[0], view[1]);
 		t.startDrawingQuads();
@@ -132,7 +149,14 @@ final class WaterMesh {
 			for (int i = 0; i + 1 < m; i++) for (int j = 0; j < sides; j++){
 				int k = (j + 1) % sides;
 				double[] a = s.p[i][j], b = s.p[i][k], c = s.p[i + 1][k], d = s.p[i + 1][j];
-				if (tones != null && grow == 0) colour(t, s, i, j, sides, a, c, view, back, tones, alpha, time, white);
+				if (lit){
+					t.setColorRGBA_F(1, 1, 1, (float)Math.min(1, s.material == WATER ? alpha : alpha * 1.3D));
+					shade(t, s, i, j, sides, a, view, back, time);
+					shade(t, s, i, j + 1, sides, b, view, back, time);
+					shade(t, s, i + 1, j + 1, sides, c, view, back, time);
+					shade(t, s, i + 1, j, sides, d, view, back, time);
+					continue;
+				}
 				put(t, a, s.n[i][j], grow);
 				put(t, b, s.n[i][k], grow);
 				put(t, c, s.n[i + 1][k], grow);
@@ -167,14 +191,53 @@ final class WaterMesh {
 		t.addVertex(p[0] + n[0] * grow, p[1] + n[1] * grow, p[2] + n[2] * grow);
 	}
 
-	private static void colour(Tessellator t, Shape s, int i, int j, int sides, double[] a, double[] c, double[][] view, double[] back, float[][] tones, double alpha, double time, double white){
-		double[] n = s.n[i][j], o = s.n[i + 1][(j + 1) % sides];
-		double nx = (n[0] + o[0]) / 2, ny = (n[1] + o[1]) / 2, nz = (n[2] + o[2]) / 2, away = view.length > 2 ? 0 : Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-		double facing = away < 1.0D ? nx * back[0] + ny * back[1] + nz * back[2] : -(nx * a[0] + ny * a[1] + nz * a[2]) / away;
-		double side = nx * view[0][0] + ny * view[0][1] + nz * view[0][2], lit = 0.62D * ny - 0.38D * side + 0.36D * facing;
-		if (s.material == WATER) lit += 0.26D * Math.sin(j * Math.PI * 4 / sides + i * 0.95D - time * 6.5D + s.phase) + 0.12D * Math.sin(j * 2.1D - i * 0.6D + time * 3.7D);
-		float[][] of = s.material == GOLD ? METAL : tones;
-		float[] tint = s.material == FOAM ? lit > -0.1D ? tones[3] : tones[2] : s.material == DARK ? tones[4] : facing < 0.24D && lit > -0.2D ? of[3] : lit > 0.92D ? of[3] : lit > 0.50D ? of[2] : lit > 0.02D ? of[1] : of[0];
-		GuardianDraw.colour(t, tint, white, s.material == GOLD || s.material == FOAM || s.material == DARK ? Math.min(1, alpha * 1.3D) : alpha);
+	/** A corner with its place among the tones. */
+	private static void shade(Tessellator t, Shape s, int i, int j, int sides, double[] a, double[][] view, double[] back, double time){
+		double[] n = s.n[i][j % sides];
+		double away = view.length > 2 ? 0 : Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+		double facing = away < 1.0D ? n[0] * back[0] + n[1] * back[1] + n[2] * back[2] : -(n[0] * a[0] + n[1] * a[1] + n[2] * a[2]) / away;
+		double side = n[0] * view[0][0] + n[1] * view[0][1] + n[2] * view[0][2], lit = 0.62D * n[1] - 0.38D * side + 0.36D * facing;
+		if (s.material == WATER) lit += 0.26D * Math.sin(j * Math.PI * 4 / sides + i * 0.95D - time * 6.5D + s.phase) + 0.12D * Math.sin(j * Math.PI * 6 / sides - i * 0.6D + time * 3.7D);
+		double u = (GuardianShapes.clamp((lit - DIM) / (BRIGHT - DIM)) * (WIDE - 1) + 0.5D) / WIDE, v = (s.material * HIGH + GuardianShapes.clamp((facing - AWAY) / (1 - AWAY)) * (HIGH - 1) + 0.5D) / (HIGH * 4);
+		t.addVertexWithUV(a[0], a[1], a[2], u, v);
+	}
+
+	/** The picture of these tones, a flash of white over them. */
+	private static int painted(float[][] tones, double white){
+		int flash = (int)Math.round(GuardianShapes.clamp(white) * 12), key = flash;
+		for (float[] tone : tones) for (float c : tone) key = key * 31 + Math.round(c * 160);
+		Integer known = PAINTED.get(key);
+		if (known != null) return known;
+		int id = PAINTED.size() < 24 ? GL11.glGenTextures() : PAINTED.remove(PAINTED.keySet().iterator().next());
+		PAINTED.put(key, id);
+		ByteBuffer pixels = BufferUtils.createByteBuffer(WIDE * HIGH * 4 * 4);
+		for (int m = 0; m < 4; m++) for (int y = 0; y < HIGH; y++) for (int x = 0; x < WIDE; x++){
+			double lit = DIM + (BRIGHT - DIM) * x / (WIDE - 1), facing = AWAY + (1 - AWAY) * y / (HIGH - 1);
+			float[] c = GuardianDraw.mix(tone(m, tones, lit, facing), GuardianDraw.WHITE, flash / 12.0D);
+			for (int i = 0; i < 3; i++) pixels.put((byte)Math.round(c[i] * 255));
+			pixels.put((byte)255);
+		}
+		pixels.flip();
+		GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+		GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+		GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+		GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+		GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+		GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, WIDE, HIGH * 4, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+		return id;
+	}
+
+	private static float[] tone(int material, float[][] tones, double lit, double facing){
+		if (material == DARK) return tones[4];
+		if (material == FOAM) return lit > 0.10D ? tones[3] : lit > -0.25D ? GuardianDraw.mix(tones[2], tones[3], 0.55D) : tones[2];
+		float[][] of = material == GOLD ? METAL : tones;
+		// the pale rim, and a thread of light inside of it
+		if (facing < 0.26D && lit > -0.2D || lit > 0.94D) return of[3];
+		if (facing > 0.34D && facing < 0.40D && lit > 0.02D) return of[2];
+		return lit > 0.50D ? of[2] : lit > 0.02D ? of[1] : of[0];
 	}
 }
