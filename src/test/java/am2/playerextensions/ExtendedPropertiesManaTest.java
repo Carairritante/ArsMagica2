@@ -2,6 +2,11 @@ package am2.playerextensions;
 
 import net.minecraft.nbt.NBTTagCompound;
 import org.junit.Test;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
 import static org.junit.Assert.*;
 
 public class ExtendedPropertiesManaTest {
@@ -58,5 +63,40 @@ public class ExtendedPropertiesManaTest {
         loaded.loadNBTData(tag);
         assertEquals(expectedMax, loaded.getMaxMana(), 0.01f);
         assertEquals(expectedMax - 500f, loaded.getCurrentMana(), 0.01f);
+    }
+
+    private static Map<String, String> compendium(ExtendedProperties props) {
+        Map<String, String> all = new HashMap<String, String>();
+        for (Iterator it = props.getCompendiumIterator(); it.hasNext(); ) {
+            Map.Entry entry = (Map.Entry) it.next();
+            all.put((String) entry.getKey(), (String) entry.getValue());
+        }
+        return all;
+    }
+
+    @Test
+    public void everyCompendiumEntrySurvivesEvenWithExtraVariables() {
+        ExtendedProperties props = new ExtendedProperties();
+        props.addToExtraVariables("one", "1");
+        props.addToExtraVariables("two", "2");
+        for (int i = 0; i < 6; i++) props.setCompendiumEntryNoSync("entry" + i, "N");
+        NBTTagCompound tag = new NBTTagCompound();
+        props.saveNBTData(tag);
+        ExtendedProperties loaded = new ExtendedProperties();
+        loaded.loadNBTData(tag);
+        assertEquals(compendium(props), compendium(loaded));
+
+        // the numbering of older saves
+        NBTTagCompound old = new NBTTagCompound();
+        old.setInteger("persistentobjsize", 2);
+        old.setInteger("compendiumsize", 3);
+        for (int i = 0; i < 3; i++) {
+            old.setString("compentryname" + (i + 2), "entry" + i);
+            old.setString("compentry" + (i + 2), "N");
+        }
+        loaded = new ExtendedProperties();
+        loaded.loadNBTData(old);
+        assertEquals(3, compendium(loaded).size());
+        assertFalse(compendium(loaded).containsKey(""));
     }
 }
