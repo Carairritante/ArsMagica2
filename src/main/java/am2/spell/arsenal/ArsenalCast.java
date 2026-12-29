@@ -59,6 +59,7 @@ final class ArsenalCast {
 		float mana = (float)(cost.manaCost * power), burnout = (float)(cost.burnout * power);
 		ExtendedProperties.For(player).deductMana(mana);
 		ExtendedProperties.For(player).addBurnout(burnout);
+		am2.progression.MageXp.cast(player, am2.spell.SkillManager.instance.getSkill("Arsenal"), mana);
 		MinecraftForge.EVENT_BUS.post(new SpellCastingEvent().new Post(spell, (ItemSpellBase)spell.getItem(), player, mana, burnout, false, SpellCastResult.SUCCESS));
 	}
 

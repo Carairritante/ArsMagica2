@@ -479,7 +479,7 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	}
 
 	public float getXPToNextLevel(){
-		return (float)Math.pow(magicLevel * 0.25f, 1.5f);
+		return am2.progression.ProgressRules.xpToNext(magicLevel);
 	}
 
 	public float getMagicXP(){
@@ -1481,14 +1481,16 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 	public void addMagicXP(float amt){
 		if (magicLevel == maxMagicLevel || !(this.entity instanceof EntityPlayer)) return;
 
+		if (!(amt > 0)) return;
 		this.magicXP += amt;
-		float xpToLevel = getXPToNextLevel();
-		if (magicXP >= xpToLevel){
-			magicXP = 0;
-
+		boolean grew = false;
+		// What is left over counts for the next level: a big reward may give several at once.
+		while (magicLevel < maxMagicLevel && magicXP >= getXPToNextLevel()){
+			magicXP -= getXPToNextLevel();
 			setMagicLevelWithMana(magicLevel + 1);
+			grew = true;
 
-			if (this.entity instanceof EntityPlayer && magicLevel % 2 == 0){
+			if (magicLevel % 2 == 0){
 				EntityPlayer ent = (EntityPlayer)this.entity;
 				if (magicLevel <= 20)
 					SkillData.For(ent).incrementSpellPoints(SkillPointTypes.BLUE);
@@ -1498,8 +1500,9 @@ public class ExtendedProperties implements IExtendedProperties, IExtendedEntityP
 					SkillData.For(ent).incrementSpellPoints(SkillPointTypes.RED);
 
 			}
-			this.entity.worldObj.playSoundAtEntity(entity, "arsmagica2:misc.event.magic_level_up", 1, 1);
 		}
+		if (magicLevel == maxMagicLevel) magicXP = 0;
+		if (grew) this.entity.worldObj.playSoundAtEntity(entity, "arsmagica2:misc.event.magic_level_up", 1, 1);
 		setUpdateFlag(UPD_MAGIC_LEVEL);
 		forceSync();
 	}

@@ -1,7 +1,6 @@
 package am2.spell;
 
 import am2.AMCore;
-import am2.api.ArsMagicaApi;
 import am2.api.events.AffinityChangingEvent;
 import am2.api.events.ModifierCalculatedEvent;
 import am2.api.events.ModifierCalculatedEvent.OperationType;
@@ -11,7 +10,6 @@ import am2.api.spell.enums.Affinity;
 import am2.api.spell.enums.SpellModifiers;
 import am2.armor.ArmorHelper;
 import am2.armor.ArsMagicaArmorMaterial;
-import am2.armor.infusions.GenericImbuement;
 import am2.enchantments.AMEnchantmentHelper;
 import am2.items.ItemManaStone;
 import am2.items.ItemSoulspike;
@@ -900,20 +898,14 @@ public class SpellUtils implements ISpellUtils{
 		EnumSet<Affinity> affList = component.getAffinity();
 		for (Affinity affinity : affList){
 			float shift = component.getAffinityShift(affinity) * aff.getDiminishingReturnsFactor() * 5;
-			float xp = 0.05f * aff.getDiminishingReturnsFactor();
 			if (governingShape.isChanneled()){
 				shift /= 4;
-				xp /= 4;
 			}
 
 			if (caster instanceof EntityPlayer){
 				if (SkillData.For((EntityPlayer)caster).isEntryKnown(SkillTreeManager.instance.getSkillTreeEntry(SkillManager.instance.getSkill("AffinityGains")))){
 					shift *= 1.1f;
-					xp *= 0.9f;
 				}
-				ItemStack chestArmor = ((EntityPlayer)caster).getCurrentArmor(2);
-				if (chestArmor != null && ArmorHelper.isInfusionPreset(chestArmor, GenericImbuement.magicXP))
-					xp *= 1.25f;
 			}
 
 			if (shift > 0){
@@ -922,12 +914,10 @@ public class SpellUtils implements ISpellUtils{
 				if (!event.isCanceled())
 					aff.incrementAffinity(affinity, event.amount);
 			}
-			if (xp > 0){
-				xp *= caster.getAttributeMap().getAttributeInstance(ArsMagicaApi.xpGainModifier).getAttributeValue();
-				xp *= mana / 300; // amount of XP is proportional to amount of mana spent, unlike the previous autoclicker mod system
-				ExtendedProperties.For(caster).addMagicXP(xp);
-			}
 		}
+		// The cut drawn on the screen only opens here: it teaches when the drawing is paid (SlashCasting).
+		if (!(component instanceof am2.spell.components.DismantleComponent))
+			am2.progression.MageXp.cast(caster, component, governingShape.isChanneled(), mana);
 		aff.addDiminishingReturns(governingShape.isChanneled());
 	}
 

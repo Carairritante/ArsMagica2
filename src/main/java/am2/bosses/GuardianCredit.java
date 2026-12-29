@@ -17,7 +17,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraftforge.common.util.FakePlayer;
 
 /** Called after the Forge death hook returns. No nearby player, target or arena owner guesses. */
-final class GuardianCredit {
+public final class GuardianCredit {
     private GuardianCredit() {}
 
     static void award(AM2Boss boss, DamageSource source, EntityPlayer last, int recent) {
@@ -43,7 +43,8 @@ final class GuardianCredit {
                 || source == DamageSource.drown || source.isMagicDamage() || source.isExplosion());
     }
 
-    private static EntityPlayerMP owner(Entity actor) {
+    /** The real player behind a blow: its own hand, a projectile, a spell effect or a summon. */
+    public static EntityPlayerMP owner(Entity actor) {
         // A projectile can belong to a summon. Bound the chain even for malformed mod entities.
         for (int depth = 0; actor != null && depth < 4; depth++) {
             if (actor instanceof EntityPlayer) {

@@ -1,0 +1,98 @@
+package am2.progression;
+
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+/** Plays the road from level to level with the rules alone and measures it in hours of casting. */
+public class ProgressRulesTest{
+
+	private static final int[] A = {1};
+
+	/** Hours of casting from one level to another: the components in turn, one every {@code every} ticks. */
+	static double hours(int from, int to, float mana, int every, boolean fight, int... components){
+		ProgressRules.Reserve reserve = new ProgressRules.Reserve();
+		double xp = 0;
+		long tick = 0;
+		int level = from;
+		while (level < to){
+			xp += reserve.cast(components[(int)(tick / every) % components.length], mana, fight, 1.5F, true, tick);
+			tick += every;
+			while (level < to && xp >= ProgressRules.xpToNext(level)) xp -= ProgressRules.xpToNext(level++);
+		}
+		return tick / 72000D;
+	}
+
+	@Test
+	public void wholeRoadIsKnown(){
+		assertEquals(4814.5, ProgressRules.xpUntil(99), 1);
+		assertEquals(861.9, ProgressRules.xpUntil(50), 1);
+	}
+
+	@Test
+	public void clickingFasterPaysTheSamePerMinute(){
+		double calm = hours(50, 60, 100, 60, true, A), fast = hours(50, 60, 100, 10, true, A);
+		assertEquals(calm, fast, calm * 0.03);
+	}
+
+	@Test
+	public void cheapSpellsTeachAndDearOnesStillTeachMore(){
+		assertEquals(0.316, ProgressRules.costFactor(30), 0.001);
+		assertEquals(1, ProgressRules.costFactor(300), 0.001);
+		double cheap = hours(50, 90, 30, 60, true, A), dear = hours(50, 90, 300, 60, true, A);
+		assertTrue("the cheap one is slower: " + cheap + " / " + dear, cheap > dear * 2);
+		assertTrue("but not ten times slower", cheap < dear * 4);
+	}
+
+	@Test
+	public void fightingBeatsStandingStill(){
+		double fight = hours(50, 90, 100, 60, true, A), wall = hours(50, 90, 100, 60, false, A);
+		assertTrue(fight + " / " + wall, wall > fight * 4);
+	}
+
+	@Test
+	public void varietyPaysUpToThreeComponents(){
+		double one = hours(50, 60, 100, 20, true, 1), three = hours(50, 60, 100, 20, true, 1, 2, 3);
+		double six = hours(50, 60, 100, 5, true, 1, 2, 3, 4, 5, 6);
+		assertEquals(3, one / three, 0.1);
+		assertEquals("a fourth adds nothing", three, six, three * 0.05);
+	}
+
+	@Test
+	public void aBigSpellTakesWhatItRestedFor(){
+		ProgressRules.Reserve reserve = new ProgressRules.Reserve();
+		float first = reserve.cast(1, 20000, true, 1, true, 0), at = reserve.cast(1, 20000, true, 1, true, 1);
+		assertEquals(0.05 * 6 * Math.sqrt(20000 / 300D), first, 0.01);
+		assertTrue("nothing right after", at < first * 0.01);
+		assertEquals(first, reserve.cast(1, 20000, true, 1, true, 301), 0.01);
+	}
+
+	@Test
+	public void routineRestsAndFightsForget(){
+		ProgressRules.Reserve reserve = new ProgressRules.Reserve();
+		float first = 0, last = 0;
+		long tick = 0;
+		for (int i = 0; i < 200; i++, tick += 60){
+			last = reserve.cast(1, 300, false, 1, true, tick);
+			if (i == 0) first = last;
+		}
+		assertEquals(0.25, last / first, 0.03);
+		assertEquals("ten minutes later it is new again", first, reserve.cast(1, 300, false, 1, true, tick + 12000), 0.001);
+		assertEquals("another component was never tired", first, reserve.cast(2, 300, false, 1, true, tick + 12000), 0.001);
+	}
+
+	@Test
+	public void theAffinityDiscountDoesNotLowerTheLesson(){
+		assertEquals(100, ProgressRules.undiscounted(50, 1), 0.001);
+		assertEquals(100, ProgressRules.undiscounted(100, 0), 0.001);
+	}
+
+	@Test
+	public void theRoadTakesAReasonableTime(){
+		// mana 100 every 3 s, one component, fighting: it was 122 hours from 50 to 90
+		double middle = hours(50, 90, 100, 60, true, A);
+		System.out.println(String.format("[progression] 1-50 %.1f h, 50-90 %.1f h, 90-99 %.1f h (100 mana, one component); two components %.1f h; 30 mana %.1f h; wall %.1f h; 6500 mana every 15 s %.1f h",
+				hours(1, 50, 60, 60, true, A), middle, hours(90, 99, 300, 60, true, A), hours(50, 90, 100, 30, true, 1, 2), hours(50, 90, 30, 60, true, A), hours(50, 90, 100, 60, false, A), hours(50, 90, 6500, 300, true, A)));
+		assertTrue("" + middle, middle < 60 && middle > 20);
+	}
+}
