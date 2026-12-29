@@ -1974,7 +1974,7 @@
     </mob>
     <mob id="MobManaElemental">
       <name>Elemental de Mana</name>
-      <desc>Uma combinação de fragmentos de vinteum unidos por descargas de Etherium. São criaturas enormes, frequentemente com 3 metros de altura. Atacam com chicotes de mana bruta que causam pouco dano, mas roubam mana e retornam ao elemental, curando-o conforme a quantidade drenada. Resistentes a dano físico, eles morrem quando toda a sua mana é retirada.</desc>
+      <desc>Uma combinação de fragmentos de vinteum unidos por descargas de Etherium, com mais de 3 metros de altura. Rouba mana com cada golpe e cura-se com ela: mãos pesadas, três chicotes de mana bruta seguidos e uma implosão que leva parte de toda a sua reserva. Esconder-se atrás de algo enquanto ele ergue os braços evita os chicotes, e o círculo no chão mostra até onde vai a implosão. Magia arcana o fere menos. Se toda a mana dele for retirada, ele morre na hora. Deixa essência arcana, bolo de mana, vinteum purificado e, raramente, essência pura.</desc>
       <relatedEntries />
     </mob>
     <mob id="MobManaCreeper">
@@ -1994,17 +1994,17 @@
     </mob>
     <mob id="MobFireElemental">
       <name>Elemental de Fogo</name>
-      <desc>Seres de fogo puro, destrutivos, que incendeiam tudo em seu caminho. Só são encontrados no Nether.</desc>
+      <desc>Gigantes de rocha e lava, encontrados apenas no Nether. Suas garras incendeiam, três bolas de fogo seguidas alcançam quem foge e, quando o círculo no chão se enche, tudo em volta entra em erupção: saia dele. Fogo não os fere, mas gelo e água os ferem muito mais, e a chuva os apaga aos poucos. Deixam essência de fogo, pó e varas de blaze e, às vezes, uma pedra do sol.</desc>
       <relatedEntries />
     </mob>
     <mob id="MobWaterElemental">
       <name>Elemental de Água</name>
-      <desc>Seres de água pura, encontrados onde há água em abundância. Atacam em grupo, usando água para empurrar e puxar o alvo. Podem aplicar Túmulo Aquático, arrastando os desatentos para profundezas escuras e esmagadoras.</desc>
+      <desc>Gigantes de água pura, encontrados onde há água em abundância, às vezes em dupla. O golpe deles empurra e aplica Túmulo Aquático, a onda corre pelo chão em linha reta e o redemoinho puxa quem está perto antes de estourar. Eles se curam na água e na chuva: atraia-os para terra seca. Raio os fere muito mais, e fogo, menos. Deixam essência de água, topázio azul, vinteum e, às vezes, uma pedra da lua.</desc>
       <relatedEntries />
     </mob>
     <mob id="EarthElemental">
       <name>Elemental de Terra</name>
-      <desc>Encontrados adormecidos nas cavernas profundas, são passivos por natureza e extremamente resistentes a dano físico. Somados à sua vida elevada, tornam-se verdadeiros tanques para quem aprende a invocá-los. Seus ataques forçam o alvo a concentrar-se neles, e eles tentam saltar de um inimigo para outro.</desc>
+      <desc>Colossos de pedra das cavernas profundas, com a pele mais dura entre os elementais e quase impossíveis de empurrar. Batem com punhos enormes, erguem uma estrada de espinhos de pedra em linha reta e socam o chão, abrindo um anel que só não atinge quem pula na hora certa. Gelo racha a pedra e os fere muito mais. Deixam essência de terra, pó de vinteum, quimerita e, às vezes, um diamante.</desc>
       <relatedEntries />
     </mob>
     <mob id="MobDryad">

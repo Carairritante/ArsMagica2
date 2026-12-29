@@ -1,5 +1,15 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Elementais maiores e mais fortes)
+
+- Os quatro **elementais comuns** (Terra, Fogo, Água e Mana) ganharam corpo novo, largo e pesado, com cerca de 3,4 blocos de altura (eram 2). Os Guardiões não mudam.
+- **Vida e armadura**: Terra 120 e 16, Mana 100 e 12, Fogo 90 e 8, Água 90 e 8 (a vida era de 12 a 20).
+- **Três golpes cada um**, com aviso antes: um golpe forte de perto, uma explosão em volta marcada por um círculo no chão e um ataque à distância (estrada de espinhos, três bolas de fogo, onda e chicotes de mana).
+- **Fraquezas**: Terra ao gelo; Fogo a gelo e água; Água ao raio; o de Mana morre se perder toda a mana. O de Fogo não sofre com fogo e o de Água se cura na água e na chuva.
+- **Drops melhores**, só quando um jogador os derrota: essência do elemento garantida, mais minérios e gemas do mod. Terra e Fogo antes não deixavam nada. A experiência passa de 5 para 25.
+- Aparecem em grupos menores: Terra sozinho, Água em até dois.
+- Os elementais que o Guardião da Vida chama continuam com o tamanho e a força antigos, para a luta dele não mudar.
+
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
 - **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.

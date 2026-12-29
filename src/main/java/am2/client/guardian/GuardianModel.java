@@ -98,6 +98,10 @@ final class GuardianModel {
 		return box;
 	}
 
+	boolean has(String name){
+		return names.containsKey(name);
+	}
+
 	int bone(String name){
 		return names.get(name);
 	}
