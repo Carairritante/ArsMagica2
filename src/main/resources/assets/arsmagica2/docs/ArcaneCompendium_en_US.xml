@@ -2080,16 +2080,7 @@
     </mob>
     <mob id="MobManaElemental">
       <name>Mana Elemental</name>
-      <desc>
-				The mana elemental is a combination of vinteum shards
-				held together by bolts of Etherium. They are towering
-				creatures, often reaching 3m in height. They attack with
-				bolts of raw mana that lash out, dealing minor damage
-				but stealing mana, and return to the elemental, healing
-				it based on the amount of mana stolen. They are highly
-				resistant to physical damage. If all the mana is drained
-				from the elemental, it will die.
-			</desc>
+      <desc>Shards of vinteum held together by bolts of Etherium, more than 3m tall. Every blow of theirs steals mana and heals them with it: heavy hands, three lashes of raw mana in a row, and an implosion that takes a share of your whole reserve. Hiding behind something while they raise their arms avoids the lashes, and the circle on the ground shows how far the implosion reaches. Arcane magic hurts them less. If all of their mana is drained, they die at once. They leave arcane essence, mana cake, purified vinteum and, rarely, pure essence.</desc>
       <relatedEntries></relatedEntries>
     </mob>
     <mob id="MobManaCreeper">
@@ -2133,35 +2124,17 @@
     </mob>
     <mob id="MobFireElemental">
       <name>Fire Elemental</name>
-      <desc>
-				Fire elementals are beings of pure fire. They are
-				destructive and ignite anything in their path. Fire
-				Elementals are only found in the nether.
-			</desc>
+      <desc>Giants of rock and lava, only found in the nether. Their claws set you ablaze, three bolts of fire in a row reach whoever runs, and when the circle on the ground fills up everything around them erupts: get out of it. Fire does nothing to them, but frost and water hurt them far more, and rain slowly puts them out. They leave fire essence, blaze powder and rods and, sometimes, a sunstone.</desc>
       <relatedEntries></relatedEntries>
     </mob>
     <mob id="MobWaterElemental">
       <name>Water Elemental</name>
-      <desc>
-				Water elementals are beings of pure water. They are
-				found anywhere water is in abundance. They attack in
-				groups, using water to push and pull their target. They
-				can affect their targets with Watery Grave, which will
-				pull unsuspecting down to the crushing black depths.
-			</desc>
+      <desc>Giants of pure water, found anywhere water is in abundance, sometimes in pairs. Their blow pushes and inflicts Watery Grave, their wave runs along the ground in a straight line, and their whirlpool pulls in whoever is near before it bursts. They heal in water and rain: lure them onto dry land. Lightning hurts them far more, and fire less. They leave water essence, blue topaz, vinteum and, sometimes, a moonstone.</desc>
       <relatedEntries></relatedEntries>
     </mob>
     <mob id="EarthElemental">
       <name>Earth Elemental</name>
-      <desc>
-				Earth elementals are found slumbering deep within caves.
-				They are passive by nature, and boast an extreme
-				resistance to physical damage. Combined with a high
-				health pool, anyone learning to summon one could conjure
-				up a veritable tank. Their attacks force the target to
-				focus on them and they will try to bounce from target to
-				target.
-			</desc>
+      <desc>Colossi of stone from the deep caves, with the hardest skin of all elementals and almost impossible to push. They strike with huge fists, raise a road of stone spikes in a straight line, and pound the ground, which opens a ring that only spares whoever jumps at the right moment. Frost cracks the stone and hurts them far more. They leave earth essence, vinteum dust, chimerite and, sometimes, a diamond.</desc>
       <relatedEntries></relatedEntries>
     </mob>
     <mob id="MobDryad">

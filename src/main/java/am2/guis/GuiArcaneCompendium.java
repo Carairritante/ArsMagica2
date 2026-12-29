@@ -1021,6 +1021,9 @@ public class GuiArcaneCompendium extends GuiScreen{
 				float scaleFactorX = (1 / entryEntity.width);
 				float scaleFactorY = (2 / entryEntity.height);
 				GL11.glScalef(scaleFactorX, scaleFactorY, scaleFactorX);
+			}else if (entryEntity instanceof am2.entities.elemental.EntityElemental){
+				float fit = 2 / entryEntity.height;
+				GL11.glScalef(fit, fit, fit);
 			}else if (entryEntity instanceof EntityFlicker){
 				GL11.glTranslatef(0, 1.3f, 0);
 			}

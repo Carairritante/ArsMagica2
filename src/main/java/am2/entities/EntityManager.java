@@ -153,14 +153,14 @@ public class EntityManager implements IEntityManager{
 
 	@SideOnly(Side.CLIENT)
 	public void registerRenderInformation(){
-		RenderingRegistry.registerEntityRenderingHandler(EntityEarthElemental.class, new RenderEarthElemental());
-		RenderingRegistry.registerEntityRenderingHandler(EntityFireElemental.class, new RenderFireElemental());
+		RenderingRegistry.registerEntityRenderingHandler(EntityEarthElemental.class, new am2.client.guardian.RenderElemental(am2.entities.elemental.ElementalRules.EARTH));
+		RenderingRegistry.registerEntityRenderingHandler(EntityFireElemental.class, new am2.client.guardian.RenderElemental(am2.entities.elemental.ElementalRules.FIRE));
 		//RenderingRegistry.registerEntityRenderingHandler(EntityWisp.class, new RenderWisp(new ModelWisp(), 0.5F));
 		RenderingRegistry.registerEntityRenderingHandler(EntityBattleChicken.class, new RenderBattleChicken(new ModelBattleChicken(), 0.5f));
 		RenderingRegistry.registerEntityRenderingHandler(EntityHecate.class, new RenderHecate(new ModelHecate(), 0.5f));
-		RenderingRegistry.registerEntityRenderingHandler(EntityManaElemental.class, new RenderManaElemental());
+		RenderingRegistry.registerEntityRenderingHandler(EntityManaElemental.class, new am2.client.guardian.RenderElemental(am2.entities.elemental.ElementalRules.MANA));
 		RenderingRegistry.registerEntityRenderingHandler(EntityManaVortex.class, new RenderManaVortex());
-		RenderingRegistry.registerEntityRenderingHandler(EntityWaterElemental.class, new RenderWaterElemental());
+		RenderingRegistry.registerEntityRenderingHandler(EntityWaterElemental.class, new am2.client.guardian.RenderElemental(am2.entities.elemental.ElementalRules.WATER));
 		RenderingRegistry.registerEntityRenderingHandler(am2.armor.water.EntityWaterCopy.class, new am2.client.guardian.RenderWaterCopy());
 
 		RenderingRegistry.registerEntityRenderingHandler(EntityLightMage.class, new RenderMage());
@@ -226,9 +226,9 @@ public class EntityManager implements IEntityManager{
 		SpawnListEntry manaCreepers = new SpawnListEntry(EntityManaCreeper.class, AMCore.config.GetManaCreeperSpawnRate(), 1, 1);
 		SpawnListEntry lightMages = new SpawnListEntry(EntityLightMage.class, AMCore.config.GetMageSpawnRate(), 1, 3);
 		SpawnListEntry darkMages = new SpawnListEntry(EntityDarkMage.class, AMCore.config.GetMageSpawnRate(), 1, 3);
-		SpawnListEntry waterElementals = new SpawnListEntry(EntityWaterElemental.class, AMCore.config.GetWaterElementalSpawnRate(), 1, 3);
+		SpawnListEntry waterElementals = new SpawnListEntry(EntityWaterElemental.class, AMCore.config.GetWaterElementalSpawnRate(), 1, 2);
 		SpawnListEntry darklings = new SpawnListEntry(EntityDarkling.class, AMCore.config.GetDarklingSpawnRate(), 4, 8);
-		SpawnListEntry earthElementals = new SpawnListEntry(EntityEarthElemental.class, AMCore.config.GetEarthElementalSpawnRate(), 1, 2);
+		SpawnListEntry earthElementals = new SpawnListEntry(EntityEarthElemental.class, AMCore.config.GetEarthElementalSpawnRate(), 1, 1);
 		SpawnListEntry fireElementals = new SpawnListEntry(EntityFireElemental.class, AMCore.config.GetFireElementalSpawnRate(), 1, 1);
 
 		initSpawnsForBiomeTypes(manaElementals, EnumCreatureType.monster, new Type[]{Type.BEACH, Type.SANDY, Type.FOREST, Type.SNOWY, Type.HILLS, Type.JUNGLE, Type.MAGICAL, Type.MOUNTAIN, Type.PLAINS, Type.SWAMP, Type.WASTELAND}, new Type[]{Type.END, Type.NETHER, Type.MUSHROOM});
