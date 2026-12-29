@@ -16,6 +16,8 @@ public final class ProgressConfig{
 	public static boolean deeds = true, deedsRetroactive = false;
 	public static float deedMultiplier = 1F;
 	public static int redPointEvery = 4;
+	public static float mixPercent = 10F;
+	public static int mixDaily = 5;
 	public static boolean ranks = true;
 	public static boolean goldenStages = false, fusionGrows = false;
 
@@ -28,6 +30,8 @@ public final class ProgressConfig{
 		deeds = config.get(CATEGORY, "First_Time_Rewards", true, "The first victory over each Guardian, the World Fusion, each Silver and Golden spell and the first mastered affinity give magic experience.").getBoolean(true);
 		deedMultiplier = number(config, "First_Time_Rewards_Multiplier", 1.0, 0, 100, "Multiplies those rewards.");
 		deedsRetroactive = config.get(CATEGORY, "First_Time_Rewards_Retroactive", false, "True: whoever had already done those things before this version gets the rewards too, at the next login. False: only what is done from now on.").getBoolean(false);
+		mixPercent = number(config, "New_Mix_Percent", 10, 0, 100, "The first time a player makes a group of two or more effects work together in a spell, it gives this percent of the experience of their current level. 0 turns it off.");
+		mixDaily = Math.max(0, config.get(CATEGORY, "New_Mix_Per_Day", 5, "How many new groups are rewarded per player per day (the server's clock). The ones past that still count on another day.").getInt(5));
 		redPointEvery = config.get(CATEGORY, "Red_Point_Every_Levels", 4, "After magic level 50, one red skill point every this many levels (4 = levels 54, 58... 98, twelve in all). 0 turns it off.").getInt(4);
 		ranks = config.get(CATEGORY, "Ranks", true, "The names a mage earns by deeds (Apprentice, Mage, Arcane Master, Archmage, Ascended), told to the server and shown in the Compendium. Nothing else depends on them.").getBoolean(true);
 		goldenStages = config.get(CATEGORY, "Golden_In_Stages", false, "False: Golden spells ask for magic level 90, as always. True: they can be learnt from level 60 with half the strength (Tornado up to F2), grow at 75 (three quarters, up to F4) and are whole at 90. The Guardians and the Silver spell are asked either way.").getBoolean(false);

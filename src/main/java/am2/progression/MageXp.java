@@ -20,6 +20,7 @@ import net.minecraftforge.common.util.FakePlayer;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** The experience of casting: how much a spell that worked teaches whoever cast it. Server only. */
@@ -33,6 +34,8 @@ public final class MageXp{
 		/** Needs of the followed step already met, one bit each; -1 before the first look. */
 		int goalMet = -1;
 		NBTTagCompound sent;
+		/** Mixes not rewarded yet, and which of their effects already worked. */
+		final Map<String, Set<Integer>> mixes = new HashMap<String, Set<Integer>>();
 	}
 
 	private static final Map<UUID, Student> STUDENTS = new HashMap<UUID, Student>();

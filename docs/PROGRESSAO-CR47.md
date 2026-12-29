@@ -21,6 +21,8 @@ O código fica em `am2.progression`. `ProgressRules` tem só números e é testa
 
 No máximo três níveis de uma vez. O que sobra vira inspiração: as próximas magias ensinam o dobro até ela acabar.
 
+- **Combinação nova** (`NewMix`): a primeira vez que dois ou mais efeitos da mesma parte da magia funcionam juntos dá 10% do XP do nível atual, até cinco por dia (relógio do servidor). Ordem, forma e modificadores não fazem uma combinação nova. Cada efeito precisa ter funcionado ao menos uma vez. O que passar do limite não é gasto: vale em outro dia. Zona, Onda e outras magias que ficam no lugar não contam, como já não davam XP. No criativo e no nível 99 também não.
+
 ## Pontos, patentes e mana
 
 - Pontos azuis até o 20, verdes até o 40, vermelhos até o 50, como antes. Depois do 50, um vermelho a cada quatro níveis (54 a 98).
@@ -44,6 +46,8 @@ No máximo três níveis de uma vez. O que sobra vira inspiração: as próximas
 | `First_Time_Rewards` | true | XP das primeiras vezes |
 | `First_Time_Rewards_Multiplier` | 1.0 | Multiplica esse XP |
 | `First_Time_Rewards_Retroactive` | **false** | Paga também o que já estava feito antes desta versão |
+| `New_Mix_Percent` | 10 | Quanto do nível vale uma combinação nova (0 desliga) |
+| `New_Mix_Per_Day` | 5 | Quantas combinações novas valem por dia |
 | `Red_Point_Every_Levels` | 4 | Pontos vermelhos depois do 50 (0 desliga) |
 | `Ranks` | true | Patentes |
 | `Golden_In_Stages` | **false** | Douradas desde o 60 com metade da força, 75 com três quartos, 90 inteiras; Tornado até F2, F4 e F5 |

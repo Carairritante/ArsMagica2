@@ -29,6 +29,15 @@ public final class ProgressView{
 		return seen.getFloat("inspiration");
 	}
 
+	/** New mixes of effects rewarded today, and how many a day can have (0: turned off). */
+	public static int mixesToday(){
+		return seen.getInteger("mixToday");
+	}
+
+	public static int mixLimit(){
+		return seen.getInteger("mixLimit");
+	}
+
 	public static int goldenLevel(){
 		return seen.hasKey("goldenLevel") ? seen.getInteger("goldenLevel") : GoldenStage.FULL;
 	}

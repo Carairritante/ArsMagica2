@@ -615,6 +615,8 @@ public class GuiGrimoire extends GuiScreen {
 		if (props.getMagicLevel() < ExtendedProperties.maxMagicLevel)
 			tip.add("\247b" + GrimoireLang.trFmt("am2.progress.toNext", props.getMagicLevel() + 1, String.format(Locale.ROOT, "%.1f", props.getMagicXP()), String.format(Locale.ROOT, "%.1f", props.getXPToNextLevel())));
 		if (ProgressView.inspiration() >= 0.1F) tip.add("\247d" + GrimoireLang.trFmt("am2.progress.inspiration", String.format(Locale.ROOT, "%.0f", Math.ceil(ProgressView.inspiration()))));
+		if (ProgressView.mixLimit() > 0 && props.getMagicLevel() < ExtendedProperties.maxMagicLevel)
+			tip.add("\247e" + GrimoireLang.trFmt("am2.progress.mixes", ProgressView.mixesToday(), ProgressView.mixLimit()));
 		return tip;
 	}
 

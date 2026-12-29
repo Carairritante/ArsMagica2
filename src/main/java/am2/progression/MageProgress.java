@@ -27,12 +27,12 @@ public final class MageProgress{
 	/** How a deed was written down: paid, or already done before the mod started to count. */
 	private static final byte PAID = 1, OLD = 2;
 
-	private static NBTTagCompound read(EntityPlayer player){
+	static NBTTagCompound read(EntityPlayer player){
 		return player.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG).getCompoundTag(TAG);
 	}
 
 	/** The live tag, created if needed. */
-	private static NBTTagCompound open(EntityPlayer player){
+	static NBTTagCompound open(EntityPlayer player){
 		NBTTagCompound data = player.getEntityData();
 		if (!data.hasKey(EntityPlayer.PERSISTED_NBT_TAG, 10)) data.setTag(EntityPlayer.PERSISTED_NBT_TAG, new NBTTagCompound());
 		data = data.getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
@@ -152,6 +152,10 @@ public final class MageProgress{
 		page.setInteger(RANK, ProgressConfig.ranks ? mine.getInteger(RANK) : 0);
 		page.setFloat(INSPIRATION, Math.round(mine.getFloat(INSPIRATION) * 10) / 10F);
 		page.setInteger("fusionLevel", AMCinematics.fusionLevel());
+		if (ProgressConfig.mixPercent > 0 && ProgressConfig.mixDaily > 0){
+			page.setInteger("mixLimit", ProgressConfig.mixDaily);
+			page.setInteger("mixToday", NewMix.today(mine, NewMix.day()));
+		}
 		page.setInteger("goldenLevel", GoldenStage.firstLevel());
 		MageXp.Student student = MageXp.of(player);
 		if (page.equals(student.sent)) return;
