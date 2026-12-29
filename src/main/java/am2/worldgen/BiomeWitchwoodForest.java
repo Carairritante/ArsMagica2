@@ -15,7 +15,7 @@ public class BiomeWitchwoodForest extends BiomeGenBase{
 	public BiomeWitchwoodForest(int par1){
 		super(par1);
 		this.spawnableCreatureList.add(new SpawnListEntry(EntityWolf.class, 5, 4, 4));
-		this.spawnableCreatureList.add(new SpawnListEntry(EntityDryad.class, 5, 4, 4));
+		this.spawnableCreatureList.add(new SpawnListEntry(EntityDryad.class, 8, 2, 4));
 		this.theBiomeDecorator.treesPerChunk = 10;
 		this.theBiomeDecorator.grassPerChunk = 4;
 		this.theBiomeDecorator.flowersPerChunk = 10;
