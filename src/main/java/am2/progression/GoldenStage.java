@@ -5,7 +5,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 
 /**
- * Golden spells that can be learnt before level 90 and grow into their full strength (off unless the server turns it on):
+ * Golden spells that can be learnt before level 90 and grow into their full strength (the server can turn it off):
  * weak from 60, half grown from 75, whole at 90. The Guardians and the Silver spell are asked all the same.
  */
 public final class GoldenStage{

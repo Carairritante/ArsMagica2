@@ -50,10 +50,10 @@ No máximo três níveis de uma vez. O que sobra vira inspiração: as próximas
 | `New_Mix_Per_Day` | 5 | Quantas combinações novas valem por dia |
 | `Red_Point_Every_Levels` | 4 | Pontos vermelhos depois do 50 (0 desliga) |
 | `Ranks` | true | Patentes |
-| `Golden_In_Stages` | **false** | Douradas desde o 60 com metade da força, 75 com três quartos, 90 inteiras; Tornado até F2, F4 e F5 |
+| `Golden_In_Stages` | true | Douradas desde o 60 com metade da força, 75 com três quartos, 90 inteiras; Tornado até F2, F4 e F5 |
 | `World_Fusion_Grows` | **false** | Fusão dá 40.000 de mana na hora e o resto até o 99; quem já fez fica com tudo |
 
-Com as três em `false`, as Douradas pedem nível 90 e a Fusão dá 80.000 de mana de uma vez.
+Com `World_Fusion_Grows` em `false`, a Fusão dá 80.000 de mana de uma vez. Com `Golden_In_Stages` em `false`, as Douradas voltam a pedir nível 90. Enquanto a Dourada cresce, a exaustão do Arsenal dos Reis cresce junto (350, 525 e 700), porque o limite no nível 60 é 601.
 
 ## Onde fica guardado
 

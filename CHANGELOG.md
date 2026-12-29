@@ -12,7 +12,8 @@
 - **Jornada**: cada passo só acende quando é feito de verdade, mostra o que falta e pode virar o seu objetivo. As dicas de alguns Guardiões, que contradiziam os rituais, foram corrigidas.
 - **Patentes** por façanha: Aprendiz, Mago, Mestre Arcano, Arquimago e Ascendente, no Compêndio.
 - **Mão do Colosso** não estava na árvore de habilidades e não podia ser aprendida. Agora está.
-- **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Douradas em etapas desde o 60 (`Golden_In_Stages`), Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, as Douradas pedem nível 90 e a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
+- **Douradas em etapas**: abrem no nível 60 com metade da força, passam a três quartos no 75 e ficam inteiras no 90 (Tornado até F2, F4 e F5). Os outros requisitos não mudam. O Arsenal dos Reis também cansa menos enquanto cresce, porque inteiro passava do limite de um mago do 60. Para voltar à regra antiga, só no 90: `Golden_In_Stages=false`.
+- **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
 
 ## CR-47 — 29/12/2026 (Elementais maiores e mais fortes)
 

@@ -225,7 +225,9 @@ public class GuiSkillTrees extends GuiScreen{
 					if (pair == Golden.TORNADO)
 						text.add("\u00a7e\u00a7o" + StatCollector.translateToLocal("am2.gui.goldenTornadoHint"));
 					boolean offense = hoveredItem.tree == SkillTrees.Offense;
-					text.add("\u00a77" + StatCollector.translateToLocal(offense ? "am2.guardian.offense" : "am2.guardian.utility"));
+					int golden = am2.progression.ProgressView.goldenLevel();
+					text.add("\u00a77" + StatCollector.translateToLocalFormatted(offense ? "am2.guardian.offense" : "am2.guardian.utility", golden));
+					if (golden < am2.progression.GoldenStage.FULL) text.add("\u00a77" + StatCollector.translateToLocal("am2.progress.goldenGrows"));
 					ExtendedProperties progress = ExtendedProperties.For(player);
 					text.add(pair.first.status(progress).getFormattedText());
 					text.add(pair.second.status(progress).getFormattedText());

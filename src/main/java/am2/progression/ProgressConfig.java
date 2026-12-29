@@ -19,7 +19,7 @@ public final class ProgressConfig{
 	public static float mixPercent = 10F;
 	public static int mixDaily = 5;
 	public static boolean ranks = true;
-	public static boolean goldenStages = false, fusionGrows = false;
+	public static boolean goldenStages = true, fusionGrows = false;
 
 	public static void load(Configuration config){
 		config.addCustomCategoryComment(CATEGORY, "The road from magic level 1 to 99. The server's values are used.");
@@ -34,7 +34,7 @@ public final class ProgressConfig{
 		mixDaily = Math.max(0, config.get(CATEGORY, "New_Mix_Per_Day", 5, "How many new groups are rewarded per player per day (the server's clock). The ones past that still count on another day.").getInt(5));
 		redPointEvery = config.get(CATEGORY, "Red_Point_Every_Levels", 4, "After magic level 50, one red skill point every this many levels (4 = levels 54, 58... 98, twelve in all). 0 turns it off.").getInt(4);
 		ranks = config.get(CATEGORY, "Ranks", true, "The names a mage earns by deeds (Apprentice, Mage, Arcane Master, Archmage, Ascended), told to the server and shown in the Compendium. Nothing else depends on them.").getBoolean(true);
-		goldenStages = config.get(CATEGORY, "Golden_In_Stages", false, "False: Golden spells ask for magic level 90, as always. True: they can be learnt from level 60 with half the strength (Tornado up to F2), grow at 75 (three quarters, up to F4) and are whole at 90. The Guardians and the Silver spell are asked either way.").getBoolean(false);
+		goldenStages = config.get(CATEGORY, "Golden_In_Stages", true, "False: Golden spells ask for magic level 90. True: they can be learnt from level 60 with half the strength (Tornado up to F2), grow at 75 (three quarters, up to F4) and are whole at 90. The Guardians and the Silver spell are asked either way.").getBoolean(true);
 		fusionGrows = config.get(CATEGORY, "World_Fusion_Grows", false, "False: the World Fusion gives its 80,000 mana at once, as always. True: whoever completes it from then on gets 40,000 at once and the rest little by little until level 99. Who already had it keeps everything.").getBoolean(false);
 	}
 

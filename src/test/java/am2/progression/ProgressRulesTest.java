@@ -114,12 +114,11 @@ public class ProgressRulesTest{
 	}
 
 	@Test
-	public void goldenSpellsStayAtNinetyUnlessTurnedOn(){
-		assertFalse("off by default", ProgressConfig.goldenStages);
-		assertEquals(90, GoldenStage.firstLevel());
-		assertEquals(1F, GoldenStage.power(false, 60), 0);
-		assertEquals(5, GoldenStage.tornado(false, 60, 5));
+	public void goldenSpellsOpenAtSixtyAndGrowUntilNinety(){
+		assertTrue("on by default", ProgressConfig.goldenStages);
+		assertEquals(60, GoldenStage.firstLevel());
 		assertEquals(0.5F, GoldenStage.power(true, 60), 0);
+		assertEquals(0.5F, GoldenStage.power(true, 74), 0);
 		assertEquals(0.75F, GoldenStage.power(true, 75), 0);
 		assertEquals(0.75F, GoldenStage.power(true, 89), 0);
 		assertEquals(1F, GoldenStage.power(true, 90), 0);
@@ -127,13 +126,19 @@ public class ProgressRulesTest{
 		assertEquals(4, GoldenStage.tornado(true, 89, 5));
 		assertEquals(1, GoldenStage.tornado(true, 60, 1));
 		assertEquals(5, GoldenStage.tornado(true, 90, 5));
-		ProgressConfig.goldenStages = true;
+	}
+
+	@Test
+	public void theOldGoldenRuleComesBackWhenTurnedOff(){
+		assertEquals(1F, GoldenStage.power(false, 60), 0);
+		assertEquals(5, GoldenStage.tornado(false, 60, 5));
+		ProgressConfig.goldenStages = false;
 		try {
-			assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(59, 1, true));
-			assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, true));
-			assertFalse("the Guardians are asked all the same", am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, false));
+			assertEquals(90, GoldenStage.firstLevel());
+			assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(89, 1, true));
+			assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(90, 1, true));
 		} finally {
-			ProgressConfig.goldenStages = false;
+			ProgressConfig.goldenStages = true;
 		}
 	}
 
