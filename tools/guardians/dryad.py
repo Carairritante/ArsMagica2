@@ -68,6 +68,26 @@ def solid(b, mat, rings, tones, caps=True):
             for j in range(1, n - 1, 2): side(np.array([r[0], r[j], r[j + 1], r[min(j + 2, n - 1)]]), tones(i, 0) - .5, other.mean(0))
 
 
+def block(b, mat, c, s, turn=(0, 0, 0), tone=2.6, edge=.2, point=None):
+    """A box of one plain colour with its front edges cut off. With a point, its front is cut like a stone instead."""
+    m, c, (x, y, z) = rot(turn), np.array(c, float), (k / 2 for k in s)
+    ring = lambda k, d: [c + m @ np.array((i * k[0], j * k[1], d)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    front = [ring((0, 0), z + point)] if point else [ring((x - edge, y - edge), z)]
+    solid(b, mat, [ring((x, y), -z), ring((x, y), z if point else z - edge)] + front, lambda i, j: tone + ((-.5, -.2, .4, -.2), (-.6, .1, .9, .5))[i][j] if i < 2 else tone)
+
+
+def branch(b, points, widths):
+    """Wood that bends and grows thinner, square across."""
+    P, rings = [np.array(p, float) for p in points], []
+    for i, p in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        side, w = np.cross(t, (0, 0, 1)), widths[i] / 2
+        rings.append([p + side * u * w + np.array((0, 0, v * w)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    each = [rnd.uniform(-.6, .8) for p in P]
+    solid(b, 'bark', rings, lambda i, j: 2.3 + each[i] + (-.6, 0, .5, .2)[j])
+
+
 def leaf(b, base, around, out, n, w, mat='leaf', roll=0, bend=.16, thick=.8):
     """A leaf with a point: a fold along the middle, facets on both halves, and a tip that droops."""
     m, base = rot((-out, around, roll)), np.array(base, float)
@@ -78,7 +98,7 @@ def leaf(b, base, around, out, n, w, mat='leaf', roll=0, bend=.16, thick=.8):
         rim = thick * (.45 if k else 0)
         rings.append([base + m @ np.array(q) for q in ((-x, y, z), (0, y, z + thick * lift * .8), (x, y, z), (x * .94, y, z - rim), (-x * .94, y, z - rim))])
     light = [(1.9, 1.1), (3.2, 2.1), (4.0, 3.0)]
-    solid(b, mat, rings, lambda i, j: tone + (light[i][j] if j < 2 else 3.9 if j in (2, 4) else .6))
+    solid(b, mat, rings, lambda i, j: tone + (light[i][j] if j < 2 else 3.9 if j in (2, 4) else .6 if mat != 'bud' else 2))
 
 
 def strand(b, points, widths, outward, thick=1.3, cut=0, tone=0, mat='hair', bevel=.34, steps=None):
@@ -108,9 +128,15 @@ box('hips', 'cloth', (0, 31.6, 0), (12, 4, 8.6))
 box('hips', 'belt', (0, 39.2, 0), (11.4, 2.8, 8.4))
 box('hips', 'gold', (0, 39.2, 4.4), (4, 4, .9), (0, 0, 0), 'buckle')
 box('chest', 'cloth', (0, 43.4, 0), (9.6, 6, 6.8))
-box('chest', 'cloth', (0, 49.8, 0), (12, 8, 7.8), (0, 0, 0), 'tunic')
+box('chest', 'cloth', (0, 49.8, 0), (12, 8, 7.8))
 box('chest', 'cloth', (0, 54, -1.4), (9.6, 1.2, 4.4))
-box('chest', 'skin', (0, 55.4, .2), (4.4, 5, 4.4))
+block('chest', 'skin', (0, 55.4, .2), (4.4, 5, 4.4), tone=2.3, edge=.3)
+# the open collar, and a sprout of gold on the breast
+quads.append(('chest', 'skin', np.array([(-1.9, 53.8, 3.95), (0, 51.6, 3.95), (0, 51.6, 3.95), (1.9, 53.8, 3.95)], float), 2.6))
+block('chest', 'gold', (0, 48.4, 4.1), (.8, 2.8, .5), edge=.12)
+for s in (1, -1):
+    out = [(.0, 49.4), (.5 * s, 49.3), (2.2 * s, 50.4), (2.3 * s, 51.3), (1.2 * s, 51.0), (0, 50.0)]
+    solid('chest', 'gold', [[(x, y, z) for x, y in out] for z in (3.9, 4.4)], lambda i, j: 2.0)
 for s, n in SIDES:
     box('chest', 'trim', (4.4 * s, 48.6, 4), (1, 9.4, .5), (0, 0, 5 * s))
     box('chest', 'cloth', (4.0 * s, 53.9, 1.2), (2.4, 1.4, 5.4), (0, 0, -16 * s))
@@ -204,9 +230,14 @@ for s, n in SIDES:
 
 # ---- the head
 bone('head', 'chest', 0, 56, 0)
-box('head', 'skin', (0, 62.3, 0), (11.4, 10.6, 11), (0, 0, 0), 'face')
-box('head', 'skin', (0, 56.6, -.2), (10.4, 1.2, 10.2), (0, 0, 0), 'jaw')
-bone('lids', 'head', 0, 60.4, 5.6)
+# the front of the face has a picture of its own, dryad_face.png, fine enough to be seen from near
+ring = lambda x, y, z0, z1: [(-x, y, z0), (x, y, z0), (x, y, z1), (-x, y, z1)]
+bone('face', 'head', 0, 56, 0)
+quads.append(('face', None, np.array([(-5.7, 57, 5.5), (5.7, 57, 5.5), (5.7, 67.6, 5.5), (-5.7, 67.6, 5.5)], float), 0))
+FACE = len(quads) - 1
+solid('head', 'skin', [ring(5.7, 57, -5.5, 5.5), ring(5.7, 67.6, -5.5, 5.5)], lambda i, j: 2.5)
+quads[:] = [q for i, q in enumerate(quads) if i <= FACE or not (q[2][:, 2] == 5.5).all()]
+solid('head', 'skin', [ring(5.2, 56.1, -5, 4.9), ring(5.7, 57, -5.5, 5.5)], lambda i, j: 2.4)
 
 
 def hull(around, y, far=0):
@@ -227,7 +258,6 @@ def fall(around, top, low, w, far=0, flare=.5, cut=0, tone=0, thick=1.3, turn=0,
 
 
 for s, n in SIDES:
-    box('lids', 'skin', (3.2 * s, 61.35, 5.55), (4.1, 4.2, .2), (0, 0, 0), 'lid')
     # ears of an elf: the upper edge is level, the lower one runs up to the tip
     ear = []
     for x, top, low, z, t in ((6.0, 62.6, 58.0, .4, 1.5), (9.0, 62.9, 59.6, -.7, 1.3), (11.4, 63.1, 61.3, -1.7, .9), (13.2, 63.2, 63.0, -2.6, .3)):
@@ -310,19 +340,19 @@ ring = [(a, 69.0 + .055 * a) if -40 < a < 45 else (a, 67.4) if 45 <= a < 130 els
 place_on = lambda a, y: hull(a, y, 1.5)
 for i, (a, y) in enumerate(ring):
     p, q = place_on(a, y), place_on(*ring[(i + 1) % len(ring)])
-    box('head', 'bud' if i % 3 else 'lime', p, (2.3, 2.1, 1.3), (-8, a if abs((a + 45) % 90 - 45) < 28 else round(a / 45) * 45, (9, -7, 12)[i % 3]), 'gem')
+    block('head', 'bud' if i % 3 else 'lime', p, (2.3, 2.1, 1.3), (-8, a if abs((a + 45) % 90 - 45) < 28 else round(a / 45) * 45, (9, -7, 12)[i % 3]), 2.7 if i % 3 else 3.2, point=.55)
     seg('head', 'vine', p, q, .9)
 FX, FY, FZ = -6.4, 66.9, 9.2
 bone('flower', 'head', FX, FY, FZ)
 for i in range(5):
     a = math.radians(i * 72 + 78)
-    box('flower', 'petal', (FX + 1.55 * math.cos(a), FY + 1.55 * math.sin(a), FZ), (1.9, 1.6, .8), (0, 0, i * 72 + 78))
-box('flower', 'gold', (FX, FY, FZ + .5), (1.4, 1.4, .9), (0, 0, 12))
+    block('flower', 'petal', (FX + 1.55 * math.cos(a), FY + 1.55 * math.sin(a), FZ), (1.9, 1.6, .8), (0, 0, i * 72 + 78), 2.9 - .5 * (i % 2), .25)
+block('flower', 'gold', (FX, FY, FZ + .4), (1.4, 1.4, .8), (0, 0, 12), 2.6, point=.3)
 for s, n in SIDES:
-    seg('head', 'bark', (4.4 * s, 69, .2), (6.6 * s, 72, 0), 2.3)
-    for c, size, tilt in (((7.0 * s, 73.6, 0), (2, 4, 2), -5), ((8.0 * s, 76.6, 0), (1.7, 3.6, 1.8), -8), ((9.2 * s, 74.0, 0), (3, 1.6, 1.7), 4), ((5.5 * s, 75.2, .1), (2.2, 1.6, 1.7), 6), ((4.9 * s, 76.4, .1), (1.5, 2.2, 1.6), 0)):
-        box('head', 'bark', c, size, (0, 0, tilt * s))
-    for c, size in (((8.3 * s, 79.2, 0), 2.1), ((11.6 * s, 74.9, .1), 2.2), ((4.8 * s, 78.4, .1), 2.2)): box('head', 'bud', c, (size, size, 1.9), (0, 12 * s, -8 * s), 'gem')
+    branch('head', [(4.2 * s, 68.4, .2), (6.3 * s, 71.4, 0), (7.0 * s, 74.0, 0), (7.9 * s, 76.6, 0), (8.3 * s, 78.8, 0)], (2.6, 2.3, 2.0, 1.7, 1.3))
+    branch('head', [(6.9 * s, 73.4, .05), (9.4 * s, 73.9, .05), (11.2 * s, 74.8, .1)], (1.7, 1.5, 1.2))
+    branch('head', [(7.2 * s, 74.4, .1), (5.4 * s, 75.0, .1), (4.8 * s, 76.4, .1), (4.8 * s, 78.0, .1)], (1.6, 1.5, 1.3, 1.1))
+    for c, size in (((8.3 * s, 79.2, 0), 2.1), ((11.6 * s, 74.9, .1), 2.2), ((4.8 * s, 78.4, .1), 2.2)): block('head', 'bud', c, (size, size, 1.7), (0, 12 * s, -8 * s), 2.8, point=.5)
 
 # ---- what floats over her hand: a seed that sprouts. It stands at 0 and is put where the hand is
 bone('sprout', '-', 0, 0, 0)
@@ -330,7 +360,7 @@ box('sprout', 'seed', (0, 1.6, 0), (2.4, 2.6, 2.4), (0, 45, 0), 'gem')
 box('sprout', 'seed', (0, -.1, 0), (1.2, 1.2, 1.2), (0, 45, 0))
 box('sprout', 'bud', (0, 4, 0), (.7, 3.2, .7), (0, 0, 0), (.4, .8))
 for s in (1, -1):
-    for x, y, n, w, a in ((1.3, 5.9, 2.2, 1.6, 30), (3.1, 7.2, 2.6, 2.8, 36), (4.9, 8.6, 2.0, 2.2, 38), (6.0, 9.6, 1.1, 1.1, 40)): box('sprout', 'bud', (x * s, y, 0), (n, w, 1), (-20, 0, a * s), 'half')
+    leaf('sprout', (.2 * s, 5.2, 0), 90 * s, 128, 7.4, 3.2, 'bud', 0, -.1, .7)
 
 PALETTE = {
     'cloth': [(13, 40, 27), (17, 50, 32), (21, 60, 37), (26, 71, 42), (33, 84, 48)],
@@ -364,47 +394,62 @@ SPROUT = ['GG.....GG', 'GGG...GGG', '.GGG.GGG.', '..GGGGG..', '....G....', '....
 TWIG = ['....L....', '....L....', '..L.L.L..', '..LLL.L..', '....LLL..', 'L...L....', 'LL..L..L.', '.LLLL.LL.', '....LLL..', '.L..L....', '.LLLL....', '....L....', '....L....']
 
 
-FINE = 8      # texels per unit of the front of the face: its lines are thinner than the tiles of the rest
+def curve(points, n=12):
+    """A smooth line through points."""
+    P = [points[0]] + list(points) + [points[-1]]
+    out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for i in range(n):
+            t = i / n
+            out.append(tuple(.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t ** 3) for p, q, r, s in zip(a, b, c, d)))
+    return out + [points[-1]]
 
 
-def face(w, h):
-    """The front of the face, drawn four times as large. Units: x from the middle, y from the lower edge of the box."""
-    k = 4
-    im = Image.new('RGB', (w * k, h * k))
+def face(shut=False):
+    """The front of the face with clean lines, its eyes open or shut, drawn larger and made smaller. Units: x from the middle, y from its lower edge."""
+    k = SIZE * 4
+    im = Image.new('RGB', (k, k))
     d = ImageDraw.Draw(im)
-    for y in range(h * k):
-        t = y / (h * k)
-        d.line([0, y, w * k, y], fill=tuple(int(a + (b - a) * t) for a, b in zip((255, 194, 138), (252, 184, 126))))
-    X, Y = lambda x: (x * FINE + w / 2) * k, lambda y: (h - y * FINE) * k
-    def rect(x0, y0, x1, y1, c): d.rectangle([min(X(x0), X(x1)), Y(y1), max(X(x0), X(x1)) - 1, Y(y0) - 1], fill=c)
-    def poly(points, c): d.polygon([(X(x), Y(y)) for x, y in points], fill=c)
+    X, Y = lambda x: (x / 11.4 + .5) * k, lambda y: (1 - y / 10.6) * k
+    poly = lambda points, c: d.polygon([(X(x), Y(y)) for x, y in points], fill=c)
+    rect = lambda x0, y0, x1, y1, c: poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], c)
+    for y in range(k):
+        t = y / k
+        d.line([0, y, k, y], fill=tuple(int(round(a + (b - a) * t)) for a, b in zip((255, 196, 142), (251, 183, 126))))
     # the hair throws a shadow on the brow
-    poly([(-5.7, 6.0), (-1.6, 7.4), (1.8, 10.6), (-5.7, 10.6)], (222, 148, 100))
+    poly(curve([(-5.8, 5.9), (-3.4, 6.5), (-.8, 7.8), (1.0, 9.4), (1.9, 10.7)]) + [(-5.8, 10.7)], (226, 153, 104))
     for s in (1, -1):
-        rect(1.55 * s, 2.55, 3.5 * s, 5.3, (17, 84, 96))
-        rect(1.55 * s, 2.55, 3.5 * s, 3.85, (38, 164, 158))
-        rect(1.75 * s, 2.55, 3.3 * s, 3.1, (70, 198, 186))
-        rect(3.5 * s, 2.55, 4.75 * s, 5.3, (246, 238, 230))
-        rect(3.5 * s, 4.5, 4.75 * s, 5.3, (222, 208, 200))
-        rect(1.45 * s, 2.55, 1.65 * s, 5.0, (16, 50, 58))
-        rect(2.2 * s, 3.65, 2.95 * s, 5.3, (12, 24, 30))
-        poly([(2.2 * s, 3.66), (2.4 * s, 3.4), (2.75 * s, 3.4), (2.95 * s, 3.66)], (12, 24, 30))
+        m = lambda points: [(x * s, y) for x, y in points]
+        if shut:
+            # the lid, a little darker than the skin, and the lashes along its lower edge
+            poly(m(curve([(1.4, 3.7), (1.7, 5.3), (3.0, 5.9), (4.4, 5.5), (5.0, 3.9)]) + curve([(5.0, 3.9), (3.9, 3.2), (2.6, 3.15), (1.4, 3.7)])), (240, 170, 118))
+            poly(m(curve([(1.3, 3.75), (2.6, 3.25), (3.9, 3.3), (5.25, 4.3)]) + curve([(5.2, 3.7), (4.6, 3.1), (3.9, 2.8), (2.6, 2.75), (1.3, 3.75)])), (32, 24, 24))
+        keep = im.copy() if shut else None
+        poly(m([(3.3, 2.55), (4.7, 2.6), (4.75, 5.2), (3.3, 5.4)]), (250, 244, 238))
+        poly(m([(3.3, 4.75), (4.75, 4.55), (4.75, 5.3), (3.3, 5.5)]), (218, 206, 202))
+        # the iris: dark above, light below
+        iris = m([(1.6, 2.65), (1.75, 2.5), (3.3, 2.5), (3.45, 2.65), (3.45, 5.5), (1.6, 5.5)])
+        poly(iris, (16, 78, 92))
+        poly(m([(1.72, 2.62), (3.33, 2.62), (3.33, 4.1), (1.72, 4.1)]), (32, 150, 150))
+        poly(m([(1.85, 2.62), (3.2, 2.62), (3.05, 3.2), (2.0, 3.2)]), (84, 208, 194))
+        poly(m(curve([(2.1, 5.5), (2.1, 3.8), (2.3, 3.4), (2.75, 3.4), (2.95, 3.8), (2.95, 5.5)], 8)), (10, 24, 32))
         # the lashes: thick, arched, and down the outer corner
-        poly([(1.35 * s, 4.95), (1.35 * s, 5.45), (2.1 * s, 6.0), (4.2 * s, 6.1), (5.2 * s, 5.5), (5.2 * s, 3.5), (4.75 * s, 3.9), (4.75 * s, 5.0), (4.2 * s, 5.35), (2.1 * s, 5.3)], (34, 25, 23))
-        poly([(1.35 * s, 7.1), (1.35 * s, 8.3), (4.9 * s, 8.25), (5.1 * s, 7.0), (4.7 * s, 7.15)], (42, 31, 26))
-        # light in the eye, from the same side in both
-        for x, y, q in ((2.52 * s - .62, 4.6, .52), (2.52 * s + .62, 4.75, .34)): rect(x - q / 2, y - q / 2, x + q / 2, y + q / 2, (236, 252, 250))
-        for x, y, q in ((3.0, 1.55, .62), (3.9, 1.95, .5), (4.5, 1.35, .42), (2.2, 1.75, .34)): rect(x * s - q / 2, y - q / 2, x * s + q / 2, y + q / 2, (232, 152, 104))
-    poly([(-.1, 2.35), (.55, 2.2), (.6, 1.95), (.4, 1.85)], (226, 150, 104))
+        poly(m(curve([(1.3, 5.0), (1.7, 5.75), (2.7, 6.15), (3.9, 6.08), (4.8, 5.65), (5.25, 5.0)]) + [(5.1, 3.7), (4.72, 4.1)] + curve([(4.72, 4.85), (4.0, 5.3), (2.8, 5.42), (1.9, 5.2), (1.3, 5.0)])), (32, 24, 24))
+        if shut: im.paste(keep)
+        # the brow
+        poly(m(curve([(1.35, 7.25), (2.8, 7.4), (4.0, 7.35), (5.1, 6.85)]) + curve([(5.0, 7.6), (3.9, 8.2), (2.6, 8.3), (1.35, 8.1)])), (42, 31, 27))
+        for x, y, q in () if shut else ((2.52 * s - .6, 4.65, .5), (2.52 * s + .62, 4.4, .3)): rect(x - q / 2, y - q / 2, x + q / 2, y + q / 2, (240, 254, 252))
+        for x, y, q in ((3.0, 1.55, .5), (3.85, 1.95, .42), (4.5, 1.35, .36), (2.3, 1.8, .26)): rect(x * s - q / 2, y - q / 2, x * s + q / 2, y + q / 2, (234, 156, 108))
+    d.line([(X(x), Y(y)) for x, y in curve([(-.05, 2.45), (.5, 2.2), (.35, 1.95)])], fill=(224, 146, 100), width=int(.13 * k / 11.4), joint='curve')
     # a small smile, open by a hair
-    poly([(-1.55, 1.25), (-1.0, .98), (1.0, .98), (1.55, 1.25), (1.0, .42), (.4, .25), (-.4, .25), (-1.0, .42)], (212, 104, 82))
-    d.line([(X(x), Y(y)) for x, y in ((-1.6, 1.3), (-1.0, .99), (0, .88), (1.0, .99), (1.6, 1.3))], fill=(112, 52, 42), width=k + 1)
-    return np.asarray(im.resize((w, h), Image.BOX)).astype(np.float32)
+    top = curve([(-1.5, 1.35), (-.8, 1.02), (0, .92), (.8, 1.02), (1.5, 1.35)])
+    poly(top + curve([(1.5, 1.35), (.9, .55), (0, .3), (-.9, .55), (-1.5, 1.35)]), (214, 108, 86))
+    d.line([(X(x), Y(y)) for x, y in top], fill=(110, 50, 42), width=int(.17 * k / 11.4), joint='curve')
+    return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def paint(mat, w, h, f, kind, tone=0):
     """Small tiles of one colour each, a little lighter on their upper edge, as in the picture."""
-    if kind == 'face' and f == 3: return np.clip(face(w, h), 0, 255).astype(np.uint8)
     cw, ch = (w + 1) // 2, (h + 1) // 2
     along = (np.arange(ch) + .5) / ch
     v = npr.normal(2.0, .55, (ch, cw)) + (.5 - along[:, None]) * .7
@@ -434,27 +479,17 @@ def paint(mat, w, h, f, kind, tone=0):
         y, x = np.mgrid[0:h, 0:w]
         if mat not in ('leaf', 'lime', 'bud'): img = img * (1 + .05 * (y % 2 == 0) - .05 * ((x % 2 == 1) & (y % 2 == 1)))[..., None]
     cx = w // 2
-    if kind in ('face', 'jaw') and f == 0: img *= .82
-    if kind == 'jaw' and f == 3: img[:] = (222, 148, 100)
-    if kind == 'lid' and f == 3:
-        img[-3:-1, :] = (34, 25, 23)
     if isinstance(kind, str) and kind.startswith('ear') and f == 3 and kind < 'ear5': img[2:-2] = (222, 144, 98)
     if kind == 'strand' and f in (2, 3):
         img[-1:] *= .62
         img[:, :1] *= .8
         img[:, -1:] *= .8
-    if kind == 'half':
-        img = np.array(PALETTE['bud'][3], np.float32) * np.where(np.arange(h) < h / 2, 1.08, .84)[:, None, None] * np.ones((h, w, 1))
     if kind == 'gem':
         # cut like a stone: four sides, the light on the upper two
         y, x = np.mgrid[0:h, 0:w]
         a, b = (x + .5) / w, (y + .5) / h
         k = np.where(b < np.minimum(a, 1 - a), 1.12, np.where(b > np.maximum(a, 1 - a), .8, np.where(a < b, 1.0, .9)))
         img = np.array(PALETTE[mat][3], np.float32) * k[..., None]
-    if kind == 'tunic' and f == 3:
-        stamp(img, SPROUT, cx - 8, 3, {'G': (238, 192, 56)})
-        img[:3, cx - 3:cx + 3] = PALETTE['skin'][3]
-        img[3, cx - 2:cx + 2] = PALETTE['skin'][2]
     if kind == 'sprout' and f == 3: stamp(img, SPROUT, cx - 4, 1, {'G': (190, 200, 48)})
     if kind == 'buckle' and f == 3:
         img[2:-2, 2:-2] = PALETTE['belt'][1]
@@ -472,9 +507,9 @@ def paint(mat, w, h, f, kind, tone=0):
 
 
 def swatch(mat, tone):
-    """The colour of a side of a lock or a leaf: one tone, lighter towards its first edge."""
+    """The colour of a side of a lock or a leaf: one tone."""
     shades = np.array(PALETTE[mat], np.float32)
-    v = np.clip(tone + np.linspace(.22, -.22, 6), 0, 4)
+    v = np.clip(np.full(6, tone), 0, 4)
     lo = np.floor(v).astype(int)
     c = shades[lo] + (shades[np.minimum(lo + 1, 4)] - shades[lo]) * (v - lo)[:, None]
     return np.clip(np.repeat(c[:, None], 6, 1), 0, 255).astype(np.uint8)
@@ -485,9 +520,10 @@ faces = []
 for i, (b, mat, c, s, r, kind) in enumerate(boxes):
     sx, sy, sz = s
     for f, (w, h) in enumerate(((sx, sz), (sx, sz), (sx, sy), (sx, sy), (sz, sy), (sz, sy))):
-        k = FINE if kind == 'face' and f == 3 else 6 if kind == 'gem' and f > 1 else RES
+        k = 6 if kind == 'gem' and f > 1 else RES
         faces.append((max(1, round(h * k)), max(1, round(w * k)), i, f))
-for q in quads: faces.append((6, 6, q[1], round(max(0, min(4, q[3])) * 5)))
+for q in quads:
+    if q[1]: faces.append((6, 6, q[1], round(max(0, min(4, q[3])) * 5)))
 faces = list(dict.fromkeys(faces))
 atlas = np.zeros((SIZE, SIZE, 3), np.uint8)
 tones = npr.uniform(-.8, .9, len(boxes))
@@ -503,6 +539,8 @@ for h, w, i, f in sorted(faces, key=lambda q: (-q[0], -q[1], str(q[2]), q[3])):
     row = max(row, h)
 
 Image.fromarray(atlas).save(ASSETS + 'textures/mobs/dryad.png', optimize=True)
+face().save(ASSETS + 'textures/mobs/dryad_face.png', optimize=True)
+face(True).save(ASSETS + 'textures/mobs/dryad_face_shut.png', optimize=True)
 with open(ASSETS + 'models/guardian/dryad.txt', 'w') as out:
     out.write('# written by tools/guardians/dryad.py\n')
     for name, parent, p in BONES: out.write('bone %s %s %g %g %g\n' % ((name, parent) + tuple(round(v, 3) for v in p)))
@@ -510,6 +548,6 @@ with open(ASSETS + 'models/guardian/dryad.txt', 'w') as out:
         numbers = [*c, *s, *r] + [n for f in range(6) for n in place[i, f]]
         out.write('box %s %s %s\n' % (b, 'core' if b == 'sprout' else 'stone', ' '.join('%g' % round(float(n), 3) for n in numbers)))
     for b, mat, p, tone in quads:
-        x, y, w, h = place[mat, round(max(0, min(4, tone)) * 5)]
+        x, y, w, h = place[mat, round(max(0, min(4, tone)) * 5)] if mat else (0, SIZE, SIZE, -SIZE)
         out.write('quad %s %s\n' % (b, ' '.join('%g' % round(float(n), 2) for q, (u, v) in zip(p, ((x, y), (x + w, y), (x + w, y + h), (x, y + h))) for n in (*q, u, v))))
 print(len(boxes), 'boxes', len(quads), 'sides', len(BONES), 'bones; texture filled to', y + row)

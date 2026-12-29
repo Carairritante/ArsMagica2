@@ -4,7 +4,7 @@
 
 - **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
 - **Animações**: anda, respira, pisca, e de tempos em tempos para e faz uma semente brotar sobre a mão. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
-- Só o visual muda. Comportamento, vida, itens deixados e onde nasce continuam iguais. A textura agora é `textures/mobs/dryad.png`, gerada com o modelo por `tools/guardians/dryad.py`.
+- Só o visual muda. Comportamento, vida, itens deixados e onde nasce continuam iguais. A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png` e `dryad_face_shut.png` (olhos fechados), todas geradas com o modelo por `tools/guardians/dryad.py`.
 
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 

@@ -13,6 +13,9 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
 
 import java.nio.FloatBuffer;
 
@@ -33,7 +36,9 @@ public final class DryadModel extends ModelBase{
 	private GuardianModel model;
 	private boolean broken;
 	private int[] lists;
-	private int sprout, lids, hand;
+	/** The front of her face is finer than the rest and is made smooth by the graphics card, near and far. */
+	private static final ResourceLocation FACE = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face.png"), SHUT = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_shut.png");
+	private int sprout, hand, face;
 	private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
 	/** Where the seed floats, how grown it is and how old she is, from the last time that she was drawn. */
 	private double[] palm;
@@ -44,8 +49,8 @@ public final class DryadModel extends ModelBase{
 			try {
 				model = GuardianModel.load(new ResourceLocation("arsmagica2", "models/guardian/dryad.txt"));
 				sprout = model.bone("sprout");
-				lids = model.bone("lids");
 				hand = model.bone("handL");
+				face = model.bone("face");
 				int count = model.bones.size(), first = GLAllocation.generateDisplayLists(count);
 				lists = new int[count];
 				for (int i = 0; i < count; i++) compile(i, lists[i] = first + i);
@@ -97,16 +102,39 @@ public final class DryadModel extends ModelBase{
 		GL11.glPushMatrix();
 		stand(scale);
 		for (int i = 0; i < lists.length; i++){
-			if (i == sprout || i == lids && !shut) continue;
+			if (i == sprout || i == face) continue;
 			GL11.glPushMatrix();
 			multiply(bones[i]);
 			GL11.glCallList(lists[i]);
 			GL11.glPopMatrix();
 		}
+		drawFace(bones[face], shut ? SHUT : FACE);
 		GL11.glPopMatrix();
 		palm = GuardianShapes.apply(bones[hand], 8.6D, 30.6D, 1.4D);
 		grown = show;
 		time = age;
+	}
+
+	private void drawFace(double[] bone, ResourceLocation picture){
+		int before = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(picture);
+		// once, and again when the resources were loaded anew
+		if (GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) != GL11.GL_LINEAR){
+			boolean small = GLContext.getCapabilities().OpenGL30;
+			if (small){
+				GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 6);
+				GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+			}
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, small ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_LINEAR);
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+		}
+		GL11.glPushMatrix();
+		multiply(bone);
+		GL11.glCallList(lists[face]);
+		GL11.glPopMatrix();
+		GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
 	}
 
 	/** From the space of the game's models, upside down and looking back, to that of ours. */
