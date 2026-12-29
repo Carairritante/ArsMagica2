@@ -13,7 +13,8 @@ public class TornadoShapeTest {
 			assertTrue(TornadoShape.height(t + 1, Tornado.getTierMinRadius(t + 1)) > TornadoShape.height(t, Tornado.getTierMinRadius(t)));
 			assertTrue(TornadoShape.hunger(t + 1) > TornadoShape.hunger(t));
 		}
-		assertEquals(150, TornadoShape.height(5, Tornado.getTierMinRadius(5)), 0.5);
+		assertEquals(375, TornadoShape.height(5, Tornado.getTierMinRadius(5)), 0.5);
+		assertEquals("the one in Orathion's arena keeps its size", 75, TornadoShape.height(5, 15), 0.5);
 	}
 
 	@Test
