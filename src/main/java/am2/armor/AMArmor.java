@@ -8,8 +8,11 @@ import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.StatCollector;
 import net.minecraftforge.common.ISpecialArmor;
 import net.minecraftforge.common.MinecraftForge;
+
+import java.util.List;
 
 public class AMArmor extends ItemArmor implements ISpecialArmor{
 
@@ -107,6 +110,39 @@ public class AMArmor extends ItemArmor implements ISpecialArmor{
 	public net.minecraft.client.model.ModelBiped getArmorModel(EntityLivingBase wearer, ItemStack stack, int slot){
 		if (material != ArsMagicaArmorMaterial.MAGE) return super.getArmorModel(wearer, stack, slot);
 		return am2.client.armor.MageVestments.forPiece(armorType);
+	}
+
+	/** Shared by the inventory and NEI. A recipe preview can have no player or equipment. */
+	@Override
+	@cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced){
+		super.addInformation(stack, player, lines, advanced);
+		if (material != ArsMagicaArmorMaterial.MAGE) return;
+
+		final String key = "am2.tooltip.mage.";
+		// Item types start at the head, Forge's equipped slots start at the feet.
+		int reduction = Math.round(100 * material.getDamageReduceRatio(3 - armorType));
+		lines.add(StatCollector.translateToLocalFormatted(key + "protection", reduction));
+		lines.add(StatCollector.translateToLocal(key + "repair"));
+
+		int worn = 0;
+		boolean known = player != null && player.inventory != null && player.inventory.armorInventory != null;
+		if (known){
+			for (ItemStack piece : player.inventory.armorInventory){
+				if (piece != null && piece.getItem() instanceof AMArmor
+						&& ((AMArmor)piece.getItem()).material == ArsMagicaArmorMaterial.MAGE) worn++;
+			}
+		}
+		if (!known) lines.add(StatCollector.translateToLocal(key + "requires"));
+		else if (worn == 4) lines.add(StatCollector.translateToLocal(key + "active"));
+		else lines.add(StatCollector.translateToLocalFormatted(key + "progress", worn));
+
+		String color = worn == 4 ? "\u00a7a" : "\u00a77";
+		lines.add(color + StatCollector.translateToLocal(key + "damage"));
+		lines.add(color + StatCollector.translateToLocal(key + "duration"));
+		lines.add(color + StatCollector.translateToLocal(key + "regeneration"));
+		lines.add(color + StatCollector.translateToLocal(key + "upkeep"));
 	}
 
 	@Override
