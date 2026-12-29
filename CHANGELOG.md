@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Revisão do Guardião do Relâmpago)
+
+- **Mira corrigida**: as lanças e o Passo Relâmpago deviam antecipar para onde o jogador corre, mas o servidor sempre lia velocidade zero e acertava só onde ele estava. Agora uma em cada duas antecipa de verdade.
+- **Preparo visível**: a lança aparece na mão dele antes de voar, o Pulso Sináptico junta uma esfera violeta, as runas são desenhadas no ar e o Para-raios marca quem vai ser pego.
+- **Runas ligadas**: uma que dispara acende as outras, uma a uma, com aviso (6 de dano cada; a pisada continua com 10). Na segunda fase o Pulso Sináptico vem duas vezes seguidas. O dano dos outros golpes não mudou.
+- **Efeitos**: rastro queimando no Passo Relâmpago, gaiola de corrente no Para-raios, lança do Juízo maior e fora da nuvem, tambores que estouram no lugar certo, fumaça e faíscas enquanto está em curto. A tela pisca menos nos golpes em sequência.
+- **Sons**: a Descarga Estática e os outros preparos agora terminam junto com o golpe. Cinco sons novos: fôlego entre as descargas, corrente do Para-raios, arremesso, desenho das runas e estalos do curto. A voz dele não passa mais por cima dos golpes, e Refletir não toca o tambor duas vezes.
+- Testado em um jogo pequeno, com um jogador, em vídeo, e nos testes automáticos. Não testado: servidor dedicado, dois jogadores, o pacote completo, placa de vídeo real, e ninguém ouviu os sons de ouvido.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

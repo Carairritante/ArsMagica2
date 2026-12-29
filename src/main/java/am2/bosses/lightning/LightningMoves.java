@@ -138,6 +138,8 @@ public final class LightningMoves {
 		case SMASH: ring(tick); break;
 		case SPINNING: step(tick); break;
 		case JUDGEMENT: judge(tick); break;
+		// what is left of the storm crackles until it comes back
+		case STAGGERED: if (tick == 18 || tick == 40) sound("fizz", 2.0F, tick == 18 ? 1.0F : 0.88F); break;
 		default: break;
 		}
 		if (boss.getCurrentAction() != action) return;
@@ -226,7 +228,7 @@ public final class LightningMoves {
 		int since = tick - LightningRules.STRIKE_FIRST;
 		if (target == null || since < 0 || since % LightningRules.STRIKE_EVERY != 0 || since / LightningRules.STRIKE_EVERY >= bolts) return;
 		// one where he stands, the next where he is going
-		mark(target, since / LightningRules.STRIKE_EVERY % 2 == 0 ? 0 : LightningRules.STRIKE_WARN * 0.85D, false, 7);
+		mark(target, since / LightningRules.STRIKE_EVERY % 2 == 0 ? 0 : LightningRules.STRIKE_WARN, false, 7);
 	}
 
 	private void mark(EntityLivingBase e, double lead, boolean sky, float damage){
@@ -308,7 +310,7 @@ public final class LightningMoves {
 			// the cloud draws breath again before each of the later ones
 			if (at != LightningRules.STATIC[0] && tick == at - 13) sound("surge", 3.0F, 1.0F);
 			if (tick != at) continue;
-			show(LightningShow.STATIC_PULSE, boss.posX, boss.posY, boss.posZ);
+			show(LightningShow.STATIC_PULSE, boss.posX, boss.posY, boss.posZ, at == LightningRules.STATIC[LightningRules.STATIC.length - 1] ? 1 : 0);
 			sound("bolt", 4.0F, 0.9F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, LightningRules.STATIC_RADIUS, 5.0D)) if (attack(e, 8)) push(e, boss.posX, boss.posZ, 0.25D, 0.2D);
 		}
@@ -593,7 +595,7 @@ public final class LightningMoves {
 		boss.setPosition(boss.posX + (judge[0] - boss.posX) * k, judge[1] + LightningRules.height(tick), boss.posZ + (judge[2] - boss.posZ) * k);
 		int since = tick - LightningRules.JUDGE_RAIN;
 		if (since >= 0 && since % LightningRules.JUDGE_EVERY == 0 && tick < LightningRules.JUDGE_FALL - LightningRules.STRIKE_WARN - 4){
-			for (EntityLivingBase e : near(judge[0], judge[1], judge[2], LightningRules.JUDGE_RADIUS, 14.0D)) if (e instanceof EntityPlayer || e == target) mark(e, since / LightningRules.JUDGE_EVERY % 2 == 0 ? 0 : LightningRules.STRIKE_WARN * 0.85D, true, 6);
+			for (EntityLivingBase e : near(judge[0], judge[1], judge[2], LightningRules.JUDGE_RADIUS, 14.0D)) if (e instanceof EntityPlayer || e == target) mark(e, since / LightningRules.JUDGE_EVERY % 2 == 0 ? 0 : LightningRules.STRIKE_WARN, true, 6);
 		}
 		if (tick != LightningRules.JUDGE_FALL) return;
 		show(LightningShow.SPEAR, judge[0], judge[1], judge[2]);

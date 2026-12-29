@@ -1618,6 +1618,12 @@
 			"guardian/lightning/carve"
 		]
 	},
+	"guardian.lightning.fizz": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/fizz"
+		]
+	},
 	"guardian.lightning.lift": {
 		"category": "hostile",
 		"sounds": [

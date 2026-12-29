@@ -65,6 +65,10 @@ sound(G + 'rune', [
 sound(G + 'short', [
     S('bulb/burst', -4, 0, 0), S('explosion/near', -1, -1, 0), *sparks(0, 0, 1.4, 60, 5), S('power_down/synth', -10, -5, .05), S('laser/beam', -12, -5, 0, dur=1.2, fade_out=1), S('water/sizzle', -5, -6, .2, fade_out=.6), S('lion/roar', -4, -5, .05, seed=2, cut=[.2, 1.0], fade_out=.5)],
       lufs=-9, seconds=2.2)
+# what is left in him while he is open: it jumps, it stops, it jumps again
+sound(G + 'fizz', [
+    *sparks(-1, 0, .35, 40, 12), *sparks(-3, .5, .2, 35, 15, 2), *sparks(-2, .82, .4, 45, 6, -2), S('water/sizzle', -7, -8, 0, fade_in=.1, fade_out=.5), S('bulb/burst', -7, -7, .5), S('laser/beam', -13, -8, 0, dur=1.2, fade_in=.05, fade_out=.8)],
+      lufs=-14, seconds=1.4)
 # one great clap and its long echo
 sound(G + 'spear', [
     S('explosion/huge', -2, 0, 0, cut=[0, 3.8], fade_out=2), S('thunder/crack', -3, 1, 0, seed=1, cut=[.12, 4.4], fade_out=2.6), S('thunder/clap', -4, 0, 0, cut=[0, 5], fade_out=2.6), S('explosion/near', -1, 0, 0), S('whip/crack', -5, -1, 0, cut=[.19, .9], fade_out=.3), S('explosion/far', -5, -2, .6, cut=[0, 3.4], fade_out=1.6), *sparks(-7, .05, 1.6, 50, 8), S('break/rock', -5, -5, .3, events=dict(count=5, gap=.3, softer=-2, loose=.6)), sub(70, 26, 2, -1)],

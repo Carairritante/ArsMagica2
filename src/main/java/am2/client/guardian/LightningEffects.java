@@ -56,7 +56,7 @@ final class LightningEffects {
 		case LightningShow.SHORT:
 			BoltClient.burst(new double[]{x, y + 2.6D, z}, 5.5D, 16, 0, bolt);
 			BoltClient.burst(new double[]{x, y + 2.6D, z}, 4.0D, 12, 0.25D, bolt);
-			EarthEffects.add(new EarthScenes.Shout(x, y + 2.6D, z, LightningBody.PALE, 0.9D));
+			EarthEffects.add(new LightningScenes.Flash(new double[]{x, y + 2.6D, z}, 7.0D, LightningBody.PALE));
 			for (int i = GuardianBits.many(60); i > 0; i--) GuardianBits.streak(x, y + 2.6D, z, GuardianBits.jitter(10), 3 + GuardianBits.jitter(8), GuardianBits.jitter(10), 0.9D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 			for (int i = GuardianBits.many(16); i > 0; i--) GuardianBits.dust(x, y + 3, z, GuardianBits.jitter(3), 1.5D, GuardianBits.jitter(3), 1.6D, 0.8D, LightningScenes.SMOKE);
 			EarthEffects.add(new LightningScenes.Broken(id, x, EarthShow.ground(world, x, y, z, 2, 6), z, tint, bolt));
@@ -77,7 +77,8 @@ final class LightningEffects {
 			BoltClient.burst(new double[]{x, y + 2.6D, z}, LightningRules.STATIC_RADIUS * 0.8D, 14, 0, bolt);
 			BoltClient.scar(new double[]{x, g, z}, LightningRules.STATIC_RADIUS, 1.0D, 0, bolt);
 			EarthEffects.add(new EarthScenes.Blow(x, g, z, 0.72D, tint));
-			GuardianScreen.hit(x, y + 2, z, 0.7D * near, tint);
+			// only the last of them stops the picture
+			GuardianScreen.hit(x, y + 2, z, (v[4] > 0 ? 0.7D : 0.48D) * near, tint);
 			break;
 		}
 		case LightningShow.RING:
@@ -99,7 +100,7 @@ final class LightningEffects {
 			BoltClient.skyBolt(new double[]{x, y, z}, 1.0D, 0, bolt, 0);
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.45D, tint));
 			GuardianBits.burst(world, x, y, z, 0.45D, tint);
-			GuardianScreen.hit(x, y + 1, z, 0.55D * near, tint);
+			GuardianScreen.hit(x, y + 1, z, 0.46D * near, tint);
 			break;
 		case LightningShow.MARK:
 			EarthEffects.add(new LightningScenes.Mark(v[5] > 0 ? -1 : id, x, y, z, v[4] / 20.0D, tint, bolt));
@@ -133,12 +134,13 @@ final class LightningEffects {
 			BoltClient.burst(from, 2.6D, 8, 0, bolt);
 			BoltClient.burst(to, 3.2D, 10, 0.05D, bolt);
 			EarthEffects.add(new LightningScenes.Lance(from, to, tint));
+			EarthEffects.add(new LightningScenes.Wake(new double[]{x, y, z}, new double[]{v[4], v[5], v[6]}, tint, bolt));
 			EarthEffects.add(new EarthScenes.Blow(to[0], v[5], to[2], 0.4D, tint));
 			for (int i = GuardianBits.many(30); i > 0; i--){
 				double k = GuardianBits.RANDOM.nextDouble();
 				GuardianBits.streak(x + (to[0] - x) * k, y + 0.3D, z + (to[2] - z) * k, GuardianBits.jitter(5), 4 + GuardianBits.jitter(4), GuardianBits.jitter(5), 0.6D, 0.05D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 			}
-			GuardianScreen.hit((x + to[0]) / 2, y + 1.5D, (z + to[2]) / 2, 0.55D * near, tint);
+			GuardianScreen.hit((x + to[0]) / 2, y + 1.5D, (z + to[2]) / 2, 0.47D * near, tint);
 			break;
 		}
 		case LightningShow.SKY:

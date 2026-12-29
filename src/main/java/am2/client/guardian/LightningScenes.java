@@ -152,7 +152,7 @@ final class LightningScenes {
 				double[] at = {x + Math.cos(a) * 1.3D, y + 2.2D + 2.2D * h(9, drums, 1), z + Math.sin(a) * 1.3D};
 				BoltClient.burst(at, 3.2D, 12, 0, bolt);
 				BoltClient.discharge(at, new double[]{x + Math.cos(a) * 5, y, z + Math.sin(a) * 5}, 0.10D, 4, 0, bolt, 0.4D);
-				EarthEffects.add(new Flash(at, 4.5D, tint));
+				EarthEffects.add(new Flash(at, 3.4D, tint));
 				for (int i = GuardianBits.many(26); i > 0; i--) GuardianBits.streak(at[0], at[1], at[2], GuardianBits.jitter(8), 3 + GuardianBits.jitter(6), GuardianBits.jitter(8), 0.8D, 0.06D, i % 2 == 0 ? GuardianDraw.GOLD : tint);
 				for (int i = GuardianBits.many(6); i > 0; i--) GuardianBits.dust(at[0], at[1], at[2], GuardianBits.jitter(3), 1, GuardianBits.jitter(3), 1.2D, 0.7D, SMOKE);
 				GuardianScreen.hit(at[0], at[1], at[2], 0.45D * near, tint);
@@ -164,7 +164,7 @@ final class LightningScenes {
 				for (int i = 0; i < 5; i++) BoltClient.discharge(new double[]{x, y + 2.8D, z}, new double[]{x + GuardianBits.jitter(4), y + 34, z + GuardianBits.jitter(4)}, i == 0 ? 0.40D : 0.16D, 6, 0.04D * i, i == 0 ? -1 : bolt, 1);
 				BoltClient.burst(new double[]{x, y + 2.8D, z}, 9, 22, 0, -1);
 				BoltClient.scar(new double[]{x, y, z}, 9, 1.4D, 0, bolt);
-				EarthEffects.add(new EarthScenes.Shout(x, y + 2.8D, z, LightningBody.PALE, 1.5D));
+				EarthEffects.add(new Flash(new double[]{x, y + 2.8D, z}, 11.0D, LightningBody.PALE));
 				EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.2D, tint));
 				GuardianScreen.hit(x, y + 2.8D, z, 1.2D * near, LightningBody.PALE);
 			}
@@ -514,7 +514,7 @@ final class LightningScenes {
 			double[] from = LightningBody.drum(b, GuardianBits.RANDOM.nextInt(LightningRules.DRUMS));
 			if (from == null) from = new double[]{b.posX, b.posY + 2.4D, b.posZ};
 			if (t < BACK + 8 && (int)t % 3 == 0) for (int i = GuardianBits.many(2); i > 0; i--) GuardianBits.dust(from[0], from[1], from[2], GuardianBits.jitter(0.5D), 2.2D, GuardianBits.jitter(0.5D), 1.5D, 0.42D, SMOKE);
-			if (t > 6 && t < BACK && GuardianBits.RANDOM.nextInt(5) == 0){
+			if (t > 6 && t < BACK && GuardianBits.RANDOM.nextInt(3) == 0){
 				double a = GuardianBits.RANDOM.nextDouble() * Math.PI * 2, d = 1.4D + 1.6D * GuardianBits.RANDOM.nextDouble();
 				double[] foot = {x + Math.cos(a) * d, y + 0.05D, z + Math.sin(a) * d};
 				BoltClient.discharge(from, foot, 0.035D, 2, 0, bolt, 0);
@@ -526,7 +526,17 @@ final class LightningScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double k = (age() * 20 - BACK) / (LightningRules.STAGGER_END - BACK);
-			if (k <= 0 || over()) return;
+			if (over()) return;
+			if (k <= 0){
+				// what he has left jumps between the dead drums
+				EntityLightningGuardian b = LightningEffects.boss(boss);
+				long f = frame() / 2;
+				for (int i = 0; i < LightningRules.DRUMS; i++){
+					double[] p = LightningBody.drum(b, i), q = LightningBody.drum(b, (i + 1) % LightningRules.DRUMS);
+					if (p != null && q != null && h(f, i, 6) < 0.4D) BoltClient.arc(p, q, 0.04D, 0.95D, f * 7 + i, 16, bolt);
+				}
+				return;
+			}
 			double cx = x - cam[0], cy = y + 0.05D - cam[1], cz = z - cam[2], r = 5 * (1 - GuardianShapes.easeIn(k)) + 0.8D;
 			GuardianDraw.ring(t, cx, cy, cz, r * 0.93D, r, tint, 0.4D, 0.2D, 0.9D * k);
 			BoltClient.arc(new double[]{x + 1.5D, y + 24, z - 1}, new double[]{x, y + 24 - 19 * k, z}, 0.02D + 0.03D * k, 0.8D * k, boss * 3L, 14, bolt);
@@ -722,10 +732,14 @@ final class LightningScenes {
 			double left = 1 - age() / life, low = Math.min(top + 1, e.boundingBox.minY + 1);
 			double[] a = {x - cam[0], top + 2 - cam[1], z - cam[2]}, b = {e.posX - cam[0], low - cam[1], e.posZ - cam[2]};
 			t.startDrawingQuads();
+			// pointed at both ends, as a stroke of a pen
+			double[] c = {b[0], GuardianShapes.lerp(b[1], a[1], 0.3D), b[2]}, d = {b[0], b[1] - 0.9D, b[2]};
 			GuardianDraw.colour(t, tint, 0.1D, 0.45D * left);
-			GuardianDraw.line(t, b, a, 0.9D, 0.1D);
+			GuardianDraw.line(t, c, a, 0.6D, 0);
+			GuardianDraw.line(t, c, d, 0.6D, 0);
 			GuardianDraw.colour(t, tint, 0.8D, 0.8D * left);
-			GuardianDraw.line(t, b, a, 0.28D, 0);
+			GuardianDraw.line(t, c, a, 0.22D, 0);
+			GuardianDraw.line(t, c, d, 0.22D, 0);
 			t.draw();
 			BoltClient.arc(new double[]{x, top + 2, z}, new double[]{e.posX, low, e.posZ}, 0.05D, 0.9D * left, who, 18, bolt);
 		}
@@ -910,6 +924,42 @@ final class LightningScenes {
 		}
 	}
 
+	/** Where he went through: a burning cut in the ground, and the current that still stands on it. */
+	static final class Wake extends EarthScenes.Scene {
+		private final double[] from, to;
+		private final int bolt;
+
+		Wake(double[] from, double[] to, float[] tint, int bolt){
+			this.from = from;
+			this.to = to;
+			this.tint = tint;
+			this.bolt = bolt;
+			life = 0.75D;
+			x = (from[0] + to[0]) / 2;
+			y = (from[1] + to[1]) / 2;
+			z = (from[2] + to[2]) / 2;
+		}
+
+		private double[] along(double k){
+			return new double[]{GuardianShapes.lerp(from[0], to[0], k), GuardianShapes.lerp(from[1], to[1], k) + 0.08D, GuardianShapes.lerp(from[2], to[2], k)};
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = GuardianShapes.clamp(age() / life), left = 1 - GuardianShapes.easeIn(k), w = LightningRules.STEP_WIDTH * (1 - GuardianShapes.easeOut(k)) + 0.06D;
+			double[] a = cam(along(0), cam), m = cam(along(0.55D), cam), b = cam(along(1), cam);
+			t.startDrawingQuads();
+			for (int i = 0; i < 3; i++){
+				double q = w * (i == 0 ? 1.0D : i == 1 ? 0.55D : 0.22D);
+				GuardianDraw.colour(t, tint, 0.45D * i, (i == 0 ? 0.35D : 0.9D) * left);
+				flat(t, a, m, 0, q);
+				flat(t, m, b, q, 0.1D);
+			}
+			t.draw();
+			for (int i = 0; i < 4; i++) if (h(frame(), i, 3) < left) BoltClient.arc(along(i / 4.0D), along((i + 1) / 4.0D), 0.05D, left, i + (long)(born * 50), 15, bolt);
+		}
+	}
+
 	// ---------------------------------------------------------------- the judgement of thunder
 
 	static final class Judgement extends EarthScenes.Scene {
@@ -961,14 +1011,14 @@ final class LightningScenes {
 			BoltClient.scar(new double[]{x, y, z}, 15, 1.4D, 0, bolt);
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.6D, tint));
 			EarthEffects.add(new EarthScenes.Cracks(world, 11, x, y, z, 13, 14, tint, 5.0D));
-			EarthEffects.add(new EarthScenes.Slabs(world, 12, x, y, z, 7));
+			EarthEffects.add(new EarthScenes.Slabs(world, 12, x, y, z, 3.4D));
 			GuardianBits.burst(world, x, y, z, 1.5D, tint);
 		}
 
 		@Override
 		void tick(World world){
 			double t = tick();
-			if (fell < 0) storm(x, y + 21, z, 8 + 12 * GuardianShapes.clamp(t / 40), 18, tint, 1.9D);
+			if (fell < 0) storm(x, y + 26, z, 8 + 12 * GuardianShapes.clamp(t / 40), 18, tint, 1.9D);
 			if (!up && t >= LightningRules.JUDGE_RODS){
 				up = true;
 				for (double[] p : rods){
