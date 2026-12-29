@@ -32,6 +32,24 @@
 - **Luz e cor**: o que brilha transborda, raios saem do rasgo e cada cena tem a sua paleta e cantos escuros. Seguem a opção Partículas do jogo: em Mínimas, nada disso aparece; em Reduzidas, saem o brilho e os raios. `Slash_Impact_Frames` desliga o impacto, para quem é sensível a luz piscando.
 - **Câmera** mais perto e sem parar depois do aperto, em dois planos no lugar de três.
 - Para quem escreve cenas: a lista `look` (`bloom`, `shafts`, `vignette`, `grade`, `shadow`, `light`, `sun`), o evento `impact` (`stop`, `strength`, `pos`) e o canal `hold` da mão. O limite de uma cena passou de 30.000 para 48.000 bytes.
+
+## CR-47 — 29/12/2026 (Elementais maiores e mais fortes)
+
+- Os quatro **elementais comuns** (Terra, Fogo, Água e Mana) ganharam corpo novo, largo e pesado, com cerca de 3,4 blocos de altura (eram 2). Os Guardiões não mudam.
+- **Vida e armadura**: Terra 120 e 16, Mana 100 e 12, Fogo 90 e 8, Água 90 e 8 (a vida era de 12 a 20).
+- **Três golpes cada um**, com aviso antes: um golpe forte de perto, uma explosão em volta marcada por um círculo no chão e um ataque à distância (estrada de espinhos, três bolas de fogo, onda e chicotes de mana).
+- **Fraquezas**: Terra ao gelo; Fogo a gelo e água; Água ao raio; o de Mana morre se perder toda a mana. O de Fogo não sofre com fogo e o de Água se cura na água e na chuva.
+- **Drops melhores**, só quando um jogador os derrota: essência do elemento garantida, mais minérios e gemas do mod. Terra e Fogo antes não deixavam nada. A experiência passa de 5 para 25.
+- Aparecem em grupos menores: Terra sozinho, Água em até dois.
+- Os elementais que o Guardião da Vida chama continuam com o tamanho e a força antigos, para a luta dele não mudar.
+
+## CR-47 — 29/12/2026 (Tornado gigante)
+
+- **Duas vezes e meia maior no F5**: 375 blocos de altura (eram 150), raio de 75 (era 32) e nuvem de uns 540 de largura. As outras categorias também crescem: F1 60 de altura e raio 8, F2 95 e 14, F3 150 e 25, F4 245 e 44. O dano e a sucção acompanham o raio; o dano por golpe, a mana e a exaustão não mudam.
+- **Um pouco mais destrutivo**: arranca mais blocos por segundo e alcança mais longe. Continua em um chunk por vez, para não refazer mais pedaços do terreno.
+- O funil gira mais devagar quanto maior, os destroços crescem com ele, e dá para ficar dentro do olho e ver a parede por dentro. O conjurador não sofre dano de queda perto do próprio Tornado.
+- Conjurações do mesmo dono a até 45 blocos de um F5 alimentam o mesmo Tornado, em vez de empilhar vários. Ele é visto de até 560 blocos, e o som agora alcança conforme o tamanho (cerca de 240 blocos no F5). O Tornado do Orathion continua do mesmo tamanho.
+
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
 - **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.

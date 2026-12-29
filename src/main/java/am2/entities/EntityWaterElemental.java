@@ -1,91 +1,94 @@
 package am2.entities;
 
-import am2.AMCore;
-import am2.entities.ai.EntityAIWaterElementalAttack;
+import am2.bosses.magic.SpellElement;
+import am2.buffs.BuffEffectWateryGrave;
+import am2.entities.elemental.ElementalRules;
+import am2.entities.elemental.EntityElemental;
+import am2.items.ItemEssence;
+import am2.items.ItemOre;
 import am2.items.ItemsCommonProxy;
-import am2.particles.AMParticle;
-import am2.particles.ParticleFadeOut;
-import am2.particles.ParticleFloatUpward;
 import am2.playerextensions.ExtendedProperties;
 import net.minecraft.block.material.Material;
-import net.minecraft.entity.ai.*;
-import net.minecraft.entity.monster.EntityMob;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-public class EntityWaterElemental extends EntityMob{
+/** Pushes and pulls: a whirlpool that drags you in before it bursts, a wave along the ground. Water heals it, lightning runs through it. */
+public class EntityWaterElemental extends EntityElemental{
 
-	private float hostileSpeed;
-
-	public EntityWaterElemental(World par1World){
-		super(par1World);
-		this.hostileSpeed = 0.46F;
-		initAI();
+	public EntityWaterElemental(World world){
+		super(world, ElementalRules.WATER);
 		ExtendedProperties.For(this).setMagicLevel(5);
 		ExtendedProperties.For(this).setMaxMana(300);
 		ExtendedProperties.For(this).setCurrentMana(300);
 	}
 
 	@Override
-	public boolean isAIEnabled(){
+	public boolean hasRoad(){
 		return true;
 	}
 
-	private void initAI(){
-
-		this.tasks.addTask(0, new EntityAISwimming(this));
-		this.tasks.addTask(3, new EntityAIWaterElementalAttack(this, EntityPlayer.class, this.hostileSpeed, 4, false));
-		this.tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
-		this.tasks.addTask(8, new EntityAILookIdle(this));
-		this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-		this.targetTasks.addTask(3, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 0, true));
-	}
-
 	@Override
-	public void onUpdate(){
-		if (this.worldObj != null){
-			if (this.worldObj.isRemote){
-				spawnLivingParticles();
-			}
-		}
-		super.onUpdate();
-	}
-
-	@Override
-	protected void dropRareDrop(int par1){
-		this.entityDropItem(new ItemStack(ItemsCommonProxy.essence, 1, 4), 0.0f);
-	}
-
-	private void spawnLivingParticles(){
-		if (rand.nextBoolean()){
-			double yPos = this.posY + 1.1;
-			AMParticle effect = (AMParticle)AMCore.instance.proxy.particleManager.spawn(worldObj, "water_ball",
-					this.posX + ((rand.nextFloat() * 0.2) - 0.1f),
-					yPos,
-					this.posZ + ((rand.nextFloat() * 0.4) - 0.2f));
-			if (effect != null){
-				effect.AddParticleController(new ParticleFloatUpward(effect, 0.1f, -0.06f, 1, false));
-				effect.AddParticleController(new ParticleFadeOut(effect, 2, false).setFadeSpeed(0.04f));
-				effect.setMaxAge(25);
-				effect.setIgnoreMaxAge(false);
-				effect.setParticleScale(0.1f);
-			}
+	protected void preparing(int which, int tick, EntityLivingBase target){
+		if (which != ElementalRules.BURST || tick < 4) return;
+		for (EntityLivingBase e : near(posX, boundingBox.minY - 1, posZ, ElementalRules.PULL_RADIUS, height + 1)){
+			if (e.getDistanceToEntity(this) < 2.2D || !getEntitySenses().canSee(e)) continue;
+			// weaker than a run away from it
+			push(e, posX, posZ, -0.075D, 0);
 		}
 	}
 
-	/* Checks if this entity is inside water (if inWater field is true as a result of handleWaterMovement() returning
-	 * true)
-	 */
+	@Override
+	protected void struck(EntityLivingBase e){
+		push(e, posX, posZ, 0.9D, 0.3D);
+		e.addPotionEffect(new BuffEffectWateryGrave(100, 1));
+	}
+
+	@Override
+	protected void burst(EntityLivingBase e){
+		push(e, posX, posZ, 0.8D, 0.8D);
+		e.addPotionEffect(new BuffEffectWateryGrave(100, 1));
+	}
+
+	@Override
+	protected void cast(EntityLivingBase e){
+		push(e, posX, posZ, 1.3D, 0.45D);
+		e.extinguish();
+	}
+
+	@Override
+	protected float feels(SpellElement element, DamageSource source){
+		if (source == DamageSource.drown || element == SpellElement.WATER) return 0;
+		return element == SpellElement.LIGHTNING ? ElementalRules.WEAK : element == SpellElement.FIRE ? ElementalRules.RESISTS : 1;
+	}
+
+	@Override
+	public void onLivingUpdate(){
+		if (!worldObj.isRemote && !isLesser() && ticksExisted % 20 == 0 && isWet()) heal(2);
+		super.onLivingUpdate();
+	}
+
+	@Override
+	public boolean canBreatheUnderwater(){
+		return true;
+	}
+
 	@Override
 	public boolean isInWater(){
-		return this.worldObj.handleMaterialAcceleration(this.boundingBox.expand(0.0D, -0.6000000238418579D, 0.0D), Material.water, this);
+		return worldObj.handleMaterialAcceleration(boundingBox.expand(0.0D, -0.6000000238418579D, 0.0D), Material.water, this);
 	}
 
 	@Override
-	public boolean getCanSpawnHere(){
-		if (!SpawnBlacklists.entityCanSpawnHere(this.posX, this.posZ, worldObj, this))
-			return false;
-		return super.getCanSpawnHere();
+	protected void spoils(int looting){
+		leaves(ItemsCommonProxy.essence, ItemEssence.META_WATER, 1, 2, 1, looting);
+		leaves(ItemsCommonProxy.itemOre, ItemOre.META_BLUETOPAZ, 1, 3, 1, looting);
+		leaves(ItemsCommonProxy.itemOre, ItemOre.META_VINTEUMDUST, 1, 3, 0.7D, looting);
+		leaves(ItemsCommonProxy.itemOre, ItemOre.META_MOONSTONE, 1, 1, 0.3D, looting);
+	}
+
+	@Override
+	protected String voice(String what){
+		return "arsmagica2:" + (what.equals("strike") ? "guardian.water.cut" : what.equals("gather") ? "guardian.water.spin" : what.equals("cast") ? "guardian.water.gather"
+				: what.equals("hurt") ? "guardian.water.hurt" : what.equals("death") ? "guardian.water.collapse" : what.equals("idle") ? "mob.waterguardian.idle" : "guardian.water.hit");
 	}
 }
