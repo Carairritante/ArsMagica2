@@ -40,6 +40,11 @@ public final class EarthBody {
 		/** Plates of armour in the last frame, and when they last came back. */
 		int plates = EarthRules.PLATES;
 		double back = -99;
+		/** Where its fists are in the world: left x, y, z, right x, y, z. */
+		double[] hands;
+		/** The last tick that threw sparks and dust, and how far it had come together. */
+		int thrown;
+		double gathered;
 	}
 
 	private EarthBody(){}
@@ -70,6 +75,43 @@ public final class EarthBody {
 	private static float[] learnt(EntityEarthGuardian boss, float[] own){
 		int level = boss.getLearntLevel();
 		return level == 0 ? own : GuardianDraw.mix(own, GuardianDraw.rgb(boss.getLearnt().colour), 0.2D + 0.25D * level);
+	}
+
+	/** Where a fist was in the last frame, or null when it was not drawn. */
+	static double[] hand(int id, boolean right){
+		EntityEarthGuardian boss = EarthEffects.boss(id);
+		double[] h = boss != null && boss.look instanceof Look ? ((Look)boss.look).hands : null;
+		return h == null ? null : right ? new double[]{h[3], h[4], h[5]} : new double[]{h[0], h[1], h[2]};
+	}
+
+	/** What falls off it and flies out of it: sparks as a piece finds its place, dust under it as it walks, light out of its open core. */
+	private static void shed(EntityEarthGuardian boss, double[][] at, double[][] bones, BossActions action, double tick, boolean open, float[] light, double x, double y, double z){
+		Look look = (Look)boss.look;
+		double cx = RenderManager.renderPosX, cy = RenderManager.renderPosY, cz = RenderManager.renderPosZ;
+		double[] l = GuardianShapes.apply(bones[model.bone("handL")], 21, 15, 2), r = GuardianShapes.apply(bones[model.bone("handR")], -21, 15, 2);
+		look.hands = new double[]{l[0] + cx, l[1] + cy, l[2] + cz, r[0] + cx, r[1] + cy, r[2] + cz};
+		if (action == BossActions.RISING){
+			for (int i = 0; i < at.length; i++){
+				double when = snaps(i) + SNAP;
+				if (look.gathered >= when || tick < when || tick > when + 4) continue;
+				double[] p = {at[i][3] + cx, at[i][7] + cy, at[i][11] + cz};
+				EarthEffects.add(new EarthScenes.Glint(p[0], p[1], p[2], 1.5D, light));
+				for (int j = GuardianBits.many(5); j > 0; j--) GuardianBits.streak(p[0], p[1], p[2], GuardianBits.jitter(7), GuardianBits.jitter(6), GuardianBits.jitter(7), 0.35D, 0.06D, j % 2 == 0 ? GuardianDraw.GOLD : light);
+			}
+			look.gathered = tick;
+		}
+		if (look.thrown == boss.ticksExisted) return;
+		look.thrown = boss.ticksExisted;
+		double wx = x + cx, wy = y + cy, wz = z + cz, moved = Math.hypot(boss.posX - boss.prevPosX, boss.posZ - boss.prevPosZ);
+		if (action == BossActions.IDLE && moved > 0.03D && boss.ticksExisted % 2 == 0){
+			double px = wx + GuardianBits.jitter(0.7D), pz = wz + GuardianBits.jitter(0.7D), g = am2.bosses.earth.EarthShow.ground(boss.worldObj, px, wy, pz, 1, 3);
+			GuardianRock.Look ground = GuardianRock.ground(boss.worldObj, px, g, pz);
+			if (GuardianBits.many(1) > 0){
+				GuardianBits.dust(px, g + 0.2D, pz, GuardianBits.jitter(1.2D), 0.6D, GuardianBits.jitter(1.2D), 0.7D, 0.55D, GuardianBits.dust(ground));
+				GuardianBits.chip(boss.worldObj, ground, px, g + 0.2D, pz, GuardianBits.jitter(2), 3, GuardianBits.jitter(2), 0.8D, 0.08D);
+			}
+		}
+		if (open) for (int i = GuardianBits.many(3); i > 0; i--) GuardianBits.streak(wx, wy + 3.2D, wz, GuardianBits.jitter(8), 1 + GuardianBits.jitter(5), GuardianBits.jitter(8), 0.45D, 0.05D, i == 1 ? GuardianDraw.WHITE : GuardianDraw.GOLD);
 	}
 
 	public static void render(EntityEarthGuardian boss, double x, double y, double z, float yaw, float partial){
@@ -121,6 +163,7 @@ public final class EarthBody {
 		}
 		double[] plates = real ? plates(boss, at, age, dying, x, y, z) : null;
 		boolean open = real && !dying && boss.isOpen();
+		if (real) shed(boss, at, bones, action, tick, open, light, x, y, z);
 
 		// ---- drawing
 		Tessellator t = Tessellator.instance;
@@ -178,6 +221,7 @@ public final class EarthBody {
 			if (flash > 0) marks(t, CRACKS, at, GuardianDraw.WHITE, flash * 0.8D, 0.06D);
 			halos(t, at, light, rage, open ? 2.0D + 0.35D * Math.sin(age * 0.45D) : 1.0D, beat, action, tick, dying, death, size);
 			if (action == BossActions.THROWING_ROCK && !dying) held(boss, t, bones, tick, size);
+			if (action == BossActions.LEAPING && !dying) gauntlet(boss, t, bones, tick);
 			if (action == BossActions.STRIKE && !dying) swings(t, x, y + size * 34.0D, z, turn, tick, light);
 		} finally {
 			GL11.glPopAttrib();
@@ -414,7 +458,31 @@ public final class EarthBody {
 		GL11.glDepthMask(true);
 		Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 		t.startDrawingQuads();
-		GuardianRock.boulder(t, GuardianShapes.turned(m, 1, tick * 4), 0.95D, 1.0D, boss.getEntityId(), GuardianRock.stone(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 1));
+		GuardianRock.boulder(t, GuardianShapes.turned(m, 1, tick * 4), 0.95D, 1.0D, boss.getEntityId(), EarthScenes.rock(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 1));
+		t.draw();
+		GuardianRock.ink(t, 0.035D);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glDepthMask(false);
+	}
+
+	/** While it hangs in the air, stones fly from all around onto the fist it will come down with. */
+	private static void gauntlet(EntityEarthGuardian boss, Tessellator t, double[][] bones, double tick){
+		if (tick < 15 || tick > EarthRules.LEAP_LAND) return;
+		double[] h = GuardianShapes.apply(bones[model.bone("handR")], -21, 15, 2);
+		GuardianRock.Look[] looks = {EarthScenes.rock(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 1), EarthScenes.rock(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 0), EarthScenes.molten()};
+		GL11.glDisable(GL11.GL_BLEND);
+		GL11.glDepthMask(true);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
+		t.startDrawingQuads();
+		int n = 22, seed = boss.getEntityId();
+		for (int i = 0; i < n; i++){
+			double k = GuardianShapes.easeIn((tick - 15 - i * 0.6D) / 6.5D), up = 1 - 2 * (i + 0.5D) / n, round = Math.sqrt(1 - up * up), a = i * 2.399963D;
+			if (k <= 0) continue;
+			double r = GuardianShapes.lerp(6.0D + 3 * GuardianShapes.hash(seed, i, 41), 1.05D, k), s = (0.36D + 0.24D * GuardianShapes.hash(seed, i, 42)) * (0.4D + 0.6D * k);
+			double[] m = GuardianShapes.at(h[0] + Math.cos(a) * round * r, h[1] + up * r - (1 - k) * 2, h[2] + Math.sin(a) * round * r);
+			m = GuardianShapes.turned(GuardianShapes.turned(m, 1, GuardianShapes.hash(seed, i, 43) * 90 + (1 - k) * 300), 0, GuardianShapes.hash(seed, i, 44) * 90);
+			GuardianRock.cube(t, m, s, s, s, looks[i % 5 == 2 ? 2 : i % 2], true);
+		}
 		t.draw();
 		GuardianRock.ink(t, 0.035D);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -436,10 +504,10 @@ public final class EarthBody {
 				int n = 24;
 				for (int i = 0; i <= n; i++){
 					double p = i / (double)n, a = Math.toRadians(yaw + 90) + dir * Math.toRadians(-105 + 200 * GuardianShapes.lerp(tail, head, p)), half = (layer == 0 ? 0.85D : 0.32D) * Math.sin(Math.PI * Math.min(1, p * 0.62D + 0.02D)) * (1 - k * 0.6D);
-					double out = 3.5D, c = Math.cos(a), s = Math.sin(a), h = y - 0.35D + dir * 0.35D * c;
+					double out = 3.9D, c = Math.cos(a), s = Math.sin(a), h = y - 0.2D + dir * 0.9D * (p - 0.6D);
 					GuardianDraw.colour(t, light, layer == 0 ? 0.1D : 0.85D, (layer == 0 ? 0.6D : 0.95D) * p * (1 - k));
-					t.addVertex(x + c * out, h + 0.15D, z + s * out);
-					t.addVertex(x + c * (out - half * 1.9D), h - half * 0.35D, z + s * (out - half * 1.9D));
+					t.addVertex(x + c * out, h + half * 0.8D, z + s * out);
+					t.addVertex(x + c * (out - half * 1.9D), h - half * 0.7D, z + s * (out - half * 1.9D));
 				}
 				t.draw();
 			}

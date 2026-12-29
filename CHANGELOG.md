@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião da Terra: revisão de efeitos, sons e ataques)
+
+- **Mira consertada**: a rocha arremessada e os monólitos deviam cair na frente de quem corre, mas caíam sempre onde o jogador estava. Agora antecipam a corrida.
+- **Na fúria, a esmagada solta uma segunda onda de pedra** pouco depois da primeira (pequeno reforço; pule de novo). Vida, dano dos outros golpes e orbes não mudam.
+- **Avisos mais claros**: círculo no chão antes da esmagada e faixa com setas antes da fissura, cujos espinhos ficaram mais baixos e somem mais cedo.
+- **Efeitos novos**: arco e impacto em cada soco, pedras que se juntam no punho durante o salto, magma no Juízo da Montanha, chamas na fúria, faíscas quando o corpo se monta, poeira ao andar e gelo que prende os punhos quando Dano de Gelo interrompe um golpe.
+- **Nove sons novos** para carregar golpe, soco, espinhos, passos, fúria, erupção, erguer pedras, Juízo da Montanha e volta da armadura, no tempo de cada golpe. Usam só gravações já creditadas.
+- Testado: compilação, JUnit, verificadores do JAR, cada golpe e resposta medidos no jogo e uma luta inteira com jogador automático (terreno igual no fim). Não testado: som ouvido por uma pessoa, servidor dedicado, segundo jogador, partículas reduzidas, Angelica e o modpack.
+
 ## CR-47 — 29/12/2026 (Dríade nova: visual e comportamento)
 
 - **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
