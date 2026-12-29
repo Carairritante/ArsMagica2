@@ -730,8 +730,8 @@ final class EnderScenes {
 					double far = Math.max(0.1D, Math.hypot(other.x - x, other.z - z)), pulse = 0.75D + 0.25D * Math.sin(now * 9);
 					double[] d = {(other.x - x) / far, 0, (other.z - z) / far}, side = {-d[2], 0, d[0]};
 					double from = far + EnderRules.PILLAR_HALF, to = Math.min(EnderRules.ARENA - 1, from + 11 * shown);
-					floor.strip(t, cam, x, y, z, d, side, from, to, EnderRules.SHELTER_WIDTH, 0.07D, now, SAFE, 0.2D, 0.5D * pulse, 0.12D);
-					for (int e = -1; e <= 1; e += 2) floor.strip(t, cam, x + side[0] * EnderRules.SHELTER_WIDTH * e, y, z + side[2] * EnderRules.SHELTER_WIDTH * e, d, side, from, to, 0.07D, 0.08D, now, SAFE, 0.6D, pulse, 0.2D);
+					floor.strip(t, cam, x, y, z, d, side, from, to, EnderRules.SHELTER_WIDTH, 0.07D, now, SAFE, 0.35D, 0.95D * pulse, 0.45D);
+					for (int e = -1; e <= 1; e += 2) floor.strip(t, cam, x + side[0] * EnderRules.SHELTER_WIDTH * e, y, z + side[2] * EnderRules.SHELTER_WIDTH * e, d, side, from, to, 0.18D, 0.09D, now, SAFE, 0.8D, 1, 0.7D);
 				}
 			}
 			t.startDrawingQuads();
