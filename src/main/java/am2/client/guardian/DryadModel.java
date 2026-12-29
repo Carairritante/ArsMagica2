@@ -1,5 +1,7 @@
 package am2.client.guardian;
 
+import am2.entities.EntityDryad;
+import am2.entities.dryad.DryadMood;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -29,15 +31,13 @@ public final class DryadModel extends ModelBase{
 
 	/** She is this tall, in blocks, from the sole to the top of the hair, which is 70 units of the model. */
 	private static final double UNIT = 1.8D / 70.0D;
-	/** Now and then she stops and makes a seed sprout over her hand. */
-	static final int ROUND = 460, SHOW = 150, EASE = 14;
 	private static final float[] SUN = {1.00F, 0.80F, 0.28F};
 
 	private GuardianModel model;
 	private boolean broken;
 	private int[] lists;
 	/** The front of her face is finer than the rest and is made smooth by the graphics card, near and far. */
-	private static final ResourceLocation FACE = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face.png"), SHUT = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_shut.png");
+	private static final ResourceLocation FACE = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face.png"), SHUT = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_shut.png"), ANGRY = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_angry.png");
 	private int sprout, hand, face;
 	private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
 	/** Where the seed floats, how grown it is and how old she is, from the last time that she was drawn. */
@@ -93,7 +93,8 @@ public final class DryadModel extends ModelBase{
 	public void render(Entity entity, float swing, float amount, float age, float yaw, float pitch, float scale){
 		if (!ready()) return;
 		// who is only shown, as in the Compendium, is always at it
-		double show = entity == null || !entity.addedToChunk ? 1 : show(age + entity.getEntityId() * 97 % ROUND);
+		EntityDryad dryad = entity instanceof EntityDryad && entity.addedToChunk ? (EntityDryad)entity : null;
+		double show = dryad == null ? 1 : GuardianShapes.smooth(dryad.handUp(Math.max(0, Math.min(1, age - dryad.ticksExisted))));
 		// her stride matches the ground that she covers
 		amount = Math.min(1, amount * 1.5F);
 		show *= 1 - GuardianShapes.smooth(GuardianShapes.clamp(amount * 4 - 0.4D));
@@ -108,7 +109,7 @@ public final class DryadModel extends ModelBase{
 			GL11.glCallList(lists[i]);
 			GL11.glPopMatrix();
 		}
-		drawFace(bones[face], shut ? SHUT : FACE);
+		drawFace(bones[face], shut ? SHUT : dryad != null && dryad.shownMood() == DryadMood.HOSTILE ? ANGRY : FACE);
 		GL11.glPopMatrix();
 		palm = GuardianShapes.apply(bones[hand], 8.6D, 30.6D, 1.4D);
 		grown = show;
@@ -220,12 +221,6 @@ public final class DryadModel extends ModelBase{
 		t.addVertexWithUV(x - half, y + half, z, 0, 0);
 	}
 
-	/** 0 to 1: how far her hand is up at this moment of the round. */
-	static double show(double at){
-		at %= ROUND;
-		return at > SHOW ? 0 : GuardianShapes.smooth(GuardianShapes.clamp(at / EASE)) * GuardianShapes.smooth(GuardianShapes.clamp((SHOW - at) / EASE));
-	}
-
 	static boolean blink(double age, int id){
 		double at = (age + id * 31) % 94;
 		return at < 3.5D || id % 2 == 0 && at > 8 && at < 11;
@@ -255,6 +250,13 @@ public final class DryadModel extends ModelBase{
 		set(r, "handL", mix(0, 44, up), 0, 0);
 		set(r, "armR", 34 * left + 4 * rest, 0, -17 - breath * 1.2D);
 		set(r, "foreR", -8 - 22 * amount, 0, 0);
+		if (onGround > 0){
+			// she strikes, picks or gives with her right hand
+			double strike = Math.sin(Math.PI * Math.sqrt(onGround));
+			r[model.bone("armR")][0] -= 95 * strike;
+			r[model.bone("foreR")][0] -= 25 * strike;
+			r[model.bone("chest")][1] += 14 * strike;
+		}
 		set(r, "padL", 0, 0, breath + 10 * up);
 		set(r, "padR", 0, 0, -breath);
 		set(r, "bag", 3 * left, 0, -2 * lift - breeze);

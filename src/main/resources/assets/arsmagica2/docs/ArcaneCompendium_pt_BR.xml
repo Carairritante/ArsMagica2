@@ -2009,7 +2009,7 @@
     </mob>
     <mob id="MobDryad">
       <name>Dríade</name>
-      <desc>Criaturas pacíficas comuns em florestas e pradarias. Podem ser atraídas com uma muda e aceleram periodicamente o crescimento de plantas próximas.</desc>
+      <desc>As dríades vivem na Floresta Witchwood e fazem as plantas ao redor crescerem mais rápido. A maioria desconfia das pessoas, algumas são amigáveis e poucas são hostis. !l Dê mudas a ela, ou plante mudas por perto, para ganhar a confiança dela. Bater em uma dríade ou derrubar árvores na frente dela a coloca contra você, e também as outras que virem. !l Clique em uma dríade amigável com a mão vazia para pedir que cuide das plantas dali, clique de novo para ela seguir você e mais uma vez para liberá-la. Na sua plantação ela colhe, replanta e guarda tudo em um baú próximo. A dríade que segue você também luta contra monstros. !l Matar cinco que não nasceram hostis chama o Guardião da Natureza.</desc>
       <relatedEntries />
     </mob>
     <mob id="MobDarkling">

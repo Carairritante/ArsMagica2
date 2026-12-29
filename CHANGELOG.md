@@ -1,10 +1,16 @@
 # Alterações de manutenção do AM2.5 LE
 
-## CR-47 — 29/12/2026 (Dríade com visual novo)
+## CR-47 — 29/12/2026 (Dríade nova: visual e comportamento)
 
 - **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
-- **Animações**: anda, respira, pisca, e de tempos em tempos para e faz uma semente brotar sobre a mão. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
-- Só o visual muda. Comportamento, vida, itens deixados e onde nasce continuam iguais. A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png` e `dryad_face_shut.png` (olhos fechados), todas geradas com o modelo por `tools/guardians/dryad.py`.
+- **Animações**: anda, respira, pisca, e faz uma semente brotar sobre a mão enquanto ajuda as plantas a crescer. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
+- **Humor**: cada dríade lembra de cada jogador. Pode nascer desconfiada, amigável ou hostil. Mudas de presente (clique direito) e árvores plantadas por perto conquistam; bater nela ou em outra dríade e derrubar árvores por perto irritam. Com o tempo ela esquece.
+- **Ajudante**: clique numa amigável com a mão vazia para ela cuidar das plantas dali, seguir você ou ficar livre. Cuidando, ela acelera o crescimento, colhe o que está maduro, replanta e guarda no baú mais próximo. Seguindo, ela luta contra os monstros que atacam você.
+- **Plantas de outros mods**: usa as regras de cada planta. Tem suporte próprio para AgriCraft, IndustrialCraft 2 e as árvores do Pam's HarvestCraft. O que ela não sabe replantar fica como está.
+- **Inimiga**: uma hostil prende com raízes de longe (lentidão), bate e envenena.
+- **Onde vive**: nasce só no Bosque de Witchwood, em grupos de 2 a 4. As que nascem hostis não contam para invocar o Guardião da Natureza.
+- Configurações novas: `Dryads_Only_In_Ars_Biomes`, `Dryads_Grow_Plants` e `Dryads_Harvest`.
+- A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png`, `dryad_face_shut.png` e `dryad_face_angry.png`, todas geradas com o modelo por `tools/guardians/dryad.py`.
 
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 

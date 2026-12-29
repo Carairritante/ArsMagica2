@@ -151,6 +151,7 @@ public class AMConfig extends Configuration{
 	private final String KEY_EnableSpatialVortex = "EnableSpatialVortex";
 	private final String KEY_GlobalTime = "Global_Time_Manipulation";
 	private final String KEY_CanDryadsDespawn = "Can_Dryads_Despawn";
+	private final String KEY_DryadsOnlyAtHome = "Dryads_Only_In_Ars_Biomes", KEY_DryadsGrow = "Dryads_Grow_Plants", KEY_DryadsHarvest = "Dryads_Harvest";
 
 	private final String KEY_ArmorXPInfusionFactor = "Armor_XP_Infusion_Factor";
 
@@ -414,7 +415,7 @@ public class AMConfig extends Configuration{
 
 	private boolean allowCompendiumUpdates;
 	private boolean allowVersionChecks;
-	private boolean canDryadsDespawn;
+	private boolean canDryadsDespawn, dryadsOnlyAtHome, dryadsGrow, dryadsHarvest;
 	
 	private int witchwoodFrequency;
 	private int poolFrequency;
@@ -630,7 +631,10 @@ public class AMConfig extends Configuration{
 
 		savePowerOnWorldSave = get(CATEGORY_GENERAL, KEY_SavePowerOnWorldSave, true, "Set this to false if you are experiencing tick lage due to AM2 saving power data alongside the world save.  This will instead cache the power data in memory to be saved later.  This comes with more risk in the event of a crash, and a larger memory footprint, but increased performance. Can be used alongside chunk unload save config. Power data is still always saved at world unload (server shutdown).").getBoolean(true);
 
-		canDryadsDespawn = get(CATEGORY_MOBS, KEY_CanDryadsDespawn, true, "Set this to false if you don't want dryads to despawn.").getBoolean(true);
+		canDryadsDespawn = get(CATEGORY_MOBS, KEY_CanDryadsDespawn, true, "Set this to false if you don't want dryads to despawn. They never do in a Witchwood Forest or when they work for somebody.").getBoolean(true);
+		dryadsOnlyAtHome = get(CATEGORY_MOBS, KEY_DryadsOnlyAtHome, true, "Dryads only spawn in the Witchwood Forest. Set to false to have them in other forests, plains and hills as before.").getBoolean(true);
+		dryadsGrow = get(CATEGORY_MOBS, KEY_DryadsGrow, true, "Dryads make the plants around them grow faster.").getBoolean(true);
+		dryadsHarvest = get(CATEGORY_MOBS, KEY_DryadsHarvest, true, "A friendly dryad harvests and sows again the field that she was asked to look after.").getBoolean(true);
 		
 		witchwoodFrequency = get(CATEGORY_GENERAL, KEY_WitchwoodFrequency, 35, "The chance of a witchwood tree generating. Lower numbers give more trees.").getInt(35);
 		poolFrequency = get(CATEGORY_GENERAL, KEY_EssenceLakeFrequency, 25, "The chance of an etherium pool generating. Lower numbers give more pools. Any number lower than, or equals to 0 will disable this particular pool type as a compatibility feature with the LE fork.").getInt(25);
@@ -1318,6 +1322,18 @@ public class AMConfig extends Configuration{
 		return savePowerOnWorldSave;
 	}
 
+
+	public boolean dryadsOnlyAtHome(){
+		return dryadsOnlyAtHome;
+	}
+
+	public boolean dryadsGrow(){
+		return dryadsGrow;
+	}
+
+	public boolean dryadsHarvest(){
+		return dryadsHarvest;
+	}
 
 	public boolean canDraydsDespawn(){
 		return canDryadsDespawn;

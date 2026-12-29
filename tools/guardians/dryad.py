@@ -432,8 +432,8 @@ def curve(points, n=12):
     return out + [points[-1]]
 
 
-def face(shut=False):
-    """The front of the face with clean lines, its eyes open or shut, drawn larger and made smaller. Units: x from the middle, y from its lower edge."""
+def face(shut=False, angry=False):
+    """The front of the face with clean lines, its eyes open, shut or angry, drawn larger and made smaller. Units: x from the middle, y from its lower edge."""
     k = SIZE * 4
     im = Image.new('RGB', (k, k))
     d = ImageDraw.Draw(im)
@@ -464,10 +464,19 @@ def face(shut=False):
         poly(m(curve([(1.3, 5.0), (1.7, 5.75), (2.7, 6.15), (3.9, 6.08), (4.8, 5.65), (5.25, 5.0)]) + [(5.1, 3.7), (4.72, 4.1)] + curve([(4.72, 4.85), (4.0, 5.3), (2.8, 5.42), (1.9, 5.2), (1.3, 5.0)])), (32, 24, 24))
         if shut: im.paste(keep)
         # the brow
-        poly(m(curve([(1.35, 7.25), (2.8, 7.4), (4.0, 7.35), (5.1, 6.85)]) + curve([(5.0, 7.6), (3.9, 8.2), (2.6, 8.3), (1.35, 8.1)])), (42, 31, 27))
+        if angry:
+            # the lid comes down towards the nose, and the brow with it
+            poly(m([(1.2, 4.6), (5.3, 6.0), (5.3, 6.6), (1.2, 6.6)]), (246, 178, 122))
+            poly(m([(1.2, 4.35), (3.0, 5.1), (5.3, 5.75), (5.3, 6.3), (3.0, 5.75), (1.2, 5.05)]), (32, 24, 24))
+            poly(m([(1.0, 5.7), (3.0, 6.9), (5.1, 7.5), (5.0, 8.3), (3.0, 7.85), (1.0, 6.75)]), (42, 31, 27))
+        else: poly(m(curve([(1.35, 7.25), (2.8, 7.4), (4.0, 7.35), (5.1, 6.85)]) + curve([(5.0, 7.6), (3.9, 8.2), (2.6, 8.3), (1.35, 8.1)])), (42, 31, 27))
         for x, y, q in () if shut else ((2.52 * s - .6, 4.65, .5), (2.52 * s + .62, 4.4, .3)): rect(x - q / 2, y - q / 2, x + q / 2, y + q / 2, (240, 254, 252))
         for x, y, q in ((3.0, 1.55, .5), (3.85, 1.95, .42), (4.5, 1.35, .36), (2.3, 1.8, .26)): rect(x * s - q / 2, y - q / 2, x * s + q / 2, y + q / 2, (234, 156, 108))
     d.line([(X(x), Y(y)) for x, y in curve([(-.05, 2.45), (.5, 2.2), (.35, 1.95)])], fill=(224, 146, 100), width=int(.13 * k / 11.4), joint='curve')
+    if angry:
+        poly(curve([(-1.15, .85), (0, 1.3), (1.15, .85)]) + curve([(1.15, .7), (0, 1.08), (-1.15, .7)]), (122, 56, 46))
+        poly(curve([(-.55, .62), (0, .72), (.55, .62)]) + curve([(.4, .48), (0, .52), (-.4, .48)]), (238, 164, 112))
+        return im.resize((SIZE, SIZE), Image.LANCZOS)
     # a small smile: the line between the lips, deeper at the corners, the lower lip in the light and a shade under it
     top = curve([(-1.28, 1.52), (-.75, 1.2), (0, 1.08), (.75, 1.2), (1.28, 1.52)])
     poly(curve([(-.62, .5), (0, .4), (.62, .5)]) + curve([(.4, .3), (0, .24), (-.4, .3)]), (238, 164, 112))
@@ -573,6 +582,7 @@ for h, w, i, f in sorted(faces, key=lambda q: (-q[0], -q[1], str(q[2]), q[3])):
 Image.fromarray(atlas).save(ASSETS + 'textures/mobs/dryad.png', optimize=True)
 face().save(ASSETS + 'textures/mobs/dryad_face.png', optimize=True)
 face(True).save(ASSETS + 'textures/mobs/dryad_face_shut.png', optimize=True)
+face(angry=True).save(ASSETS + 'textures/mobs/dryad_face_angry.png', optimize=True)
 with open(ASSETS + 'models/guardian/dryad.txt', 'w') as out:
     out.write('# written by tools/guardians/dryad.py\n')
     for name, parent, p in BONES: out.write('bone %s %s %g %g %g\n' % ((name, parent) + tuple(round(v, 3) for v in p)))

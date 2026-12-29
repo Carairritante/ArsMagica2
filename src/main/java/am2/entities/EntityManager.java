@@ -124,6 +124,7 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(am2.bosses.orathion.EntityOrathion.class, "Orathion", 241, AMCore.instance, am2.bosses.orathion.EntityOrathion.RANGE, 20, false);
 		EntityRegistry.registerModEntity(am2.bosses.orathion.fight.EntityOrathionLimb.class, "OrathionLimb", 242, AMCore.instance, 320, 2, false);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.OrathionEvents());
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.entities.dryad.DryadEvents());
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.fight.OrathionFightEvents());
 		EntityRegistry.registerModEntity(am2.armor.water.EntityWaterCopy.class, "WaterOrbsCopy", 240, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
@@ -233,7 +234,8 @@ public class EntityManager implements IEntityManager{
 
 		initSpawnsForBiomeTypes(manaElementals, EnumCreatureType.monster, new Type[]{Type.BEACH, Type.SANDY, Type.FOREST, Type.SNOWY, Type.HILLS, Type.JUNGLE, Type.MAGICAL, Type.MOUNTAIN, Type.PLAINS, Type.SWAMP, Type.WASTELAND}, new Type[]{Type.END, Type.NETHER, Type.MUSHROOM});
 
-		initSpawnsForBiomeTypes(dryads, EnumCreatureType.creature, new Type[]{Type.BEACH, Type.FOREST, Type.MAGICAL, Type.HILLS, Type.JUNGLE, Type.MOUNTAIN, Type.PLAINS}, new Type[]{Type.END, Type.SNOWY, Type.MUSHROOM, Type.NETHER, Type.WASTELAND, Type.SWAMP, Type.SANDY, Type.DEAD, Type.WASTELAND});
+		// at home, in the Witchwood Forest, the biome itself has them
+		if (!AMCore.config.dryadsOnlyAtHome()) initSpawnsForBiomeTypes(dryads, EnumCreatureType.creature, new Type[]{Type.BEACH, Type.FOREST, Type.MAGICAL, Type.HILLS, Type.JUNGLE, Type.MOUNTAIN, Type.PLAINS}, new Type[]{Type.END, Type.SNOWY, Type.MUSHROOM, Type.NETHER, Type.WASTELAND, Type.SWAMP, Type.SANDY, Type.DEAD, Type.WASTELAND});
 
 		initSpawnsForBiomeTypes(hecates_nonHell, EnumCreatureType.monster, new Type[]{Type.BEACH, Type.SANDY, Type.FOREST, Type.SNOWY, Type.HILLS, Type.JUNGLE, Type.MAGICAL, Type.MOUNTAIN, Type.PLAINS, Type.SWAMP, Type.WASTELAND}, new Type[]{Type.END, Type.NETHER, Type.MUSHROOM});
 
