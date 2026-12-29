@@ -31,7 +31,7 @@ public class PlanetPressureTest {
 
     @Test public void impactAndPushHoldTheWholePoseForThreeTicks() throws Exception {
         Scene s = planet();
-        assertEquals(766, s.duration);
+        assertEquals(784, s.duration);
         assertEquals(662, s.sustain);
         assertTrue(at(s, 656).rootDrop > at(s, 653).rootDrop + 3);
         assertTrue(at(s, 693).rootDrop < at(s, 688).rootDrop - 3);
@@ -170,16 +170,16 @@ public class PlanetPressureTest {
         Scene s = planet();
         RigSample rig = new RigSample();
         Scene.Sample c = new Scene.Sample();
-        for (int t = 729; t < 756; t++) {
+        for (int t = 747; t < 774; t++) {
             s.sample(t, c);
             planted(at(s, t), rig);
             for (double[] point : rig.points) inFrame(c, s.stand, point, .88);
-            if (t < 740) continue;
+            if (t < 758) continue;
             assertTrue(rig.points[RigSample.KNEE][1] < .08);
             assertTrue(rig.points[RigSample.KNEE + RigSample.LEFT][1] > .2);
             assertTrue(rig.points[RigSample.HAND][1] > 0 && rig.points[RigSample.HAND][1] < .1);
         }
         for (Scene.Event event : s.events) if (event.type == Scene.Type.FADE)
-            assertTrue(event.t >= 756 || event.t + event.duration <= 729);
+            assertTrue(event.t >= 774 || event.t + event.duration <= 747);
     }
 }

@@ -2,7 +2,7 @@ package am2.cinematics.ritual;
 
 /**
  * A conta do planeta contra o Mana Shield, um tick por vez. Segurando sozinho, leva
- * oito segundos e três quartos da mana; cada amigo dando mana acelera pela metade.
+ * oito segundos e três quartos da mana; cada amigo que ajuda acelera pela metade.
  */
 final class ShieldContest {
     static final int SOLO_TICKS = 160;

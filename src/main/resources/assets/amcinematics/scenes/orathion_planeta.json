@@ -1,5 +1,5 @@
 {
-  "duration": 766,
+  "duration": 784,
   "letterbox": 0.12,
   "collide": false,
   "hideGear": true,
@@ -32,8 +32,9 @@
     {"t": 643, "cut": true, "air": 2.4, "ember": 1, "mote": "FFB468", "wind": [0.07, 0.05, -0.07]},
     {"t": 662, "shafts": 0, "vignette": 0.45},
     {"t": 697, "shadow": "0A1440", "light": "E8F6FF", "key": "CFE8FF", "rim": "7A5CFF", "cut": true, "air": 1, "ember": 0.8, "mote": "BFEAFF", "wind": [0, 0.2, 0]},
-    {"t": 729, "cut": true, "air": 1.6, "ember": 0.2, "mote": "FFE2B0", "wind": [0.006, -0.012, 0.004]},
-    {"t": 766}
+    {"t": 729, "cut": true, "blur": 0.3, "air": 2.2, "ember": 0.6, "mote": "BFEAFF", "wind": [0, 0.1, 0]},
+    {"t": 747, "cut": true, "air": 1.6, "ember": 0.2, "mote": "FFE2B0", "wind": [0.006, -0.012, 0.004]},
+    {"t": 784}
   ],
   "camera": [
     {"t": 0, "pos": [-22, 92, 52], "look": [0, 96, 100], "fov": 50},
@@ -57,10 +58,12 @@
     {"t": 250, "pos": [-70, 30, 96], "look": [0, 40, 205], "fov": 78, "ease": "easeOutCubic"},
     {"t": 251, "pos": [-58, 22, 128], "look": [0, 34, 236], "fov": 70, "cut": true},
     {"t": 282, "pos": [-40, 26, 140], "look": [0, 46, 290], "fov": 64, "ease": "inOut"},
-    {"t": 300, "pos": [-34, 24, 140], "look": [0, 80, 330], "fov": 70, "ease": "inOut"},
-    {"t": 314, "pos": [-30, 18, 120], "look": [0, 250, -30], "fov": 92, "ease": "inOut"},
-    {"t": 315, "pos": [-296, 60, -240], "look": [0, 340, -150], "fov": 108, "cut": true},
-    {"t": 356, "pos": [-262, 40, -250], "look": [0, 280, -150], "fov": 104, "ease": "inOut"},
+    {"t": 300, "pos": [-34, 24, 140], "look": [0, 110, 250], "fov": 72, "ease": "inOut"},
+    {"t": 314, "pos": [-30, 18, 120], "look": [-22.49, 263.79, 74.95], "fov": 84, "ease": "easeInOutQuint"},
+    {"t": 315, "pos": [40, 372, -130], "look": [39.61, 374.97, -129.77], "fov": 66, "cut": true, "roll": -6},
+    {"t": 335, "pos": [38, 366, -128], "look": [37.71, 368.98, -127.76], "fov": 70, "ease": "inOut", "roll": -2},
+    {"t": 346, "pos": [34, 344, -124], "look": [33.71, 341.08, -123.37], "fov": 58, "ease": "easeInOutQuint", "roll": 5},
+    {"t": 356, "pos": [30, 300, -120], "look": [29.71, 297.13, -119.18], "fov": 44, "ease": "inOut", "roll": 8},
     {"t": 357, "pos": [1.1, 1.35, -31.3], "look": [0, 1.5, -28], "fov": 50, "cut": true},
     {"t": 384, "pos": [0.7, 1.2, -30.6], "look": [0, 1.62, -28], "fov": 46, "ease": "inOut"},
     {"t": 406, "pos": [0.45, 1.1, -30.1], "look": [0, 1.72, -28], "fov": 34, "ease": "inOut"},
@@ -75,8 +78,8 @@
     {"t": 545, "pos": [1.5, 0.28, -31.7], "look": [0, 1.35, -28], "fov": 52, "cut": true},
     {"t": 549, "pos": [1.9, 0.25, -32.6], "look": [0, 1.6, -28], "fov": 68, "ease": "easeOutExpo"},
     {"t": 560, "pos": [1.7, 0.25, -33.0], "look": [0, 2.2, -28], "fov": 70, "ease": "inOut"},
-    {"t": 561, "pos": [-290, 96, -240], "look": [0, 330, -90], "fov": 96, "cut": true},
-    {"t": 586, "pos": [-270, 60, -262], "look": [0, 250, -86], "fov": 92, "ease": "inOut"},
+    {"t": 561, "pos": [-280, 230, -150], "look": [-30, 120, -40], "fov": 84, "cut": true},
+    {"t": 586, "pos": [-285, 190, -150], "look": [-10, 40, -40], "fov": 80, "ease": "inOut"},
     {"t": 587, "pos": [1.96, 0.64, -24.9], "look": [0, 0.92, -27.9], "fov": 49, "cut": true},
     {"t": 594, "pos": [1.9, 0.45, -25.14], "look": [0, 0.82, -27.83], "fov": 48, "ease": "inOut"},
     {"t": 600, "pos": [1.8, 0.48, -25], "look": [0, 1.03, -27.82], "fov": 51, "ease": "easeOutCubic"},
@@ -100,11 +103,13 @@
     {"t": 697, "pos": [-330, 66, -196], "look": [0, 110, -90], "fov": 90, "cut": true},
     {"t": 714, "pos": [-322, 60, -206], "look": [0, 190, -80], "fov": 92, "ease": "inOut"},
     {"t": 728, "pos": [-310, 52, -214], "look": [0, 370, -80], "fov": 92, "ease": "inOut"},
-    {"t": 729, "pos": [2.44, 0.52, -25.6], "look": [0, 0.8, -27.57], "fov": 52, "cut": true},
-    {"t": 736, "pos": [2.3, 0.39, -25.95], "look": [0, 0.61, -27.52], "fov": 48, "ease": "inOut"},
-    {"t": 740, "pos": [2.22, 0.27, -26.01], "look": [0, 0.46, -27.45], "fov": 52, "ease": "easeOutCubic"},
-    {"t": 743, "pos": [2.22, 0.27, -26.01], "look": [0, 0.46, -27.45], "fov": 52, "ease": "inOut"},
-    {"t": 766, "pos": [1.94, 0.25, -26.05], "look": [0, 0.48, -27.43], "fov": 47, "ease": "inOut"}
+    {"t": 729, "pos": [1.25, 0.2, -25.7], "look": [-0.1, 2.6, -28.6], "fov": 92, "cut": true, "roll": 5},
+    {"t": 746, "pos": [1.6, 0.24, -25.1], "look": [-0.1, 3.1, -28.9], "fov": 88, "ease": "inOut", "roll": 1},
+    {"t": 747, "pos": [2.44, 0.52, -25.6], "look": [0, 0.8, -27.57], "fov": 52, "cut": true},
+    {"t": 754, "pos": [2.3, 0.39, -25.95], "look": [0, 0.61, -27.52], "fov": 48, "ease": "inOut"},
+    {"t": 758, "pos": [2.22, 0.27, -26.01], "look": [0, 0.46, -27.45], "fov": 52, "ease": "easeOutCubic"},
+    {"t": 761, "pos": [2.22, 0.27, -26.01], "look": [0, 0.46, -27.45], "fov": 52, "ease": "inOut"},
+    {"t": 784, "pos": [1.94, 0.25, -26.05], "look": [0, 0.48, -27.43], "fov": 47, "ease": "inOut"}
   ],
   "pose": [
     {"t": 0, "w": 1, "head": -46, "tremor": 0.4, "waist": 0, "right": [0, 0, 8, -20], "left": [0, 0, -8, -20], "rightLeg": [0, 4, 0], "leftLeg": [0, 4, 0], "turn": 0, "ease": "inOut"},
@@ -166,13 +171,13 @@
     {"t": 696, "ease": "inOut"},
     {"t": 704, "tremor": 0.6, "rootDrop": 2.45, "waist": -2, "head": -52, "chestRoll": -3, "right": [-165, -3, -6, -15], "left": [-159, 5, 3, -22], "ease": "spring", "inertia": 0.4},
     {"t": 717, "rootDrop": 3.1, "waist": 9, "hipYaw": 9, "chestYaw": -15, "chestRoll": 4, "head": -41, "right": [-127, -5, 17, -37], "left": [-141, 7, -10, -25], "ease": "easeOutCubic", "delay": 0.3, "inertia": 0.5},
-    {"t": 729, "rootDrop": 3.8, "waist": 20, "hipYaw": 10, "chestYaw": -14, "chestRoll": 3, "move": [0, 0, 0.055], "head": -26, "right": [-87, -9, 15, -25], "left": [-102, 13, -14, -38], "tremor": 0.95, "ease": "inOut"},
-    {"t": 736, "rootDrop": 5.55, "waist": 43, "hipYaw": 7, "chestYaw": -11, "chestRoll": -6, "move": [0.018, 0, 0.08], "head": -11, "right": [-74, -6, 11, -17], "left": [-40, 13, -21, -52], "tremor": 1.25, "ease": "inOut", "delay": 0.19},
-    {"t": 740, "rootDrop": 6.0, "waist": 60, "hipYaw": 6, "chestYaw": -12, "chestRoll": -8, "move": [0.028, 0, 0.093], "head": 8, "right": [-62, -6, 9, -12], "left": [-12, 19, -24, -67], "tremor": 0, "ease": "easeOutCubic"},
-    {"t": 743, "ease": "inOut"},
-    {"t": 750, "waist": 58, "chestRoll": -7, "head": -4, "right": [-57, -6, 9, -16], "left": [-10, 16, -20, -73], "tremor": 0.32, "ease": "inOut"},
-    {"t": 757, "waist": 60, "chestRoll": -8, "head": 2, "right": [-61, -6, 9, -12], "left": [-11, 17, -23, -68], "ease": "inOut"},
-    {"t": 766, "rootDrop": 6.0, "waist": 56, "head": -18, "chestRoll": -5, "ease": "inOut", "right": [-55, -7, 9, -18], "left": [-15, 18, -21, -67]}
+    {"t": 747, "rootDrop": 3.8, "waist": 20, "hipYaw": 10, "chestYaw": -14, "chestRoll": 3, "move": [0, 0, 0.055], "head": -26, "right": [-87, -9, 15, -25], "left": [-102, 13, -14, -38], "tremor": 0.95, "ease": "inOut"},
+    {"t": 754, "rootDrop": 5.55, "waist": 43, "hipYaw": 7, "chestYaw": -11, "chestRoll": -6, "move": [0.018, 0, 0.08], "head": -11, "right": [-74, -6, 11, -17], "left": [-40, 13, -21, -52], "tremor": 1.25, "ease": "inOut", "delay": 0.19},
+    {"t": 758, "rootDrop": 6.0, "waist": 60, "hipYaw": 6, "chestYaw": -12, "chestRoll": -8, "move": [0.028, 0, 0.093], "head": 8, "right": [-62, -6, 9, -12], "left": [-12, 19, -24, -67], "tremor": 0, "ease": "easeOutCubic"},
+    {"t": 761, "ease": "inOut"},
+    {"t": 768, "waist": 58, "chestRoll": -7, "head": -4, "right": [-57, -6, 9, -16], "left": [-10, 16, -20, -73], "tremor": 0.32, "ease": "inOut"},
+    {"t": 775, "waist": 60, "chestRoll": -8, "head": 2, "right": [-61, -6, 9, -12], "left": [-11, 17, -23, -68], "ease": "inOut"},
+    {"t": 784, "rootDrop": 6.0, "waist": 56, "head": -18, "chestRoll": -5, "ease": "inOut", "right": [-55, -7, 9, -18], "left": [-15, 18, -21, -67]}
   ],
   "actors": [
     {"type": "planet", "meta": 0, "keys": [
@@ -190,16 +195,17 @@
       {"t": 225, "pos": [0, 1098, -80], "scale": 318},
       {"t": 234, "pos": [0, 1090, -80], "scale": 320, "blocks": 1, "heat": 0, "ease": "inOut"},
       {"t": 243, "pos": [0, 1080, -80], "heat": 0.6, "ease": "easeOutCubic"},
-      {"t": 315, "pos": [0, 1250, -80], "heat": 1, "crack": 0.14, "ease": "linear"},
-      {"t": 356, "pos": [0, 900, -80], "crack": 0.17, "ease": "linear"},
-      {"t": 406, "pos": [0, 870, -80], "ease": "linear"},
-      {"t": 452, "pos": [0, 700, -80], "crack": 0.24, "ease": "linear"},
-      {"t": 496, "pos": [0, 655, -80], "ease": "linear"},
-      {"t": 560, "pos": [0, 600, -80], "crack": 0.3, "ease": "linear"},
-      {"t": 561, "pos": [0, 592, -80], "ease": "linear"},
-      {"t": 586, "pos": [0, 500, -80], "ease": "linear"},
-      {"t": 588, "pos": [0, 494, -80], "yaw": -3, "crack": 0.34, "heat": 1, "ease": "linear"},
-      {"t": 616, "pos": [0, 432, -80], "open": 0, "heat": 1},
+      {"t": 290, "pos": [0, 1450, -80], "heat": 0.7, "ease": "inOut"},
+      {"t": 315, "pos": [0, 1230, -80], "heat": 1, "crack": 0.14, "ease": "linear"},
+      {"t": 356, "pos": [0, 800, -80], "crack": 0.17, "ease": "linear"},
+      {"t": 406, "pos": [0, 790, -80], "ease": "linear"},
+      {"t": 452, "pos": [0, 640, -80], "crack": 0.24, "ease": "linear"},
+      {"t": 496, "pos": [0, 622, -80], "ease": "linear"},
+      {"t": 560, "pos": [0, 560, -80], "crack": 0.3, "ease": "linear"},
+      {"t": 561, "pos": [0, 552, -80], "ease": "linear"},
+      {"t": 586, "pos": [0, 474, -80], "ease": "linear"},
+      {"t": 588, "pos": [0, 470, -80], "yaw": -3, "crack": 0.34, "heat": 1, "ease": "linear"},
+      {"t": 616, "pos": [0, 424, -80], "open": 0, "heat": 1},
       {"t": 634, "pos": [0, 395, -80], "open": 0.3, "ease": "inOut"},
       {"t": 637, "ease": "inOut"},
       {"t": 642, "pos": [0, 382, -80], "open": 0.52, "ease": "easeOutCubic", "heat": 0.55},
@@ -210,7 +216,8 @@
       {"t": 714, "pos": [0, 432, -80], "scale": 320, "open": 0.4, "ease": "inOut"},
       {"t": 718, "pos": [0, 462, -80], "scale": 320, "open": 0.3, "ease": "linear"},
       {"t": 728, "pos": [0, 620, -80], "ease": "linear"},
-      {"t": 752, "pos": [0, 1400, -80], "yaw": 20, "open": 0, "ease": "inOut"}
+      {"t": 746, "pos": [0, 900, -80], "ease": "linear"},
+      {"t": 770, "pos": [0, 1400, -80], "yaw": 20, "open": 0, "ease": "inOut"}
     ]},
     {"type": "skyrift", "color": "8A3DFF", "keys": [
       {"t": 250, "pos": [0, 60, 340], "reach": 0, "open": 0, "alpha": 1},
@@ -223,7 +230,7 @@
     ]},
     {"type": "home", "keys": [
       {"t": 0, "pos": [0, -112, -480], "scale": 240, "alpha": 1},
-      {"t": 766}
+      {"t": 784}
     ]},
     {"type": "colossus", "keys": [
       {"t": 0, "pos": [0, -40, 110], "yaw": 180, "planets": 1, "slump": 0.25, "mood": 0.3, "gazey": 26},
@@ -259,8 +266,8 @@
       {"t": 697},
       {"t": 700, "over": 0.1, "aimy": 30, "squeeze": -1, "grip": 0.8, "ease": "easeOutCubic"},
       {"t": 712, "grip": 0, "ease": "inOut"},
-      {"t": 730, "mood": 0.2},
-      {"t": 766, "grip": 0}
+      {"t": 748, "mood": 0.2},
+      {"t": 784, "grip": 0}
     ]},
     {"type": "strands", "keys": [
       {"t": 92, "pos": [0, 0, 0], "open": 0, "alpha": 1},
@@ -290,12 +297,7 @@
       {"t": 642, "open": 0, "alpha": 1},
       {"t": 661, "open": 1, "alpha": 0.75},
       {"t": 710},
-      {"t": 750, "alpha": 0, "ease": "inOut"}
-    ]},
-    {"type": "gift", "color": "FFFFFF", "keys": [
-      {"t": 656, "pos": [0, 0, 0], "alpha": 1},
-      {"t": 680},
-      {"t": 696, "alpha": 0}
+      {"t": 768, "alpha": 0, "ease": "inOut"}
     ]},
     {"type": "pages", "color": "FFD76A", "keys": [
       {"t": 664, "pos": [0, 2.6, -26], "scale": 0.3, "open": 0.2, "alpha": 0},
@@ -358,7 +360,7 @@
     {"t": 304, "type": "shake", "duration": 10, "strength": 0.9},
     {"t": 306, "type": "sound", "name": "arsmagica2:orathion.planet_near", "pitch": 0.75},
     {"t": 316, "type": "sound", "name": "arsmagica2:orathion.planet_near", "pitch": 0.7},
-    {"t": 318, "type": "shake", "duration": 38, "strength": 0.5},
+    {"t": 318, "type": "shake", "duration": 38, "strength": 0.9},
     {"t": 330, "type": "sound", "name": "arsmagica2:orathion.fall", "pitch": 0.6},
     {"t": 368, "type": "sound", "name": "arsmagica2:orathion.unravel", "pitch": 0.6},
     {"t": 384, "type": "sound", "name": "arsmagica2:orathion.far", "pitch": 0.8},
@@ -387,7 +389,6 @@
     {"t": 634, "type": "particles", "name": "cloud", "duration": 2, "count": 4, "pos": [0, 62, -80], "spread": [6, 0.2, 6], "velocity": [0, 0.1, 0]},
     {"t": 653, "type": "sound", "name": "arsmagica2:orathion.planet_hit"},
     {"t": 653, "type": "shake", "duration": 6, "strength": 1.45},
-    {"t": 653, "type": "fade", "from": 0.32, "to": 0, "duration": 2, "color": "DCF5FF"},
     {"t": 653, "type": "particles", "name": "cloud", "duration": 2, "count": 3, "pos": [-0.235, 0.04, -27.77], "spread": [0.1, 0.02, 0.08], "velocity": [-0.045, 0.015, 0.03]},
     {"t": 653, "type": "particles", "name": "cloud", "duration": 2, "count": 3, "pos": [0.245, 0.04, -28.17], "spread": [0.1, 0.02, 0.09], "velocity": [0.05, 0.018, -0.03]},
     {"t": 666, "type": "sound", "name": "arsmagica2:orathion.page"},
@@ -402,11 +403,17 @@
     {"t": 698, "type": "shake", "duration": 26, "strength": 1.85},
     {"t": 698, "type": "impact", "duration": 14, "stop": 3, "strength": 0.9, "pos": [0, 110, -90], "color": "BFEAFF"},
     {"t": 698, "type": "sound", "name": "arsmagica2:orathion.ward_surge", "pitch": 0.8},
-    {"t": 740, "type": "shake", "duration": 4, "strength": 0.54},
-    {"t": 740, "type": "particles", "name": "smoke", "pos": [0.265, 0.05, -27.82], "duration": 2, "count": 3, "spread": [0.08, 0.01, 0.07], "velocity": [0.04, 0.01, -0.06]},
-    {"t": 740, "type": "sound", "name": "step.stone", "pitch": 0.72},
-    {"t": 756, "type": "fade", "from": 0, "to": 1, "duration": 8, "color": "FFFFFF"},
-    {"t": 764, "type": "fade", "from": 1, "to": 1, "duration": 2, "color": "FFFFFF"}
+    {"t": 758, "type": "shake", "duration": 4, "strength": 0.54},
+    {"t": 758, "type": "particles", "name": "smoke", "pos": [0.265, 0.05, -27.82], "duration": 2, "count": 3, "spread": [0.08, 0.01, 0.07], "velocity": [0.04, 0.01, -0.06]},
+    {"t": 758, "type": "sound", "name": "step.stone", "pitch": 0.72},
+    {"t": 774, "type": "fade", "from": 0, "to": 1, "duration": 8, "color": "FFFFFF"},
+    {"t": 782, "type": "fade", "from": 1, "to": 1, "duration": 2, "color": "FFFFFF"},
+    {"t": 336, "type": "sound", "name": "arsmagica2:orathion.pull", "pitch": 0.7},
+    {"t": 346, "type": "shake", "duration": 12, "strength": 0.8},
+    {"t": 634, "type": "impact", "duration": 8, "stop": 1, "strength": 0.5, "pos": [0, 62, -80], "color": "FFC890"},
+    {"t": 653, "type": "impact", "duration": 12, "stop": 3, "strength": 0.7, "pos": [0, 40, -60], "color": "DCF5FF"},
+    {"t": 646, "type": "sound", "name": "arsmagica2:orathion.gather", "pitch": 0.7},
+    {"t": 730, "type": "sound", "name": "arsmagica2:orathion.far", "pitch": 1.1}
   ],
   "score": [
     {"t": 0, "name": "score.fall", "volume": 0.75},

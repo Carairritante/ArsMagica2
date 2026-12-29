@@ -7,6 +7,12 @@
 - **O planeta vem de cima**: ele ergue o planeta até o alto, e o mundo desce reto sobre a arena, em vez de vir das costas dele. Rebatido, volta para cima pelo mesmo caminho.
 - **A queda ganhou tempo**: são 13 segundos a mais entre a fuga e o escudo. O planeta cai em chamas, o jogador se vira e o vê, recua, olha para o próprio mundo e só então firma os pés e junta a mana no corpo para segurar.
 - **Cortes de câmera limpos**: em todas as cenas, o zoom do plano anterior sobrava por alguns quadros depois da troca. Agora a abertura vale na hora.
+- **O segundo jogador sustenta o escudo**: quem não tem magia própria contra o planeta não entrega mais mana a quem segura. Ele vê a tela quase se partir, ergue a mão e a escora com a própria força, no lugar em que está. Os outros continuam usando a magia deles: água, gelo, terra, natureza, ar, raio ou a segunda tela do veterano.
+- **O escudo por um fio**: em grupo, a tela racha, perde placas, falha e chove em lascas antes de cada amigo, e quem segura cede embaixo dela. A magia do amigo fecha as rachaduras a partir do ponto em que toca. Sozinho, é o próprio jogador quem se levanta e fecha a tela na segunda metade da disputa. É só imagem: a conta da disputa não mudou, e em grupo ela espera três segundos e meio antes do primeiro amigo.
+- **Todos juntos**: depois do último amigo, a câmera mostra o grupo inteiro segurando o mundo.
+- **A queda por outros olhos**: o planeta cresce até encher a tela por cima da câmera, e ela se vira para a arena, minúscula lá embaixo. Na descida seguinte a câmera cai ao lado dele.
+- **O toque e a devolução** ganharam quadro de impacto, e o planeta devolvido vai embora visto do chão, por cima do jogador. `orathion_planeta` tem 18 ticks a mais no fim, e as cenas `orathion_ajuda_*` passaram de 84 para 94.
+- O aviso do botão some depois que o jogador já está segurando; fica só a barra.
 - **O rosto de quem segura**: durante a sustentação e no empurrão final a câmera olha de cima, do lugar do planeta. De baixo, com a cabeça voltada para o alto, só se via o queixo.
 - **Um final com calma**: a mana dos planetas volta vista por cima do ombro de quem a devolveu, o último plano fica com o personagem e o planeta salvo, e a tela escurece. Depois dela há uma última cena curta, com o Orathion ferido e longe dali.
 - Toda cena que termina no escuro devolve a vista aos poucos, em vez de cortar para o jogo.

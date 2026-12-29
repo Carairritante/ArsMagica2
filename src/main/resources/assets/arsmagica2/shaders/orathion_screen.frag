@@ -1,5 +1,6 @@
 #version 120
 uniform vec4 uAt, uShape, uLook;   // look: strength, heat where it is pressed, damage, golden (the second screen, of a friend)
+uniform vec4 uMend;                // where a friend mends the screen: point, how far it went, strength
 varying vec3 vPos;
 varying vec2 vPlane;
 
@@ -19,7 +20,8 @@ void main() {
 	float front = max(0., uAt.w * uShape.y * uShape.z - dist);
 	float born = exp(-front * .24) * mix(1., .45, smoothstep(.92, 1., uShape.z));
 	// plates that break and leave holes
-	float hurt = uLook.z, gone = smoothstep(0., .12, hurt - .45 - .5 * luck);
+	float away = length(vPlane - uMend.xy) - uMend.z;
+	float hurt = uLook.z * (1. - uMend.w * (1. - smoothstep(-16., 2., away))), gone = smoothstep(0., .12, hurt - .45 - .5 * luck);
 	vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
 	float rim = pow(max(0., 1. - abs(dot(n, normalize(vPos)))), 2.5);
 	float wave = pow(.5 + .5 * sin(dist * .16 - t * .42), 10.), pulse = .75 + .25 * sin(t * .23 + luck * 6.28);
@@ -33,6 +35,7 @@ void main() {
 	c += blue * halo * (.16 + .22 * wave + .35 * touch);
 	c += blue * (.05 + .10 * wave + .24 * rim * (1. - .6 * touch) + .16 * touch * pulse);
 	c += vec3(.8, .95, 1.) * (seam * .38 + born * 1.25);
+	c += vec3(.72, .60, 1.) * uMend.w * exp(-abs(away) * .13) * (.55 + 1.6 * line + .8 * halo);
 	float k = uLook.x * (1. - gone), body = clamp(.05 + .20 * line + .16 * rim, 0., .5);
 	gl_FragColor = vec4(c * k, body * k);
 }

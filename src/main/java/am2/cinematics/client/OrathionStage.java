@@ -48,7 +48,6 @@ final class OrathionStage {
     /** Fim da manga do modelo do braço, em blocos na escala 1, com o pulso na origem. */
     private static final double SHOULDER_Y = -67, SHOULDER_RADIUS = 7.9;
     private static final int EDGE = 40, STRAND_STEPS = 36, DOME_RINGS = 15;
-    private static final int[] FRIENDS = { 0xFF5A78, 0xFFC23C, 0x5CFF8A, 0xC77DFF, 0x4DF0E0, 0xFF8AE0 };
     private static final int[] STRAND_COLORS = { 0xFFFFFF, 0xC77DFF, 0x7FE0FF, 0xE08CFF, 0x9FB4FF };
 
     private final Scene.ActorKey key = new Scene.ActorKey(), other = new Scene.ActorKey();
@@ -88,7 +87,7 @@ final class OrathionStage {
 
     static boolean owns(Scene.ActorType type) {
         return type.beyond() || type == Scene.ActorType.TEAR || type == Scene.ActorType.HAND
-                || type == Scene.ActorType.WARD || type == Scene.ActorType.GIFT || type == Scene.ActorType.PAGES;
+                || type == Scene.ActorType.WARD || type == Scene.ActorType.PAGES;
     }
 
 
@@ -178,8 +177,9 @@ final class OrathionStage {
                     friends(mc, scene, veil, time, anim, effort, ox, oy, oz, yaw);
                 }
                 if (place(veil, time, ox, oy, oz, yaw)) {
-                    screen.draw(offset, key.scale, key.open, key.alpha * (0.45 + 0.55 * effort.grip), key.get(Channel.MOOD),
-                            Math.min(1, key.get(Channel.CRACK) + effort.danger), anim, false,
+                    mend(effort.stress, yaw);
+                    screen.draw(offset, key.scale, key.open, key.alpha * (0.45 + 0.55 * effort.grip) * flicker(effort.stress.crisis, anim),
+                            key.get(Channel.MOOD), Math.min(1, key.get(Channel.CRACK) + effort.danger + .84 * effort.stress.crisis), anim, false,
                             effort.stress, effort.friends.isEmpty(), anim - time, time - scene.sustain);
                     goldScreen(scene, time, anim, effort);
                 }
@@ -245,7 +245,7 @@ final class OrathionStage {
 
     /** A segunda tela: abre com a pose do veterano, ou conforme o ator dela, nas cenas que o têm. */
     private void goldScreen(Scene scene, double time, double anim, Effort.View effort) {
-        double open = FriendSpells.golden(effort), alpha = key.alpha, wide = key.scale, hurt = 0;
+        double open = FriendSpells.golden(effort), alpha = .65 * key.alpha, wide = key.scale, hurt = 0;
         for (Scene.Actor a : scene.actors) {
             if (a.type != Scene.ActorType.WARD || a.meta != GOLD_WARD) continue;
             if (!a.sample(time, other)) return;
@@ -256,10 +256,25 @@ final class OrathionStage {
         if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide, open, alpha * 0.55, 0.35, hurt, anim, true, null, false, 0, 0);
     }
 
+    /** O lugar do remendo sai da marca do amigo para o plano da tela. */
+    private void mend(WardStress stress, float yaw) {
+        if (stress.mend < 0) return;
+        double[] at = new double[3];
+        Scene.rotate(new double[] { stress.mendX, 0, stress.mendZ }, yaw, at);
+        stress.mendX = at[0] - screen.surface.x();
+        stress.mendZ = at[2] - screen.surface.z();
+    }
+
+    /** Uma lâmpada prestes a queimar: a tela falha em trancos curtos, cada vez mais perto uns dos outros. */
+    static double flicker(double crisis, double anim) {
+        double beat = Math.sin(anim * 1.9) * Math.sin(anim * .73 + 1);
+        return 1 - .5 * crisis * crisis * FriendSpells.ramp(beat, .25, .6);
+    }
+
     /** As magias dos amigos, enquanto a tela existe. */
     private void friends(Minecraft mc, Scene scene, Scene.Actor veil, double time, double anim, Effort.View effort, double ox,
             double oy, double oz, float yaw) {
-        if (effort.friends.isEmpty() || !veil.sample(time, key)) return;
+        if (!veil.sample(time, key)) return;
         // Com o planeta partido não há mais o que escorar: as magias se desfazem e abrem a vista.
         double left = blockWorld(scene, time) == null ? 1 : 1 - FriendSpells.ramp(other.get(Channel.SPLIT), 60, 130);
         spells.place(key.scale, ox, oy, oz, yaw, anim, key.alpha * left);
@@ -269,6 +284,7 @@ final class OrathionStage {
             if (friend.role == FriendRole.VETERAN && !scene.second.isEmpty()) continue;
             spells.draw(mc, friend, friendPose, effort.partial, scene.stand);
         }
+        spells.shards(effort.stress.crisis, scene.stand);
         GL11.glDepthMask(true);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
     }
@@ -1139,7 +1155,6 @@ final class OrathionStage {
                 }
                 ward(actor, anim, effort);
             }
-            else if (actor.type == Scene.ActorType.GIFT) gifts(mc, scene, time, anim, effort, subject, partial, yaw);
             else if (actor.type == Scene.ActorType.PAGES) pages(anim);
         }
     }
@@ -1571,58 +1586,6 @@ final class OrathionStage {
 
     private static void add(Tessellator tess, double[] p) {
         tess.addVertex(p[0], p[1], p[2]);
-    }
-
-    /** A mana dos amigos: um fluxo da cor de cada um até as mãos de quem segura o escudo. */
-    private void gifts(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity subject,
-            float partial, float yaw) {
-        if (subject == null || !effort.helped()) return;
-        double[] hands = new double[3];
-        Pose.Key body = effort.body(scene, time, anim, pose);
-        Pose.hand(body, true, hands);
-        double[] target = atPalm(subject, partial, yaw, hands);
-        double brightest = 0;
-        additive();
-        for (int i = 0; i < effort.friends.size(); i++) {
-            Friends.Friend helper = effort.friends.get(i);
-            // Só quem não tem outra magia dá mana, e só depois da pose dele.
-            if (helper.role != FriendRole.MANA || !helper.giving || helper.age < Effort.CHANNEL) continue;
-            Entity friend = mc.theWorld.getEntityByID(helper.id);
-            if (friend == null || friend == subject) continue;
-            effort.cast.pose(helper, scene, time, effort.partial, anim, friendPose);
-            double[] palm = new double[3];
-            Pose.hand(friendPose, true, palm);
-            double[] from = atPalm(friend, partial, yaw, palm);
-            // O feixe abre no meio. Na volta ao mago, a cor cede espaço para a próxima ajuda.
-            double age = helper.at(effort.partial);
-            double light = key.alpha * FriendSpells.ramp(age, Effort.CHANNEL, Effort.CHANNEL + 5)
-                    * (1 - .76 * FriendSpells.ramp(age, Effort.REACTION - 3, FriendRole.ACT_TICKS));
-            brightest = Math.max(brightest, light);
-            int color = FRIENDS[(friend.getCommandSenderName().hashCode() + i & 0x7FFFFFFF) % FRIENDS.length];
-            double dx = target[0] - from[0], dz = target[2] - from[2], flat = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-            for (int thread = 0; thread < 3; thread++) {
-                double[][] line = new double[31][];
-                for (int s = 0; s <= 30; s++) {
-                    double u = s / 30.0, swell = Math.sin(Math.PI * u);
-                    double sway = swell * 0.78 * Math.sin(u * 9 - anim * 0.35 + thread * 2.1);
-                    line[s] = new double[] { from[0] + dx * u - dz / flat * sway,
-                            from[1] + (target[1] - from[1]) * u + swell * (0.7 + 0.35 * Math.cos(u * 8 - anim * 0.3 + thread * 2.1)),
-                            from[2] + dz * u + dx / flat * sway };
-                }
-                ribbon(line, 0.68, color, 52 * light, anim, thread, false);
-                ribbon(line, 0.16, thread == 0 ? 0xBFE8FF : color, 178 * light, anim, thread, true);
-            }
-            star(from, .34, color, (int) (150 * light));
-        }
-        if (brightest > 0) star(target, .29 + .04 * Math.sin(anim * 0.8), 0xBFE8FF, (int) (150 * brightest));
-        GL11.glDepthMask(true);
-    }
-
-    private static double[] atPalm(Entity e, float partial, float yaw, double[] palm) {
-        double[] at = seen(e, partial, 0), local = new double[3];
-        Scene.rotate(palm, yaw, local);
-        for (int n = 0; n < 3; n++) at[n] += local[n];
-        return at;
     }
 
     private static double[] seen(Entity e, float partial, double up) {

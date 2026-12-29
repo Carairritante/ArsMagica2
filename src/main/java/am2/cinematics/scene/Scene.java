@@ -75,7 +75,7 @@ public final class Scene {
     }
     public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING, IMPACT }
     public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
-        /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
+        /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, GIFT (só de roteiros antigos, não desenha nada) e páginas. */
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
         /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
         SKYRIFT, WINGS,

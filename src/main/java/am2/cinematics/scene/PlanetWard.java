@@ -3,6 +3,8 @@ package am2.cinematics.scene;
 /** Perfil da barreira e deslocamento do planeta, em blocos. Sem relógio ou estado acumulado. */
 public final class PlanetWard {
     public static final double RIM = 62, GOLD_GAP = 2.6;
+    /** Onde quem segura a tela fica, para a frente ou para trás do meio da arena. */
+    public static final double HOLDER = -28;
     // Inclui relevo e árvores no hemisfério inferior do mundo de blocos.
     private static final double TERRAIN = 13;
     private static final double REST_CLEARANCE = 5, SOLO_TICKS = 160;
@@ -63,6 +65,45 @@ public final class PlanetWard {
         camera.look[2] = -80;
         camera.fov = 88 - 6 * u;
         camera.roll = 5 - 10 * u;
+    }
+
+    /** Do chão, de frente: a tela se partindo em cima de quem a segura, antes de fechar no rosto. */
+    public static void breaking(Scene.Sample camera, double held) {
+        double u = Scene.Ease.IN_OUT.at(held / 18, null);
+        camera.pos[0] = 2.6 - .5 * u;
+        camera.pos[1] = .32;
+        camera.pos[2] = -23.4 - .7 * u;
+        camera.look[0] = -.2;
+        camera.look[1] = 2.4 - .7 * u;
+        camera.look[2] = HOLDER;
+        camera.fov = 86 - 6 * u;
+        camera.roll = 4;
+    }
+
+    /** Ele se levanta: a câmera recua e sobe com a luz que fecha a tela. */
+    public static void rally(Scene.Sample camera, double held) {
+        double u = Scene.Ease.IN_OUT.at(held / 34, null), rest = held / 78;
+        camera.pos[0] = -1.7 - 2.6 * u - .6 * rest;
+        camera.pos[1] = .42 + .3 * u;
+        camera.pos[2] = -25.3 + 3.4 * u;
+        camera.look[0] = 0;
+        camera.look[1] = 1.4 + 1.8 * u + .5 * rest;
+        camera.look[2] = HOLDER;
+        camera.fov = 66 + 20 * u;
+        camera.roll = -3 + 3 * u;
+    }
+
+    /** Todos juntos: de frente para o grupo, sobe do rosto deles até a tela inteira segurando o mundo. */
+    public static void together(Scene.Sample camera, double held) {
+        double u = Scene.Ease.IN_OUT.at(held / 80, null);
+        camera.pos[0] = -4.2 + 6.2 * u;
+        camera.pos[1] = .55 + 1.1 * u;
+        camera.pos[2] = -15.5 + 4 * u;
+        camera.look[0] = .4 * (1 - u);
+        camera.look[1] = 2.6 + 3 * u;
+        camera.look[2] = -27;
+        camera.fov = 74 + 12 * u;
+        camera.roll = -2 + 3 * u;
     }
 
     /** Volta lenta em torno do mago, quase no chão, com o mundo inteiro acima dele. Dura o quanto a disputa durar. */

@@ -85,8 +85,6 @@ public final class ClientDirector {
     private static final int PENDING_TIMEOUT = 100;
     /** Atraso tolerado para um som ainda tocar (a cena sempre chega alguns ticks depois). */
     private static final int LATE_SOUND_TICKS = 10;
-    /** De quanto em quanto tempo soa a mana que os amigos entregam. */
-    private static final int GIFT_TICKS = 30;
     /** Estes sons são estéreo e tocam no volume cheio. */
     private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
     /** Quanto a tela fica preta ao chegar à arena, se nenhuma cena começar antes. */
@@ -132,7 +130,8 @@ public final class ClientDirector {
         int demo = -1;
         /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
         final Effort effort = new Effort();
-        int giftAge;
+        /** Ticks seguidos com o botão apertado, para o aviso sair do caminho. */
+        int steady;
         final int[] reviewSoundDelay = new int[4];
         boolean freed, pressing;
         float partial;
@@ -366,6 +365,7 @@ public final class ClientDirector {
         contestSounds(active.effort.view(1));
         boolean pressing = mc.currentScreen == null && isDown(mc.gameSettings.keyBindUseItem.getKeyCode());
         // Repete de vez em quando, para uma mensagem perdida na troca de estado não travar ninguém.
+        active.steady = pressing ? active.steady + 1 : 0;
         if (pressing == active.pressing && active.holdAge % 10 != 1) return;
         active.pressing = pressing;
         Net.channel.sendToServer(new HoldMessage(active.session, pressing));
@@ -389,8 +389,6 @@ public final class ClientDirector {
     private void contestSounds(Effort.View effort) {
         OrathionSounds.loop("hold", SoloEffort.holdGain(active.held, effort.friends.isEmpty()), 1);
         wardSound(effort, active.held);
-        if (!effort.fed()) active.giftAge = 0;
-        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .19F, 1);
     }
 
     private static boolean isDown(int code) {
@@ -1100,7 +1098,7 @@ public final class ClientDirector {
                     if (active.sustaining()) {
                         Entity holder = active.world.getEntityByID(active.subject);
                         EffortOverlay.draw(mc, active.effort.view(event.renderTickTime), active.locked(), active.pressing,
-                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge);
+                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge, active.steady);
                     }
                     if (active.game != null) MinigameOverlay.draw(mc, active.game, event.renderTickTime);
                 }
@@ -1161,10 +1159,19 @@ public final class ClientDirector {
                 else face(p, time, age, SoloEffort.FACE + 8 + friend.age - Effort.REACTION + p.partial);
             } else lookAt(p, friend, (float) p.partial);
         } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
-            if (!p.effort.friends.all.isEmpty() || age >= SoloEffort.FACE_END) PlanetWard.orbit(sample, age);
+            if (p.effort.friends.unaided()) {
+                // Antes do primeiro amigo: a tela se partindo de ponta a ponta, e quem a segura cedendo embaixo dela.
+                if (age < 20) PlanetWard.skim(sample, 54 + age * 1.6);
+                else if (age < 44) PlanetWard.breaking(sample, age - 20);
+                else if (age < 90) face(p, time, age, SoloEffort.FACE + (age - 44) * 1.1);
+                else PlanetWard.orbit(sample, age);
+            } else if (p.effort.friends.together((float) p.partial) >= 0) PlanetWard.together(sample, p.effort.friends.together((float) p.partial));
+            else if (!p.effort.friends.all.isEmpty() || age >= 190) PlanetWard.orbit(sample, age);
             else if (age < 54) PlanetWard.crane(sample, age);
-            else if (age < SoloEffort.FACE) PlanetWard.skim(sample, age);
-            else face(p, time, age, age);
+            else if (age < 71) PlanetWard.skim(sample, 54 + (age - 54) * 1.8);
+            else if (age < SoloEffort.FACE) PlanetWard.breaking(sample, age - 71);
+            else if (age < 112) face(p, time, age, SoloEffort.FACE + (age - SoloEffort.FACE) * 1.2);
+            else PlanetWard.rally(sample, age - 112);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
@@ -1194,7 +1201,9 @@ public final class ClientDirector {
                 Effort.View effort = p.effortAt(p.partial);
                 double wave = effort.wave(p.scene, time, rehearsal ? clock : clock + p.partial);
                 sample.fov += 3.2 * wave;
-                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave);
+                double hit = effort.stress.mend < 0 ? 0 : Math.pow(1 - effort.stress.mend, 2);
+                sample.fov += 4 * hit;
+                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave + .34 * effort.stress.crisis + 1.5 * hit);
                 ScreenLook.quake(clock, sway);
                 yaw += strain * sway[0];
                 pitch += strain * sway[1];

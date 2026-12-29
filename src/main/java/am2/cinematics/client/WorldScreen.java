@@ -73,6 +73,8 @@ final class WorldScreen {
             set("uAt", x, y, z, wide);
             set("uShape", surface.depth(), gold ? .94 : 1, open, anim % 24000);
             set("uLook", alpha, heat, hurt, gold ? 1 : 0);
+            boolean mending = stress != null && stress.mend >= 0;
+            set("uMend", mending ? stress.mendX : 0, mending ? stress.mendZ : 0, mending ? mended(stress, wide) : -1, mending ? 1 - FriendSpells.ramp(stress.mend, .8, 1) : 0);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 8, 0L);
@@ -87,6 +89,12 @@ final class WorldScreen {
             GL20.glUseProgram(before);
             GL11.glPopAttrib();
         }
+    }
+
+    /** Até onde o remendo do amigo já chegou, em blocos a partir do lugar dele. */
+    private static double mended(WardStress stress, double wide) {
+        double u = stress.mend;
+        return 2.1 * wide * u * (.35 + .65 * u);
     }
 
     /** Sem GLSL a geometria e o contato continuam iguais, com anéis em vez de hexágonos. */
@@ -134,15 +142,25 @@ final class WorldScreen {
                 for (int j = 0; j < 16; j++) {
                     double a = Math.max(start, j / 16.), b = Math.min(length, (j + 1) / 16.);
                     if (b <= a) continue;
-                    double bend = .10 * Math.sin(13 * i + 4.7 * j);
-                    double next = .10 * Math.sin(13 * i + 4.7 * (j + 1));
+                    double jag = .10 + .09 * stress.crisis, bend = jag * Math.sin(13 * i + 4.7 * j);
+                    double next = jag * Math.sin(13 * i + 4.7 * (j + 1));
                     double aa = angle + bend + (next - bend) * (16 * a - j);
                     double ab = angle + bend + (next - bend) * (16 * b - j);
                     double ax = reach * a * Math.cos(aa), az = reach * a * Math.sin(aa);
                     double bx = reach * b * Math.cos(ab), bz = reach * b * Math.sin(ab);
-                    double width = wide * (.002 + .004 * damage) * (1 - .65 * a) * FriendSpells.ramp(damage, .025, .22);
-                    strip(t, x, y, z, wide, ax, az, bx, bz, width * 3, 0xFF5022, opacity * 80);
-                    strip(t, x, y, z, wide, ax, az, bx, bz, width, 0xFFCA82, opacity * 235);
+                    double left = stress.mend < 0 ? 1 : FriendSpells.ramp(Math.hypot(ax - stress.mendX, az - stress.mendZ) - mended(stress, wide), -4, 10);
+                    if (left <= 0) continue;
+                    double width = wide * (.002 + .004 * damage) * (1 - .55 * stress.crisis) * (1 - .65 * a) * FriendSpells.ramp(damage, .025, .22);
+                    strip(t, x, y, z, wide, ax, az, bx, bz, width * 3, 0xFF5022, opacity * 80 * left);
+                    strip(t, x, y, z, wide, ax, az, bx, bz, width, 0xFFCA82, opacity * 235 * left);
+                    // Por um fio, cada rachadura solta ramos curtos para os lados.
+                    double branch = FriendSpells.ramp(stress.crisis, .3 + .03 * j, .6 + .03 * j) * left;
+                    if (branch <= 0 || b < (j + 1) / 16.) continue;
+                    double out = reach * (.05 + .04 * Math.sin(5.1 * i + 2.3 * j)) * branch, to = ab + ((i + j) % 2 == 0 ? .8 : -.8);
+                    double cx = bx + out * Math.cos(to), cz = bz + out * Math.sin(to), dx = cx + .7 * out * Math.cos(ab), dz = cz + .7 * out * Math.sin(ab);
+                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * 1.8, 0xFF5022, opacity * 70 * branch);
+                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * .6, 0xFFCA82, opacity * 225 * branch);
+                    strip(t, x, y, z, wide, cx, cz, dx, dz, width * .4, 0xFFCA82, opacity * 210 * branch);
                 }
             }
         }

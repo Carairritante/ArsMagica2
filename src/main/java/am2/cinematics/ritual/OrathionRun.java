@@ -551,7 +551,7 @@ final class OrathionRun {
         Shield(Stage at, int sustain) {
             super(at);
             this.sustain = sustain;
-            this.acts = new FriendActs(cast.size(), roles.contains(FriendRole.VETERAN));
+            this.acts = new FriendActs(cast.size(), roles.contains(FriendRole.VETERAN), FriendActs.ALONE_TICKS);
         }
 
         @Override

@@ -7,7 +7,7 @@ import java.util.Locale;
  * O nome da cena dele é "orathion_ajuda_" mais {@link #title}.
  */
 public enum FriendRole {
-    /** Qualquer magia sem papel próprio: a mana dele vai para quem segura a tela. */
+    /** Qualquer magia sem papel próprio: ergue a mão e sustenta a tela com a própria força. */
     MANA("mana"),
     /** Esfriam as rachaduras: o planeta pesa menos e o escudo gasta menos mana. */
     WATER("agua"), ICE("gelo"),
@@ -29,7 +29,7 @@ public enum FriendRole {
     };
     public static final int MAX_GUESTS = MARKS.length;
     /** Duração da cena de cada um, em que a câmera mostra a pose e a magia. */
-    public static final int ACT_TICKS = 84;
+    public static final int ACT_TICKS = 94;
 
     public final String title;
 

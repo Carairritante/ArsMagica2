@@ -3,19 +3,21 @@ package am2.cinematics.client;
 import am2.cinematics.network.EffortMessage;
 import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.PlanetPressure;
+import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 
 /** O esforço contra o planeta neste cliente: segue o servidor aos poucos, sem dar saltos. */
 final class Effort {
-    static final int REACTION = FriendRole.ACT_TICKS - 16;
-    static final int CHANNEL = 20;
+    static final int REACTION = FriendRole.ACT_TICKS - 26;
     // Dois ticks de carga no plano de reação antes de o mago sentir a ajuda.
     static final int RELIEF = REACTION + 2;
 
     static final class View {
         /** Quanto o planeta já cedeu, quanto falta para cair e a força do escudo agora, de 0 a 1. */
         double push, danger, grip = 1, support, pulse;
+        /** Quanto quem segura se volta para o amigo que chegou, de -1 a 1 (o lado dele). */
+        double beside;
         final WardStress stress = new WardStress();
         /** Os amigos em cena; vazio se não há nenhum. */
         java.util.List<Friends.Friend> friends = java.util.Collections.emptyList();
@@ -29,10 +31,14 @@ final class Effort {
         }
 
         void follow(View previous, double targetPush, double targetDanger, double targetGrip) {
+            follow(previous, targetPush, targetDanger, targetGrip, 0);
+        }
+
+        void follow(View previous, double targetPush, double targetDanger, double targetGrip, double crisis) {
             push = previous.push + (targetPush - previous.push) * FOLLOW;
             danger = previous.danger + (targetDanger - previous.danger) * FOLLOW;
             grip = previous.grip + (targetGrip - previous.grip) * (targetGrip < previous.grip ? .35 : FOLLOW);
-            stress.follow(previous.stress, grip, danger, support);
+            stress.follow(previous.stress, grip, danger, support, crisis);
         }
 
         void interpolate(View a, View b, double u) {
@@ -52,7 +58,14 @@ final class Effort {
             if (held <= 0 || released >= 9) return out;
             if (PlanetPressure.planted(out)) {
                 double wave = wave(scene, time, anim);
-                PlanetPressure.apply(out, held, released, danger, grip, push, support, pulse, wave);
+                // Por um fio, ele cede como se estivesse perdendo, com a ajuda que já tem ou não.
+                double crisis = stress.crisis;
+                PlanetPressure.apply(out, held, released, Math.max(danger, .95 * crisis), grip, push * (1 - .8 * crisis),
+                        support * (1 - crisis), pulse, wave);
+                // O tronco se volta para quem acabou de chegar com a ajuda.
+                out.chestYaw += 8 * beside;
+                out.hipYaw += 4 * beside;
+                out.headYaw += 24 * beside;
                 if (friends.isEmpty()) SoloEffort.brace(out, held, released, danger, grip, wave);
             } else if (released == 0) {
                 // Roteiros locais anteriores, sem alvos para as solas.
@@ -70,12 +83,6 @@ final class Effort {
             return out;
         }
 
-        /** Algum amigo está dando mana agora. */
-        boolean fed() {
-            for (Friends.Friend friend : friends) if (friend.giving && friend.role == FriendRole.MANA) return true;
-            return false;
-        }
-
         /** Algum amigo está ajudando agora. */
         boolean helped() {
             for (Friends.Friend friend : friends) if (friend.giving) return true;
@@ -88,6 +95,8 @@ final class Effort {
     private final View now = new View(), before = new View(), out = new View();
     private double push, danger, grip = 1;
     private boolean released;
+    /** Ticks desde que quem segura sozinho fechou a tela de novo, ou -1. */
+    private int rally = -1;
     final Friends friends = new Friends();
 
     void receive(EffortMessage message) {
@@ -105,6 +114,9 @@ final class Effort {
             support = 1;
             if (friend.age < FriendRole.ACT_TICKS - 4) pulse = 1;
         }
+        boolean solo = friends.all.isEmpty();
+        rally = solo && WardCrisis.rallied(push) ? rally + 1 : -1;
+        if (rally >= 0 && rally < WardCrisis.MEND) pulse = 1;
         before.support = now.support;
         before.pulse = now.pulse;
         now.support += (support - now.support) * FOLLOW;
@@ -113,7 +125,7 @@ final class Effort {
         before.push = now.push;
         before.danger = now.danger;
         before.grip = now.grip;
-        now.follow(before, push, danger, grip);
+        now.follow(before, push, danger, grip, solo ? WardCrisis.alone(push) : WardCrisis.target(friends.all, push));
     }
 
     View view(float partial) {
@@ -126,6 +138,17 @@ final class Effort {
         out.friends = friends.all;
         out.cast = friends;
         out.partial = frame;
+        out.beside = friends.beside(frame);
+        Friends.Friend mending = WardCrisis.mending(friends.all);
+        out.stress.mend = mending == null ? -1 : (mending.at(frame) - WardCrisis.holds(mending.role)) / WardCrisis.MEND;
+        if (mending != null) {
+            out.stress.mendX = mending.mark[0];
+            out.stress.mendZ = mending.mark[1];
+        } else if (rally >= 0 && rally < WardCrisis.MEND) {
+            out.stress.mend = (rally + frame) / WardCrisis.MEND;
+            out.stress.mendX = 0;
+            out.stress.mendZ = PlanetWard.HOLDER;
+        }
         return out;
     }
 }

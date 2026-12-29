@@ -172,6 +172,32 @@ final class Friends {
         return null;
     }
 
+    /** De que lado de quem segura está o amigo que acabou de ajudar, e quanto isso ainda chama a atenção. */
+    double beside(float partial) {
+        Friend friend = onStage();
+        if (friend == null || !friend.giving) return 0;
+        double age = friend.at(partial);
+        return Math.signum(friend.mark[0]) * SoloEffort.ease(age, Effort.RELIEF, Effort.RELIEF + 7)
+                * (1 - SoloEffort.ease(age, FriendRole.ACT_TICKS - 8, FriendRole.ACT_TICKS));
+    }
+
+    /** Ticks desde que o último amigo terminou a cena dele, ou -1 se ainda falta alguém ou alguém está em cena. */
+    double together(float partial) {
+        double since = Double.MAX_VALUE;
+        for (Friend friend : all) {
+            if (friend.id == -1) continue;
+            if (friend.age < FriendRole.ACT_TICKS) return -1;
+            since = Math.min(since, friend.at(partial) - FriendRole.ACT_TICKS);
+        }
+        return since == Double.MAX_VALUE ? -1 : since;
+    }
+
+    /** Há amigos, e nenhum começou a ajudar ainda. */
+    boolean unaided() {
+        for (Friend friend : all) if (friend.age >= 0) return false;
+        return !all.isEmpty();
+    }
+
     /** A cena da magia dele, ou nulo se o arquivo está com erro. */
     Scene act(FriendRole role) {
         if (!acts.containsKey(role)) {

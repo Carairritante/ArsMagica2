@@ -58,6 +58,20 @@ public class FriendActsTest {
     }
 
     @Test
+    public void quemComecouSeguraSozinhoAntesDoPrimeiro() {
+        FriendActs acts = new FriendActs(2, false, FriendActs.ALONE_TICKS);
+        run(acts, FriendActs.ALONE_TICKS, true, true);
+        assertEquals(-1, acts.age(0));
+        // Com ajuda a caminho o planeta espera; sem ninguém, a disputa segue.
+        assertFalse(acts.done());
+        run(acts, 1, true, true);
+        assertEquals(0, acts.age(0));
+        FriendActs nobody = new FriendActs(2, false, FriendActs.ALONE_TICKS);
+        run(nobody, 5, false, false);
+        assertTrue(nobody.done());
+    }
+
+    @Test
     public void quatorzeConvidadosUsamQuatroGruposEUmVeterano() {
         assertEquals(14, FriendRole.MAX_GUESTS);
         for (int count = 1; count <= FriendRole.MAX_GUESTS; count++) {

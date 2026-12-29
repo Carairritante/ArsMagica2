@@ -104,7 +104,7 @@ O roteiro de 442 ticks mantém a disputa no tick 338. O tempo que o jogador leva
 1. Confira se o JSON local contém a chave de apoio dos pés no tick 268. A instalação preserva roteiros editados. Se a cópia descartável usar uma cena antiga, guarde o arquivo fora da pasta de cenas e reinicie para instalar o roteiro do JAR.
 2. Em Criativo solo sem LAN, examine o trecho 319–372 com `/amdiretor planeta 319`. Compare 332 e 335 com **G**, **Y**, **V** e **N**. O diretor percorre o roteiro sem a disputa.
 3. Com permissão de operador, use `/orathion treino planeta`. Ao aparecer a instrução, segure **Usar item**, solte por cerca de um segundo e volte a segurar até concluir. Confira se o corpo cede e se recupera sem escorregar.
-4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira o fluxo entre as palmas e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.
+4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira se a tela quase se parte antes de cada amigo, se a magia dele a fecha e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.
 
 ## Etapa 5 · Corte do veterano
 

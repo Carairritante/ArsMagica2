@@ -1,5 +1,5 @@
 {
-  "duration": 84,
+  "duration": 94,
   "letterbox": 0.12,
   "collide": false,
   "hideGear": true,
@@ -8,7 +8,7 @@
     {"t": 22, "pos": [2.2, 0.6, 4], "look": [0, 1.3, 0], "fov": 60, "ease": "inOut"},
     {"t": 35, "pos": [2, 0.5, 3.4], "look": [0, 0.8, 0], "fov": 60, "ease": "inOut"},
     {"t": 36, "pos": [-2.2, 0.6, -4], "look": [2.6, 2.4, 6], "fov": 84, "cut": true},
-    {"t": 84, "pos": [-3.2, 0.8, -5.4], "look": [3.4, 4.6, 8], "fov": 90, "ease": "inOut"}
+    {"t": 94, "pos": [-3.2, 0.8, -5.4], "look": [3.4, 4.6, 8], "fov": 90, "ease": "inOut"}
   ],
   "pose": [
     {"t": 0, "head": -6, "waist": 0, "right": [-20, 0, 12, -30], "left": [-20, 0, -12, -30], "rightLeg": [-8, 6, 10], "leftLeg": [8, 6, 6], "w": 1, "tremor": 0.2, "lift": 0},
@@ -18,7 +18,7 @@
     {"t": 36, "head": 34, "waist": 66, "tremor": 3, "ease": "inOut"},
     {"t": 56, "head": -20, "waist": 24, "right": [-58, 0, 18, -92], "left": [-58, 0, -18, -92], "rightLeg": [-48, 10, 66], "leftLeg": [-30, 10, 52], "ease": "inOut"},
     {"t": 70, "head": -46, "waist": 10, "right": [-104, 0, 20, -84], "left": [-104, 0, -20, -84], "rightLeg": [-30, 12, 40], "leftLeg": [-18, 12, 30], "tremor": 1.6, "ease": "inOut"},
-    {"t": 84, "ease": "inOut"}
+    {"t": 94, "ease": "inOut"}
   ],
   "events": [
     {"t": 1, "type": "sound", "name": "arsmagica2:guardian.earth.gather"},
