@@ -93,8 +93,10 @@ public class SpellHelper{
 						}
 						component.spawnParticles(world, blockX, blockY, blockZ, caster, caster, world.rand, color);
 					}
-					if (consumeMBR)
+					if (consumeMBR){
 						SpellUtils.instance.doAffinityShift(caster, component, stageShape, mana);
+						am2.progression.NewMix.worked(caster, component, components);
+					}
 				}
 			}
 		}
@@ -147,8 +149,10 @@ public class SpellHelper{
 						}
 						component.spawnParticles(world, target.posX, target.posY + target.getEyeHeight(), target.posZ, caster, target, world.rand, color);
 					}
-					if (shiftAffinityAndXP)
+					if (shiftAffinityAndXP){
 						SpellUtils.instance.doAffinityShift(caster, component, stageShape, mana);
+						am2.progression.NewMix.worked(caster, component, components);
+					}
 				}
 			}
 		}
@@ -174,6 +178,8 @@ public class SpellHelper{
 	private boolean canApplyToEntity(ItemStack stack, EntityLivingBase caster, World world, Entity target){
 		// Custom NPCs are untouched by spells (checked here, not in applyStageToEntity, which addons transform).
 		if (SpellImmunity.protects(target)) return false;
+		// Healing or shielding somebody who fights a Guardian is fighting it too (here for the same reason).
+		if (target instanceof EntityPlayer) am2.bosses.GuardianCredit.helped(caster, target);
 		if (SpellUtils.instance.getModifiedInt_Add(SpellModifiers.KEYSTONE_REC, stack, caster, target, world, 0) != 0 && target instanceof EntityPlayer && caster instanceof EntityPlayer) {
 			long casterKey = -1;
 			long targetKey = -1;

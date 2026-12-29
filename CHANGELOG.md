@@ -1,5 +1,20 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
+
+- **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.
+- **Vitória dividida**: o Guardião conta para todos que lutaram (três golpes ou ajuda), não só para quem deu o último golpe.
+- **Primeira vez**: vencer cada Guardião, completar a Fusão do Mundo e aprender magias Prata e Douradas dão XP uma vez por jogador (no máximo três níveis de uma vez; a sobra vira inspiração, que dobra o XP das magias).
+- **Combinação nova**: na primeira vez que dois ou mais efeitos funcionam juntos em uma magia, o mago ganha 10% do XP do nível em que está, até cinco vezes por dia. O Compêndio mostra quantas já foram no dia.
+- **Pontos vermelhos** continuam depois do nível 50: um a cada quatro níveis, até o 98.
+- **Recuperação de mana** melhora com o nível, de 90 segundos no começo para 60 no 99. Antes o nível não mudava nada.
+- **Volta do End**: nível, pontos, magias e itens da fenda conquistados lá não se perdem mais. Reiniciar o servidor entre morrer e renascer também não apaga mais nada.
+- **Jornada**: cada passo só acende quando é feito de verdade, mostra o que falta e pode virar o seu objetivo. As dicas de alguns Guardiões, que contradiziam os rituais, foram corrigidas.
+- **Patentes** por façanha: Aprendiz, Mago, Mestre Arcano, Arquimago e Ascendente, no Compêndio.
+- **Mão do Colosso** não estava na árvore de habilidades e não podia ser aprendida. Agora está.
+- **Douradas em etapas**: abrem no nível 60 com metade da força, passam a três quartos no 75 e ficam inteiras no 90 (Tornado até F2, F4 e F5). Os outros requisitos não mudam. O Arsenal dos Reis também cansa menos enquanto cresce, porque inteiro passava do limite de um mago do 60. Para voltar à regra antiga, só no 90: `Golden_In_Stages=false`.
+- **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
+
 ## CR-47 — 29/12/2026 (o Orathion joga o planeta e foge)
 
 - **O sacrifício**: para jogar o planeta, ele entrega os quatro braços. Eles racham, queimam das mãos até o ombro e viram as mãos de mana que empurram o planeta.

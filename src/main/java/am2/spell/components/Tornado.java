@@ -350,7 +350,7 @@ public class Tornado implements ISpellComponent{
 		// Searching later stages here lets an unexecuted component modify this cast.
 		int stage = 0;
 		int[] modCounts = inspectTierModifiers(stack, stage);
-		int fujitaTier = computeFujitaTier(modCounts[0], modCounts[1], modCounts[2], modCounts[3]);
+		int fujitaTier = am2.progression.GoldenStage.tornado(caster, computeFujitaTier(modCounts[0], modCounts[1], modCounts[2], modCounts[3]));
 
 		double modifiedRadius = SpellUtils.instance.getModifiedDouble_Add(7.0D, stack, caster, target, world, stage, SpellModifiers.RADIUS);
 		double modifiedDamage = SpellUtils.instance.getModifiedDouble_Mul(7.0D, stack, caster, target, world, stage, SpellModifiers.DAMAGE);

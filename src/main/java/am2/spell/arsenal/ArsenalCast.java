@@ -39,7 +39,7 @@ final class ArsenalCast {
 		SpellRequirements requirements = SpellUtils.instance.getSpellRequirements(spell, player);
 		ManaCostEvent cost = new ManaCostEvent(spell, player, requirements.manaCost, requirements.burnout);
 		MinecraftForge.EVENT_BUS.post(cost);
-		float mana = (float)(cost.manaCost * power), burnout = (float)(cost.burnout * power);
+		float mana = (float)(cost.manaCost * power), burnout = exhaustion(player, cost.burnout * power);
 		SpellCastingEvent.Pre event = new SpellCastingEvent().new Pre(spell, (ItemSpellBase)spell.getItem(), player, mana, burnout, false);
 		OURS.set(1);
 		try {
@@ -50,15 +50,21 @@ final class ArsenalCast {
 		return SpellUtils.instance.casterHasMana(player, mana) ? null : "mana";
 	}
 
+	/** While the spell still grows it tires less too: whole, it is more than a mage of level 60 can take. */
+	private static float exhaustion(EntityPlayerMP player, double whole){
+		return (float)(whole * am2.progression.GoldenStage.power(player));
+	}
+
 	/** Pays for the spell, or for the part of it that goes off. */
 	private static void charge(EntityPlayerMP player, ItemStack stack, double power){
 		ItemStack spell = parsed(stack);
 		SpellRequirements requirements = SpellUtils.instance.getSpellRequirements(spell, player);
 		ManaCostEvent cost = new ManaCostEvent(spell, player, requirements.manaCost, requirements.burnout);
 		MinecraftForge.EVENT_BUS.post(cost);
-		float mana = (float)(cost.manaCost * power), burnout = (float)(cost.burnout * power);
+		float mana = (float)(cost.manaCost * power), burnout = exhaustion(player, cost.burnout * power);
 		ExtendedProperties.For(player).deductMana(mana);
 		ExtendedProperties.For(player).addBurnout(burnout);
+		am2.progression.MageXp.cast(player, am2.spell.SkillManager.instance.getSkill("Arsenal"), mana);
 		MinecraftForge.EVENT_BUS.post(new SpellCastingEvent().new Post(spell, (ItemSpellBase)spell.getItem(), player, mana, burnout, false, SpellCastResult.SUCCESS));
 	}
 

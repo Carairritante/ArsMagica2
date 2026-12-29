@@ -10,6 +10,7 @@ import am2.api.spell.enums.SkillPointTypes;
 import am2.api.spell.enums.SpellModifiers;
 import am2.playerextensions.ExtendedProperties;
 import am2.playerextensions.SkillData;
+import am2.progression.GoldenStage;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -20,13 +21,14 @@ import java.util.ArrayList;
 
 public class SpellUnlockManager{
 
-	public static final int GOLDEN_MIN_MAGIC_LEVEL = 90;
+	/** Where a Golden spell is whole, and what opens it unless the server lets them grow ({@link GoldenStage}). */
+	public static final int GOLDEN_MIN_MAGIC_LEVEL = GoldenStage.FULL;
 	public static final int GOLDEN_MIN_SILVER_SKILLS = 1;
 
 	private ArrayList<UnlockEntry> entries;
 
 	public static boolean meetsGoldenEndgameRequirements(int magicLevel, int knownSilverInTree, boolean requiredGuardiansDefeated){
-		return magicLevel >= GOLDEN_MIN_MAGIC_LEVEL
+		return magicLevel >= GoldenStage.firstLevel()
 				&& knownSilverInTree >= GOLDEN_MIN_SILVER_SKILLS
 				&& requiredGuardiansDefeated;
 	}
@@ -185,8 +187,8 @@ public class SpellUnlockManager{
 						ChatComponentTranslation header = new ChatComponentTranslation("am2.spell.goldenLockedHeader", SkillManager.instance.getDisplayName(unlock));
 						header.getChatStyle().setColor(EnumChatFormatting.GOLD);
 						player.addChatMessage(header);
-						if (magicLevel < GOLDEN_MIN_MAGIC_LEVEL){
-							ChatComponentTranslation reqLvl = new ChatComponentTranslation("am2.spell.goldenReqLevel", GOLDEN_MIN_MAGIC_LEVEL, magicLevel);
+						if (magicLevel < GoldenStage.firstLevel()){
+							ChatComponentTranslation reqLvl = new ChatComponentTranslation("am2.spell.goldenReqLevel", GoldenStage.firstLevel(), magicLevel);
 							reqLvl.getChatStyle().setColor(EnumChatFormatting.RED);
 							player.addChatMessage(reqLvl);
 						}
@@ -214,6 +216,11 @@ public class SpellUnlockManager{
 					ChatComponentTranslation msg = new ChatComponentTranslation("am2.spell.goldenUnlock", SkillManager.instance.getDisplayName(unlock));
 					msg.getChatStyle().setColor(EnumChatFormatting.GOLD);
 					player.addChatMessage(msg);
+					if (GoldenStage.power(player) < 1F){
+						ChatComponentTranslation young = new ChatComponentTranslation("am2.progress.goldenYoung", Math.round(GoldenStage.power(player) * 100), GoldenStage.FULL);
+						young.getChatStyle().setColor(EnumChatFormatting.YELLOW);
+						player.addChatMessage(young);
+					}
 					if (player instanceof net.minecraft.entity.player.EntityPlayerMP){
 						String skillKey = SkillManager.instance.getSkillName(unlock);
 						if (skillKey != null && !skillKey.isEmpty()){
