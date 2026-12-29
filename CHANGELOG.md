@@ -12,6 +12,13 @@
 - Configurações novas: `Dryads_Only_In_Ars_Biomes`, `Dryads_Grow_Plants` e `Dryads_Harvest`.
 - A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png`, `dryad_face_shut.png` e `dryad_face_angry.png`, todas geradas com o modelo por `tools/guardians/dryad.py`.
 
+## CR-47 — 29/12/2026 (Tornado gigante)
+
+- **Duas vezes e meia maior no F5**: 375 blocos de altura (eram 150), raio de 75 (era 32) e nuvem de uns 540 de largura. As outras categorias também crescem: F1 60 de altura e raio 8, F2 95 e 14, F3 150 e 25, F4 245 e 44. O dano e a sucção acompanham o raio; o dano por golpe, a mana e a exaustão não mudam.
+- **Um pouco mais destrutivo**: arranca mais blocos por segundo e alcança mais longe. Continua em um chunk por vez, para não refazer mais pedaços do terreno.
+- O funil gira mais devagar quanto maior, os destroços crescem com ele, e dá para ficar dentro do olho e ver a parede por dentro. O conjurador não sofre dano de queda perto do próprio Tornado.
+- Conjurações do mesmo dono a até 45 blocos de um F5 alimentam o mesmo Tornado, em vez de empilhar vários. Ele é visto de até 560 blocos, e o som agora alcança conforme o tamanho (cerca de 240 blocos no F5). O Tornado do Orathion continua do mesmo tamanho.
+
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
 - **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.

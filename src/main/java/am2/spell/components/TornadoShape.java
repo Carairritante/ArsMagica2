@@ -13,7 +13,10 @@ public final class TornadoShape {
 	public static final double CLOUDS = 0.34;
 
 	private static final int[] FORMATION = {60, 80, 100, 130, 160};
-	private static final double[] HEIGHT = {46, 62, 84, 114, 150};
+	private static final double[] HEIGHT = {60, 95, 150, 245, 375};
+	private static final int[] ATTEMPTS = {62, 86, 112, 140, 165}, BUDGET = {40, 66, 110, 175, 260};
+	/** The widest a storm may be, with everything that makes it grow. */
+	public static final float WIDEST = 90.0f;
 
 	private TornadoShape() {}
 
@@ -28,13 +31,24 @@ public final class TornadoShape {
 		int a = Math.min(3, (int) t);
 		double k = t - a, table = HEIGHT[a] + (HEIGHT[a + 1] - HEIGHT[a]) * k;
 		double least = Tornado.getTierMinRadius(a + 1) + (Tornado.getTierMinRadius(a + 2) - Tornado.getTierMinRadius(a + 1)) * k;
-		return radius < least ? table * Math.max(0.5, radius / least) : table + (radius - least) * 1.2;
+		return radius < least ? table * Math.max(0.2, radius / least) : table + (radius - least) * 1.2;
 	}
 
 	/** How high it carries its victims before throwing them. */
-	public static double liftHeight(int tier, double radius) { return 26.0 + tier * 7.5 + radius * 1.25; }
+	public static double liftHeight(int tier, double radius) { return 26.0 + tier * 7.5 + radius; }
 
 	public static double cloudRadius(double radius) { return 22.0 + radius * 3.3; }
+
+	/** How far from the centre the wind still pulls. */
+	public static double pullRadius(int tier, double radius) { return radius * 1.38 + 4.0 * (tier - 1); }
+
+	/** Columns it looks at, and blocks it may change, in each cycle of 2 ticks. */
+	public static int attempts(int tier) { return ATTEMPTS[index(tier)]; }
+
+	public static int budget(int tier) { return BUDGET[index(tier)]; }
+
+	/** Casts of one owner this near to each other feed the same storm. */
+	public static double mergeRange(double radius) { return Math.max(14.0, radius * 0.6); }
 
 	/** 0 to 1 over the formation, 1 from the touchdown on. */
 	public static double formed(int age, int formation) {
@@ -54,7 +68,7 @@ public final class TornadoShape {
 	}
 
 	/** Blocks it must tear up to rise one category over the one it was cast with: some 5 s on open ground. */
-	public static int hunger(int tier) { return 300 + 1650 * tier; }
+	public static int hunger(int tier) { return 400 + 2200 * tier; }
 
 	public static double smooth(double x) {
 		double k = Math.max(0, Math.min(1, x));
