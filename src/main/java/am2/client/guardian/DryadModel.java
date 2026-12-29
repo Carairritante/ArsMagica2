@@ -75,6 +75,11 @@ public final class DryadModel extends ModelBase{
 				}
 			}
 		}
+		for (GuardianModel.Quad quad : model.quads){
+			if (quad.bone != bone) continue;
+			t.setNormal((float)quad.nx, (float)quad.ny, (float)quad.nz);
+			for (double[] c : quad.corners) t.addVertexWithUV(c[0], c[1], c[2], c[3], c[4]);
+		}
 		t.draw();
 		GL11.glEndList();
 	}

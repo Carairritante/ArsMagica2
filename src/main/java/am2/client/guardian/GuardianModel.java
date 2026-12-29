@@ -43,6 +43,15 @@ final class GuardianModel {
 		final double[] uv = new double[24];
 	}
 
+	/** One flat side of any shape, for what a box cannot be, such as a pointed leaf. */
+	static final class Quad {
+		int bone;
+		/** x, y, z, u, v of each corner, against the clock seen from outside. */
+		final double[][] corners = new double[4][5];
+		double nx, ny, nz;
+	}
+
+	final List<Quad> quads = new ArrayList<Quad>();
 	final List<Bone> bones = new ArrayList<Bone>();
 	final List<Box> boxes = new ArrayList<Box>();
 	private final Map<String, Integer> names = new HashMap<String, Integer>();
@@ -65,11 +74,25 @@ final class GuardianModel {
 					model.names.put(w[1], model.bones.size());
 					model.bones.add(bone);
 				}else if (w[0].equals("box")) model.boxes.add(model.box(w));
+				else if (w[0].equals("quad")) model.quads.add(model.quad(w));
 			}
 		} finally {
 			in.close();
 		}
 		return model;
+	}
+
+	private Quad quad(String[] w){
+		Quad quad = new Quad();
+		quad.bone = names.get(w[1]);
+		for (int i = 0; i < 20; i++) quad.corners[i / 5][i % 5] = Double.parseDouble(w[i + 2]) / (i % 5 > 2 ? TEXTURE : 1);
+		double[][] c = quad.corners;
+		double ax = c[2][0] - c[0][0], ay = c[2][1] - c[0][1], az = c[2][2] - c[0][2], bx = c[3][0] - c[1][0], by = c[3][1] - c[1][1], bz = c[3][2] - c[1][2];
+		double x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, size = Math.max(1.0E-9D, Math.sqrt(x * x + y * y + z * z));
+		quad.nx = x / size;
+		quad.ny = y / size;
+		quad.nz = z / size;
+		return quad;
 	}
 
 	private Box box(String[] w){

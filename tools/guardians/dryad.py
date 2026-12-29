@@ -47,8 +47,55 @@ def hang(b, mat, base, around, out, pieces, thick, roll=0):
         down += n
 
 
-def leaf(b, base, around, out, n, w, mat='leaf', roll=0):
-    hang(b, mat, base, around, out, [(n * .16, w * .7, 0), (n * .4, w, 0), (n * .18, w * .76, 0), (n * .14, w * .48, 0), (n * .12, w * .22, 0)], .9, roll)
+quads = []
+
+
+def solid(b, mat, rings, tones, caps=True):
+    """A body with flat sides through rings of points. tones(i, j): how light the side j of the piece i is, from 0 to 4."""
+    rings = [np.array(r, float) for r in rings]
+    def side(p, tone, centre):
+        n = np.cross(p[2] - p[0], p[3] - p[1])
+        if np.linalg.norm(n) < 1e-6: return
+        quads.append((b, mat, p if n @ (p.mean(0) - centre) >= 0 else p[::-1], tone))
+    for i, (r, q) in enumerate(zip(rings, rings[1:])):
+        centre = (r.mean(0) + q.mean(0)) / 2
+        for j in range(len(r)):
+            k = (j + 1) % len(r)
+            side(np.array([r[j], r[k], q[k], q[j]]), tones(i, j), centre)
+    if caps:
+        for i, r, other in ((0, rings[0], rings[1]), (len(rings) - 2, rings[-1], rings[-2])):
+            n = len(r)
+            for j in range(1, n - 1, 2): side(np.array([r[0], r[j], r[j + 1], r[min(j + 2, n - 1)]]), tones(i, 0) - .5, other.mean(0))
+
+
+def leaf(b, base, around, out, n, w, mat='leaf', roll=0, bend=.16, thick=.8):
+    """A leaf with a point: a fold along the middle, facets on both halves, and a tip that droops."""
+    m, base = rot((-out, around, roll)), np.array(base, float)
+    tone = rnd.uniform(-.25, .35)
+    rings = []
+    for t, k, lift in ((0, .5, .3), (.36, 1, 1), (.7, .72, .9), (1, 0, 0)):
+        x, y, z = w * k / 2, -n * t, -bend * n * t * t
+        rim = thick * (.45 if k else 0)
+        rings.append([base + m @ np.array(q) for q in ((-x, y, z), (0, y, z + thick * lift * .8), (x, y, z), (x * .94, y, z - rim), (-x * .94, y, z - rim))])
+    light = [(1.9, 1.1), (3.2, 2.1), (4.0, 3.0)]
+    solid(b, mat, rings, lambda i, j: tone + (light[i][j] if j < 2 else 3.9 if j in (2, 4) else .6))
+
+
+def strand(b, points, widths, outward, thick=1.3, cut=0, tone=0, mat='hair', bevel=.34, steps=None):
+    """A lock of hair, cut square like paper: through points, with its outer side towards outward (one for all, or one each)."""
+    P = [np.array(p, float) for p in points]
+    O = [np.array(o, float) for o in (outward if isinstance(outward[0], (tuple, list, np.ndarray)) else [outward] * len(P))]
+    rings = []
+    for i, p in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        side = np.cross(t, O[i]); side /= np.linalg.norm(side)
+        o = np.cross(side, t)
+        w, e = widths[i] / 2, min(bevel, widths[i] / 4)
+        slant = lambda x: t * (cut * x / w if i == len(P) - 1 else 0)
+        rings.append([p + side * x + o * z + slant(x) for x, z in ((-w + e, thick / 2), (w - e, thick / 2), (w, thick / 2 - e), (w, -thick / 2), (-w, -thick / 2), (-w, thick / 2 - e))])
+    each = [tone + rnd.uniform(-.7, 1.1) - .15 * i for i in range(len(P))] if steps is None else [tone + s for s in steps]
+    solid(b, mat, rings, lambda i, j: 2.1 + each[i] + (0, 1.1, -.5, -1.5, -.4, 1.3)[j])
 
 
 SIDES = ((1, 'L'), (-1, 'R'))
@@ -78,13 +125,18 @@ R = (0, -32, 0)
 box('bag', 'belt', (-7.6, 32.6, 4.2), (7.4, 7, 3.6), R)
 box('bag', 'strap', (-7.75, 34.2, 4.4), (8, 4.6, 4.2), R, 'sprout')
 
-# ---- leaves over the shoulders, on the chest so that the arms move under them
+# ---- leaves over the shoulders, on the chest so that the arms move under them: three rows, the upper over the lower
 for s, n in SIDES:
     bone('pad' + n, 'chest', 6 * s, 54, 0)
-    for row, (y, x, out, size, w, turns) in enumerate(((51.6, 8.4, 40, 6.6, 4.4, (-72, -25, 25, 72)), (53.2, 7.6, 52, 6.6, 4.4, (-50, 0, 50)), (54.8, 6.0, 64, 6.4, 4.4, (-62, -21, 21, 62)))):
+    # (height, how far out, how far to the front, lean, length, width, where they face from the side)
+    for row, (y, x, deep, out, size, w, turns) in enumerate((
+            (51.8, 10.2, 3.2, 38, 5.6, 3.5, (-80, -46, -15, 15, 46, 80)),
+            (53.6, 9.4, 3.0, 54, 5.8, 3.6, (-76, -38, 0, 38, 76)),
+            (55.2, 8.0, 2.6, 72, 5.8, 3.6, (-80, -28, 28, 80)),
+            (56.0, 6.2, 1.6, 84, 5.2, 3.4, (-50, 0, 50)))):
         for t in turns:
-            a = 90 * s + t * s
-            leaf('pad' + n, (x * s - 2.2 * s + 2.4 * math.sin(math.radians(a)), y, 3.6 * math.cos(math.radians(a))), a, out, size, w, 'leaf' if row == 1 else 'lime')
+            a = math.radians(t)
+            leaf('pad' + n, ((x - 1.6 + 1.6 * math.cos(a)) * s, y - .5 * abs(math.sin(a)), deep * math.sin(a) * 1.15), (90 - t) * s, out - 10 * abs(math.sin(a)), size, w, 'lime' if row > 1 else 'leaf', rnd.uniform(-6, 6))
 
 # ---- the skirt: panels with a hem, and leaves lying on the hips
 def panel(name, around, n, w, out, sewn=True, side=0):
@@ -157,81 +209,117 @@ box('head', 'skin', (0, 56.6, -.2), (10.4, 1.2, 10.2), (0, 0, 0), 'jaw')
 bone('lids', 'head', 0, 60.4, 5.6)
 
 
-def chain(points, widths, z, thick=1.7, mat='hair', b='head'):
-    """A strand that lies on the brow: from one point to the next, each piece a little over the last."""
-    for i, ((x0, y0), (x1, y1)) in enumerate(zip(points, points[1:])):
-        n, a = math.hypot(x1 - x0, y1 - y0), math.degrees(math.atan2(x1 - x0, y0 - y1))
-        box(b, mat, ((x0 + x1) / 2, (y0 + y1) / 2, z + .1 * i), (widths[i], n + 1.1, thick), (0, 0, a), (i / len(widths), (i + 1) / len(widths)))
+def hull(around, y, far=0):
+    """A point on the outside of her hair: around 0 is the front, 90 her left. Rounder than the head, but still with corners."""
+    r = float(np.interp(y, (54, 58, 62, 66, 68.6, 70.4, 71.4), (7.7, 8.2, 8.1, 7.8, 7.0, 5.4, 3.2))) + far
+    a = math.radians(around)
+    k = (abs(math.sin(a)) ** 3.4 + abs(math.cos(a)) ** 3.4) ** (-1 / 3.4)
+    return np.array([r * k * math.sin(a), y, -.5 + r * k * math.cos(a) * .97])
 
 
-def lock(x, y, z, around, out, n, w, side=0, thick=1.8):
-    """A lock that hangs beside or behind the head, cut square, one corner longer than the other."""
-    hang('head', 'hair', (x, y, z), around, out, [(n * .38, w * .94, 0), (n * .4, w, 0), (n * .22, w * .62, w * .19 * side)], thick)
+def away(around, up=0): return (math.sin(math.radians(around)), up, math.cos(math.radians(around)))
+
+
+def fall(around, top, low, w, far=0, flare=.5, cut=0, tone=0, thick=1.3, turn=0, b='head'):
+    """A lock that lies on the hair from one height to another and stands off a little at its end."""
+    ys = [top, top + (low - top) * .4, top + (low - top) * .74, low]
+    strand(b, [hull(around + turn * i / 3, y, far - .5 + (flare * (i / 3) ** 2 if i else -.35)) for i, y in enumerate(ys)], (w * .9, w, w, w * .84), [away(around + turn * i / 3) for i in range(4)], thick, cut, tone)
 
 
 for s, n in SIDES:
     box('lids', 'skin', (3.2 * s, 61.35, 5.55), (4.1, 4.2, .2), (0, 0, 0), 'lid')
     # ears of an elf: the upper edge is level, the lower one runs up to the tip
-    away = math.radians(20)
-    for i in range(7):
-        h, d = 4.0 - .6 * i, .5 + i * .95
-        box('head', 'skin', ((5.9 + d * math.cos(away)) * s, 62.4 - h / 2 + .13 * i, -.2 - d * math.sin(away)), (1.0, h, 1.5 - .12 * i), (0, 20 * s, 0), 'ear%d' % i)
-    seg('head', 'skin', (6.0 * s, 58.4, -.4), (12.6 * s, 63.0, -2.7), (1.5, 1.1))
-# the top of the hair, with its edges cut off
-box('head', 'hair', (0, 67.4, -.4), (13.6, 3.2, 13.4))
-box('head', 'hair', (0, 69.4, -.4), (11.6, 2, 11.4))
-box('head', 'hair', (0, 70.6, -.4), (7.6, 1, 7.6))
-for s in (1, -1):
-    box('head', 'hair', (5.6 * s, 68.9, -.4), (2.5, 2.5, 11.2), (0, 0, 45))
-    box('head', 'hair', (0, 68.9, -.4 + 5.5 * s), (11.4, 2.5, 2.5), (45, 0, 0))
-    box('head', 'hair', (3.8 * s, 70.3, -.4), (1.5, 1.5, 7.4), (0, 0, 45))
-box('head', 'hair', (0, 62.6, -5.6), (13, 11, 3.4))
-# the fringe, parted on her left: three sheets swept across the brow, the upper over the lower
-chain([(3.4, 70.4), (2.0, 68.2), (-.6, 65.9), (-3.8, 64.3), (-6.8, 63.0)], (2.8, 3.2, 3.3, 3.1), 5.9)
-chain([(2.4, 70.6), (-.6, 68.9), (-3.6, 66.9), (-6.8, 64.5)], (3.2, 3.8, 4.0), 6.5)
-chain([(.2, 70.9), (-3.2, 69.7), (-6.4, 67.4)], (3.0, 3.6), 7.0)
-chain([(3.6, 70.4), (5.6, 68.6), (6.7, 65.6), (6.9, 61.0)], (2.7, 2.4, 1.9), 6.0)
-hang('head', 'hair', (6.9, 62.6, 5.6), 0, 0, [(4, 2.2, 0), (3.6, 2.0, .1), (1.6, 1.3, .4)], 2)
-hang('head', 'hair', (-6.7, 65, 5.8), 0, 0, [(4, 3.0, 0), (4.4, 3.4, 0), (2.8, 2.2, -.6)], 2.2)
-for s, n in SIDES:
-    # beside the face, over the ear and behind it, down to the shoulders
-    for z, k, y, out, w, side in ((3.4, 9.6, 68.0, 4, 4.0, 1), (.2, 6.2, 68.4, 5, 4.0, -1), (-3.4, 11.4, 68.2, 6, 4.2, 1), (-5.6, 14.4, 67.6, 8, 3.8, -1)): lock(6.4 * s, y, z, 90 * s, out, k, w, side)
-    lock(6.2 * s, 60.2, 3.2, 90 * s, 3, 6.4, 3.4, -1)
-    lock(5.8 * s, 59.4, -.4, 90 * s, 5, 5.0, 3.6, 1, 1.4)
-    for x, k, y in ((5.0, 14.6, 67.8), (1.9, 12.6, 68.6)): lock(x * s, y, -6.6, 180, 7, k, 4.1, s)
-    lock(3.9 * s, 68.8, -7.0, 180, 9, 6.6, 4.0, s)
-lock(0, 69.2, -7.0, 180, 10, 7.4, 4.2, 1)
-# a braid down her back, with a tie of gold at the belt
+    ear = []
+    for x, top, low, z, t in ((6.0, 62.6, 58.0, .4, 1.5), (9.0, 62.9, 59.6, -.7, 1.3), (11.4, 63.1, 61.3, -1.7, .9), (13.2, 63.2, 63.0, -2.6, .3)):
+        ear.append([(x * s, top, z - t / 2), (x * s, top, z + t / 2), (x * s, (top + low) / 2 - .1, z + t / 2 - .34 * t), (x * s, low, z + t / 2), (x * s, low, z - t / 2)])
+    solid('head', 'skin', ear, lambda i, j: (3.4, 1.0, 2.0, .8, 1.6)[j])
+# the top of the hair: a dome of tiles, open over the face. The sides under it are what is seen between the locks
+levels = [(71.4, 0), (70.4, 0), (68.6, 0), (66.4, 0), (62.5, -.7), (58, -1.2), (55.4, -1.6)]
+step = 18
+for i, ((y0, f0), (y1, f1)) in enumerate(zip(levels, levels[1:])):
+    for a in range(0, 360, step):
+        middle = (a + step / 2 + 180) % 360 - 180
+        if i >= 3 and abs(middle) < 50 or i == 2 and abs(middle) < 38: continue
+        p = np.array([hull(a, y0, f0), hull(a + step, y0, f0), hull(a + step, y1, f1), hull(a, y1, f1)])
+        n = np.cross(p[2] - p[0], p[3] - p[1])
+        quads.append(('head', 'hair', p if n @ (p.mean(0) - np.array([0, 62, -.5])) > 0 else p[::-1], (3.0, 2.6, 2.1, 1.5, .4, .1)[i] + rnd.uniform(-.45, .45)))
+r = [hull(a, 71.4) for a in range(0, 360, step)]
+for k in range(1, len(r) - 2, 2): quads.append(('head', 'hair', np.array([r[0], r[k], r[k + 1], r[k + 2]]), 2.5 + rnd.uniform(-.2, .2)))
+# round the back and the sides in rows, the upper over the lower. (around, top, low, width, tone); her right and her left differ
+for a, top, low, w, tone in ((180, 63, 56.4, 4.6, -.6), (154, 63, 54.6, 4.4, -.4), (206, 63, 55.0, 4.4, -.5), (131, 63, 53.8, 4.2, 0), (229, 63, 54.2, 4.2, -.2), (110, 62.4, 54.8, 3.8, -.3), (250, 62.4, 55.4, 3.8, 0)):
+    fall(a, top, low, w, -.5, .5 if 145 < a < 215 else 1.3, rnd.choice((-.5, .5)), tone)
+for a, top, low, w, tone in ((192, 67, 59.6, 4.4, .1), (167, 67, 58.8, 4.4, .4), (143, 67, 58.0, 4.3, 0), (217, 67, 58.6, 4.3, .3), (120, 66.8, 57.0, 4.0, .4), (240, 66.8, 57.6, 4.0, -.1)):
+    fall(a, top, low, w, .25, .6 if 135 < a < 225 else 1.2, rnd.choice((-.5, .5)), tone)
+for a, top, low, w, tone in ((180, 69.2, 62.2, 4.6, .3), (156, 69.2, 63.4, 4.4, -.1), (204, 69.2, 63.0, 4.4, .1), (132, 69, 62.0, 4.4, .3), (228, 69, 62.4, 4.4, -.1), (108, 69, 63.4, 4.2, 0), (252, 69, 63.8, 4.2, .3), (87, 69, 64.0, 4.2, .4), (273, 69, 63.6, 4.2, 0)):
+    fall(a, top, low, w, .95, .6, rnd.choice((-.4, .4)), tone)
+# in front of the ears: long locks beside the face, in two layers
+for s, low in ((1, 56.0), (-1, 54.8)):
+    fall(64 * s, 66, low + .4, 3.4, -.2, .3, -.5, -.3)
+    fall(47 * s, 67, low - .6 if s < 0 else low + 1.4, 2.8 if s > 0 else 3.4, -.1, .1, .5 * s, .2)
+    fall(66 * s, 69, 61.6, 4.0, .8, .6, .4, .3)
+fall(-49, 66, 58.4, 3.8, .7, .4, .6, .4)
+# the fringe, parted on her left: sheets that sweep over the brow and round the corner to the side, the upper over the lower
+sweep = lambda pts, w, thick=1.3, cut=0, tone=0, steps=None: strand('head', pts, w, [away(max(-80, min(40, math.degrees(math.atan2(x, 9 if abs(x) < 5 else 4))) * .8), .15) for x, y, z in pts], thick, cut, tone, 'hair', .34, steps)
+sweep([(3.6, 69.6, 5.4), (2.0, 67.4, 6.5), (-1.0, 65.2, 6.8), (-4.4, 63.6, 6.7), (-7.0, 62.2, 5.6)], (2.6, 3.4, 3.7, 3.7, 3.2), 1.2, .5, -.3)
+sweep([(3.4, 70.4, 5.0), (1.2, 68.6, 6.8), (-2.2, 66.7, 7.5), (-5.8, 64.7, 7.3), (-8.4, 62.4, 5.2)], (2.8, 3.6, 4.0, 4.0, 3.4), 1.3, .6, .3)
+sweep([(2.8, 70.9, 4.4), (-.4, 69.8, 6.7), (-4.2, 68.0, 7.7), (-7.5, 65.8, 6.4), (-8.7, 63.6, 3.6)], (3.0, 3.6, 4.0, 3.8, 2.8), 1.3, .6, 0)
+# shorter ones on top, so that the fringe is made of tiles and not of three ribbons
+sweep([(1.6, 68.6, 6.9), (-1.0, 66.9, 7.9), (-3.4, 65.5, 8.0)], (2.4, 2.8, 2.3), 1.0, .5, .9)
+sweep([(-2.6, 66.0, 7.7), (-5.0, 64.4, 7.9), (-7.2, 62.8, 6.8)], (2.6, 3.0, 2.4), 1.0, .5, .2)
+sweep([(-1.8, 64.6, 7.1), (-4.0, 63.3, 7.4), (-5.9, 62.0, 7.1)], (2.0, 2.4, 1.9), 1.0, .5, .8)
+sweep([(-5.6, 66.4, 7.4), (-7.6, 64.6, 6.9), (-8.8, 62.0, 4.9)], (2.8, 3.2, 2.5), 1.0, .6, .7)
+sweep([(3.0, 70.6, 5.0), (4.7, 69.2, 6.2), (6.0, 66.8, 6.2), (6.7, 63.6, 5.6), (6.8, 60.6, 5.5)], (2.6, 3.0, 2.8, 2.4, 1.9), 1.2, -.5, .3)
+sweep([(4.4, 70.3, 4.6), (6.6, 68.4, 5.6), (7.7, 65.6, 5.0), (8.0, 62.4, 4.2)], (2.6, 3.2, 3.0, 2.3), 1.2, -.5, -.1)
+
+# a braid down her back: two thick strands that meet in a V and cross all the way down, and a tie of gold at the belt
 bone('braid1', 'head', 0, 58, -7.4)
 bone('braid2', 'braid1', 0, 49.6, -8.6)
 bone('braid3', 'braid2', 0, 41.2, -8.2)
+
+
+def plait(b, p, q, w, thick, tone=0):
+    """One turn of the braid: thick in the middle and drawn in at both ends."""
+    p, q = np.array(p, float), np.array(q, float)
+    t = (q - p) / np.linalg.norm(q - p)
+    side = np.cross(t, (0, 0, -1)); side /= np.linalg.norm(side)
+    rings = []
+    for f, k in ((0, .5), (.28, 1), (.7, 1), (1, .42)):
+        c, x, z = p + (q - p) * f, w * k / 2, thick * (.55 + .45 * k) / 2
+        rings.append([c + side * u + np.array([0, 0, -v]) for u, v in ((-x, 0), (-x * .45, z), (x * .45, z), (x, 0), (x * .6, -z), (-x * .6, -z))])
+    solid(b, 'hair', rings, lambda i, j: tone + (2.7, 2.2, 1.6)[i] + (1.0, .3, -.5, -1.4, -1.6, -1)[j])
+
+
 box('braid1', 'hair', (0, 53.4, -8.0), (3.4, 9, 1.8), (0, 0, 0), 'inner')
 box('braid2', 'hair', (0, 45, -8.1), (2.8, 9.6, 1.8), (0, 0, 0), 'inner')
+for s in (1, -1): plait('braid1', (4.6 * s, 60.4, -7.6), (.2 * s, 54.0 - .7 * s, -9.0), 3.8, 2.6, .1 * s)
 for i in range(5):
-    y, w = 56.6 - i * 3.4, 5.6 - .34 * i
-    for s in (1, -1): box('braid1' if i < 3 else 'braid2', 'hair', (1.35 * s * w / 5, y - (1.1 if s > 0 else 0), -8.9 - .12 * s), (w * .72, 3.8, 2.8 - .16 * i), (0, 0, 36 * s), 'strand')
+    y, k = 55.2 - i * 3.5, 1 - .07 * i
+    for s in (1, -1):
+        d = 1.75 if s > 0 else 0
+        plait('braid1' if i < 2 else 'braid2', (2.9 * s * k, y - d + 1.3, -8.7), (-.9 * s * k, y - d - 3.0, -9.4), 3.5 * k, 2.6 * k, .15 * s)
 box('braid3', 'gold', (0, 38.9, -8.4), (3.6, 2.2, 3))
-for y, w, k in ((36.4, 4, 3.4), (33.4, 5, 3.8), (30.3, 3.9, 3), (28.0, 2.1, 2)): box('braid3', 'hair', (0, y, -8.4), (w, k, w * .7), (0, 0, 0), 'tail')
-# two locks that fall on her chest
-for x, y, n, w in ((-5.0, 56.5, 9.5, 2.6), (5.4, 56, 5, 2.2)): hang('chest', 'hair', (x, y, 4.4), 0, 2, [(n * .5, w, 0), (n * .34, w * .9, .1), (n * .16, w * .55, .3)], 1.4)
+for a in (0, 90, 180, 270):
+    o = (math.sin(math.radians(a)), 0, -math.cos(math.radians(a)))
+    strand('braid3', [(o[0] * r, y, -8.4 + o[2] * r) for y, r in ((38, .8), (35.6, 1.7), (32.4, 1.9), (29.6, 1.1), (27.4, .1))], (2.0, 3.6, 4.0, 2.6, .7), o, 1.0, 0, .2, 'hair', .5)
+# locks that fall on her chest
+strand('chest', [(-5.0, 57, 4.2), (-5.2, 53.6, 5.0), (-4.9, 50, 5.1), (-4.7, 46.6, 4.8)], (3.0, 3.2, 3.0, 2.4), (0, 0, 1), 1.2, .6, .2)
+strand('chest', [(-3.3, 56, 4.0), (-3.2, 53, 4.7), (-3.1, 50.4, 4.7)], (2.2, 2.2, 1.8), (0, 0, 1), 1.0, -.4, -.4)
 
 # a crown of leaves strung on a vine, one flower, and two antlers that bud
-ring = [(x, 7.9) for x in (-2.2, 1.4, 5.0)] + [(7.7, z) for z in (4.6, .8, -3.2)] + [(x, -9.0) for x in (5.4, 1.8, -1.8, -5.4)] + [(-7.7, z) for z in (-3.2, .8, 4.6)]
-rise = lambda x, z: 68.9 + .3 * x if z > 7 else 65.6 if z < -8 else 67.6 + .13 * z if x < 0 else 68.0 + .22 * z
-for i, (x, z) in enumerate(ring):
-    a = 0 if z > 7 else 180 if z < -8 else 90 if x > 0 else -90
-    box('head', 'bud' if i % 2 else 'lime', (x, rise(x, z), z), (2.5, 2.4, 1.5), (0, a, (9, -7, 12)[i % 3]), 'gem')
-    x2, z2 = ring[(i + 1) % len(ring)] if i < len(ring) - 1 else (-5, 7.6)
-    if (z > 7) == (z2 > 7) and (z < -8) == (z2 < -8): seg('head', 'vine', (x, rise(x, z), z * .98), (x2, rise(x2, z2), z2 * .98), .9)
-seg('head', 'vine', (-5.4, 67.2, 7.8), (-2.2, rise(-2.2, 7.9), 7.8), .9)
-FX, FY, FZ = -5.7, 66.9, 8.7
+ring = [(a, 69.0 + .055 * a) if -40 < a < 45 else (a, 67.4) if 45 <= a < 130 else (a, 65.6) if a <= 230 else (a, 66.6) for a in (-22, -2, 18, 38, 66, 92, 118, 143, 167, 192, 216, 241, 266, 290)]
+place_on = lambda a, y: hull(a, y, 1.5)
+for i, (a, y) in enumerate(ring):
+    p, q = place_on(a, y), place_on(*ring[(i + 1) % len(ring)])
+    box('head', 'bud' if i % 3 else 'lime', p, (2.3, 2.1, 1.3), (-8, a if abs((a + 45) % 90 - 45) < 28 else round(a / 45) * 45, (9, -7, 12)[i % 3]), 'gem')
+    seg('head', 'vine', p, q, .9)
+FX, FY, FZ = -6.4, 66.9, 9.2
 bone('flower', 'head', FX, FY, FZ)
 for i in range(5):
     a = math.radians(i * 72 + 78)
-    box('flower', 'petal', (FX + 1.9 * math.cos(a), FY + 1.9 * math.sin(a), FZ), (2.3, 1.9, .8), (0, 0, i * 72 + 78))
-box('flower', 'gold', (FX, FY, FZ + .5), (1.7, 1.7, .9), (0, 0, 12))
+    box('flower', 'petal', (FX + 1.55 * math.cos(a), FY + 1.55 * math.sin(a), FZ), (1.9, 1.6, .8), (0, 0, i * 72 + 78))
+box('flower', 'gold', (FX, FY, FZ + .5), (1.4, 1.4, .9), (0, 0, 12))
 for s, n in SIDES:
-    seg('head', 'bark', (4.6 * s, 68.8, .2), (6.6 * s, 72, 0), 2.3)
+    seg('head', 'bark', (4.4 * s, 69, .2), (6.6 * s, 72, 0), 2.3)
     for c, size, tilt in (((7.0 * s, 73.6, 0), (2, 4, 2), -5), ((8.0 * s, 76.6, 0), (1.7, 3.6, 1.8), -8), ((9.2 * s, 74.0, 0), (3, 1.6, 1.7), 4), ((5.5 * s, 75.2, .1), (2.2, 1.6, 1.7), 6), ((4.9 * s, 76.4, .1), (1.5, 2.2, 1.6), 0)):
         box('head', 'bark', c, size, (0, 0, tilt * s))
     for c, size in (((8.3 * s, 79.2, 0), 2.1), ((11.6 * s, 74.9, .1), 2.2), ((4.8 * s, 78.4, .1), 2.2)): box('head', 'bud', c, (size, size, 1.9), (0, 12 * s, -8 * s), 'gem')
@@ -247,7 +335,7 @@ for s in (1, -1):
 PALETTE = {
     'cloth': [(13, 40, 27), (17, 50, 32), (21, 60, 37), (26, 71, 42), (33, 84, 48)],
     'panel': [(15, 46, 29), (19, 58, 34), (25, 72, 39), (32, 86, 45), (42, 101, 51)],
-    'hair': [(12, 42, 33), (19, 58, 41), (27, 75, 49), (39, 96, 57), (58, 122, 69)],
+    'hair': [(12, 42, 33), (19, 58, 41), (27, 75, 49), (42, 106, 62), (72, 144, 82)],
     'leaf': [(24, 66, 24), (38, 90, 28), (58, 116, 32), (84, 144, 38), (118, 174, 48)],
     'lime': [(44, 92, 26), (70, 124, 32), (102, 156, 38), (136, 184, 46), (172, 210, 62)],
     'bud': [(88, 144, 30), (122, 176, 38), (156, 204, 46), (190, 226, 62), (216, 242, 92)],
@@ -383,6 +471,15 @@ def paint(mat, w, h, f, kind, tone=0):
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
+def swatch(mat, tone):
+    """The colour of a side of a lock or a leaf: one tone, lighter towards its first edge."""
+    shades = np.array(PALETTE[mat], np.float32)
+    v = np.clip(tone + np.linspace(.22, -.22, 6), 0, 4)
+    lo = np.floor(v).astype(int)
+    c = shades[lo] + (shades[np.minimum(lo + 1, 4)] - shades[lo]) * (v - lo)[:, None]
+    return np.clip(np.repeat(c[:, None], 6, 1), 0, 255).astype(np.uint8)
+
+
 # shelves: tallest first
 faces = []
 for i, (b, mat, c, s, r, kind) in enumerate(boxes):
@@ -390,13 +487,15 @@ for i, (b, mat, c, s, r, kind) in enumerate(boxes):
     for f, (w, h) in enumerate(((sx, sz), (sx, sz), (sx, sy), (sx, sy), (sz, sy), (sz, sy))):
         k = FINE if kind == 'face' and f == 3 else 6 if kind == 'gem' and f > 1 else RES
         faces.append((max(1, round(h * k)), max(1, round(w * k)), i, f))
+for q in quads: faces.append((6, 6, q[1], round(max(0, min(4, q[3])) * 5)))
+faces = list(dict.fromkeys(faces))
 atlas = np.zeros((SIZE, SIZE, 3), np.uint8)
 tones = npr.uniform(-.8, .9, len(boxes))
 place, x, y, row = {}, 1, 1, 0
-for h, w, i, f in sorted(faces, reverse=True):
+for h, w, i, f in sorted(faces, key=lambda q: (-q[0], -q[1], str(q[2]), q[3])):
     if x + w + 1 > SIZE: x, y, row = 1, y + row + 2, 0
     assert y + h < SIZE, 'the texture is full'
-    colour = paint(boxes[i][1], w, h, f, boxes[i][5], tones[i])
+    colour = swatch(i, f / 5) if isinstance(i, str) else paint(boxes[i][1], w, h, f, boxes[i][5], tones[i])
     # a border of its own colour, so that nothing bleeds in from the next face
     atlas[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(colour, ((1, 1), (1, 1), (0, 0)), 'edge')
     place[i, f] = (x, y, w, h)
@@ -410,4 +509,7 @@ with open(ASSETS + 'models/guardian/dryad.txt', 'w') as out:
     for i, (b, mat, c, s, r, kind) in enumerate(boxes):
         numbers = [*c, *s, *r] + [n for f in range(6) for n in place[i, f]]
         out.write('box %s %s %s\n' % (b, 'core' if b == 'sprout' else 'stone', ' '.join('%g' % round(float(n), 3) for n in numbers)))
-print(len(boxes), 'boxes', len(BONES), 'bones; texture filled to', y + row)
+    for b, mat, p, tone in quads:
+        x, y, w, h = place[mat, round(max(0, min(4, tone)) * 5)]
+        out.write('quad %s %s\n' % (b, ' '.join('%g' % round(float(n), 2) for q, (u, v) in zip(p, ((x, y), (x + w, y), (x + w, y + h), (x, y + h))) for n in (*q, u, v))))
+print(len(boxes), 'boxes', len(quads), 'sides', len(BONES), 'bones; texture filled to', y + row)
