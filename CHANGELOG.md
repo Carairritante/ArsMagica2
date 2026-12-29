@@ -1,5 +1,11 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Dríade com visual novo)
+
+- **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
+- **Animações**: anda, respira, pisca, e de tempos em tempos para e faz uma semente brotar sobre a mão. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
+- Só o visual muda. Comportamento, vida, itens deixados e onde nasce continuam iguais. A textura agora é `textures/mobs/dryad.png`, gerada com o modelo por `tools/guardians/dryad.py`.
+
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
 - **Passagem Arcana** deixa de ser Dourada e passa a ser Prata, na coluna Prata da árvore de Utilidade. Não exige mais o nível mágico 90, outra habilidade Prata nem a vitória sobre os Guardiões da Terra e do Ender. A descoberta continua com Dig, Blink e Flight na mesma magia.
