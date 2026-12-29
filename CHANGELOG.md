@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Revisão do Guardião do Inverno)
+
+- **Mira**: os punhos, os Punhos do Titã e a Chuva de Estalactites agora miram para onde o jogador está correndo. Quem só corre em linha reta é pego; mudar de direção escapa. O dano não mudou.
+- **Sons próprios** para o que antes reaproveitava outros sons mais graves: as duas transformações, Era Glacial, Queda da Lua (formar, cair e quebrar), Punhos do Titã, Chuva de Estalactites, o golpe de braços e a corrente do punho. Quebrar a Lua ou o Zero Absoluto corta o som deles na hora, e a voz do Guardião não fala mais por cima dos golpes.
+- **Efeitos novos**: frio juntando nas mãos e rastro de luz antes dos golpes, círculo de aviso no golpe de braços, blocos de gelo e coluna de luz na terceira fase, portal no céu para cada punho gigante, sombra e onda de neve na queda da Lua. Amolecido, ele solta vapor e pinga.
+- Menos clarões seguidos: na Era Glacial e nos Punhos do Titã só alguns impactos piscam a tela.
+- Testado no cliente de teste (golpes, respostas mágicas, terreno voltando). Não testado: servidor dedicado, segundo jogador, pacote completo e os sons ouvidos por alguém.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.
