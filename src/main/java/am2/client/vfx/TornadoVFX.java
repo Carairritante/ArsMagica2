@@ -48,7 +48,7 @@ public final class TornadoVFX {
 	private static final int DEPTH_CLAMP = 0x864F;
 
 	private static final int[] MAX_BLOCKS = {220, 110, 44};
-	private static final double CULL_DIST_SQ = 340.0 * 340.0;
+	private static final double CULL_DIST_SQ = 600.0 * 600.0;
 	private static final double GRAVITY = 22.0;
 	private static final double TAU = Math.PI * 2.0;
 	/** Formation given to storms whose server sends no age: Orathion's starts to hurt after 30 ticks. */
@@ -316,7 +316,7 @@ public final class TornadoVFX {
 			ob.origZ = bz[i] + 0.5;
 			ob.startHeightFrac = Math.max(0.02, Math.min(0.6, (ob.origY - s.y) / height));
 			ob.orbitAngle = Math.atan2(ob.origZ - s.z, ob.origX - s.x);
-			ob.angularVel = turn(s.shownTier) * (0.75 + RANDOM.nextDouble() * 0.6);
+			ob.angularVel = turn(s.shownRadius) * (0.75 + RANDOM.nextDouble() * 0.6);
 			ob.radialOffset = 0.8 + RANDOM.nextDouble() * RANDOM.nextDouble() * s.radius * 0.55;
 			ob.riseSpeed = 0.07 + RANDOM.nextDouble() * 0.10;
 			ob.rotX = RANDOM.nextDouble() * TAU;
@@ -327,6 +327,7 @@ public final class TornadoVFX {
 			ob.spinZ = (RANDOM.nextDouble() - 0.5) * 6.5;
 			// a big storm also carries boulders, or its debris would be specks beside it
 			ob.scale = 0.8f + RANDOM.nextFloat() * 0.4f + (s.tier >= 3 && RANDOM.nextInt(4) == 0 ? RANDOM.nextFloat() * 0.55f * (s.tier - 1) : 0f);
+			ob.scale *= 1f + s.radius / 60f;
 			ob.spawnTimeMs = now;
 			ob.lifeMs = 6500L + RANDOM.nextInt(4500);
 			s.blocks.add(ob);
@@ -336,7 +337,7 @@ public final class TornadoVFX {
 	// ------------------------------------------------------------------ shape
 
 	/** Turns of the wall in radians per second: a small funnel whirls, a giant one rolls. */
-	private static double turn(double tier) { return 5.2 - tier * 0.62; }
+	private static double turn(double radius) { return 11.9 / Math.sqrt(Math.max(6, radius)); }
 
 	/** The axis is still at both ends and sways between them. */
 	public static void evalSpineOffset(double f, double height, double timeSec, double[] outXZ) {
@@ -494,8 +495,8 @@ public final class TornadoVFX {
 		s.end = s.endMs == 0 ? 0 : Math.min(1, (now - s.endMs) / (TornadoShape.COLLAPSE * 50.0));
 
 		double pace = 0.45 + 0.55 * s.formed;
-		s.spin += dt * turn(s.shownTier) * pace;
-		s.wispSpin += dt * turn(s.shownTier) * 1.38 * pace;
+		s.spin += dt * turn(s.shownRadius) * pace;
+		s.wispSpin += dt * turn(s.shownRadius) * 1.38 * pace;
 		s.cloudSpin += dt * (0.10 + 0.42 * s.formed);
 		sparks(mc, s, now);
 		moveBlocks(mc.theWorld, s, now);
@@ -552,8 +553,8 @@ public final class TornadoVFX {
 		Look look = LOOKS[s.element];
 		double x = s.wx - camX, y = s.wy - camY, z = s.wz - camZ, height = s.height(), time = s.seconds(now);
 		double far = Math.sqrt(x * x + z * z);
-		int detail = Math.min(2, quality + (far > 170 ? 1 : 0));
-		int slices = detail == 0 ? 44 : detail == 1 ? 30 : 20, rows = detail == 0 ? 40 : detail == 1 ? 26 : 16;
+		int detail = Math.min(2, quality + (far - s.shownRadius > 170 ? 1 : 0));
+		int slices = detail == 0 ? (s.tier >= 4 ? 52 : 44) : detail == 1 ? 30 : 20, rows = detail == 0 ? 40 : detail == 1 ? 26 : 16;
 		float flash = (float) flash(s, now);
 
 		// sheets that hide what is behind them
@@ -640,7 +641,7 @@ public final class TornadoVFX {
 		double spin = wisps ? s.wispSpin : s.spin, sway = 1 + 1.1 * (1 - s.swell) + 1.5 * s.end;
 		double light = look.glow > 0 && s.element == Tornado.ELEMENT_FIRE ? 1 : daylight;
 		// repeats of the drawing around it: large enough to keep its grain, whole so that it closes
-		int around = wisps ? 2 : Math.max(2, (int) Math.round(1.5 + s.shownTier * 0.5));
+		int around = wisps ? 2 : Math.max(2, (int) Math.round(1.6 + s.shownRadius * 0.072));
 		double tall = TAU * s.shownRadius * 0.75 / around;
 		if (s.customColor != -1) LightningVFXHelper.resolvePalette(s.customColor, PALETTE);
 		double tint = s.customColor != -1 ? 0.38 : 0;
@@ -704,7 +705,7 @@ public final class TornadoVFX {
 			double out = base * (1.42 + 0.22 * Math.sin(time * 0.9 + n * 1.9));
 			// each breathes on its own, so they are never all there at once
 			double breath = alive * TornadoShape.smooth(0.75 + 0.75 * Math.sin(time * 0.8 + n * 2.7));
-			boolean near = (Math.cos(around) * x + Math.sin(around) * z) < 0;
+			boolean near = x * x + z * z > base * base && (Math.cos(around) * x + Math.sin(around) * z) < 0;
 			if (near != front || breath < 0.03) continue;
 			for (int j = 0; j <= rows; j++) {
 				double f = j / (double) rows, g = f * length / height, lag = around - f * 0.9;
@@ -839,7 +840,7 @@ public final class TornadoVFX {
 			LightningVFXHelper.resolvePalette(s.customColor, PALETTE);
 			for (Bolt b : s.bolts) {
 				float p = (now - b.bornMs) / 420f;
-				LightningVFXHelper.emitHeavyStormBolt(t, b.path, camX, camY, camZ, 0.20 + s.shownTier * 0.07, PALETTE, LightningVFXHelper.heavyStormFlashCurve(p), Math.min(1f, p * 7f + .15f), detail < 2, detail == 0);
+				LightningVFXHelper.emitHeavyStormBolt(t, b.path, camX, camY, camZ, 0.20 + s.shownTier * 0.07 + s.shownRadius * 0.008, PALETTE, LightningVFXHelper.heavyStormFlashCurve(p), Math.min(1f, p * 7f + .15f), detail < 2, detail == 0);
 			}
 		}
 		if (k < 1) {
@@ -880,7 +881,7 @@ public final class TornadoVFX {
 			boolean climbs = s.formed >= 1 && i % 2 == 0;
 			double x, y, z;
 			if (climbs) {
-				double f = p * 0.75, a = h3 * TAU + time * turn(s.shownTier) * (0.8 + 0.5 * h1);
+				double f = p * 0.75, a = h3 * TAU + time * turn(s.shownRadius) * (0.8 + 0.5 * h1);
 				evalSpineOffset(f, height, time, spine);
 				double r = evalFunnelRadius(f, s.shownRadius) * (0.4 + 0.6 * s.swell) * (1.04 + 0.35 * h2);
 				x = s.wx + spine[0] + Math.cos(a) * r;

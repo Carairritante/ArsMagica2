@@ -1381,7 +1381,7 @@ public class EntitySpellEffect extends Entity{
 			this.SetCasterAndStack(caster, stack);
 		}
 		this.tornadoPlayerOwned = (caster == null) || (caster instanceof EntityPlayer);
-		this.tornadoRadius = Math.max(4.5f, Math.min(40.0f, radius));
+		this.tornadoRadius = Math.max(4.5f, Math.min(am2.spell.components.TornadoShape.WIDEST, radius));
 		this.tornadoDuration = Math.max(60, durationTicks);
 		this.tornadoDamage = Math.max(1.0f, damage);
 		this.tornadoHoming = Math.max(0, homingMods);
@@ -1414,7 +1414,7 @@ public class EntitySpellEffect extends Entity{
 	}
 
 	public void refreshTornado(float radius, float damage, int homingMods, int speedMods, float maxHardness, byte element, int fujitaTier){
-		this.tornadoRadius = Math.max(this.tornadoRadius, Math.max(4.5f, Math.min(40.0f, radius)));
+		this.tornadoRadius = Math.max(this.tornadoRadius, Math.max(4.5f, Math.min(am2.spell.components.TornadoShape.WIDEST, radius)));
 		this.tornadoDamage = Math.max(this.tornadoDamage, Math.max(1.0f, damage));
 		this.tornadoHoming = Math.max(this.tornadoHoming, homingMods);
 		this.tornadoSpeed = Math.max(this.tornadoSpeed, speedMods);
@@ -1636,8 +1636,7 @@ public class EntitySpellEffect extends Entity{
 		}
 
 		// 2. Vortex Suction, Tangential Swirl, Lift & Elemental Synergy Damage on nearby entities
-		double pullMult = 1.38 + (this.tornadoTier - 1) * 0.14;
-		double pullRadius = radius * pullMult;
+		double pullRadius = am2.spell.components.TornadoShape.pullRadius(this.tornadoTier, radius);
 		AxisAlignedBB vortexBox = AxisAlignedBB.getBoundingBox(
 				this.posX - pullRadius, this.posY - 3.0, this.posZ - pullRadius,
 				this.posX + pullRadius, Math.min(256.0, this.posY + height + 4.0), this.posZ + pullRadius
@@ -1653,6 +1652,8 @@ public class EntitySpellEffect extends Entity{
 			dmgInterval = Math.max(4, dmgInterval - 1);
 		}
 		int activeThrownBlocks = 0;
+		// the owner stands in the eye of a storm this wide, over ground that it is tearing up
+		if (liveCaster != null && liveCaster.getDistanceSq(this.posX, liveCaster.posY, this.posZ) < radius * radius * 1.9) liveCaster.fallDistance = 0.0f;
 
 		for (Entity ent : affected){
 			if (ent == this || ent == liveCaster || ent == sourceCaster || !canTornadoAffect(ent, sourceCaster)) continue;
@@ -1869,7 +1870,7 @@ public class EntitySpellEffect extends Entity{
 		int sampledNow = 0;
 
 		if (touched && this.ticksExisted % 2 == 0 && this.ticksExisted < lifeEnd - 6){
-			int tickBudget = this.tornadoTier >= 5 ? 200 : (this.tornadoTier == 4 ? 140 : (this.tornadoTier == 3 ? 90 : (this.tornadoTier == 2 ? 56 : 34)));
+			int tickBudget = am2.spell.components.TornadoShape.budget(this.tornadoTier);
 			int maxScanY = Math.min(252, MathHelper.floor_double(this.posY + height * 0.85));
 			int brokenThisCycle = 0;
 			int mutationAttempts = 0;
@@ -1881,12 +1882,12 @@ public class EntitySpellEffect extends Entity{
 			boolean dropItems = AMCore.config.TornadoDropsItems();
 
 			double groundSwathR = Math.max(3.5, radius * 0.56);
-			int swathAttempts = 34 + this.tornadoTier * 24;
+			int swathAttempts = am2.spell.components.TornadoShape.attempts(this.tornadoTier);
 			// One chunk at a time. The same number of blocks spread over the whole circle would make every
 			// client rebuild dozens of chunk sections again and again, which is where the frames went.
 			double reach = radius * 1.35;
 			double sectorAng = this.tornadoSweep * 2.399963229728653;
-			double sectorR = reach * Math.pow((this.tornadoSweep * 0.6180339887498949 + 0.31) % 1.0, 0.7);
+			double sectorR = reach * Math.pow((this.tornadoSweep * 0.6180339887498949 + 0.31) % 1.0, 0.9);
 			this.tornadoSweep++;
 			int sectorX = MathHelper.floor_double(this.posX + Math.cos(sectorAng) * sectorR) & ~15;
 			int sectorZ = MathHelper.floor_double(this.posZ + Math.sin(sectorAng) * sectorR) & ~15;
@@ -1914,7 +1915,7 @@ public class EntitySpellEffect extends Entity{
 					}
 				}else{
 					int groundTop = this.worldObj.getTopSolidOrLiquidBlock(bx, bz) - 1;
-					if (groundTop >= 1 && groundTop <= maxScanY && Math.abs(groundTop - this.posY) <= 24.0){
+					if (groundTop >= 1 && groundTop <= maxScanY && Math.abs(groundTop - this.posY) <= 20.0 + radius * 0.4){
 						startY = groundTop;
 					}
 				}
@@ -2056,7 +2057,7 @@ public class EntitySpellEffect extends Entity{
 				&& this.tornadoBlocksLifted >= am2.spell.components.TornadoShape.hunger(this.tornadoTier)){
 			this.tornadoFed = true;
 			this.tornadoTier++;
-			this.tornadoRadius = Math.min(40.0f, Math.max(this.tornadoRadius * 1.25f, am2.spell.components.Tornado.getTierMinRadius(this.tornadoTier)));
+			this.tornadoRadius = Math.min(am2.spell.components.TornadoShape.WIDEST, Math.max(this.tornadoRadius * 1.25f, am2.spell.components.Tornado.getTierMinRadius(this.tornadoTier)));
 			this.tornadoMaxHardness = Math.max(this.tornadoMaxHardness, am2.spell.components.Tornado.getTierBaseHardness(this.tornadoTier));
 			this.setRadius(this.tornadoRadius);
 		}
