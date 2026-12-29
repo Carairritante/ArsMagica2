@@ -88,21 +88,21 @@ public class SoloEffortTest {
         Effort.View v = new Effort.View();
         RigSample r = new RigSample();
         Pose.Key k = new Pose.Key(), base = new Pose.Key();
-        for (double t = 420; t <= 436; t += .25) {
+        for (double t = 680; t <= 696; t += .25) {
             Pose.sample(s.pose, t, base);
             v.body(s, t, t + 160, k);
             soles(k, r);
-            if (t == 428) assertTrue(k.rootDrop > base.rootDrop + .6);
-            if (t == 431) assertTrue(k.left[Pose.ELBOW] < base.left[Pose.ELBOW] - 8);
-            if (t >= 433) {
+            if (t == 688) assertTrue(k.rootDrop > base.rootDrop + .6);
+            if (t == 691) assertTrue(k.left[Pose.ELBOW] < base.left[Pose.ELBOW] - 8);
+            if (t >= 693) {
                 assertArrayEquals(base.left, k.left, EPS);
                 assertEquals(base.waist, k.waist, EPS);
                 assertEquals(base.rootDrop, k.rootDrop, EPS);
             }
         }
         v.friends = java.util.Collections.singletonList(new Friends.Friend());
-        v.body(s, 428, 588, k);
-        Pose.sample(s.pose, 428, base);
+        v.body(s, 688, 848, k);
+        Pose.sample(s.pose, 688, base);
         assertEquals(base.rootDrop, k.rootDrop, EPS);
         assertArrayEquals(base.right, k.right, EPS);
     }
