@@ -98,7 +98,7 @@ public final class DryadModel extends ModelBase{
 		// her stride matches the ground that she covers
 		amount = Math.min(1, amount * 1.5F);
 		show *= 1 - GuardianShapes.smooth(GuardianShapes.clamp(amount * 4 - 0.4D));
-		double[][] bones = model.bones(GuardianShapes.at(0, 0, 0), turns(swing, amount, age, yaw, pitch, show, entity == null ? 0 : entity.getEntityId()));
+		double[][] bones = model.bones(GuardianShapes.at(0, 0, 0), turns(swing, amount, age, yaw, pitch, show, dryad != null, entity == null ? 0 : entity.getEntityId()));
 		boolean shut = blink(age, entity == null ? 0 : entity.getEntityId());
 		GL11.glPushMatrix();
 		stand(scale);
@@ -229,7 +229,7 @@ public final class DryadModel extends ModelBase{
 	// ---------------------------------------------------------------- how she moves
 
 	/** The turn of every bone, in degrees. A leg that turns by less than 0 goes ahead. */
-	private double[][] turns(float swing, float amount, float age, float yaw, float pitch, double show, int id){
+	private double[][] turns(float swing, float amount, float age, float yaw, float pitch, double show, boolean high, int id){
 		double[][] r = new double[model.bones.size()][3];
 		double a = age + id * 13, breath = Math.sin(a * 0.075D), breeze = Math.sin(a * 0.05D + 1), step = swing;
 		double left = -Math.sin(step) * amount, right = -left, lift = Math.abs(Math.cos(step)) * amount;
@@ -245,9 +245,10 @@ public final class DryadModel extends ModelBase{
 		set(r, "shinL", 8 * amount + 46 * Math.max(0, Math.cos(step)) * amount * (left < 0 ? 1 : 0.5D), 0, 0);
 		set(r, "shinR", 8 * amount + 46 * Math.max(0, -Math.cos(step)) * amount * (right < 0 ? 1 : 0.5D), 0, 0);
 		double up = show;
-		set(r, "armL", mix(34 * right - 2, -16, up), mix(0, 62, up), mix(17 + breath * 1.2D, 26 + breath, up));
-		set(r, "foreL", mix(-8 - 22 * amount, -112 + 2 * breath, up), mix(0, 14, up), 0);
-		set(r, "handL", mix(0, 44, up), 0, 0);
+		// held before her in the Compendium, high over her head when she blesses
+		set(r, "armL", mix(34 * right - 2, high ? -146 + 2 * breath : -16, up), mix(0, high ? 20 : 62, up), mix(17 + breath * 1.2D, high ? 14 : 26 + breath, up));
+		set(r, "foreL", mix(-8 - 22 * amount, high ? -20 : -112 + 2 * breath, up), mix(0, high ? 0 : 14, up), 0);
+		set(r, "handL", mix(0, high ? 76 : 44, up), 0, 0);
 		set(r, "armR", 34 * left + 4 * rest, 0, -17 - breath * 1.2D);
 		set(r, "foreR", -8 - 22 * amount, 0, 0);
 		if (onGround > 0){

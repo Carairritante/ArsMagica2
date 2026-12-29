@@ -23,7 +23,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChatComponentTranslation;
@@ -33,32 +32,32 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * A girl of the witchwoods. She makes plants grow wherever she lives. What she is to a player depends on her temper and on
  * how he treats her and the trees (DryadMood): wary, friendly or hostile. A friend can ask her to follow, or to stay and look
- * after a field: there she also harvests, sows again and puts what she picked in a chest close by.
+ * after a field. She never picks anything: her blessing makes what grows around her grow faster.
  */
 public class EntityDryad extends EntityCreature{
 
 	public static final int FREE = 0, TENDS = 1, FOLLOWS = 2;
 	/** What she is doing with her hands, for who sees her. */
-	public static final int IDLE = 0, GROWS = 1, PICKS = 2;
-	/** How far from the middle of her field she works, and how many different stacks she carries. */
-	public static final int FIELD = 10, BAG = 9;
+	public static final int IDLE = 0, BLESSES = 1;
+	/** How far from the place where she was asked to stay she strolls, how long a blessing takes, in ticks, and how many waves it sends. */
+	public static final int STROLL = 5, BLESSING = 110, WAVES = 4;
 	private static final int MOOD = 20, HANDS = 21;
 
 	private final DryadMood mood;
-	private final List<ItemStack> bag = new ArrayList<ItemStack>();
 	private int order = FREE;
 	private UUID friend;
 	private ChunkCoordinates home;
-	private int giftWait, pickedAt = -1000;
+	private int giftWait;
 	/** 0 to 1: how far her hand is up. Only where she is seen. */
 	private float hand, handBefore;
+	/** How long she has been blessing. Only where she is seen. */
+	private int blessed;
 
 	public EntityDryad(World par1World){
 		super(par1World);
@@ -73,11 +72,10 @@ public class EntityDryad extends EntityCreature{
 		tasks.addTask(4, new EntityAITempt(this, 0.5D, Item.getItemFromBlock(Blocks.sapling), false));
 		tasks.addTask(5, new DryadAI.KeepAway(this));
 		tasks.addTask(6, new DryadAI.Follow(this));
-		tasks.addTask(7, new DryadAI.Store(this));
-		tasks.addTask(8, new DryadAI.Tend(this));
-		tasks.addTask(9, new DryadAI.Wander(this));
-		tasks.addTask(10, new EntityAIWatchClosest(this, EntityPlayer.class, 6F));
-		tasks.addTask(11, new EntityAILookIdle(this));
+		tasks.addTask(7, new DryadAI.Bless(this));
+		tasks.addTask(8, new DryadAI.Wander(this));
+		tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 6F));
+		tasks.addTask(10, new EntityAILookIdle(this));
 		targetTasks.addTask(1, new DryadAI.Defend(this));
 		targetTasks.addTask(2, new DryadAI.Hate(this));
 	}
@@ -127,6 +125,12 @@ public class EntityDryad extends EntityCreature{
 
 	public int hands(){
 		return dataWatcher.getWatchableObjectByte(HANDS);
+	}
+
+	/** How far, from 0 to 1, the wave that is going out has gone after so many ticks of a blessing. */
+	public static double wave(int time){
+		int start = 14, each = (BLESSING - start) / WAVES;
+		return time < start ? 0 : (time - start) % each / (double)(each - 1);
 	}
 
 	public float handUp(float partial){
@@ -233,40 +237,6 @@ public class EntityDryad extends EntityCreature{
 		return worldObj.difficultySetting != EnumDifficulty.PEACEFUL && !player.capabilities.disableDamage && player.isEntityAlive() && moodTo(player) == DryadMood.HOSTILE;
 	}
 
-	// ---------------------------------------------------------------- what she carries
-
-	public List<ItemStack> bag(){
-		return bag;
-	}
-
-	/** Puts it in her bag. What does not fit falls to the ground. */
-	public void carry(ItemStack stack){
-		for (ItemStack in : bag){
-			if (!in.isItemEqual(stack) || !ItemStack.areItemStackTagsEqual(in, stack)) continue;
-			int n = Math.min(stack.stackSize, in.getMaxStackSize() - in.stackSize);
-			if (n <= 0) continue;
-			in.stackSize += n;
-			stack.stackSize -= n;
-			if (stack.stackSize <= 0) return;
-		}
-		if (bag.size() < BAG) bag.add(stack);
-		else entityDropItem(stack, 0.5F);
-	}
-
-	public void picked(){
-		pickedAt = ticksExisted;
-	}
-
-	/** How long ago, in ticks, she picked something. */
-	public int sincePicked(){
-		return ticksExisted - pickedAt;
-	}
-
-	public void emptyBag(){
-		for (ItemStack stack : bag) entityDropItem(stack, 0.5F);
-		bag.clear();
-	}
-
 	@Override
 	public void writeEntityToNBT(NBTTagCompound tag){
 		super.writeEntityToNBT(tag);
@@ -274,9 +244,6 @@ public class EntityDryad extends EntityCreature{
 		tag.setByte("DryadOrder", (byte)order);
 		if (friend != null) tag.setString("DryadFriend", friend.toString());
 		if (home != null) tag.setIntArray("DryadHome", new int[]{home.posX, home.posY, home.posZ});
-		NBTTagList list = new NBTTagList();
-		for (ItemStack stack : bag) list.appendTag(stack.writeToNBT(new NBTTagCompound()));
-		tag.setTag("DryadBag", list);
 	}
 
 	@Override
@@ -293,12 +260,6 @@ public class EntityDryad extends EntityCreature{
 		if (at.length == 3) home = new ChunkCoordinates(at[0], at[1], at[2]);
 		order = tag.getByte("DryadOrder");
 		if (friend == null || order < FREE || order > FOLLOWS || order == TENDS && home == null) free();
-		bag.clear();
-		NBTTagList list = tag.getTagList("DryadBag", 10);
-		for (int i = 0; i < list.tagCount(); i++){
-			ItemStack stack = ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(i));
-			if (stack != null) bag.add(stack);
-		}
 	}
 
 	// ---------------------------------------------------------------- from tick to tick
@@ -329,7 +290,7 @@ public class EntityDryad extends EntityCreature{
 
 	private void show(){
 		handBefore = hand;
-		hand = Math.max(0, Math.min(1, hand + (hands() == GROWS ? 0.08F : -0.08F)));
+		hand = Math.max(0, Math.min(1, hand + (hands() == BLESSES ? 0.08F : -0.08F)));
 		if (rand.nextInt(100) == 3){
 			AMParticle effect = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, "hr_sparkles_1", posX, posY + 2, posZ);
 			if (effect != null){
@@ -339,16 +300,31 @@ public class EntityDryad extends EntityCreature{
 				effect.setRGBColorF(angry ? 0.8f : 0.1f, angry ? 0.2f : 0.8f, 0.1f);
 			}
 		}
-		if (hands() != IDLE && ticksExisted % 3 == 0){
-			// leaves rise from the ground in front of her while she works
-			double yaw = Math.toRadians(renderYawOffset), far = 1.2D;
-			AMParticle leaf = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, "plant", posX - Math.sin(yaw) * far, posY + 0.2D, posZ + Math.cos(yaw) * far);
-			if (leaf != null){
-				leaf.addRandomOffset(2.4, 0.3, 2.4);
-				leaf.AddParticleController(new ParticleFloatUpward(leaf, 0.02f, 0.05f, 1, false));
-				leaf.setMaxAge(20);
-				leaf.setParticleScale(0.1f);
-			}
+		if (hands() != BLESSES) blessed = 0;
+		else showBlessing(blessed++);
+	}
+
+	/** The wave on the ground, and a glitter on every plant that it reaches. */
+	private void showBlessing(int time){
+		double reach = AMCore.config.dryadsBlessing(), far = wave(time) * reach;
+		if (far <= 0) return;
+		int n = 6 + (int)(far * 2.2D);
+		double turn = rand.nextDouble() * Math.PI;
+		for (int i = 0; i < n; i++){
+			double way = turn + Math.PI * 2 * i / n, x = posX + Math.cos(way) * far, z = posZ + Math.sin(way) * far;
+			int bx = MathHelper.floor_double(x), bz = MathHelper.floor_double(z), by = MathHelper.floor_double(posY) + 3, low = by - 6;
+			while (by > low && !worldObj.getBlock(bx, by - 1, bz).getMaterial().blocksMovement()) by--;
+			if (by == low) continue;
+			boolean plant = Plants.isPlant(worldObj, bx, by, bz, worldObj.getBlock(bx, by, bz));
+			if (plant) worldObj.spawnParticle("happyVillager", bx + rand.nextDouble(), by + 0.3D + rand.nextDouble() * 0.7D, bz + rand.nextDouble(), 0, 0.02D, 0);
+			if (!plant && i % 2 != 0) continue;
+			AMParticle light = (AMParticle)AMCore.proxy.particleManager.spawn(worldObj, i % 4 == 0 ? "plant" : "hr_sparkles_1", x, by + 0.15D, z);
+			if (light == null) continue;
+			light.AddParticleController(new ParticleFloatUpward(light, 0.01f, 0.03f, 1, false));
+			light.setIgnoreMaxAge(false);
+			light.setMaxAge(12 + rand.nextInt(8));
+			light.setParticleScale(0.12f);
+			if (i % 4 != 0) light.setRGBColorF(0.75f, 1f, 0.35f);
 		}
 	}
 
@@ -373,7 +349,7 @@ public class EntityDryad extends EntityCreature{
 
 	@Override
 	protected boolean canDespawn(){
-		return AMCore.config.canDraydsDespawn() && friend == null && bag.isEmpty() && !atHome();
+		return AMCore.config.canDraydsDespawn() && friend == null && !atHome();
 	}
 
 	private boolean atHome(){
@@ -392,7 +368,6 @@ public class EntityDryad extends EntityCreature{
 
 	@Override
 	public void onDeath(DamageSource par1DamageSource){
-		if (!worldObj.isRemote) emptyBag();
 		// who defends himself from one that hates people does not call the reaper
 		if (par1DamageSource.getSourceOfDamage() instanceof EntityPlayer && mood.temper() != DryadMood.HOSTILE){
 			BossSpawnHelper.instance.onDryadKilled(this);

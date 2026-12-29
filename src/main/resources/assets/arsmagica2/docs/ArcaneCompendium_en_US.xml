@@ -2140,7 +2140,7 @@
     <mob id="MobDryad">
       <name>Dryad</name>
       <desc>
-				Dryads live in the Witchwood Forest and make the plants around them grow faster. Most are wary of people, some are friendly and a few are hostile. !l Give her saplings, or plant them close to her, to win her trust. Hitting a dryad or felling trees in front of her turns her, and the others who see it, against you. !l Click a friendly dryad with an empty hand to ask her to look after the plants there, click again to have her follow you, and once more to let her go. In your field she harvests, sows again and puts everything in a chest close by. A dryad that follows you also fights monsters. !l Killing five that were not born hostile calls the Nature Guardian.
+				Dryads live in the Witchwood Forest and make the plants around them grow faster. Most are wary of people, some are friendly and a few are hostile. !l Give her saplings, or plant them close to her, to win her trust. Hitting a dryad or felling trees in front of her turns her, and the others who see it, against you. !l Click a friendly dryad with an empty hand to ask her to look after the plants there, click again to have her follow you, and once more to let her go. Now and then she raises her hand and blesses everything that grows for many blocks around her; the harvest is up to you. A dryad that follows you also fights monsters. !l Killing five that were not born hostile calls the Nature Guardian.
 			</desc>
       <relatedEntries></relatedEntries>
     </mob>
