@@ -109,7 +109,7 @@ public final class DryadModel extends ModelBase{
 			GL11.glCallList(lists[i]);
 			GL11.glPopMatrix();
 		}
-		drawFace(bones[face], shut ? SHUT : dryad != null && dryad.shownMood() == DryadMood.HOSTILE ? ANGRY : FACE);
+		drawFace(bones[face], dryad != null && dryad.shownMood() == DryadMood.HOSTILE ? ANGRY : shut ? SHUT : FACE);
 		GL11.glPopMatrix();
 		palm = GuardianShapes.apply(bones[hand], 8.6D, 30.6D, 1.4D);
 		grown = show;
