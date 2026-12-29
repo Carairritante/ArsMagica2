@@ -1959,6 +1959,14 @@ am2.orathion.element.9=Arcane magic
 
 am2.guardian.won=Victory recorded — %s
 am2.guardian.missing=Still required — %s
+am2.progress.first=First time: %1$s! +%2$s magic experience.
+am2.progress.first.inspired=First time: %1$s! +%2$s magic experience, and %3$s more as inspiration: your casts teach twice as much until it is spent.
+am2.progress.fusion=World Fusion
+am2.progress.affinity=an affinity fully mastered
+am2.progress.silver=Silver spell %s
+am2.progress.golden=Golden spell %s
+am2.progress.redPoint=Your magic grew: +1 red skill point.
+am2.progress.redPoints=Your magic grew: +%s red skill points.
 am2.guardian.together=Won together — %s
 am2.guardian.total=Guardians defeated — %s/%s
 am2.guardian.offense=Magic level 90+ and one Offense Silver skill

@@ -82,7 +82,7 @@ public final class MageXp{
 		if (chest != null && ArmorHelper.isInfusionPreset(chest, GenericImbuement.magicXP)) xp *= 1.25F;
 		xp *= player.getAttributeMap().getAttributeInstance(ArsMagicaApi.xpGainModifier).getAttributeValue();
 		xp *= ProgressConfig.xpMultiplier;
-		if (xp > 0) props.addMagicXP(xp);
+		if (xp > 0) props.addMagicXP(xp + MageProgress.inspired(player, xp));
 	}
 
 	/** The spells that charge on their own, after the cast: what was really paid is what teaches. */

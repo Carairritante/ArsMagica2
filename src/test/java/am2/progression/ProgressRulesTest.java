@@ -88,6 +88,39 @@ public class ProgressRulesTest{
 	}
 
 	@Test
+	public void aDeedGivesThreeLevelsAtMostAndNeverPastTheLast(){
+		float three = ProgressRules.xpToNext(10) + ProgressRules.xpToNext(11) + ProgressRules.xpToNext(12);
+		assertEquals(three, ProgressRules.upTo(10, 0, 3), 0.001);
+		assertEquals(three - 2, ProgressRules.upTo(10, 2, 3), 0.001);
+		assertEquals(ProgressRules.xpToNext(98), ProgressRules.upTo(98, 0, 3), 0.001);
+		assertEquals(0, ProgressRules.upTo(99, 0, 3), 0);
+	}
+
+	@Test
+	public void deedsAreAboutTwoFifthsOfTheRoad(){
+		double deeds = 2 * ProgressRules.DEED_BLUE + 4 * ProgressRules.DEED_GREEN + 4 * ProgressRules.DEED_RED
+				+ ProgressRules.DEED_FUSION + ProgressRules.DEED_AFFINITY + 16 * ProgressRules.DEED_SILVER + 4 * ProgressRules.DEED_GOLDEN;
+		assertEquals(0.39, deeds / ProgressRules.xpUntil(99), 0.01);
+	}
+
+	@Test
+	public void redPointsComeAfterFiftyAndStopAtNinetyEight(){
+		assertEquals(0, ProgressRules.redPointsUntil(50, 4));
+		assertEquals(0, ProgressRules.redPointsUntil(53, 4));
+		assertEquals(1, ProgressRules.redPointsUntil(54, 4));
+		assertEquals(11, ProgressRules.redPointsUntil(97, 4));
+		assertEquals(12, ProgressRules.redPointsUntil(99, 4));
+		assertEquals("turned off", 0, ProgressRules.redPointsUntil(99, 0));
+	}
+
+	@Test
+	public void theBarFillsFasterWithTheLevel(){
+		assertEquals(1800, ProgressRules.regenTicks(0));
+		assertEquals(1497, ProgressRules.regenTicks(50));
+		assertEquals(1200, ProgressRules.regenTicks(99));
+	}
+
+	@Test
 	public void theRoadTakesAReasonableTime(){
 		// mana 100 every 3 s, one component, fighting: it was 122 hours from 50 to 90
 		double middle = hours(50, 90, 100, 60, true, A);

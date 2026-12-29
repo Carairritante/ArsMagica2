@@ -1627,6 +1627,14 @@ am2.orathion.element.9=Magia arcana
 
 am2.guardian.won=Vitória registrada — %s
 am2.guardian.missing=Falta derrotar — %s
+am2.progress.first=Primeira vez: %1$s! +%2$s de experiência mágica.
+am2.progress.first.inspired=Primeira vez: %1$s! +%2$s de experiência mágica e mais %3$s de inspiração: suas magias ensinam o dobro até ela acabar.
+am2.progress.fusion=Fusão do Mundo
+am2.progress.affinity=uma afinidade dominada por completo
+am2.progress.silver=magia Prata %s
+am2.progress.golden=magia Dourada %s
+am2.progress.redPoint=Sua magia cresceu: +1 ponto de habilidade vermelho.
+am2.progress.redPoints=Sua magia cresceu: +%s pontos de habilidade vermelhos.
 am2.guardian.together=Vencido em grupo — %s
 am2.guardian.total=Guardiões derrotados — %s/%s
 am2.guardian.offense=Nível mágico 90+ e uma magia Prata de Ofensa

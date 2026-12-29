@@ -100,6 +100,30 @@ public final class ProgressRules{
 		}
 	}
 
+	// ------------------------------------------------------------------ deeds
+
+	public static final float DEED_BLUE = 30F, DEED_GREEN = 80F, DEED_RED = 150F;
+	public static final float DEED_FUSION = 200F, DEED_AFFINITY = 60F, DEED_SILVER = 15F, DEED_GOLDEN = 100F;
+	/** No deed gives more levels than this at once, so a beginner carried by friends still walks the road. */
+	public static final int DEED_LEVELS = 3;
+
+	/** The experience missing for that many levels more, from the middle of one. */
+	public static float upTo(int level, float xp, int levels){
+		float total = -xp;
+		for (int l = level; l < Math.min(MAX_LEVEL, level + levels); l++) total += xpToNext(l);
+		return Math.max(0F, total);
+	}
+
+	/** Red points after level 50, one every few levels: with four, at 54, 58... 98, twelve in all. */
+	public static int redPointsUntil(int level, int every){
+		return every <= 0 || level <= 50 ? 0 : (Math.min(level, MAX_LEVEL) - 50) / every;
+	}
+
+	/** Ticks to fill the whole bar with nothing helping: 90 seconds at level 0, 60 at 99. */
+	public static int regenTicks(int level){
+		return Math.round(2400F * (0.75F - 0.25F * Math.max(0, Math.min(level, MAX_LEVEL)) / MAX_LEVEL));
+	}
+
 	// ------------------------------------------------------------------ levels
 
 	public static float xpToNext(int level){

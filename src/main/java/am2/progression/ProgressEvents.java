@@ -4,10 +4,12 @@ import am2.bosses.GuardianCredit;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 /** What the progression listens to. Registered on both buses by the common proxy. */
@@ -25,6 +27,12 @@ public final class ProgressEvents{
 			if (player == null) player = GuardianCredit.owner(event.source.getSourceOfDamage());
 			if (player != null) MageXp.fought(player);
 		}
+	}
+
+	@SubscribeEvent
+	public void onTick(TickEvent.PlayerTickEvent event){
+		if (event.phase == TickEvent.Phase.END && event.player.ticksExisted % 20 == 10 && event.player instanceof EntityPlayerMP
+				&& !(event.player instanceof FakePlayer)) MageProgress.check((EntityPlayerMP)event.player);
 	}
 
 	// After PlayerTracker gave back what the player had.

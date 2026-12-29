@@ -13,6 +13,9 @@ public final class ProgressConfig{
 	public static float fightBonus = 1.5F;
 	public static boolean routine = true;
 	public static boolean sharedVictory = true;
+	public static boolean deeds = true, deedsRetroactive = false;
+	public static float deedMultiplier = 1F;
+	public static int redPointEvery = 4;
 
 	public static void load(Configuration config){
 		config.addCustomCategoryComment(CATEGORY, "The road from magic level 1 to 99. The server's values are used.");
@@ -20,6 +23,10 @@ public final class ProgressConfig{
 		fightBonus = number(config, "XP_Fight_Bonus", 1.5, 1, 10, "How much more a cast teaches while fighting monsters (a blow given or taken in the last 10 seconds).");
 		routine = config.get(CATEGORY, "XP_Routine", true, "Out of a fight, repeating the same component teaches less and less, down to a quarter; ten minutes of rest or a fight restore it. False turns it off.").getBoolean(true);
 		sharedVictory = config.get(CATEGORY, "Shared_Guardian_Victory", true, "A defeated Guardian counts for everybody who fought it (three blows, or healing and shielding whoever fights), not only for the last blow. False: last blow only.").getBoolean(true);
+		deeds = config.get(CATEGORY, "First_Time_Rewards", true, "The first victory over each Guardian, the World Fusion, each Silver and Golden spell and the first mastered affinity give magic experience.").getBoolean(true);
+		deedMultiplier = number(config, "First_Time_Rewards_Multiplier", 1.0, 0, 100, "Multiplies those rewards.");
+		deedsRetroactive = config.get(CATEGORY, "First_Time_Rewards_Retroactive", false, "True: whoever had already done those things before this version gets the rewards too, at the next login. False: only what is done from now on.").getBoolean(false);
+		redPointEvery = config.get(CATEGORY, "Red_Point_Every_Levels", 4, "After magic level 50, one red skill point every this many levels (4 = levels 54, 58... 98, twelve in all). 0 turns it off.").getInt(4);
 	}
 
 	private static float number(Configuration config, String key, double value, double min, double max, String comment){
