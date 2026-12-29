@@ -73,7 +73,7 @@
     {"type": "ward", "color": "4DB8FF", "meta": 2, "keys": [
       {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "crack": 0.8, "mood": 1, "beam": 0.3},
       {"t": 8, "crack": 0.88, "beam": 0.2, "ease": "inOut"},
-      {"t": 15, "crack": 0.76, "beam": 0.38, "ease": "inOut"},
+      {"t": 15, "crack": 0.9, "beam": 0.38, "ease": "inOut"},
       {"t": 18, "crack": 1, "beam": 0.14, "ease": "easeOutExpo"},
       {"t": 21, "ease": "inOut"},
       {"t": 65, "alpha": 0.56, "beam": 0.06, "ease": "inOut"},

@@ -80,7 +80,7 @@ public final class PlanetWard {
         camera.roll = 4;
     }
 
-    /** Ele se levanta: a câmera recua e sobe com a luz que fecha a tela. */
+    /** Ele se levanta: a câmera recua e sobe com a luz que firma o que sobrou da tela. */
     public static void rally(Scene.Sample camera, double held) {
         double u = Scene.Ease.IN_OUT.at(held / 34, null), rest = held / 78;
         camera.pos[0] = -1.7 - 2.6 * u - .6 * rest;

@@ -185,7 +185,7 @@ No Criativo solo fechado, em pé no chão, abra `/amdiretor disputa 95`. Aperte 
 | 30, 74, 118 e 162 | Batida curta e onda azul que parte do contato e percorre a folha em 14 ticks. |
 | 92–105 | Plano do rosto e braços. A mão esquerda cede após o 96. Primeiro estalo no 100. |
 | 106–115 | Vista inferior da folha curva. Os caminhos âmbar se alongam até perto da borda. Segundo estalo no 110. |
-| 116–131 | A mão recupera força. Após o pulso do 118, a resposta do escudo soa no 121 e uma onda verde fecha as fissuras do centro para fora. |
+| 116–131 | A mão recupera força. Após o pulso do 118, a resposta do escudo soa no 121 e uma onda verde sai do centro e firma as placas que restam. As que caíram não voltam. |
 | 132–180 | Volta ao plano principal. A onda acaba no 135 e o mago termina de estabilizar a barreira. |
 
 Compare **V** ligado e desligado, pause e volte quadro a quadro. Buscar um tick deve restaurar o desenho sem tocar um som. A prévia reproduz os ataques durante a reprodução e limita repetições rápidas do mesmo efeito. Os sons contínuos da arena pertencem ao treino. Use `/orathion treino planeta` para testar a resposta à entrada real. Repita segurando sem soltar e depois interrompa por um segundo fora dos ticks do ensaio.

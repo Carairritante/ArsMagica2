@@ -1201,9 +1201,10 @@ public final class ClientDirector {
                 Effort.View effort = p.effortAt(p.partial);
                 double wave = effort.wave(p.scene, time, rehearsal ? clock : clock + p.partial);
                 sample.fov += 3.2 * wave;
-                double hit = effort.stress.mend < 0 ? 0 : Math.pow(1 - effort.stress.mend, 2);
+                double hit = effort.stress.hold < 0 ? 0 : Math.pow(1 - effort.stress.hold, 2);
                 sample.fov += 4 * hit;
-                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave + .34 * effort.stress.crisis + 1.5 * hit);
+                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave + .34 * effort.stress.crisis + 1.5 * hit
+                        + .9 * effort.stress.breaking());
                 ScreenLook.quake(clock, sway);
                 yaw += strain * sway[0];
                 pitch += strain * sway[1];

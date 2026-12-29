@@ -31,14 +31,14 @@ final class Effort {
         }
 
         void follow(View previous, double targetPush, double targetDanger, double targetGrip) {
-            follow(previous, targetPush, targetDanger, targetGrip, 0);
+            follow(previous, targetPush, targetDanger, targetGrip, 0, 0);
         }
 
-        void follow(View previous, double targetPush, double targetDanger, double targetGrip, double crisis) {
+        void follow(View previous, double targetPush, double targetDanger, double targetGrip, double crisis, double wear) {
             push = previous.push + (targetPush - previous.push) * FOLLOW;
             danger = previous.danger + (targetDanger - previous.danger) * FOLLOW;
             grip = previous.grip + (targetGrip - previous.grip) * (targetGrip < previous.grip ? .35 : FOLLOW);
-            stress.follow(previous.stress, grip, danger, support, crisis);
+            stress.follow(previous.stress, grip, danger, support, crisis, wear);
         }
 
         void interpolate(View a, View b, double u) {
@@ -95,8 +95,8 @@ final class Effort {
     private final View now = new View(), before = new View(), out = new View();
     private double push, danger, grip = 1;
     private boolean released;
-    /** Ticks desde que quem segura sozinho fechou a tela de novo, ou -1. */
-    private int rally = -1;
+    /** Ticks desde que quem segura sozinho conseguiu travar a tela, ou -1; e ticks da disputa. */
+    private int rally = -1, held;
     final Friends friends = new Friends();
 
     void receive(EffortMessage message) {
@@ -116,7 +116,7 @@ final class Effort {
         }
         boolean solo = friends.all.isEmpty();
         rally = solo && WardCrisis.rallied(push) ? rally + 1 : -1;
-        if (rally >= 0 && rally < WardCrisis.MEND) pulse = 1;
+        if (rally >= 0 && rally < WardCrisis.REACH) pulse = 1;
         before.support = now.support;
         before.pulse = now.pulse;
         now.support += (support - now.support) * FOLLOW;
@@ -125,7 +125,8 @@ final class Effort {
         before.push = now.push;
         before.danger = now.danger;
         before.grip = now.grip;
-        now.follow(before, push, danger, grip, solo ? WardCrisis.alone(push) : WardCrisis.target(friends.all, push));
+        now.follow(before, push, danger, grip, solo ? WardCrisis.alone(push) : WardCrisis.target(friends.all, push),
+                solo ? WardCrisis.wear(push) : WardCrisis.wear(friends.all, held++));
     }
 
     View view(float partial) {
@@ -139,15 +140,15 @@ final class Effort {
         out.cast = friends;
         out.partial = frame;
         out.beside = friends.beside(frame);
-        Friends.Friend mending = WardCrisis.mending(friends.all);
-        out.stress.mend = mending == null ? -1 : (mending.at(frame) - WardCrisis.holds(mending.role)) / WardCrisis.MEND;
-        if (mending != null) {
-            out.stress.mendX = mending.mark[0];
-            out.stress.mendZ = mending.mark[1];
-        } else if (rally >= 0 && rally < WardCrisis.MEND) {
-            out.stress.mend = (rally + frame) / WardCrisis.MEND;
-            out.stress.mendX = 0;
-            out.stress.mendZ = PlanetWard.HOLDER;
+        Friends.Friend holding = WardCrisis.holding(friends.all);
+        out.stress.hold = holding == null ? -1 : (holding.at(frame) - WardCrisis.holds(holding.role)) / WardCrisis.REACH;
+        if (holding != null) {
+            out.stress.holdX = holding.mark[0];
+            out.stress.holdZ = holding.mark[1];
+        } else if (rally >= 0 && rally < WardCrisis.REACH) {
+            out.stress.hold = (rally + frame) / WardCrisis.REACH;
+            out.stress.holdX = 0;
+            out.stress.holdZ = PlanetWard.HOLDER;
         }
         return out;
     }

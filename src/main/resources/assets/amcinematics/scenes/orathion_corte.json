@@ -124,16 +124,16 @@
       {"t": 197, "alpha": 0, "ease": "inOut"}
     ]},
     {"type": "ward", "meta": 2, "color": "4DB8FF", "keys": [
-      {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "alpha": 0.55, "beam": 0.3, "mood": 1, "crack": 0.1},
+      {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "alpha": 0.55, "beam": 0.3, "mood": 1, "crack": 0.85},
       {"t": 44, "mood": 0.4, "beam": 0.2, "ease": "inOut"},
       {"t": 45, "alpha": 0.3, "ease": "inOut"},
       {"t": 84, "alpha": 0.3, "ease": "inOut"},
       {"t": 85, "alpha": 1, "ease": "inOut"},
       {"t": 92, "ease": "inOut"},
-      {"t": 98, "mood": 1, "crack": 0.62, "beam": 0.34, "ease": "inOut"},
-      {"t": 226, "crack": 0.62, "ease": "inOut"},
-      {"t": 234, "crack": 0.3, "ease": "inOut"},
-      {"t": 244, "beam": 1, "crack": 0, "ease": "inOut"},
+      {"t": 98, "mood": 1, "crack": 0.9, "beam": 0.34, "ease": "inOut"},
+      {"t": 226, "crack": 0.9, "ease": "inOut"},
+      {"t": 234, "crack": 0.9, "ease": "inOut"},
+      {"t": 244, "beam": 1, "crack": 0.9, "ease": "inOut"},
       {"t": 256, "mood": 0, "ease": "inOut"},
       {"t": 272, "alpha": 0, "beam": 0, "ease": "inOut"}
     ]},

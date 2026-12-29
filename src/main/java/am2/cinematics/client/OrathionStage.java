@@ -6,6 +6,7 @@ import am2.bosses.orathion.client.OrathionSounds;
 import am2.cinematics.ritual.FriendRole;
 import am2.cinematics.scene.PlanetPressure;
 import am2.cinematics.scene.PlanetCut;
+import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
@@ -177,7 +178,7 @@ final class OrathionStage {
                     friends(mc, scene, veil, time, anim, effort, ox, oy, oz, yaw);
                 }
                 if (place(veil, time, ox, oy, oz, yaw)) {
-                    mend(effort.stress, yaw);
+                    brace(effort.stress, scene.stand, yaw);
                     screen.draw(offset, key.scale, key.open, key.alpha * (0.45 + 0.55 * effort.grip) * flicker(effort.stress.crisis, anim),
                             key.get(Channel.MOOD), Math.min(1, key.get(Channel.CRACK) + effort.danger + .84 * effort.stress.crisis), anim, false,
                             effort.stress, effort.friends.isEmpty(), anim - time, time - scene.sustain);
@@ -256,13 +257,16 @@ final class OrathionStage {
         if (open > 0.01 && alpha > 0.01) screen.draw(offset, wide, open, alpha * 0.55, 0.35, hurt, anim, true, null, false, 0, 0);
     }
 
-    /** O lugar do remendo sai da marca do amigo para o plano da tela. */
-    private void mend(WardStress stress, float yaw) {
-        if (stress.mend < 0) return;
+    /** O lugar do amigo que firma a tela, e o de quem a segura, saem das marcas para o plano dela. */
+    private void brace(WardStress stress, double[] stand, float yaw) {
         double[] at = new double[3];
-        Scene.rotate(new double[] { stress.mendX, 0, stress.mendZ }, yaw, at);
-        stress.mendX = at[0] - screen.surface.x();
-        stress.mendZ = at[2] - screen.surface.z();
+        Scene.rotate(new double[] { stand == null ? 0 : stand[0], 0, stand == null ? PlanetWard.HOLDER : stand[2] }, yaw, at);
+        stress.standX = at[0] - screen.surface.x();
+        stress.standZ = at[2] - screen.surface.z();
+        if (stress.hold < 0) return;
+        Scene.rotate(new double[] { stress.holdX, 0, stress.holdZ }, yaw, at);
+        stress.holdX = at[0] - screen.surface.x();
+        stress.holdZ = at[2] - screen.surface.z();
     }
 
     /** Uma lâmpada prestes a queimar: a tela falha em trancos curtos, cada vez mais perto uns dos outros. */

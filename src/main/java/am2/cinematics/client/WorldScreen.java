@@ -73,8 +73,11 @@ final class WorldScreen {
             set("uAt", x, y, z, wide);
             set("uShape", surface.depth(), gold ? .94 : 1, open, anim % 24000);
             set("uLook", alpha, heat, hurt, gold ? 1 : 0);
-            boolean mending = stress != null && stress.mend >= 0;
-            set("uMend", mending ? stress.mendX : 0, mending ? stress.mendZ : 0, mending ? mended(stress, wide) : -1, mending ? 1 - FriendSpells.ramp(stress.mend, .8, 1) : 0);
+            boolean holding = stress != null && stress.hold >= 0;
+            set("uHold", holding ? stress.holdX : 0, holding ? stress.holdZ : 0, holding ? reached(stress, wide) : -1, holding ? 1 - FriendSpells.ramp(stress.hold, .8, 1) : 0);
+            // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
+            set("uWorn", stress == null ? 1e6 : stress.standX, stress == null ? 1e6 : stress.standZ,
+                    Math.max(stress == null ? 0 : stress.worn, (hurt - .45) * (held > 0 ? 0 : 2)), 0);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 8, 0L);
@@ -91,9 +94,9 @@ final class WorldScreen {
         }
     }
 
-    /** Até onde o remendo do amigo já chegou, em blocos a partir do lugar dele. */
-    private static double mended(WardStress stress, double wide) {
-        double u = stress.mend;
+    /** Até onde a força do amigo já chegou, em blocos a partir do lugar dele. */
+    private static double reached(WardStress stress, double wide) {
+        double u = stress.hold;
         return 2.1 * wide * u * (.35 + .65 * u);
     }
 
@@ -124,7 +127,8 @@ final class WorldScreen {
         if (stress == null || released < 0 || released >= 9 || held <= 0 || wide <= 0) return;
         double front = WardStress.front(held, solo);
         double heal = stress.recovery / WardStress.TRAVEL;
-        double damage = stress.fracture;
+        // As rachaduras acompanham as placas perdidas e também não fecham; o aperto só muda o brilho delas.
+        double damage = Math.min(1, 1.15 * stress.worn), hot = .4 + .6 * Math.max(stress.crisis, stress.fracture);
         if (front < 0 && heal >= 1 && damage < .025) return;
         GL20.glUseProgram(0);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -134,38 +138,76 @@ final class WorldScreen {
         double opacity = alpha * (1 - FriendSpells.ramp(released, 0, 9));
         double reach = wide * open;
         if (damage >= .025) {
-            // As linhas crescem pelos mesmos caminhos ao voltar no tempo. A cura fecha de dentro para fora.
+            // As linhas crescem pelos mesmos caminhos ao voltar no tempo.
             for (int i = 0; i < 9; i++) {
                 double angle = i * 2 * Math.PI / 9 + .16 * Math.sin(i * 7.1);
                 double length = damage * (.80 + .18 * Math.sin(i * 2.4));
-                double start = heal < 1 ? .035 + .93 * (1 - (1 - heal) * (1 - heal)) : .01;
+                double start = .01;
                 for (int j = 0; j < 16; j++) {
                     double a = Math.max(start, j / 16.), b = Math.min(length, (j + 1) / 16.);
                     if (b <= a) continue;
-                    double jag = .10 + .09 * stress.crisis, bend = jag * Math.sin(13 * i + 4.7 * j);
+                    double jag = .14, bend = jag * Math.sin(13 * i + 4.7 * j);
                     double next = jag * Math.sin(13 * i + 4.7 * (j + 1));
                     double aa = angle + bend + (next - bend) * (16 * a - j);
                     double ab = angle + bend + (next - bend) * (16 * b - j);
                     double ax = reach * a * Math.cos(aa), az = reach * a * Math.sin(aa);
                     double bx = reach * b * Math.cos(ab), bz = reach * b * Math.sin(ab);
-                    double left = stress.mend < 0 ? 1 : FriendSpells.ramp(Math.hypot(ax - stress.mendX, az - stress.mendZ) - mended(stress, wide), -4, 10);
-                    if (left <= 0) continue;
-                    double width = wide * (.002 + .004 * damage) * (1 - .55 * stress.crisis) * (1 - .65 * a) * FriendSpells.ramp(damage, .025, .22);
-                    strip(t, x, y, z, wide, ax, az, bx, bz, width * 3, 0xFF5022, opacity * 80 * left);
-                    strip(t, x, y, z, wide, ax, az, bx, bz, width, 0xFFCA82, opacity * 235 * left);
+                    double width = wide * (.002 + .004 * damage) * (1 - .55 * damage) * (1 - .65 * a) * FriendSpells.ramp(damage, .025, .22);
+                    strip(t, x, y, z, wide, ax, az, bx, bz, width * 3, 0xFF5022, opacity * 80 * hot);
+                    strip(t, x, y, z, wide, ax, az, bx, bz, width, 0xFFCA82, opacity * 235 * hot);
                     // Por um fio, cada rachadura solta ramos curtos para os lados.
-                    double branch = FriendSpells.ramp(stress.crisis, .3 + .03 * j, .6 + .03 * j) * left;
+                    double branch = FriendSpells.ramp(damage, .3 + .03 * j, .6 + .03 * j);
                     if (branch <= 0 || b < (j + 1) / 16.) continue;
                     double out = reach * (.05 + .04 * Math.sin(5.1 * i + 2.3 * j)) * branch, to = ab + ((i + j) % 2 == 0 ? .8 : -.8);
                     double cx = bx + out * Math.cos(to), cz = bz + out * Math.sin(to), dx = cx + .7 * out * Math.cos(ab), dz = cz + .7 * out * Math.sin(ab);
-                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * 1.8, 0xFF5022, opacity * 70 * branch);
-                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * .6, 0xFFCA82, opacity * 225 * branch);
-                    strip(t, x, y, z, wide, cx, cz, dx, dz, width * .4, 0xFFCA82, opacity * 210 * branch);
+                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * 1.8, 0xFF5022, opacity * 70 * branch * hot);
+                    strip(t, x, y, z, wide, bx, bz, cx, cz, width * .6, 0xFFCA82, opacity * 225 * branch * hot);
+                    strip(t, x, y, z, wide, cx, cz, dx, dz, width * .4, 0xFFCA82, opacity * 210 * branch * hot);
                 }
             }
         }
         if (front >= 0) ring(t, x, y, z, wide, reach, front, opacity * .63, 0x84DFFF);
         if (heal < 1) ring(t, x, y, z, wide, reach, heal, opacity, 0x91FFEB);
+        t.draw();
+        plates(t, x, y, z, wide, open, opacity, stress);
+    }
+
+    /** Lado do hexágono da tela e o passo da grade, em blocos: os mesmos números do shader. */
+    private static final double CELL = 8.5, STEP = 1.7320508;
+
+    /** As placas que se soltaram: cada hexágono se abre em seis cacos que giram e caem sobre a arena. */
+    private void plates(Tessellator t, double x, double y, double z, double wide, double open, double opacity, WardStress stress) {
+        if (stress.worn <= 0) return;
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        t.startDrawing(GL11.GL_TRIANGLES);
+        double reach = wide * open;
+        int rows = (int) (2 * reach / CELL / STEP), columns = (int) (2 * reach / CELL);
+        for (int m = -rows; m <= rows; m++) for (int n = -columns; n <= columns; n++) {
+            if ((n + m & 1) != 0) continue;
+            double cx = .5 * n * CELL, cz = .5 * m * STEP * CELL;
+            if (cx * cx + cz * cz > reach * reach) continue;
+            double age = stress.fallen(stress.level(n, m, cx, cz));
+            if (age < 0 || age >= WardStress.FALL) continue;
+            double u = age / WardStress.FALL, own = Math.floorMod(n * 37 + m * 59, 97) / 97.;
+            double top = y + surface.height(wide, surface.x() + cx, surface.z() + cz) - PlanetWard.RIM;
+            double size = CELL / STEP * (1 - .45 * u), flash = Math.max(0, 1 - age / 5), light = opacity * (1 - FriendSpells.ramp(u, .7, 1));
+            for (int k = 0; k < 6; k++) {
+                double a = Math.PI / 6 + k * Math.PI / 3, b = a + Math.PI / 3, mid = a + Math.PI / 6, own2 = (own * 7 + k * .37) % 1;
+                double out = .5 * size + age * (.05 + .10 * own2), drop = age * age * (.014 + .008 * own2);
+                double spin = age * (.05 + .13 * own2), cos = Math.cos(spin), sin = Math.sin(spin);
+                double px = x + cx + out * Math.cos(mid), pz = z + cz + out * Math.sin(mid), py = top - .1 - drop;
+                double shine = .5 + .5 * Math.abs(Math.sin(spin + own2 * 3));
+                int dark = flash > .3 ? 0xFFF4DC : 0x4FA8F0, edge = own2 < .3 ? 0xFFC58C : 0xDDF5FF;
+                for (int c = 0; c < 3; c++) {
+                    double r = c == 0 ? 0 : size, to = c == 1 ? a : b;
+                    double lx = r * Math.cos(to) - .5 * size * Math.cos(mid), lz = r * Math.sin(to) - .5 * size * Math.sin(mid);
+                    // Gira em torno do lado de fora do caco, com a borda mais clara que o miolo, como vidro.
+                    double along = lx * Math.cos(mid) + lz * Math.sin(mid), side = -lx * Math.sin(mid) + lz * Math.cos(mid);
+                    t.setColorRGBA_I(c == 0 ? dark : edge, (int) Math.min(255, light * (c == 0 ? 60 + 150 * flash : 190 * shine + 65 * flash)));
+                    t.addVertex(px + along * cos * Math.cos(mid) - side * Math.sin(mid), py - along * sin, pz + along * cos * Math.sin(mid) + side * Math.cos(mid));
+                }
+            }
+        }
         t.draw();
     }
 
