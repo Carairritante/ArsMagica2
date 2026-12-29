@@ -41,10 +41,11 @@ public final class PlanetWard {
     public static void profile(Scene.Sample camera, double held) {
         double u = Scene.Ease.IN_OUT.at((held - 54) / 38, null);
         camera.pos[0] = -365 + 19 * u;
-        camera.pos[1] = -32 + 14 * u;
+        // Acima do mar de nuvens da arena, que taparia a tela e o planeta.
+        camera.pos[1] = 34 + 14 * u;
         camera.pos[2] = -115 + 46 * u;
         camera.look[0] = 0;
-        camera.look[1] = 56 - 9 * u;
+        camera.look[1] = 92 - 9 * u;
         camera.look[2] = -80;
         camera.fov = 65 - 4 * u;
         camera.roll = 0;
@@ -54,10 +55,10 @@ public final class PlanetWard {
     public static void underside(Scene.Sample camera, double held) {
         double u = Scene.Ease.IN_OUT.at((held - 106) / 26, null);
         camera.pos[0] = -184 + 18 * u;
-        camera.pos[1] = -172 + 14 * u;
+        camera.pos[1] = 6 + 10 * u;
         camera.pos[2] = -84 + 12 * u;
         camera.look[0] = 0;
-        camera.look[1] = 38;
+        camera.look[1] = 74;
         camera.look[2] = -62;
         camera.fov = 84 - 4 * u;
         camera.roll = 0;
