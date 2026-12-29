@@ -9,6 +9,7 @@
 - **Drops melhores**, só quando um jogador os derrota: essência do elemento garantida, mais minérios e gemas do mod. Terra e Fogo antes não deixavam nada. A experiência passa de 5 para 25.
 - Aparecem em grupos menores: Terra sozinho, Água em até dois.
 - Os elementais que o Guardião da Vida chama continuam com o tamanho e a força antigos, para a luta dele não mudar.
+
 ## CR-47 — 29/12/2026 (Tornado gigante)
 
 - **Duas vezes e meia maior no F5**: 375 blocos de altura (eram 150), raio de 75 (era 32) e nuvem de uns 540 de largura. As outras categorias também crescem: F1 60 de altura e raio 8, F2 95 e 14, F3 150 e 25, F4 245 e 44. O dano e a sucção acompanham o raio; o dano por golpe, a mana e a exaustão não mudam.
