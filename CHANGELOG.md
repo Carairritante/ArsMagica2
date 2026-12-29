@@ -1,5 +1,12 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (o Orathion dá os braços pelo planeta e foge ferido)
+
+- **O sacrifício**: para jogar o planeta, ele entrega os dois braços da frente. Eles racham, queimam das mãos até o ombro e viram a força das mãos de mana. No último empurrão da disputa, vão os outros dois.
+- **Ele não morre mais**: vencido, sem braços, com o corpo rachado e o elmo quebrado, ele ameaça voltar, rasga o céu e foge por ele enquanto os cinco mundos recuperam a mana.
+- A vitória vale o mesmo que antes, com o livro e tudo o que ela libera. A derrota do jogador termina igual.
+- Para quem escreve cenas: o `colossus` aceita `offer` (braços da frente), `offerback` (braços de trás) e `bare` (elmo).
+
 ## CR-47 — 29/12/2026 (o Orathion arranca o planeta com as mãos)
 
 - **Antes** ele só erguia os braços e o planeta vinha preso por feixes. **Agora** ele fecha as mãos numa cópia pequena do planeta, e mãos de mana do tamanho do mundo repetem o gesto no planeta de verdade: cravam os dedos na crosta, arrancam o planeta da órbita, erguem sobre a cabeça e jogam sobre o mundo do jogador.

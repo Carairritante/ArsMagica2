@@ -45,6 +45,11 @@ public class OrathionEndingTest {
             boolean title = false;
             for (Scene.Event e : s.events) {
                 if (e.type != Scene.Type.TITLE) continue;
+                // Na vitória ele ainda ameaça antes de fugir; a última frase continua sendo da voz sem nome.
+                if (win && e.t < 123) {
+                    assertTrue(e.voice == Scene.Voice.ORATHION);
+                    continue;
+                }
                 assertTrue(e.t == (win ? 328 : 90));
                 assertTrue(e.voice == (win ? Scene.Voice.UNKNOWN : Scene.Voice.ORATHION));
                 title = true;
@@ -68,6 +73,33 @@ public class OrathionEndingTest {
                 }
             }
         }
+    }
+
+    @Test public void heGivesBothPairsOfArmsAndLeavesAlive() throws Exception {
+        Scene.ActorKey k = new Scene.ActorKey();
+        Scene.Actor thrower = actor(read("planeta"), Scene.ActorType.COLOSSUS, 0);
+        assertTrue(thrower.sample(189, k) && k.get(Scene.Channel.OFFER) == 0);
+        assertTrue(thrower.sample(243, k) && k.get(Scene.Channel.OFFER) == 1 && k.get(Scene.Channel.OFFERBACK) < .35);
+        double before = 0;
+        for (double t = 0; t <= 442; t += .5) {
+            assertTrue(thrower.sample(t, k) && k.get(Scene.Channel.OFFER) >= before);
+            before = k.get(Scene.Channel.OFFER);
+        }
+        assertEquals(1, k.get(Scene.Channel.OFFERBACK), EPS);
+        for (String name : new String[] { "corte", "derrota" }) {
+            assertTrue(actor(read(name), Scene.ActorType.COLOSSUS, 0).sample(0, k) && k.get(Scene.Channel.OFFER) == 1);
+            assertTrue(k.get(Scene.Channel.OFFERBACK) < .35);
+        }
+        Scene s = read("morte");
+        Scene.Actor wounded = actor(s, Scene.ActorType.COLOSSUS, 0), rift = actor(s, Scene.ActorType.SKYRIFT, 0);
+        for (double t = 0; t <= 232; t += .5) {
+            assertTrue(wounded.sample(t, k));
+            assertTrue(k.get(Scene.Channel.OFFER) == 1 && k.get(Scene.Channel.OFFERBACK) == 1);
+            assertTrue(k.get(Scene.Channel.DEATH) < .5);
+        }
+        assertTrue(k.alpha == 0 && k.pos[1] > 100);
+        assertTrue(rift.sample(222, k) && k.open > .5);
+        assertTrue(rift.sample(246, k) && k.alpha == 0);
     }
 
     @Test public void fiveWorldsRecoverOnTheAudioCues() throws Exception {

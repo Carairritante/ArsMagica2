@@ -33,6 +33,8 @@ public class OrathionFrame {
 	public float haul;
 	/** -1 leaves the hands well open round it, 0 touches, 1 digs the fingers in. */
 	public float squeeze;
+	/** Arms given up for power, front pair and back pair: they crack, break into light and are gone at 1. */
+	public float offer, offerBack;
 	/** The helmet breaks away. */
 	public float bare;
 	/** Head turn in degrees: gazeX to his left, gazeY upwards. */

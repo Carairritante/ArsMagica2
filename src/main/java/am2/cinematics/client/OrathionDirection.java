@@ -21,6 +21,9 @@ final class OrathionDirection {
         f.grip = (float) k.get(Channel.GRIP);
         f.aimX = (float) k.get(Channel.AIMX);
         f.aimY = (float) (k.get(Channel.AIMY) - 7 * wave);
+        f.offer = (float) k.get(Channel.OFFER);
+        f.offerBack = (float) k.get(Channel.OFFERBACK);
+        f.bare = (float) k.get(Channel.BARE);
         f.over = (float) k.get(Channel.OVER);
         f.haul = (float) k.get(Channel.HAUL);
         f.squeeze = (float) (k.get(Channel.SQUEEZE) + .3 * wave);

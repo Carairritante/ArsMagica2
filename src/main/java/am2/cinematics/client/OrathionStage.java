@@ -827,7 +827,7 @@ final class OrathionStage {
         GL11.glRotated(-(yaw + key.yaw), 0, 1, 0);
         GL11.glScaled(key.scale, key.scale, key.scale);
         OrathionBody.draw(frame);
-        if (frame.grip > .05F && frame.pulledPlanet == 0) copy(scene, time, anim);
+        if (frame.grip > .05F && frame.offer < 1 && frame.pulledPlanet == 0) copy(scene, time, anim);
         GL11.glPopMatrix();
     }
 
@@ -844,7 +844,7 @@ final class OrathionStage {
         double[] centre = { at[0] * u, at[1] * u, at[2] * u };
         GL11.glPushMatrix();
         GL11.glTranslated(centre[0], centre[1], centre[2]);
-        float shown = Math.min(1, frame.grip * 1.4F) * frame.alpha;
+        float shown = Math.min(1, frame.grip * 1.4F) * frame.alpha * (1 - frame.offer);
         glow(OrathionRig.BALL * u * 1.5, 0x8FD8FF, (int) (110 * shown));
         OrathionBody.drawPlanet(0, OrathionRig.BALL * u * .94, (float) Math.min(1, crack * 1.3), anim, shown);
         GL11.glPopMatrix();
@@ -891,7 +891,7 @@ final class OrathionStage {
                 additive();
             }
             for (int arm = 0; arm < (giving ? 1 : 4); arm++) {
-                double[] palm = giving ? OrathionRig.apply(origins.body[OrathionRig.CHEST], CORE) : origins.palm(arm);
+                double[] palm = giving ? OrathionRig.apply(origins.body[OrathionRig.CHEST], CORE) : origins.burning(arm, arm < 2 ? frame.offer : frame.offerBack);
                 double scale = key.scale * OrathionRig.BLOCKS_PER_UNIT;
                 double px = palm[0] * scale, pz = palm[2] * scale;
                 double[] from = { offset[0] + px * cos - pz * sin, offset[1] + palm[1] * scale,
@@ -922,7 +922,7 @@ final class OrathionStage {
         GL11.glRotated(-turn, 0, 1, 0);
         GL11.glScaled(grow, grow, grow);
         GL11.glTranslated(-origins.ball[0] * unit, -origins.ball[1] * unit, -origins.ball[2] * unit);
-        for (int arm = 0; arm < 2; arm++) OrathionBody.drawManaHand(origins, arm, anim, (float) alpha);
+        for (int arm = 0; arm < 2; arm++) OrathionBody.drawManaHand(origins, arm, anim, (float) alpha, .6F * frame.offer + .4F * frame.offerBack);
         GL11.glPopMatrix();
         double dig = Math.max(0, frame.squeeze) * alpha;
         if (dig <= .02) return;

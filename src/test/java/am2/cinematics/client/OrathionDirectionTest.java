@@ -75,9 +75,10 @@ public class OrathionDirectionTest {
                 rig.compute(f);
                 double[] face = OrathionRig.apply(rig.body[OrathionRig.HEAD], new double[]{0, 13.85, 1.4});
                 for (int i = 0; i < 4; i++) {
-                    assertTrue(distance(face, rig.palm(i)) > 4.5);
+                    float given = i < 2 ? f.offer : f.offerBack;   // a hand he gave up no longer covers the face; a burning wrist is thinner than a palm
+                    assertTrue(name + " " + t + " " + i, given >= 1 || distance(face, rig.burning(i, given)) > (given > .35f ? 4 : 4.5));
                     double[] elbow = OrathionRig.apply(rig.arms[i][OrathionRig.UPPER], new double[]{0, 3.5, 0});
-                    if (previous[i] != null) assertTrue(distance(previous[i], elbow) < .35);
+                    if (previous[i] != null) assertTrue(name + " " + t + " " + i, distance(previous[i], elbow) < .35);
                     previous[i] = elbow;
                 }
             }

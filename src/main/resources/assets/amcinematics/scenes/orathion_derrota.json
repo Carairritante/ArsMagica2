@@ -46,7 +46,7 @@
       {"t": 70, "ease": "inOut"}
     ]},
     {"type": "colossus", "keys": [
-      {"t": 0, "pos": [0, -52, 236], "yaw": 180, "planets": 0, "mood": 1, "drain": 1, "grip": 1, "over": 0.3, "aimx": 0, "aimy": -5, "haul": 0.2, "squeeze": 1},
+      {"t": 0, "pos": [0, -52, 236], "yaw": 180, "planets": 0, "mood": 1, "drain": 1, "offer": 1, "offerback": 0.34, "grip": 1, "over": 0.3, "aimx": 0, "aimy": -5, "haul": 0.2, "squeeze": 1},
       {"t": 17, "gazey": -7, "ease": "inOut", "aimy": 4, "haul": 0.1},
       {"t": 22, "gazey": -11, "ease": "easeOutCubic", "aimy": -10, "haul": 0.25},
       {"t": 39, "slump": 0.12, "gazey": -15, "ease": "inOut", "aimy": -26},

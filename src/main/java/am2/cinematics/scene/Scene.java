@@ -111,6 +111,8 @@ public final class Scene {
          * a partir do peito; dos lados para cima dela; quanto já foi puxada; e o aperto (-1 aberto, 1 cravado).
          */
         AIMX, AIMY, OVER, HAUL, SQUEEZE,
+        /** colossus: braços da frente e de trás dados em sacrifício (1 = já não existem), e o elmo que se quebra. */
+        OFFER, OFFERBACK, BARE,
         /** planet: o ar em chamas embaixo dele enquanto cai (0 a 1). */
         HEAT,
         /** planet e ward: rachaduras. */

@@ -109,9 +109,9 @@ public final class OrathionBody {
 
 	/**
 	 * A front hand of the given body made of mana: the same bones, drawn as light. The caller's space is that body's,
-	 * in blocks, so it may put the hand anywhere and at any size.
+	 * in blocks, so it may put the hand anywhere and at any size. gold (0..1) is how much of him went into it.
 	 */
-	public static void drawManaHand(OrathionRig of, int arm, double time, float alpha) {
+	public static void drawManaHand(OrathionRig of, int arm, double time, float alpha, float gold) {
 		if (alpha <= .004f || !load()) return;
 		float[][] bones = of.arms[arm].clone();
 		bones[OrathionRig.UPPER] = bones[OrathionRig.FORE] = bones[OrathionRig.HAND];
@@ -128,7 +128,7 @@ public final class OrathionBody {
 			drawArm(bones, 0f, 0f);
 			GL11.glColorMask(true, true, true, true);
 			GL20.glUniform1f(body.at("uDepthOnly"), 0f);
-			GL20.glUniform1f(body.at("uSpirit"), 1f);
+			GL20.glUniform1f(body.at("uSpirit"), 1f + gold);
 			drawArm(bones, 0f, 0f);
 		} finally { s.restore(); }
 	}
@@ -171,7 +171,17 @@ public final class OrathionBody {
 		drawMesh(BODY, depthOnly && f.alpha >= .995f ? hem : counts[BODY]);
 		if (depthOnly && f.alpha >= .995f) return;
 		GL20.glUniform1f(body.at("uMist"), 0f);
-		for (int i = 0; i < 4; i++) drawArm(rig.arms[i], .16f, .55f);
+		for (int i = 0; i < 4; i++) {
+			float gone = offered(f, i);
+			GL20.glUniform1f(body.at("uDeath"), Math.max(f.death, Math.min(.35f, gone)));
+			GL20.glUniform1f(body.at("uLeft"), (float)OrathionRig.left(gone));
+			drawArm(rig.arms[i], .16f, .55f);
+		}
+		GL20.glUniform1f(body.at("uLeft"), 99f);
+	}
+
+	private static float offered(OrathionFrame f, int arm) {
+		return arm < 2 ? f.offer : f.offerBack;
 	}
 
 	private static void bodyUniforms(OrathionFrame f, boolean whole) {
@@ -303,7 +313,7 @@ public final class OrathionBody {
 		sprite(s, core[0], core[1], core[2], 2.1, 1f, .55f, .16f, (.50f + .08f * (float)Math.sin(t * .09)) * on);
 		// the hand that holds every magic: a golden light, the five of the masters, the ten elements
 		double[] h = rig.palm(OrathionRig.ARM_RIGHT);
-		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - f.pull) * Math.max(0f, 1f - f.grip) * on;
+		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - f.pull) * Math.max(0f, 1f - f.grip) * Math.max(0f, 1f - 2f * f.offer) * on;
 		if (open > .01f) {
 			double up = .55;
 			sprite(s, h[0], h[1] + up, h[2], .95, 1f, .84f, .48f, .95f * open);
@@ -314,13 +324,35 @@ public final class OrathionBody {
 		float power = Math.max(f.pull, Math.max(f.cast, f.grip));
 		for (int i = power > 0f ? 0 : 1; i < 4; i++) {
 			double[] p = rig.palm(i);
-			float k = on * (i == 0 ? power : .45f + .55f * power) * Math.max(0f, 1f - f.slump);
+			float k = on * (i == 0 ? power : .45f + .55f * power) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - offered(f, i));
 			if (k <= .01f) continue;
 			float[] c = i == 1 ? new float[]{.35f, .75f, 1f} : i == 2 ? new float[]{.78f, .38f, 1f} : i == 3 ? new float[]{1f, .62f, .85f} : new float[]{.85f, .55f, 1f};
 			sprite(s, p[0], p[1], p[2], 1.25 + 1.1 * power, c[0], c[1], c[2], .60f * k);
 			GL20.glUniform1f(planet.at("uMode"), 2f);
 			for (int b = 0; b < 2; b++) lightning(s, p, rig.arms[i], b, (long)(t / 3) + 31 * i + 977 * b, c, k, power);
 			GL20.glUniform1f(planet.at("uMode"), 1f);
+		}
+		// An arm he gives up goes to light, which rises to what he throws; its stump then bleeds embers, even when all else in him has gone out.
+		GL20.glUniform1f(planet.at("uMode"), 1f);
+		for (int i = 0; i < 4; i++) {
+			float gone = offered(f, i), glow = f.alpha * Math.max(0f, 1f - f.death);
+			if (gone <= .02f || glow <= .01f) continue;
+			boolean burning = gone > .35f, lost = gone >= 1f;
+			double[] p = rig.burning(i, gone), root = rig.burning(i, 1f);
+			double beat = .85 + .15 * Math.sin(t * .22 + i);
+			if (burning) {
+				double r = lost ? 1.1 : 2.2;
+				sprite(s, p[0], p[1], p[2], r * beat, 1f, .45f, .10f, .7f * glow);
+				sprite(s, p[0], p[1], p[2], .4 * r * beat, 1f, .90f, .65f, glow);
+			}
+			int count = lost ? 16 : 34;
+			for (int n = 0; n < count; n++) {
+				double clock = t * (lost ? .016 : .045) + n / (double)count + i * .31, u = clock - Math.floor(clock), seed = n * 2.4 + Math.floor(clock) * 1.7 + i;
+				double along = lost ? 0 : Math.abs(Math.sin(seed * 5.3)), rise = lost ? .4 * u - 6 * u * u : 7 * u * u;
+				sprite(s, p[0] + (root[0] - p[0]) * along + (.25 + .5 * u) * Math.sin(seed), p[1] + (root[1] - p[1]) * along + rise,
+						p[2] + (root[2] - p[2]) * along + (.25 + .5 * u) * Math.cos(seed * 1.3),
+						(lost ? .22 : .26) * (1 - .6 * u), 1f, .66f - .3f * (float)u, .20f, glow * Math.min(1f, gone * 3f) * (float)(1 - u));
+			}
 		}
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 		GL11.glDepthMask(true);

@@ -26,6 +26,8 @@ public final class OrathionRig {
 		{0.60, 12.6, 19.2, 0.9, 5.20, 7000}, {0.45, 10.6, 18.6, 1.2, 3.10, 4700}};
 
 	static final double L1 = 3.5, L2 = 3.2, HAND_SCALE = 1.45, BACK_SCALE = 1.04;
+	/** What remains of an arm that was given up. */
+	static final double STUMP = 2.5;
 	private static final double[][] SHOULDER = {{-2.3, 11.35, .1}, {2.3, 11.35, .1}, {-1.7, 10.9, -.7}, {1.7, 10.9, -.7}};
 	/** For each arm: wrist, elbow hint, where the fingers point, where the palm faces, curl. */
 	private static final double[][] REST = {
@@ -338,6 +340,22 @@ public final class OrathionRig {
 	/** Centre of a palm, a little in front of the skin, in units of the body. */
 	public double[] palm(int arm) {
 		return apply(arms[arm][HAND], new double[]{0, L1 + L2 + .50 * HAND_SCALE, .42 * HAND_SCALE});
+	}
+
+	/**
+	 * An arm given up cracks until .35, then burns from the fingertips up and ends in a torn stump.
+	 *
+	 * @return how far along the arm, from the shoulder, it is still there
+	 */
+	public static double left(float offer) {
+		return offer <= .35f ? 99 : 10.5 + (STUMP - 10.5) * Math.min(1, (offer - .35) / .65);
+	}
+
+	/** Where such an arm is burning, or its palm while it is whole, in units of the body. */
+	public double[] burning(int arm, float offer) {
+		double y = left(offer);
+		if (y > L1 + L2 + .50 * HAND_SCALE) return palm(arm);
+		return apply(arms[arm][y < L1 ? UPPER : y < L1 + L2 ? FORE : HAND], new double[]{0, y, 0});
 	}
 
 	/** Centre (x, y, z) and radius of a planet in its orbit, in units of the body. */
