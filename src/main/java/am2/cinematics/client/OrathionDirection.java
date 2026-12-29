@@ -18,6 +18,12 @@ final class OrathionDirection {
         f.planets = (float) k.get(Channel.PLANETS);
         f.gazeX = (float) k.get(Channel.GAZEX);
         f.gazeY = (float) (k.get(Channel.GAZEY) - 6 * wave);
+        f.grip = (float) k.get(Channel.GRIP);
+        f.aimX = (float) k.get(Channel.AIMX);
+        f.aimY = (float) (k.get(Channel.AIMY) - 7 * wave);
+        f.over = (float) k.get(Channel.OVER);
+        f.haul = (float) k.get(Channel.HAUL);
+        f.squeeze = (float) (k.get(Channel.SQUEEZE) + .3 * wave);
         f.alpha = (float) k.alpha;
         f.time = anim;
 

@@ -34,11 +34,43 @@
     {"t": 60, "hidden": true, "ease": "inOut"}
   ],
   "actors": [
-    {"type": "planet", "meta": 0, "keys": [{"t": 0, "pos": [0, 334, -80], "scale": 320, "crack": 0.7, "blocks": 1, "open": 1}, {"t": 14, "pos": [0, 334.65, -80], "crack": 0.76, "ease": "inOut"}, {"t": 18, "pos": [0, 333.6, -80], "crack": 0.97, "ease": "easeOutCubic"}, {"t": 21, "ease": "inOut"}, {"t": 36, "pos": [0, 333.4, -80], "open": 0.62, "crack": 1, "ease": "inOut"}, {"t": 44, "bezier": [0.44, 0, 0.79, 0.48], "pos": [0, 333, -42], "open": 0.28, "ease": "bezier"}, {"t": 47, "ease": "inOut"}, {"t": 55, "pos": [0, 316, -37], "open": 0.2, "ease": "easeOutCubic"}, {"t": 70, "ease": "inOut"}]},
-    {"type": "colossus", "keys": [{"t": 0, "pos": [0, -52, 236], "yaw": 180, "planets": 0, "mood": 1, "drain": 1, "pull": 1}, {"t": 17, "pull": 0.86, "gazey": -7, "ease": "inOut"}, {"t": 22, "pull": 1, "gazey": -11, "ease": "easeOutCubic"}, {"t": 39, "slump": 0.12, "gazey": -15, "ease": "inOut"}, {"t": 48, "pull": 0.44, "slump": 0.27, "ease": "easeOutCubic"}, {"t": 70, "pull": 0.12, "ease": "inOut"}]},
-    {"type": "strands", "keys": [{"t": 0, "pos": [0, 0, 0], "open": 1}, {"t": 44, "ease": "inOut"}, {"t": 55, "alpha": 0, "ease": "inOut"}]},
-    {"type": "ward", "color": "4DB8FF", "keys": [{"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "crack": 0.8, "mood": 1, "beam": 0.3}, {"t": 8, "crack": 0.88, "beam": 0.2, "ease": "inOut"}, {"t": 15, "crack": 0.76, "beam": 0.38, "ease": "inOut"}, {"t": 18, "crack": 1, "beam": 0.14, "ease": "easeOutExpo"}, {"t": 21, "ease": "inOut"}, {"t": 29, "alpha": 0.56, "beam": 0.06, "ease": "inOut"}, {"t": 36, "alpha": 0, "beam": 0, "ease": "inOut"}], "meta": 2},
-    {"type": "home", "keys": [{"t": 0, "pos": [0, -112, -480], "scale": 240, "alpha": 1}, {"t": 190}]}
+    {"type": "planet", "meta": 0, "keys": [
+      {"t": 0, "pos": [0, 334, -80], "scale": 320, "crack": 0.7, "blocks": 1, "open": 1},
+      {"t": 14, "pos": [0, 334.65, -80], "crack": 0.76, "ease": "inOut"},
+      {"t": 18, "pos": [0, 333.6, -80], "crack": 0.97, "ease": "easeOutCubic"},
+      {"t": 21, "ease": "inOut"},
+      {"t": 36, "pos": [0, 333.4, -80], "open": 0.62, "crack": 1, "ease": "inOut"},
+      {"t": 44, "bezier": [0.44, 0, 0.79, 0.48], "pos": [0, 333, -42], "open": 0.28, "ease": "bezier"},
+      {"t": 47, "ease": "inOut"},
+      {"t": 55, "pos": [0, 316, -37], "open": 0.2, "ease": "easeOutCubic"},
+      {"t": 70, "ease": "inOut"}
+    ]},
+    {"type": "colossus", "keys": [
+      {"t": 0, "pos": [0, -52, 236], "yaw": 180, "planets": 0, "mood": 1, "drain": 1, "grip": 1, "over": 0.3, "aimx": 0, "aimy": -5, "haul": 0.2, "squeeze": 1},
+      {"t": 17, "gazey": -7, "ease": "inOut", "aimy": 4, "haul": 0.1},
+      {"t": 22, "gazey": -11, "ease": "easeOutCubic", "aimy": -10, "haul": 0.25},
+      {"t": 39, "slump": 0.12, "gazey": -15, "ease": "inOut", "aimy": -26},
+      {"t": 48, "pull": 0.3, "slump": 0.27, "ease": "easeOutCubic", "grip": 0.35, "squeeze": -0.6},
+      {"t": 70, "pull": 0.12, "ease": "inOut", "grip": 0}
+    ]},
+    {"type": "strands", "keys": [
+      {"t": 0, "pos": [0, 0, 0], "open": 1},
+      {"t": 44, "ease": "inOut"},
+      {"t": 55, "alpha": 0, "ease": "inOut"}
+    ]},
+    {"type": "ward", "color": "4DB8FF", "meta": 2, "keys": [
+      {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "crack": 0.8, "mood": 1, "beam": 0.3},
+      {"t": 8, "crack": 0.88, "beam": 0.2, "ease": "inOut"},
+      {"t": 15, "crack": 0.76, "beam": 0.38, "ease": "inOut"},
+      {"t": 18, "crack": 1, "beam": 0.14, "ease": "easeOutExpo"},
+      {"t": 21, "ease": "inOut"},
+      {"t": 29, "alpha": 0.56, "beam": 0.06, "ease": "inOut"},
+      {"t": 36, "alpha": 0, "beam": 0, "ease": "inOut"}
+    ]},
+    {"type": "home", "keys": [
+      {"t": 0, "pos": [0, -112, -480], "scale": 240, "alpha": 1},
+      {"t": 190}
+    ]}
   ],
   "events": [
     {"t": 0, "type": "shake", "duration": 12, "strength": 0.43},

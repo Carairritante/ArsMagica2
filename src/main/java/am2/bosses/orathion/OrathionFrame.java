@@ -23,6 +23,16 @@ public class OrathionFrame {
 	public float point;
 	/** The hand that holds all magic closes. */
 	public float fist;
+	/** The front hands close round a small copy of a world, and what they do to it happens to the real one. */
+	public float grip;
+	/** Where that copy is held, seen from his chest, in degrees: aimX to his left, aimY upwards. */
+	public float aimX, aimY;
+	/** From the sides of the copy (0) to its top, pressing down (1). */
+	public float over;
+	/** How near his chest the copy has been dragged. */
+	public float haul;
+	/** -1 leaves the hands well open round it, 0 touches, 1 digs the fingers in. */
+	public float squeeze;
 	/** The helmet breaks away. */
 	public float bare;
 	/** Head turn in degrees: gazeX to his left, gazeY upwards. */

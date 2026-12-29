@@ -106,6 +106,13 @@ public final class Scene {
         REACH, PULL, DRAIN, SLUMP, DEATH, PLANETS,
         /** colossus: para onde a cabeça olha, em graus. */
         GAZEX, GAZEY,
+        /**
+         * colossus com {@code grip}: as mãos da frente cercam uma cópia do planeta. Para onde ela fica, em graus,
+         * a partir do peito; dos lados para cima dela; quanto já foi puxada; e o aperto (-1 aberto, 1 cravado).
+         */
+        AIMX, AIMY, OVER, HAUL, SQUEEZE,
+        /** planet: o ar em chamas embaixo dele enquanto cai (0 a 1). */
+        HEAT,
         /** planet e ward: rachaduras. */
         CRACK,
         /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
@@ -114,7 +121,7 @@ public final class Scene {
         SPLIT,
         /** ward: a coluna de mana que sai das mãos de quem segura (0 a 1). */
         BEAM,
-        /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
+        /** hand: 0 aberta, 1 fechada (no colossus, as mãos no planeta); e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
         /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
         ARM,

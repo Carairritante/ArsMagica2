@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (o Orathion arranca o planeta com as mãos)
+
+- **Antes** ele só erguia os braços e o planeta vinha preso por feixes. **Agora** ele fecha as mãos numa cópia pequena do planeta, e mãos de mana do tamanho do mundo repetem o gesto no planeta de verdade: cravam os dedos na crosta, arrancam o planeta da órbita, erguem sobre a cabeça e jogam sobre o mundo do jogador.
+- **Queda com peso**: a crosta racha onde os dedos entram, solta brasas, e o ar pega fogo na barriga do planeta enquanto ele cai. No aperto e no arremesso há um quadro de impacto.
+- As mãos continuam no planeta durante a disputa do escudo, no segundo empurrão (corte do veterano) e na derrota.
+- As câmeras baixas da disputa saíram de baixo do mar de nuvens, que tapava o planeta e a tela.
+- Para quem escreve cenas: o `colossus` aceita `grip`, `aimx`, `aimy`, `over`, `haul` e `squeeze`; o `planet` aceita `heat`.
+
 ## CR-47 — 29/12/2026 (a nova entrada do Orathion)
 
 - **Os planetas são da dimensão**: os onze já giram sobre a arena quando o jogador chega, com ou sem o Orathion, e não param entre a cena e a luta.

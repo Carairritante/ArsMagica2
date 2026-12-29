@@ -158,6 +158,7 @@ final class OrathionStage {
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.PLANET || !place(actor, time, ox, oy, oz, yaw)) continue;
                 planet(actor, anim, effort, scene.sustain >= 0 && time >= scene.sustain, yaw);
+                if (key.get(Channel.HEAT) > .01) blaze(offset, key.scale, key.get(Channel.HEAT) * key.alpha, anim);
             }
             rubble(mc, scene, time, anim, effort, ox, oy, oz, yaw);
             fragments(mc, scene, time, effort, ox, oy, oz, yaw);
@@ -826,6 +827,26 @@ final class OrathionStage {
         GL11.glRotated(-(yaw + key.yaw), 0, 1, 0);
         GL11.glScaled(key.scale, key.scale, key.scale);
         OrathionBody.draw(frame);
+        if (frame.grip > .05F && frame.pulledPlanet == 0) copy(scene, time, anim);
+        GL11.glPopMatrix();
+    }
+
+    /** A cópia do planeta entre as mãos dele: o que ele faz com ela, as mãos de mana fazem com o mundo de verdade. */
+    private void copy(Scene scene, double time, double anim) {
+        double u = OrathionRig.BLOCKS_PER_UNIT, crack = 0;
+        for (Scene.Actor a : scene.actors) {
+            if (a.type != Scene.ActorType.PLANET || a.meta != 0) continue;
+            if (!a.sample(time, other)) return;
+            crack = other.get(Channel.CRACK);
+        }
+        double[] at = origins.compute(frame).ball;
+        originsReady = false;
+        double[] centre = { at[0] * u, at[1] * u, at[2] * u };
+        GL11.glPushMatrix();
+        GL11.glTranslated(centre[0], centre[1], centre[2]);
+        float shown = Math.min(1, frame.grip * 1.4F) * frame.alpha;
+        glow(OrathionRig.BALL * u * 1.5, 0x8FD8FF, (int) (110 * shown));
+        OrathionBody.drawPlanet(0, OrathionRig.BALL * u * .94, (float) Math.min(1, crack * 1.3), anim, shown);
         GL11.glPopMatrix();
     }
 
@@ -862,7 +883,13 @@ final class OrathionStage {
             }
             double turn = Math.toRadians(yaw + key.yaw), sin = Math.sin(turn), cos = Math.cos(turn);
             additive();
-            boolean giving = actor.meta != 0;
+            boolean giving = actor.meta != 0, holding = !giving && frame.grip > .02;
+            double[][] wrists = new double[2][];
+            if (holding) {
+                double form = Math.max(0, Math.min(1, reach * 1.6 - .6)) * alpha * Math.min(1, frame.grip * 1.5);
+                manaHands(centre, radius, key.scale, yaw + key.yaw, form, anim, wrists);
+                additive();
+            }
             for (int arm = 0; arm < (giving ? 1 : 4); arm++) {
                 double[] palm = giving ? OrathionRig.apply(origins.body[OrathionRig.CHEST], CORE) : origins.palm(arm);
                 double scale = key.scale * OrathionRig.BLOCKS_PER_UNIT;
@@ -872,11 +899,88 @@ final class OrathionStage {
                 double pulse = 1 + 0.2 * Math.sin(anim * 0.9 + arm);
                 star(from, 9 * pulse, 0xC77DFF, (int) (200 * alpha));
                 star(from, 3.6 * pulse, 0xFFFFFF, (int) (255 * alpha));
-                for (int i = 0; i < 6; i++) strand(from, centre, radius, arm * 6 + i, reach, alpha, anim);
+                if (holding && arm < 2) for (int i = 0; i < 4; i++) strand(from, wrists[arm], radius * .16, arm * 6 + i, reach, alpha, anim);
+                else for (int i = 0; i < (holding ? 3 : 6); i++) strand(from, centre, radius, arm * 6 + i, reach, alpha, anim);
             }
-            coils(centre, radius, reach, alpha, anim);
+            coils(centre, radius, reach, holding ? alpha * .35 : alpha, anim);
             return;
         }
+    }
+
+    /** As mãos dele, do tamanho do planeta: a mesma pose em volta da cópia, ampliada em volta do mundo de verdade. */
+    private void manaHands(double[] centre, double radius, double size, double turn, double alpha, double anim, double[][] wrists) {
+        double unit = OrathionRig.BLOCKS_PER_UNIT, grow = radius / (OrathionRig.BALL * unit);
+        double a = Math.toRadians(turn), sin = Math.sin(a), cos = Math.cos(a);
+        for (int arm = 0; arm < 2; arm++) {
+            double[] w = OrathionRig.apply(origins.arms[arm][OrathionRig.HAND], new double[] { 0, 6.7, 0 });
+            double x = (w[0] - origins.ball[0]) * unit * grow, z = (w[2] - origins.ball[2]) * unit * grow;
+            wrists[arm] = new double[] { centre[0] + x * cos - z * sin, centre[1] + (w[1] - origins.ball[1]) * unit * grow, centre[2] + x * sin + z * cos };
+        }
+        if (alpha <= .01) return;
+        GL11.glPushMatrix();
+        GL11.glTranslated(centre[0], centre[1], centre[2]);
+        GL11.glRotated(-turn, 0, 1, 0);
+        GL11.glScaled(grow, grow, grow);
+        GL11.glTranslated(-origins.ball[0] * unit, -origins.ball[1] * unit, -origins.ball[2] * unit);
+        for (int arm = 0; arm < 2; arm++) OrathionBody.drawManaHand(origins, arm, anim, (float) alpha);
+        GL11.glPopMatrix();
+        double dig = Math.max(0, frame.squeeze) * alpha;
+        if (dig <= .02) return;
+        // Onde cada dedo entra, a crosta acende e solta brasas.
+        additive();
+        for (int arm = 0; arm < 2; arm++) {
+            for (int finger = 0; finger < 4; finger++) {
+                double[] tip = OrathionRig.apply(origins.arms[arm][OrathionRig.FINGERS + 3 * finger + 2],
+                        new double[] { (-.33 + finger * .22) * 1.45, 6.7 + 1.9 * 1.45, 0 });
+                double dx = tip[0] - origins.ball[0], dy = tip[1] - origins.ball[1], dz = tip[2] - origins.ball[2];
+                double far = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+                double ox = (dx * cos - dz * sin) / far, oy = dy / far, oz = (dx * sin + dz * cos) / far;
+                double[] at = { centre[0] + ox * radius * 1.02, centre[1] + oy * radius * 1.02, centre[2] + oz * radius * 1.02 };
+                star(at, radius * .20, 0xFF6A1E, (int) (170 * dig));
+                star(at, radius * .07, 0xFFE9B0, (int) (230 * dig));
+                for (int n = 0; n < 5; n++) {
+                    double clock = anim * .035 + n * .2 + finger * .13 + arm * .07, u = clock - Math.floor(clock), seed = Math.floor(clock) * 2.4 + n * 5.1 + finger * 1.7 + arm;
+                    double go = radius * (.05 + .75 * u), fan = radius * .5 * u;
+                    double[] chip = { at[0] + ox * go + Math.sin(seed) * fan, at[1] + oy * go + Math.cos(seed * 1.3) * fan, at[2] + oz * go + Math.sin(seed * 1.9) * fan };
+                    star(chip, radius * .035 * (1 - .5 * u), n % 2 == 0 ? 0xFF9A3C : 0xFFD9A0, (int) (230 * dig * (1 - u)));
+                }
+            }
+        }
+    }
+
+    /** O ar que o planeta comprime ao cair: uma capa de fogo na barriga dele, com línguas que sobem pelos lados. */
+    private static void blaze(double[] centre, double radius, double heat, double anim) {
+        additive();
+        // O lado de dia do planeta já é claro: somar luz só o deixaria branco. A capa cobre, e as línguas somam.
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        int round = 48, rings = 12;
+        Tessellator tess = Tessellator.instance;
+        for (int i = 0; i < rings; i++) {
+            tess.startDrawing(GL11.GL_TRIANGLE_STRIP);
+            for (int k = 0; k <= round; k++) {
+                double a = TWO_PI * k / round;
+                for (int e = 0; e < 2; e++) {
+                    double v = (i + e) / (double) rings, polar = v * 1.75;
+                    double lick = .5 + .5 * Math.sin(a * 7 + anim * .21 + 2.4 * Math.sin(a * 3 - anim * .13)), r = radius * (1.05 + .015 * lick + .16 * v * v);
+                    double light = Math.pow(v, .8) * (1 - v) * 3.2 * (.35 + .65 * lick);
+                    tess.setColorRGBA_I(blend(0xFFA43C, 0xE8280A, v * 1.4), (int) Math.min(200, 210 * heat * light));
+                    tess.addVertex(centre[0] + Math.sin(polar) * Math.cos(a) * r, centre[1] - Math.cos(polar) * r, centre[2] + Math.sin(polar) * Math.sin(a) * r);
+                }
+            }
+            tess.draw();
+        }
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        for (int k = 0; k < 30; k++) {
+            double clock = anim * .05 + k * .618, u = clock - Math.floor(clock), a = k * 2.39996 + Math.floor(clock) * .7;
+            double[][] line = new double[13][];
+            for (int i = 0; i < line.length; i++) {
+                double v = .25 + .5 * u + .75 * i / 12., polar = v * 1.7, r = radius * (1.06 + .2 * v * v);
+                double s = a + .06 * Math.sin(i * .8 + anim * .2);
+                line[i] = new double[] { centre[0] + Math.sin(polar) * Math.cos(s) * r, centre[1] - Math.cos(polar) * r, centre[2] + Math.sin(polar) * Math.sin(s) * r };
+            }
+            ribbon(line, radius * .03, k % 3 == 0 ? 0xFFE0A0 : 0xFF6A18, 170 * heat * Math.sin(Math.PI * u), anim, k, true);
+        }
+        GL11.glDepthMask(true);
     }
 
     /** strands: em vez de sair dele, a mana de todos os planetas em órbita corre para o ponto do ator. */

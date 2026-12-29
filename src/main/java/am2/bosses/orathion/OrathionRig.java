@@ -53,6 +53,10 @@ public final class OrathionRig {
 		{-5.1, 5.0, .3, -4.4, 8.0, -.8, -.1, -1, .15, .8, 0, .5, .5},
 		{5.1, 5.0, .3, 4.4, 8.0, -.8, .1, -1, .15, -.8, 0, .5, .5}};
 
+	/** Radius of the copy of a world he holds, in units of the body. */
+	public static final double BALL = 1.7;
+	/** Centre of that copy; only means something while {@link OrathionFrame#grip} is above 0. */
+	public final double[] ball = new double[3];
 	public final float[][] body = new float[BODY_BONES][];
 	public final float[][][] arms = new float[4][ARM_BONES][];
 
@@ -60,8 +64,9 @@ public final class OrathionRig {
 		double t = f.time * 2 * Math.PI, life = 1 - .8 * f.slump, breath = Math.sin(t / 110) * life;
 		double sink = -.9 * f.slump + .10 * Math.sin(t / 170) * life;
 		body[ROOT] = translate(0, sink, 0);
-		double lean = 17 * f.slump + 9 * f.reach - 7 * f.pull - 4 * f.death + 3 * f.cast + .7 * breath;
-		double turn = 1.6 * Math.sin(t / 260) * life - 7 * f.point * (1 - f.pull);
+		double lean = 17 * f.slump + 9 * f.reach - 7 * f.pull - 4 * f.death + 3 * f.cast + .7 * breath
+				+ f.grip * (-.20 * f.aimY - 11 * f.haul * (1 - f.over) + 15 * f.over);
+		double turn = 1.6 * Math.sin(t / 260) * life - 7 * f.point * (1 - f.pull) + .5 * f.aimX * f.grip;
 		float[] chest = mul(body[ROOT], about(0, 8.6, 0, mul(rotate(0, turn), rotate(1, lean))));
 		chest = mul(chest, translate(0, .05 * breath, 0));
 		body[CHEST] = chest;
@@ -78,8 +83,31 @@ public final class OrathionRig {
 		body[HELM] = body[HEAD];
 		body[HALO] = mul(body[ROOT], translate(0, .12 * Math.sin(t / 140) - 1.0 * f.slump, -.55 * f.slump));
 		body[RUNES] = mul(body[HALO], about(0, 15.3, -2, rotate(2, f.time * .12 % 360)));
+		double[] aim = aim(f);
+		double high = Math.max(0, aim[1]), far = 5.4 - 2.1 * f.haul + 1.6 * high * high;
+		for (int i = 0; i < 3; i++) ball[i] = aim[i] * far;
+		ball[1] += 10.3 + sink;
+		ball[2] += .9 + 1.3 * high;
 		for (int i = 0; i < 4; i++) arm(i, f, t, life, chest);
 		return this;
+	}
+
+	private static double[] aim(OrathionFrame f) {
+		double x = Math.toRadians(f.aimX), y = Math.toRadians(f.aimY);
+		return new double[]{Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y)};
+	}
+
+	/** Wrist, fingers and palm of a front hand laid on the copy of the world. */
+	private double[][] holding(int i, OrathionFrame f, double t) {
+		double x = Math.toRadians(f.aimX), y = Math.toRadians(f.aimY), round = Math.toRadians(62 * f.over), side = i == ARM_RIGHT ? -1 : 1;
+		double[] aim = aim(f), top = {-Math.sin(x) * Math.sin(y), Math.cos(y), -Math.cos(x) * Math.sin(y)}, wide = {side * Math.cos(x), 0, -side * Math.sin(x)};
+		double[] out = add(scaled(wide, Math.cos(round)), scaled(top, Math.sin(round)));
+		double[] up = add(scaled(aim, .8), scaled(top, .6 * (1 - f.over)));
+		up = unit(sub(up, scaled(out, dot(up, out))));
+		double gap = BALL + .55 - (f.squeeze < 0 ? 1.1 * f.squeeze : .22 * f.squeeze), shake = .055 * Math.max(0, f.squeeze) * f.haul;
+		double[] wrist = add(ball, sub(scaled(out, gap), scaled(up, .5 * HAND_SCALE)));
+		for (int n = 0; n < 3; n++) wrist[n] += shake * Math.sin(t * (.53 + .09 * n) + i * 1.7 + n * 2);
+		return new double[][]{wrist, up, scaled(out, -1)};
 	}
 
 	private void arm(int i, OrathionFrame f, double t, double life, float[] chest) {
@@ -88,18 +116,39 @@ public final class OrathionRig {
 		mix(p, CAST[i], f.cast);
 		if (i == ARM_LEFT) mix(p, POINTING, f.point);
 		mix(p, REACH[i], f.reach);
-		mix(p, PULL[i], f.pull);
+		mix(p, PULL[i], Math.max(f.pull, i < 2 ? 0 : f.grip * (.15 + .65 * Math.max(0, Math.sin(Math.toRadians(f.aimY))))));
 		mix(p, SLUMP[i], f.slump);
 		// afloat, each arm at its own pace; pulling makes them shake
 		double k = life * (1 - .7 * f.pull), s = i * 1.7, shake = .035 * f.pull * life;
 		p[0] += .12 * k * Math.sin(t / 150 + s) + shake * Math.sin(t * .61 + s);
 		p[1] += .26 * k * Math.sin(t / 125 + s * 1.3) + shake * Math.sin(t * .47 + s * 2);
 		p[2] += .14 * k * Math.sin(t / 180 + s * .7);
+		double[] calm = p.clone();
 		double swivel = f.acting == null ? 0 : f.acting.arm(i, p);
 		double[] shoulder = apply(body[CHEST], SHOULDER[i]);
 		double[] wrist = apply(chest, new double[]{p[0], p[1], p[2]});
 		double[] hint = apply(body[CHEST], new double[]{p[3], p[4], p[5]});
+		double[] up = unit(turn(chest, new double[]{p[6], p[7], p[8]})), n = turn(chest, new double[]{p[9], p[10], p[11]});
 		boolean left = (i & 1) == 1;
+		if (i < 2 && f.grip > 0) {
+			double own = smooth(f.grip), side = left ? 1 : -1;
+			double[][] on = holding(i, f, t);
+			// The arm grows a little when it must, but never like rubber.
+			// A blow or an effort of the acting shakes what he holds, half as much as a free hand.
+			for (int c = 0; c < 3; c++) on[0][c] += .5 * (p[c] - calm[c]);
+			double[] span = sub(on[0], shoulder);
+			on[0] = add(shoulder, scaled(span, Math.min(1, 7.3 / Math.max(1e-6, length(span)))));
+			double[] out = apply(body[CHEST], new double[]{side * 5.6, 9.6, .3});
+			for (int c = 0; c < 3; c++) {
+				wrist[c] += (on[0][c] - wrist[c]) * own;
+				up[c] += (on[1][c] - up[c]) * own;
+				n[c] += (on[2][c] - n[c]) * own;
+				hint[c] += (out[c] - hint[c]) * own;
+			}
+			up = unit(up);
+			p[12] += ((f.squeeze < 0 ? .5 + .3 * f.squeeze : .5 + .26 * f.squeeze) - p[12]) * own;
+			swivel *= 1 - own;
+		}
 		double size = i < 2 ? 1 : BACK_SCALE, a = L1 * size, b = L2 * size;
 		double[] dir = sub(wrist, shoulder);
 		double dist = Math.max(length(dir), .5), stretch = Math.max(1, dist / (a + b) / .992);
@@ -113,7 +162,6 @@ public final class OrathionRig {
 		double[] hinge = cross(pole, dir);
 		arms[i][UPPER] = bone(shoulder, hinge, unit(sub(elbow, shoulder)), size, stretch, left, 0);
 		arms[i][FORE] = bone(elbow, hinge, unit(sub(wrist, elbow)), size, stretch, left, L1);
-		double[] up = unit(turn(chest, new double[]{p[6], p[7], p[8]})), n = turn(chest, new double[]{p[9], p[10], p[11]});
 		n = unit(sub(n, scaled(up, dot(n, up))));
 		float[] hand = bone(wrist, cross(up, n), up, i < 2 ? 1 : .86, 1, left, L1 + L2);
 		fingers(arms[i], hand, p[12], i == ARM_LEFT ? f.point * (1 - f.pull) * (1 - f.slump) : 0, t, life, s);

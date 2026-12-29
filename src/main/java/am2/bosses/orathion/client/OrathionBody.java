@@ -107,6 +107,32 @@ public final class OrathionBody {
 		} finally { s.restore(); }
 	}
 
+	/**
+	 * A front hand of the given body made of mana: the same bones, drawn as light. The caller's space is that body's,
+	 * in blocks, so it may put the hand anywhere and at any size.
+	 */
+	public static void drawManaHand(OrathionRig of, int arm, double time, float alpha) {
+		if (alpha <= .004f || !load()) return;
+		float[][] bones = of.arms[arm].clone();
+		bones[OrathionRig.UPPER] = bones[OrathionRig.FORE] = bones[OrathionRig.HAND];
+		State s = new State(UNIT);
+		try {
+			OrathionFrame f = new OrathionFrame();
+			f.time = time;
+			f.alpha = alpha;
+			body.use(s);
+			bodyUniforms(f, false);
+			// Only the nearest skin shines, or the fingers behind would show through.
+			GL20.glUniform1f(body.at("uDepthOnly"), 1f);
+			GL11.glColorMask(false, false, false, false);
+			drawArm(bones, 0f, 0f);
+			GL11.glColorMask(true, true, true, true);
+			GL20.glUniform1f(body.at("uDepthOnly"), 0f);
+			GL20.glUniform1f(body.at("uSpirit"), 1f);
+			drawArm(bones, 0f, 0f);
+		} finally { s.restore(); }
+	}
+
 	/** Centre of a palm in blocks from his feet: 0 front right, 1 front left, 2 back right, 3 back left. */
 	public static void palm(OrathionFrame f, int arm, double[] out) {
 		double[] p = new OrathionRig().compute(f).palm(arm);
@@ -155,6 +181,7 @@ public final class OrathionBody {
 		GL20.glUniform1f(body.at("uAlpha"), f.alpha);
 		GL20.glUniform1f(body.at("uBare"), f.bare);
 		GL20.glUniform1f(body.at("uMist"), whole ? 1f : 0f);
+		GL20.glUniform1f(body.at("uSpirit"), 0f);
 	}
 
 	private static void drawArm(float[][] b, float sway, float sag) {
@@ -276,7 +303,7 @@ public final class OrathionBody {
 		sprite(s, core[0], core[1], core[2], 2.1, 1f, .55f, .16f, (.50f + .08f * (float)Math.sin(t * .09)) * on);
 		// the hand that holds every magic: a golden light, the five of the masters, the ten elements
 		double[] h = rig.palm(OrathionRig.ARM_RIGHT);
-		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - f.pull) * on;
+		float open = Math.max(0f, 1f - f.fist) * Math.max(0f, 1f - f.reach) * Math.max(0f, 1f - f.slump) * Math.max(0f, 1f - f.pull) * Math.max(0f, 1f - f.grip) * on;
 		if (open > .01f) {
 			double up = .55;
 			sprite(s, h[0], h[1] + up, h[2], .95, 1f, .84f, .48f, .95f * open);
@@ -284,7 +311,7 @@ public final class OrathionBody {
 			for (int i = 0; i < 10; i++) { double a = i * Math.PI * .2 - t * .021; float[] c = ELEMENTS[i]; sprite(s, h[0] + Math.cos(a) * 1.5, h[1] + up + .30 * Math.sin(a + 1), h[2] + Math.sin(a) * 1.5, .30, c[0], c[1], c[2], open); }
 		}
 		// mana in the other palms, stronger when he casts or pulls
-		float power = Math.max(f.pull, f.cast);
+		float power = Math.max(f.pull, Math.max(f.cast, f.grip));
 		for (int i = power > 0f ? 0 : 1; i < 4; i++) {
 			double[] p = rig.palm(i);
 			float k = on * (i == 0 ? power : .45f + .55f * power) * Math.max(0f, 1f - f.slump);
