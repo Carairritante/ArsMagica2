@@ -103,6 +103,13 @@ public class AMArmor extends ItemArmor implements ISpecialArmor{
 	}
 
 	@Override
+	@cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+	public net.minecraft.client.model.ModelBiped getArmorModel(EntityLivingBase wearer, ItemStack stack, int slot){
+		if (material != ArsMagicaArmorMaterial.MAGE) return super.getArmorModel(wearer, stack, slot);
+		return am2.client.armor.MageVestments.forPiece(armorType);
+	}
+
+	@Override
 	public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type){
 		int armorType = -1;
 		if (stack.getItem() instanceof AMArmor){
