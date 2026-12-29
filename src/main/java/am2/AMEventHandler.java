@@ -151,6 +151,7 @@ public class AMEventHandler{
 		if (!event.entityPlayer.worldObj.isRemote){
 			am2.bosses.GuardianProgress.copyVictories(ExtendedProperties.For(event.original),
 					ExtendedProperties.For(event.entityPlayer));
+			PlayerTracker.storeForClone(event.original);
 		}
 	}
 

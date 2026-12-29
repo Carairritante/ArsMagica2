@@ -276,6 +276,7 @@ public class AMCore{
 	public void serverStopping(FMLServerStoppingEvent event){
 		am2.cinematics.AMCinematics.serverStopping();
 		am2.spell.slash.SlashCasting.reset();
+		am2.progression.ProgressEvents.serverStopping();
 		am2.bosses.magic.BossRitual.stopAll();
 		for (WorldServer ws : MinecraftServer.getServer().worldServers){
 			PowerNodeCache.instance.saveWorldToFile(ws);

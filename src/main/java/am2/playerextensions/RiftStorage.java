@@ -66,7 +66,8 @@ public class RiftStorage implements IExtendedEntityProperties, IInventory{
 
 	@Override
 	public void init(Entity entity, World world){
-		inventory = new ItemStack[getSizeInventory()];
+		// called again on the way back from the End, with the rift of the player still in it
+		if (inventory == null) inventory = new ItemStack[getSizeInventory()];
 	}
 
 	@Override

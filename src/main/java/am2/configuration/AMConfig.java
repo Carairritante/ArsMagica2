@@ -457,6 +457,8 @@ public class AMConfig extends Configuration{
 
 	public void init(){
 
+		am2.progression.ProgressConfig.load(this);
+
 		PlayerSpellsDamageTerrain = get(CATEGORY_GENERAL, KEY_PlayerSpellsDamageTerrain, true, "Set to false to prevent terrain damage from player-casted spells.").getBoolean(true);
 		NPCSpellsDamageTerrain = get(CATEGORY_GENERAL, KEY_NPCSpellsDamageTerrain, false, "Set to false to prevent terrain damage from NPC-casted spells.").getBoolean(false);
 		TornadoBreaksBlocks = get(CATEGORY_GENERAL, KEY_TornadoBreaksBlocks, true, "Set to false to prevent the Tornado spell from breaking real world blocks (visual debris still orbits).").getBoolean(true);
