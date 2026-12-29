@@ -76,16 +76,16 @@ def block(b, mat, c, s, turn=(0, 0, 0), tone=2.6, edge=.2, point=None):
     solid(b, mat, [ring((x, y), -z), ring((x, y), z if point else z - edge)] + front, lambda i, j: tone + ((-.5, -.2, .4, -.2), (-.6, .1, .9, .5))[i][j] if i < 2 else tone)
 
 
-def branch(b, points, widths):
-    """Wood that bends and grows thinner, square across."""
+def branch(b, points, widths, mat='bark', tone=2.3, vary=.7):
+    """Wood that bends and grows thinner, square across. Also the rim of an ear."""
     P, rings = [np.array(p, float) for p in points], []
     for i, p in enumerate(P):
         t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
         t /= np.linalg.norm(t)
         side, w = np.cross(t, (0, 0, 1)), widths[i] / 2
         rings.append([p + side * u * w + np.array((0, 0, v * w)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-    each = [rnd.uniform(-.6, .8) for p in P]
-    solid(b, 'bark', rings, lambda i, j: 2.3 + each[i] + (-.6, 0, .5, .2)[j])
+    each = [rnd.uniform(-vary, vary) for p in P]
+    solid(b, mat, rings, lambda i, j: tone + each[i] + (-.6, 0, .5, .2)[j])
 
 
 def leaf(b, base, around, out, n, w, mat='leaf', roll=0, bend=.16, thick=.8):
@@ -130,9 +130,19 @@ box('hips', 'gold', (0, 39.2, 4.4), (4, 4, .9), (0, 0, 0), 'buckle')
 box('chest', 'cloth', (0, 43.4, 0), (9.6, 6, 6.8))
 box('chest', 'cloth', (0, 49.8, 0), (12, 8, 7.8))
 box('chest', 'cloth', (0, 54, -1.4), (9.6, 1.2, 4.4))
-block('chest', 'skin', (0, 55.4, .2), (4.4, 5, 4.4), tone=2.3, edge=.3)
-# the open collar, and a sprout of gold on the breast
-quads.append(('chest', 'skin', np.array([(-1.9, 53.8, 3.95), (0, 51.6, 3.95), (0, 51.6, 3.95), (1.9, 53.8, 3.95)], float), 2.6))
+# the neck: in the shade of the chin above, wider where it meets the shoulders
+neck = [(y, [(-x, y, -2), (x, y, -2), (x, y, z - .7), (x - .7, y, z), (-x + .7, y, z), (-x, y, z - .7)]) for y, x, z in ((57.6, 2.2, 2.5), (56.5, 2.1, 2.4), (55.5, 2.1, 2.4), (54.8, 2.35, 2.6), (54.3, 3.0, 3.1), (53.8, 3.9, 3.95))]
+solid('chest', 'skin', [q for y, q in neck], lambda i, j: (.4, 1.2, 1.5, 1.0, .9)[i] + (0, -.4, -.2, .1, -.2, -.4)[j])
+# two muscles that run down to the hollow of the throat, and the collar bones
+for s in (1, -1):
+    branch('chest', [(1.7 * s, 56.6, 1.9), (1.1 * s, 55.3, 2.35), (.45 * s, 54.35, 3.0)], (.5, .55, .35), 'skin', 1.5, .1)
+    branch('chest', [(.6 * s, 53.95, 3.7), (1.9 * s, 54.15, 3.3), (3.2 * s, 54.2, 2.5)], (.4, .5, .4), 'skin', 1.5, .1)
+# the collar: open, with a notch, and a border of a lighter cloth
+for y0, x0, y1, x1, tone in ((53.8, 3.2, 52.7, 1.25, 2.6), (52.7, .95, 51.3, .55, 2.2)):
+    quads.append(('chest', 'skin', np.array([(-x1, y1, 3.95), (x1, y1, 3.95), (x0, y0, 3.95), (-x0, y0, 3.95)], float), tone))
+for s in (1, -1):
+    for p, q in (((3.5, 53.95), (1.2, 52.6)), ((1.2, 52.75), (.75, 51.2)), ((.8, 51.25), (0, 51.15))):
+        strand('chest', [(p[0] * s, p[1], 4.0), (q[0] * s, q[1], 4.0)], (.55, .55), (0, 0, 1), .35, 0, .6, 'cloth', .1, (.6, .6))
 block('chest', 'gold', (0, 48.4, 4.1), (.8, 2.8, .5), edge=.12)
 for s in (1, -1):
     out = [(.0, 49.4), (.5 * s, 49.3), (2.2 * s, 50.4), (2.3 * s, 51.3), (1.2 * s, 51.0), (0, 50.0)]
@@ -237,7 +247,7 @@ quads.append(('face', None, np.array([(-5.7, 57, 5.5), (5.7, 57, 5.5), (5.7, 67.
 FACE = len(quads) - 1
 solid('head', 'skin', [ring(5.7, 57, -5.5, 5.5), ring(5.7, 67.6, -5.5, 5.5)], lambda i, j: 2.5)
 quads[:] = [q for i, q in enumerate(quads) if i <= FACE or not (q[2][:, 2] == 5.5).all()]
-solid('head', 'skin', [ring(5.2, 56.1, -5, 4.9), ring(5.7, 57, -5.5, 5.5)], lambda i, j: 2.4)
+solid('head', 'skin', [ring(4.9, 55.9, -4.7, 4.5), ring(5.5, 56.1, -5.3, 5.36), ring(5.7, 57, -5.5, 5.5)], lambda i, j: (1.8, 3.6)[i])
 
 
 def hull(around, y, far=0):
@@ -259,10 +269,14 @@ def fall(around, top, low, w, far=0, flare=.5, cut=0, tone=0, thick=1.3, turn=0,
 
 for s, n in SIDES:
     # ears of an elf: the upper edge is level, the lower one runs up to the tip
+    # the hollow of the ear lies deeper than its rim, with a fold in it
     ear = []
-    for x, top, low, z, t in ((6.0, 62.6, 58.0, .4, 1.5), (9.0, 62.9, 59.6, -.7, 1.3), (11.4, 63.1, 61.3, -1.7, .9), (13.2, 63.2, 63.0, -2.6, .3)):
-        ear.append([(x * s, top, z - t / 2), (x * s, top, z + t / 2), (x * s, (top + low) / 2 - .1, z + t / 2 - .34 * t), (x * s, low, z + t / 2), (x * s, low, z - t / 2)])
-    solid('head', 'skin', ear, lambda i, j: (3.4, 1.0, 2.0, .8, 1.6)[j])
+    for x, top, low, z, t in ((6.0, 62.5, 58.2, .1, 1.1), (8.4, 62.9, 59.3, -.6, 1.0), (11.0, 63.0, 61.2, -1.6, .7), (13.3, 63.8, 63.6, -2.6, .25)):
+        ear.append([(x * s, top, z - t / 2), (x * s, top, z + t / 2), (x * s, (top + low) / 2, z + t / 2 - .45 * t), (x * s, low, z + t / 2), (x * s, low, z - t / 2)])
+    solid('head', 'skin', ear, lambda i, j: (3.0, .2 + .35 * i, .7 + .4 * i, 1.4, 1.8)[j])
+    branch('head', [(6.0 * s, 62.5, .5), (8.4 * s, 62.95, -.1), (11.0 * s, 63.1, -1.2), (13.7 * s, 64.0, -2.6)], (.95, .95, .75, .2), 'skin', 3.1, .1)
+    branch('head', [(6.0 * s, 58.3, .5), (7.4 * s, 58.6, .15), (9.4 * s, 59.9, -.5), (11.4 * s, 61.6, -1.5), (13.4 * s, 63.7, -2.5)], (1.05, 1.0, .8, .6, .2), 'skin', 2.7, .1)
+    branch('head', [(6.0 * s, 60.2, .45), (7.5 * s, 60.8, .1), (9.2 * s, 61.9, -.55), (10.6 * s, 62.5, -1.1)], (.6, .65, .5, .2), 'skin', 2.2, .1)
 # the top of the hair: a dome of tiles, open over the face. The sides under it are what is seen between the locks
 levels = [(71.4, 0), (70.4, 0), (68.6, 0), (66.4, 0), (62.5, -.7), (58, -1.2), (55.4, -1.6)]
 step = 18
@@ -288,18 +302,31 @@ for s, low in ((1, 56.0), (-1, 54.8)):
     fall(47 * s, 67, low - .6 if s < 0 else low + 1.4, 2.8 if s > 0 else 3.4, -.1, .1, .5 * s, .2)
     fall(66 * s, 69, 61.6, 4.0, .8, .6, .4, .3)
 fall(-49, 66, 58.4, 3.8, .7, .4, .6, .4)
-# the fringe, parted on her left: sheets that sweep over the brow and round the corner to the side, the upper over the lower
-sweep = lambda pts, w, thick=1.3, cut=0, tone=0, steps=None: strand('head', pts, w, [away(max(-80, min(40, math.degrees(math.atan2(x, 9 if abs(x) < 5 else 4))) * .8), .15) for x, y, z in pts], thick, cut, tone, 'hair', .34, steps)
-sweep([(3.6, 69.6, 5.4), (2.0, 67.4, 6.5), (-1.0, 65.2, 6.8), (-4.4, 63.6, 6.7), (-7.0, 62.2, 5.6)], (2.6, 3.4, 3.7, 3.7, 3.2), 1.2, .5, -.3)
-sweep([(3.4, 70.4, 5.0), (1.2, 68.6, 6.8), (-2.2, 66.7, 7.5), (-5.8, 64.7, 7.3), (-8.4, 62.4, 5.2)], (2.8, 3.6, 4.0, 4.0, 3.4), 1.3, .6, .3)
-sweep([(2.8, 70.9, 4.4), (-.4, 69.8, 6.7), (-4.2, 68.0, 7.7), (-7.5, 65.8, 6.4), (-8.7, 63.6, 3.6)], (3.0, 3.6, 4.0, 3.8, 2.8), 1.3, .6, 0)
-# shorter ones on top, so that the fringe is made of tiles and not of three ribbons
-sweep([(1.6, 68.6, 6.9), (-1.0, 66.9, 7.9), (-3.4, 65.5, 8.0)], (2.4, 2.8, 2.3), 1.0, .5, .9)
-sweep([(-2.6, 66.0, 7.7), (-5.0, 64.4, 7.9), (-7.2, 62.8, 6.8)], (2.6, 3.0, 2.4), 1.0, .5, .2)
-sweep([(-1.8, 64.6, 7.1), (-4.0, 63.3, 7.4), (-5.9, 62.0, 7.1)], (2.0, 2.4, 1.9), 1.0, .5, .8)
-sweep([(-5.6, 66.4, 7.4), (-7.6, 64.6, 6.9), (-8.8, 62.0, 4.9)], (2.8, 3.2, 2.5), 1.0, .6, .7)
-sweep([(3.0, 70.6, 5.0), (4.7, 69.2, 6.2), (6.0, 66.8, 6.2), (6.7, 63.6, 5.6), (6.8, 60.6, 5.5)], (2.6, 3.0, 2.8, 2.4, 1.9), 1.2, -.5, .3)
-sweep([(4.4, 70.3, 4.6), (6.6, 68.4, 5.6), (7.7, 65.6, 5.0), (8.0, 62.4, 4.2)], (2.6, 3.2, 3.0, 2.3), 1.2, -.5, -.1)
+def tiles(path, w, far, count, over=1.55, tone=0, thick=1.05, lift=.55, end=.86):
+    """A row of short tiles along a path of (around, height) on the hair. Each stands off at its end and lies over the next."""
+    t = np.arange(len(path))
+    at = lambda u: (float(np.interp(u, t, [p[0] for p in path])), float(np.interp(u, t, [p[1] for p in path])))
+    size = (len(path) - 1) / count
+    for i in range(count):
+        us = [min(len(path) - 1 + .25, i * size + k * size * over) for k in (0, .5, 1)]
+        points = [hull(*at(u), far + f) for u, f in zip(us, (-.5, .1, lift - .1))]
+        k = w * rnd.uniform(.9, 1.1)
+        strand('head', points, (k * .86, k, k * end), [away(at(u)[0] * .9, .12) for u in us], thick, rnd.choice((-.45, .3, .5)), tone + (.55 if i % 2 else -.35) + rnd.uniform(-.25, .25), 'hair', .28)
+
+
+# the fringe, parted on her left: rows of tiles that sweep over the brow and round the corner, the upper over the lower
+tiles([(22, 69.4), (10, 67.6), (-10, 65.9), (-30, 64.2), (-50, 62.8), (-68, 61.4)], 3.0, .1, 5, tone=-.2)
+tiles([(20, 70.5), (6, 69.2), (-14, 67.7), (-36, 66.0), (-58, 64.2), (-76, 62.6)], 3.3, .55, 5, tone=.15)
+tiles([(12, 71.0), (-8, 70.2), (-30, 69.0), (-52, 67.2), (-72, 65.0)], 3.4, .95, 4, tone=0)
+# and to the other side, down past the eye
+tiles([(20, 70.4), (32, 69.0), (41, 66.8), (46, 64.0), (48, 61.0), (48, 58.0)], 2.5, .1, 5, tone=-.1, end=.75)
+tiles([(26, 71.0), (42, 69.6), (56, 67.4), (64, 64.6), (66, 61.8)], 3.0, .6, 4, tone=.25)
+# steps on the long locks beside the face
+for a, top, low, w, far, tone in ((-49, 62.0, 58.0, 3.0, .85, .5), (-44, 59.4, 55.4, 2.2, .35, .1), (-58, 60.4, 56.6, 2.6, .55, -.3), (52, 60.6, 57.0, 2.0, .45, .5)):
+    fall(a, top, low, w, far, .35, rnd.choice((-.4, .4)), tone, .9)
+# loose hairs: thin, with a point
+for path, w in (([(17, 67.6), (11, 65.8), (7, 64.2), (6, 62.9)], .75), ([(13, 68.0), (4, 66.0), (-3, 64.6), (-6, 63.6)], .9), ([(37, 63.0), (35.5, 60.6), (36, 58.6), (38, 57.0)], .7), ([(-37, 60.6), (-35.5, 58.6), (-36, 56.8), (-38, 55.6)], .8)):
+    strand('head', [hull(a, y, -.55 if y > 64 else -1.0) for a, y in path], (w, w, w * .75, .12), [away(a, .1) for a, y in path], .45, 0, .5, 'hair', .12)
 
 # a braid down her back: two thick strands that meet in a V and cross all the way down, and a tie of gold at the belt
 bone('braid1', 'head', 0, 58, -7.4)
@@ -441,10 +468,15 @@ def face(shut=False):
         for x, y, q in () if shut else ((2.52 * s - .6, 4.65, .5), (2.52 * s + .62, 4.4, .3)): rect(x - q / 2, y - q / 2, x + q / 2, y + q / 2, (240, 254, 252))
         for x, y, q in ((3.0, 1.55, .5), (3.85, 1.95, .42), (4.5, 1.35, .36), (2.3, 1.8, .26)): rect(x * s - q / 2, y - q / 2, x * s + q / 2, y + q / 2, (234, 156, 108))
     d.line([(X(x), Y(y)) for x, y in curve([(-.05, 2.45), (.5, 2.2), (.35, 1.95)])], fill=(224, 146, 100), width=int(.13 * k / 11.4), joint='curve')
-    # a small smile, open by a hair
-    top = curve([(-1.5, 1.35), (-.8, 1.02), (0, .92), (.8, 1.02), (1.5, 1.35)])
-    poly(top + curve([(1.5, 1.35), (.9, .55), (0, .3), (-.9, .55), (-1.5, 1.35)]), (214, 108, 86))
-    d.line([(X(x), Y(y)) for x, y in top], fill=(110, 50, 42), width=int(.17 * k / 11.4), joint='curve')
+    # a small smile: the line between the lips, deeper at the corners, the lower lip in the light and a shade under it
+    top = curve([(-1.28, 1.52), (-.75, 1.2), (0, 1.08), (.75, 1.2), (1.28, 1.52)])
+    poly(curve([(-.62, .5), (0, .4), (.62, .5)]) + curve([(.4, .3), (0, .24), (-.4, .3)]), (238, 164, 112))
+    poly(curve([(-1.1, 1.42), (-.45, 1.38), (-.18, 1.42), (0, 1.35), (.18, 1.42), (.45, 1.38), (1.1, 1.42)]) + top[::-1], (232, 146, 110))
+    poly(top + curve([(1.28, 1.52), (.8, .85), (.3, .64), (-.3, .64), (-.8, .85), (-1.28, 1.52)]), (208, 104, 84))
+    poly(curve([(-.6, .98), (0, .9), (.6, .98)]) + curve([(.42, .78), (0, .72), (-.42, .78)]), (232, 142, 116))
+    # the line itself is thick in the middle and thin at its ends
+    poly(curve([(-1.4, 1.62), (-.75, 1.25), (0, 1.13), (.75, 1.25), (1.4, 1.62)]) + curve([(1.28, 1.48), (.75, 1.1), (0, .97), (-.75, 1.1), (-1.28, 1.48)]), (122, 56, 46))
+    for s in (1, -1): poly([(1.34 * s, 1.72), (1.5 * s, 1.6), (1.4 * s, 1.44), (1.28 * s, 1.52)], (214, 134, 94))
     return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 
