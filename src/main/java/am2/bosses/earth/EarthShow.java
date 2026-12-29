@@ -30,7 +30,7 @@ public final class EarthShow {
 	public static final int RITUAL = 15;
 	/** x, y, z: it was interrupted */
 	public static final int RITUAL_END = 16;
-	/** x, y, z, colour: the right magic met a move */
+	/** x, y, z, colour, 1/2 fists shut in ice: the right magic met a move */
 	public static final int ANSWER = 17;
 	/** x, y, z, direction x, z, how far the fissure got before a wall stopped it, 0 when the fist never fell */
 	public static final int STOPPED = 18;

@@ -88,13 +88,14 @@ public final class EarthBody {
 	private static void shed(EntityEarthGuardian boss, double[][] at, double[][] bones, BossActions action, double tick, boolean open, float[] light, double x, double y, double z){
 		Look look = (Look)boss.look;
 		double cx = RenderManager.renderPosX, cy = RenderManager.renderPosY, cz = RenderManager.renderPosZ;
-		double[] l = GuardianShapes.apply(bones[model.bone("handL")], 0, -6, 0), r = GuardianShapes.apply(bones[model.bone("handR")], 0, -6, 0);
+		double[] l = GuardianShapes.apply(bones[model.bone("handL")], 21, 15, 2), r = GuardianShapes.apply(bones[model.bone("handR")], -21, 15, 2);
 		look.hands = new double[]{l[0] + cx, l[1] + cy, l[2] + cz, r[0] + cx, r[1] + cy, r[2] + cz};
 		if (action == BossActions.RISING){
 			for (int i = 0; i < at.length; i++){
 				double when = snaps(i) + SNAP;
 				if (look.gathered >= when || tick < when || tick > when + 4) continue;
 				double[] p = {at[i][3] + cx, at[i][7] + cy, at[i][11] + cz};
+				EarthEffects.add(new EarthScenes.Glint(p[0], p[1], p[2], 1.5D, light));
 				for (int j = GuardianBits.many(5); j > 0; j--) GuardianBits.streak(p[0], p[1], p[2], GuardianBits.jitter(7), GuardianBits.jitter(6), GuardianBits.jitter(7), 0.35D, 0.06D, j % 2 == 0 ? GuardianDraw.GOLD : light);
 			}
 			look.gathered = tick;
@@ -467,7 +468,7 @@ public final class EarthBody {
 	/** While it hangs in the air, stones fly from all around onto the fist it will come down with. */
 	private static void gauntlet(EntityEarthGuardian boss, Tessellator t, double[][] bones, double tick){
 		if (tick < 15 || tick > EarthRules.LEAP_LAND) return;
-		double[] h = GuardianShapes.apply(bones[model.bone("handR")], 0, -6, 0);
+		double[] h = GuardianShapes.apply(bones[model.bone("handR")], -21, 15, 2);
 		GuardianRock.Look[] looks = {EarthScenes.rock(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 1), EarthScenes.rock(boss.worldObj, boss.posX, boss.posY + 3, boss.posZ, 0), EarthScenes.molten()};
 		GL11.glDisable(GL11.GL_BLEND);
 		GL11.glDepthMask(true);

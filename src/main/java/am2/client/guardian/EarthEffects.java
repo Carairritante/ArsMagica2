@@ -237,6 +237,7 @@ public final class EarthEffects {
 		case EarthShow.ANSWER: {
 			float[] c = GuardianDraw.rgb((int)v[3]);
 			add(new EarthScenes.Shout(x, y, z, c, 0.75D));
+			if (v.length > 4 && v[4] > 0) add(new EarthScenes.Frozen(id, seed, x, y, z, v[4] > 1, c));
 			for (int i = GuardianBits.many(46); i > 0; i--) GuardianBits.streak(x, y, z, GuardianBits.jitter(11), 2 + GuardianBits.jitter(9), GuardianBits.jitter(11), 0.6D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : c);
 			GuardianScreen.hit(x, y, z, 0.6D * felt(mc, x, y, z, 48), c);
 			break;

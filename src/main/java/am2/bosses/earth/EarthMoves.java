@@ -189,7 +189,11 @@ public final class EarthMoves {
 
 	/** The right magic met its move: it breaks plates and it reels. */
 	private void answered(double x, double y, double z, SpellElement element){
-		EarthShow.send(boss, EarthShow.ANSWER, x, y, z, element.colour);
+		answered(x, y, z, element, 0);
+	}
+
+	private void answered(double x, double y, double z, SpellElement element, int frozen){
+		EarthShow.send(boss, EarthShow.ANSWER, x, y, z, element.colour, frozen);
 		boss.worldObj.playSoundEffect(x, y, z, "arsmagica2:guardian.earth.shatter", 2.5F, 1.5F);
 		stun();
 		boss.crack(EarthRules.ANSWER);
@@ -205,7 +209,7 @@ public final class EarthMoves {
 	public void freeze(){
 		double[] look = look();
 		for (Fissure f : fissures) if (f.age < 0) f.held = true;
-		answered(boss.posX + look[0], boss.posY + 5.0D, boss.posZ + look[1], SpellElement.FROST);
+		answered(boss.posX + look[0], boss.posY + 5.0D, boss.posZ + look[1], SpellElement.FROST, boss.getCurrentAction() == BossActions.SMASH ? 2 : 1);
 	}
 
 	/** Dig, aimed along a look: breaks the boulder over its head, in its hands or in the air. */
@@ -334,6 +338,7 @@ public final class EarthMoves {
 		double x = boss.posX + look[0] * EarthRules.SMASH_AHEAD, z = boss.posZ + look[1] * EarthRules.SMASH_AHEAD, y = ground(x, boss.posY, z);
 		if (again){
 			sound("guardian.earth.erupt", 2.0F, 1.35F);
+			EarthShow.send(boss, EarthShow.IMPACT, x, y, z, 0.24D);
 			wave(x, y, z, 10.0D, 4);
 			return;
 		}
