@@ -29,6 +29,10 @@ public final class ProgressView{
 		return seen.getFloat("inspiration");
 	}
 
+	public static int goldenLevel(){
+		return seen.hasKey("goldenLevel") ? seen.getInteger("goldenLevel") : GoldenStage.FULL;
+	}
+
 	public static int fusionLevel(){
 		return seen.hasKey("fusionLevel") ? seen.getInteger("fusionLevel") : 50;
 	}

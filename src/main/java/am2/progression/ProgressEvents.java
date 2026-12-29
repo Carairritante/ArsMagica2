@@ -18,6 +18,14 @@ import net.minecraftforge.event.world.BlockEvent;
 /** What the progression listens to. Registered on both buses by the common proxy. */
 public final class ProgressEvents{
 
+	/** A Golden spell still growing: see {@link GoldenStage}. The Colossus Hand and the Tornado do it where they strike. */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void onGolden(LivingHurtEvent event){
+		if (!ProgressConfig.goldenStages || !(event.source.getEntity() instanceof EntityPlayer)) return;
+		if ("worldSlash".equals(event.source.damageType) || "arsenal".equals(event.source.damageType))
+			event.ammount *= GoldenStage.power((EntityPlayer)event.source.getEntity());
+	}
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onHurt(LivingHurtEvent event){
 		if (event.entity.worldObj.isRemote || event.ammount <= 0) return;

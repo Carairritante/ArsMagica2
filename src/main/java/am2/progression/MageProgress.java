@@ -152,6 +152,7 @@ public final class MageProgress{
 		page.setInteger(RANK, ProgressConfig.ranks ? mine.getInteger(RANK) : 0);
 		page.setFloat(INSPIRATION, Math.round(mine.getFloat(INSPIRATION) * 10) / 10F);
 		page.setInteger("fusionLevel", AMCinematics.fusionLevel());
+		page.setInteger("goldenLevel", GoldenStage.firstLevel());
 		MageXp.Student student = MageXp.of(player);
 		if (page.equals(student.sent)) return;
 		student.sent = page;

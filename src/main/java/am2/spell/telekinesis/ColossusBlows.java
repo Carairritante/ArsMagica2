@@ -82,7 +82,7 @@ final class ColossusBlows {
 		if (damage <= 0 || !(target instanceof EntityLivingBase) || target.isDead) return false;
 		target.hurtResistantTime = 0;
 		// players are thrown about, not wiped out
-		return target.attackEntityFrom(new DamageSourceArcaneHand(caster), target instanceof EntityPlayer ? Math.min(damage, HandRules.MOST_DAMAGE) : damage);
+		return target.attackEntityFrom(new DamageSourceArcaneHand(caster), (target instanceof EntityPlayer ? Math.min(damage, HandRules.MOST_DAMAGE) : damage) * am2.progression.GoldenStage.power(caster));
 	}
 
 	static boolean spared(EntityPlayerMP caster, Entity other){

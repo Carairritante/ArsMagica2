@@ -133,6 +133,11 @@ public final class ProgressRules{
 		return every <= 0 || level <= 50 ? 0 : (Math.min(level, MAX_LEVEL) - 50) / every;
 	}
 
+	/** The mana of the World Fusion when it grows with the mage: half at once, the rest from level 50 to 99. */
+	public static int fusionMana(boolean grows, int level){
+		return grows ? 40000 + Math.round(40000F * Math.max(0, Math.min(level, MAX_LEVEL) - 50) / (MAX_LEVEL - 50)) : 80000;
+	}
+
 	/** Ticks to fill the whole bar with nothing helping: 90 seconds at level 0, 60 at 99. */
 	public static int regenTicks(int level){
 		return Math.round(2400F * (0.75F - 0.25F * Math.max(0, Math.min(level, MAX_LEVEL)) / MAX_LEVEL));

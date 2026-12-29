@@ -114,6 +114,39 @@ public class ProgressRulesTest{
 	}
 
 	@Test
+	public void goldenSpellsStayAtNinetyUnlessTurnedOn(){
+		assertFalse("off by default", ProgressConfig.goldenStages);
+		assertEquals(90, GoldenStage.firstLevel());
+		assertEquals(1F, GoldenStage.power(false, 60), 0);
+		assertEquals(5, GoldenStage.tornado(false, 60, 5));
+		assertEquals(0.5F, GoldenStage.power(true, 60), 0);
+		assertEquals(0.75F, GoldenStage.power(true, 75), 0);
+		assertEquals(0.75F, GoldenStage.power(true, 89), 0);
+		assertEquals(1F, GoldenStage.power(true, 90), 0);
+		assertEquals(2, GoldenStage.tornado(true, 74, 5));
+		assertEquals(4, GoldenStage.tornado(true, 89, 5));
+		assertEquals(1, GoldenStage.tornado(true, 60, 1));
+		assertEquals(5, GoldenStage.tornado(true, 90, 5));
+		ProgressConfig.goldenStages = true;
+		try {
+			assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(59, 1, true));
+			assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, true));
+			assertFalse("the Guardians are asked all the same", am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, false));
+		} finally {
+			ProgressConfig.goldenStages = false;
+		}
+	}
+
+	@Test
+	public void theFusionGivesEverythingUnlessItGrows(){
+		assertFalse("off by default", ProgressConfig.fusionGrows);
+		assertEquals(80000, ProgressRules.fusionMana(false, 50));
+		assertEquals(40000, ProgressRules.fusionMana(true, 50));
+		assertEquals(60408, ProgressRules.fusionMana(true, 75));
+		assertEquals(80000, ProgressRules.fusionMana(true, 99));
+	}
+
+	@Test
 	public void theBarFillsFasterWithTheLevel(){
 		assertEquals(1800, ProgressRules.regenTicks(0));
 		assertEquals(1497, ProgressRules.regenTicks(50));

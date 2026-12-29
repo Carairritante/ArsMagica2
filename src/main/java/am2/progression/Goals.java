@@ -145,7 +145,7 @@ public final class Goals{
 
 	private static void golden(List<Need> needs, String skill, SkillTrees tree, EntityPlayer player, ExtendedProperties props, SkillData skills, int level, boolean remote){
 		GuardianProgress.Golden pair = GuardianProgress.Golden.forSkill(skill);
-		int asked = SpellUnlockManager.GOLDEN_MIN_MAGIC_LEVEL;
+		int asked = remote ? ProgressView.goldenLevel() : GoldenStage.firstLevel();
 		needs.add(new Need(level >= asked, "level", asked, level));
 		needs.add(new Need(SpellUnlockManager.countKnownSilverSkillsInTree(player, tree) > 0, "silver." + tree.name().toLowerCase(java.util.Locale.ROOT)));
 		needs.add(beaten(pair.first, props));

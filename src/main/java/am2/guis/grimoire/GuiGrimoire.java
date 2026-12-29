@@ -466,6 +466,7 @@ public class GuiGrimoire extends GuiScreen {
 		drawSidebar(mouseX, mouseY, timeSec);
 		List<String> mainTip = drawMainPanel(mouseX, mouseY, now, timeSec, dt);
 		if (mainTip != null) tooltip = mainTip;
+		if (inside(mouseX, mouseY, left + 7, bodyY + sideListH + 3, sideW, SIG_H)) tooltip = signatureTip();
 		drawDetail(mouseX, mouseY, now, timeSec);
 		super.drawScreen(mouseX, mouseY, partial);
 
@@ -603,6 +604,18 @@ public class GuiGrimoire extends GuiScreen {
 
 		// Bottom "Mage Signature" card (personal level, dominant affinity, skill points & max mana)
 		drawMageSignature(left + 7, bodyY + sideListH + 3, sideW, SIG_H);
+	}
+
+	private List<String> signatureTip() {
+		List<String> tip = new ArrayList<String>();
+		ExtendedProperties props = ExtendedProperties.For(mc.thePlayer);
+		MageRank rank = ProgressView.rank(), next = rank.next();
+		tip.add(tr(rank.nameKey()));
+		if (next != null) tip.add("\2477" + GrimoireLang.trFmt("am2.progress.rank.next", tr(next.nameKey()), tr(next.deedKey())));
+		if (props.getMagicLevel() < ExtendedProperties.maxMagicLevel)
+			tip.add("\247b" + GrimoireLang.trFmt("am2.progress.toNext", props.getMagicLevel() + 1, String.format(Locale.ROOT, "%.1f", props.getMagicXP()), String.format(Locale.ROOT, "%.1f", props.getXPToNextLevel())));
+		if (ProgressView.inspiration() >= 0.1F) tip.add("\247d" + GrimoireLang.trFmt("am2.progress.inspiration", String.format(Locale.ROOT, "%.0f", Math.ceil(ProgressView.inspiration()))));
+		return tip;
 	}
 
 	private void drawMageSignature(int x, int y, int sw, int sh) {
