@@ -4,6 +4,7 @@ import am2.AMCore;
 import am2.bosses.BossSpawnHelper;
 import am2.entities.dryad.DryadAI;
 import am2.entities.dryad.DryadMood;
+import am2.entities.dryad.Plants;
 import am2.items.ItemsCommonProxy;
 import am2.particles.AMParticle;
 import am2.particles.ParticleFloatUpward;
@@ -198,6 +199,7 @@ public class EntityDryad extends EntityCreature{
 	@Override
 	@SuppressWarnings("unchecked")
 	public boolean attackEntityFrom(DamageSource source, float amount){
+		if (source == DamageSource.cactus || source == DamageSource.magic && amongPlants()) return false;
 		boolean hurt = super.attackEntityFrom(source, amount);
 		if (hurt && !worldObj.isRemote && source.getEntity() instanceof EntityPlayer){
 			EntityPlayer player = (EntityPlayer)source.getEntity();
@@ -206,6 +208,14 @@ public class EntityDryad extends EntityCreature{
 			if (isEntityAlive()) change(player, DryadMood.STRUCK);
 		}
 		return hurt;
+	}
+
+	/** Some crops hurt whoever touches them, and she spends her days among them. */
+	private boolean amongPlants(){
+		int y = MathHelper.floor_double(boundingBox.minY + 0.1D);
+		for (int x = MathHelper.floor_double(boundingBox.minX); x <= MathHelper.floor_double(boundingBox.maxX); x++) for (int z = MathHelper.floor_double(boundingBox.minZ); z <= MathHelper.floor_double(boundingBox.maxZ); z++)
+			if (Plants.isPlant(worldObj, x, y, z, worldObj.getBlock(x, y, z))) return true;
+		return false;
 	}
 
 	@Override
