@@ -99,7 +99,7 @@ public final class DryadModel extends ModelBase{
 			GL11.glPopMatrix();
 		}
 		GL11.glPopMatrix();
-		palm = GuardianShapes.apply(bones[hand], 8.6D, 31, 2.8D);
+		palm = GuardianShapes.apply(bones[hand], 8.6D, 30.6D, 1.4D);
 		grown = show;
 		time = age;
 	}
@@ -211,16 +211,16 @@ public final class DryadModel extends ModelBase{
 		set(r, "hips", 5 * amount, 5 * left, 1.2D * lean);
 		set(r, "chest", 1.2D * breath + 3 * amount, -9 * left - 6 * show, -1.8D * lean);
 		// she looks at what she grows
-		set(r, "head", hx * (1 - 0.6D * show) - 1.2D * breath - 6 * amount + 5 * show, hy * (1 - 0.6D * show) + 4 * left + 17 * show, 2.5D * lean + 3 * show);
-		set(r, "legL", 42 * left, 0, 2.5D * rest);
+		set(r, "head", hx * (1 - 0.6D * show) - 1.2D * breath - 6 * amount + 5 * show, hy * (1 - 0.6D * show) + 4 * left + 12 * show, 2.5D * lean + 3 * show);
+		set(r, "legL", 42 * left, 0, 3.5D * rest);
 		set(r, "legR", 42 * right, 0, -3.5D * rest);
 		set(r, "shinL", 8 * amount + 46 * Math.max(0, Math.cos(step)) * amount * (left < 0 ? 1 : 0.5D), 0, 0);
 		set(r, "shinR", 8 * amount + 46 * Math.max(0, -Math.cos(step)) * amount * (right < 0 ? 1 : 0.5D), 0, 0);
 		double up = show;
-		set(r, "armL", mix(34 * right - 2, -24, up), mix(0, 38, up), mix(14 + breath * 1.2D, 24 + breath, up));
-		set(r, "foreL", mix(-8 - 22 * amount, -88 + 2 * breath, up), mix(0, 24, up), 0);
-		set(r, "handL", mix(0, -26, up), 0, 0);
-		set(r, "armR", 34 * left + 4 * rest, 0, -14 - breath * 1.2D);
+		set(r, "armL", mix(34 * right - 2, -16, up), mix(0, 62, up), mix(17 + breath * 1.2D, 26 + breath, up));
+		set(r, "foreL", mix(-8 - 22 * amount, -112 + 2 * breath, up), mix(0, 14, up), 0);
+		set(r, "handL", mix(0, 44, up), 0, 0);
+		set(r, "armR", 34 * left + 4 * rest, 0, -17 - breath * 1.2D);
 		set(r, "foreR", -8 - 22 * amount, 0, 0);
 		set(r, "padL", 0, 0, breath + 10 * up);
 		set(r, "padR", 0, 0, -breath);
