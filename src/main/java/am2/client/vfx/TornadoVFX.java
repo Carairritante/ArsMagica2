@@ -269,7 +269,7 @@ public final class TornadoVFX {
 
 	private static void play(Storm s, String name, float volume, float pitch) {
 		Minecraft mc = Minecraft.getMinecraft();
-		if (mc != null && mc.theWorld != null) mc.theWorld.playSound(s.x, s.y + 4.0, s.z, name, volume, pitch, false);
+		if (mc != null && mc.theWorld != null) mc.theWorld.playSound(s.x, s.y + 4.0, s.z, name, volume * (1f + s.radius / 40f), pitch, false);
 	}
 
 	/** The dust has the colour of the ground it climbs from. */
@@ -538,7 +538,7 @@ public final class TornadoVFX {
 		s.flashHeight = 0.95;
 		if (now - s.thunderMs > 1300L) {
 			s.thunderMs = now;
-			mc.theWorld.playSound(ex, s.wy + 8, ez, "arsmagica2:guardian.lightning.bolt", 3.5f, 0.75f + RANDOM.nextFloat() * 0.3f, false);
+			mc.theWorld.playSound(ex, s.wy + 8, ez, "arsmagica2:guardian.lightning.bolt", 3.5f * (1f + s.radius / 40f), 0.75f + RANDOM.nextFloat() * 0.3f, false);
 		}
 	}
 

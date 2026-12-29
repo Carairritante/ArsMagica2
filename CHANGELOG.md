@@ -5,7 +5,7 @@
 - **Duas vezes e meia maior no F5**: 375 blocos de altura (eram 150), raio de 75 (era 32) e nuvem de uns 540 de largura. As outras categorias também crescem: F1 60 de altura e raio 8, F2 95 e 14, F3 150 e 25, F4 245 e 44. O dano e a sucção acompanham o raio; o dano por golpe, a mana e a exaustão não mudam.
 - **Um pouco mais destrutivo**: arranca mais blocos por segundo e alcança mais longe. Continua em um chunk por vez, para não refazer mais pedaços do terreno.
 - O funil gira mais devagar quanto maior, os destroços crescem com ele, e dá para ficar dentro do olho e ver a parede por dentro. O conjurador não sofre dano de queda perto do próprio Tornado.
-- Conjurações do mesmo dono a até 45 blocos de um F5 alimentam o mesmo Tornado, em vez de empilhar vários. Ele é visto de até 560 blocos. O Tornado do Orathion continua do mesmo tamanho.
+- Conjurações do mesmo dono a até 45 blocos de um F5 alimentam o mesmo Tornado, em vez de empilhar vários. Ele é visto de até 560 blocos, e o som agora alcança conforme o tamanho (cerca de 240 blocos no F5). O Tornado do Orathion continua do mesmo tamanho.
 
 ## CR-47 — 28/12/2026 (Passagem Arcana vira magia Prata)
 
