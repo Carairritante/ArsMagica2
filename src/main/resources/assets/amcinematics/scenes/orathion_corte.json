@@ -29,9 +29,9 @@
     {"t": 202, "pos": [-95, 78, 377], "look": [0, 294, -80], "fov": 103, "ease": "inOut"},
     {"t": 226, "pos": [-74, 84, 382], "look": [0, 319, -80], "fov": 101, "ease": "easeOutCubic"},
     {"t": 227, "pos": [-1.8, 0.6, -33], "look": [0.2, 5.4, -22], "fov": 86, "cut": true},
-    {"t": 249, "pos": [-1.6, 0.7, -33.4], "look": [0.2, 6.4, -22], "fov": 88, "ease": "inOut"},
-    {"t": 250, "pos": [6.6, 1.0, -29.4], "look": [8.6, 5.2, 10], "fov": 76, "cut": true},
-    {"t": 300, "pos": [6.8, 1.1, -29], "look": [8.6, 5, 10], "fov": 70, "ease": "inOut"}
+    {"t": 249, "pos": [-1.6, 0.7, -33.4], "look": [0.2, 9, -24], "fov": 88, "ease": "inOut"},
+    {"t": 250, "pos": [-95, 70, 376], "look": [0, 300, -80], "fov": 98, "cut": true},
+    {"t": 300, "pos": [-90, 64, 380], "look": [0, 395, -60], "fov": 100, "ease": "inOut"}
   ],
   "pose": [
     {"t": 0, "w": 1, "head": -38, "tremor": 1.25, "waist": 31, "right": [-153, -8, -2, -68], "left": [-160, 8, -1, -50], "rightLeg": [0, 0, 0], "leftLeg": [0, 0, 0], "rightFoot": [0.245, 0, -0.17], "leftFoot": [-0.235, 0, 0.23], "rootDrop": 4.8, "hipYaw": 13, "chestYaw": -18, "chestRoll": 6, "headYaw": 5, "move": [0, 0, 0.02]},
@@ -92,9 +92,9 @@
       {"t": 202, "split": 10, "ease": "inOut"},
       {"t": 208, "split": 64, "ease": "inOut"},
       {"t": 226, "pos": [0, 356, -80], "split": 130, "open": 0.6, "ease": "inOut"},
-      {"t": 240, "pos": [0, 362, -60], "split": 150, "ease": "inOut"},
-      {"t": 252, "pos": [0, 380, 40], "scale": 300, "split": 190, "open": 0, "pulse": 0, "ease": "inOut"},
-      {"t": 278, "pos": [0, 100, 360], "scale": 170, "split": 240, "pulse": 0, "ease": "inOut"},
+      {"t": 240, "pos": [0, 400, -80], "split": 150, "ease": "inOut"},
+      {"t": 252, "pos": [0, 520, -80], "scale": 320, "split": 190, "open": 0, "pulse": 0, "ease": "inOut"},
+      {"t": 278, "pos": [0, 900, -80], "scale": 310, "split": 240, "pulse": 0, "ease": "inOut"},
       {"t": 286, "pulse": 1, "split": 320, "ease": "inOut"},
       {"t": 300, "ease": "inOut"}
     ]},
