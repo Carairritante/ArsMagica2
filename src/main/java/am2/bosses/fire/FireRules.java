@@ -67,10 +67,15 @@ public final class FireRules {
 	public static final double FLY_HALF = 6.5D, FLY_HEIGHT = 3.4D, FLY_ARC = 16.0D, FLY_RADIUS = 25.0D;
 	/** Supernova: he pulls everyone in, and bursts, unless NOVA_BREAK of magic puts him out before. */
 	public static final int NOVA_PULL = 18, NOVA_BURST = 156, NOVA_END = 182, NOVA_BREAK = 7;
-	public static final double NOVA_UP = 7.0D, NOVA_SIZE = 8.0D, NOVA_REACH = 44.0D;
+	public static final double NOVA_UP = 10.0D, NOVA_SIZE = 8.0D, NOVA_REACH = 44.0D;
 	/** His third life: from this much of his life down. In it a rock falls every so many ticks, whatever he does. */
 	public static final float STAR = 0.30F;
 	public static final int STAR_RAIN = 34;
+	/** Ring: from his second life on fire runs over the ground around the place where he leaves it, to be jumped over. In the third there are two. */
+	public static final int RING_AGAIN = 15;
+	public static final double RING_FROM = 5.0D, RING_REACH = 24.0D, RING_SPEED = 0.62D, RING_TALL = 1.15D;
+	/** How long the ground burns where his breath met it, from his second life on. */
+	public static final int SCORCH = 60;
 	/** The heat of his body, as always. */
 	public static final double AURA = 4.5D;
 
@@ -105,6 +110,16 @@ public final class FireRules {
 
 	public static int meteors(int life){
 		return life == 0 ? 14 : 24;
+	}
+
+	/** The crescents that leave his last claw: how far each is turned from where he looks, in degrees. There is room between them. */
+	public static double[] fan(int life){
+		return life == 0 ? new double[]{0} : life == 1 ? new double[]{-36, 0, 36} : new double[]{-72, -36, 0, 36, 72};
+	}
+
+	/** Whether the ring touches someone: his feet lower than its top, and he where it is. */
+	public static boolean ringed(double distance, double feet, double radius, double extra){
+		return feet < RING_TALL && feet > -5.0D && Math.abs(distance - radius) < 0.55D + extra;
 	}
 
 	public static int pause(int life){

@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
+
+- **Golpes que crescem com as fases**: o último golpe das Garras solta um corte de fogo na primeira fase, três em leque na segunda e cinco na terceira. A saída do Mergulho espalha um anel de fogo que se pula (dois na terceira fase, 9 de dano). O Sopro deixa o chão queimando por três segundos a partir da segunda fase.
+- **Mira corrigida**: as Setas do Purgatório deviam mirar à frente de quem corre, mas para jogadores isso nunca funcionava. Agora funciona, e parte das pedras da Chuva de Fogo faz o mesmo.
+- **Fogo redesenhado**, sem texturas novas: chamas em forma de gota que balançam, nuvens de fogo redondas, sopro mais cheio, cometa no Mergulho e rastros que rasgam o chão. O ar em volta dele agora brilha e solta brasas. Apagado, ele é pedra com brasas nas rachaduras, que pulsam cada vez mais rápido até ele se acender.
+- **Treze sons novos**: Supernova, Pequeno Sol, pedras caindo, asas, rasante da fênix, anel, armadura derretendo, renascimento, Estrela Branca, brasa, morte, o fogo do corpo e o selo da Marca. Os sons longos param quando o golpe é interrompido.
+- Vida, armadura e o dano dos golpes antigos não mudam. O Guardião do Ender continua o maior de todos.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.

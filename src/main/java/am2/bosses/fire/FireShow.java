@@ -60,6 +60,10 @@ public final class FireShow {
 		public static final int NOVA_END = 5;
 		/** his third life begins, and is there */
 		public static final int DAWN = 6, STAR = 7;
+		/** his fire runs over the ground in a ring. how far */
+		public static final int RING = 8;
+		/** ground that burns, with x, y, z of its own. how wide, ticks */
+		public static final int FLAMES = 9;
 		/** Not of him but of the helm made from him, on whoever wears it: which fire breathes out; the breath ends; it burns blue; it brought its wearer back */
 		public static final int HELM_BREATH = 20, HELM_BREATH_END = 21, HELM_BLUE = 22, HELM_REBORN = 23;
 

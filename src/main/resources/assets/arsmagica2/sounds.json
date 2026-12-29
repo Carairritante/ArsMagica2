@@ -806,6 +806,85 @@
 			"guardian/fire/breath"
 		]
 	},
+	"guardian.fire.supernova": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/supernova"
+		]
+	},
+	"guardian.fire.sunburst": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/sunburst"
+		]
+	},
+	"guardian.fire.falling": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/falling1",
+			"guardian/fire/falling2"
+		]
+	},
+	"guardian.fire.wings": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/wings"
+		]
+	},
+	"guardian.fire.crossing": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/crossing"
+		]
+	},
+	"guardian.fire.ring": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/ring"
+		]
+	},
+	"guardian.fire.melt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/melt"
+		]
+	},
+	"guardian.fire.reborn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/reborn"
+		]
+	},
+	"guardian.fire.dawn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/dawn"
+		]
+	},
+	"guardian.fire.ember": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/ember"
+		]
+	},
+	"guardian.fire.farewell": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/farewell"
+		]
+	},
+	"guardian.fire.burning": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/burning"
+		]
+	},
+	"guardian.fire.brand": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/fire/brand"
+		]
+	},
 	"guardian.fire.whoosh": {
 		"category": "hostile",
 		"sounds": [

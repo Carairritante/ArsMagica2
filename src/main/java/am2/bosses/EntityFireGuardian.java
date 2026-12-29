@@ -414,8 +414,7 @@ public class EntityFireGuardian extends AM2Boss implements IArenaBoss{
 			sound("dying", 5.0F, 1.0F);
 		}
 		if (dying == FireRules.DIE_BURST){
-			sound("burst", 5.0F, 0.8F);
-			sound("phoenix", 5.0F, 1.0F);
+			sound("farewell", 7.0F, 1.0F);
 		}
 		if (dying >= FireRules.DIE_END){
 			deathTime = 19;

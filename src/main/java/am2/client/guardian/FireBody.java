@@ -299,6 +299,7 @@ public final class FireBody {
 				GuardianModel.sides(t, at[i], box, 0.05D, false, light[0] + (1 - light[0]) * white, light[1] + (1 - light[1]) * white, light[2] + (1 - light[2]) * white, on);
 			}
 			t.draw();
+			if (out) cracks(t, at, light, tick);
 			if (boss.isMelted()) melted(t, at, age);
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			GuardianDraw.normal();
@@ -505,6 +506,36 @@ public final class FireBody {
 			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.45D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
 			ink.puff(p[0], p[1], p[2], 0.26D * size * Math.min(1, open * 1.5D), 0, i);
 		}
+	}
+
+	/** Put out, he is stone with embers in its cracks. They beat, faster and faster, until he is on fire again. */
+	private static void cracks(Tessellator t, double[][] at, float[] light, double tick){
+		double k = GuardianShapes.clamp(tick / FireRules.OUT_END), beat = Math.pow(0.5D + 0.5D * Math.sin(tick * 0.30D + 14 * k * k * k), 2), hot = tick < 14 ? 1 - tick / 28.0D : 0.50D + 0.50D * k;
+		t.startDrawingQuads();
+		for (int i = 0; i < at.length; i++){
+			GuardianModel.Box box = model.boxes.get(i);
+			if (box.material == GuardianModel.GOLD || Math.min(box.hx, box.hy) < 1.4D) continue;
+			for (int f = 0; f < 4; f++){
+				// a jagged line over each of the four sides
+				boolean flat = f < 2;
+				double wide = flat ? box.hx : box.hz, deep = (flat ? box.hz : box.hx) + 0.10D, s = f % 2 == 0 ? 1 : -1, px = 0, py = 0;
+				double on = (0.45D + 0.55D * beat) * hot * (0.6D + 0.6D * GuardianShapes.hash(i, f, 9));
+				t.setColorRGBA_F(light[0], light[1], light[2], (float)Math.min(1, on));
+				for (int n = 0; n <= 5; n++){
+					double y = box.hy * (n / 2.5D - 1), x = wide * 0.85D * (GuardianShapes.hash(i * 7 + f, n, 3) * 1.5D - 0.75D), w = 0.34D + 0.42D * GuardianShapes.hash(i, n, f) * Math.sin(Math.PI * Math.min(1, n / 5.0D + 0.12D));
+					if (n > 0) for (int c = 0; c < 4; c++){
+						double a = (c == 0 || c == 3 ? -w : w) + (c < 2 ? px : x), b = c < 2 ? py : y, vx = flat ? a : deep * s, vz = flat ? deep * s : a;
+						double[] m = at[i];
+						t.addVertex(m[0] * vx + m[1] * b + m[2] * vz + m[3], m[4] * vx + m[5] * b + m[6] * vz + m[7], m[8] * vx + m[9] * b + m[10] * vz + m[11]);
+					}
+					px = x;
+					py = y;
+				}
+			}
+		}
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		t.draw();
+		GL11.glEnable(GL11.GL_CULL_FACE);
 	}
 
 	/** His own brand on him: his armour runs. */
