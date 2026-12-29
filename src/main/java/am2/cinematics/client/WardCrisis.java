@@ -11,7 +11,7 @@ final class WardCrisis {
     /** Ticks que o remendo leva para atravessar a tela inteira, e quanto ela fica inteira antes de ceder de novo. */
     static final int MEND = 20, WHOLE = 30;
     /** Sozinho: a parte da disputa em que a tela quase se parte, até quem segura achar força para fechá-la. */
-    private static final double BREAKS = .34, RALLIES = .68;
+    private static final double BREAKS = .2, RALLIES = .68;
     private WardCrisis() {}
 
     static double alone(double push) {
