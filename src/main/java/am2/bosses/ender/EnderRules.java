@@ -31,10 +31,12 @@ public final class EnderRules {
 
 	/** Shadowstep: into the ground, out of it behind his target, and the claw. A blow while he comes out opens him. */
 	public static final int STEP_GO = 7, STEP_OUT = 19, STEP_CLAW = 28, STEP_END = 42;
+	/** In his last phase he goes into the ground a second time, this soon after the first claw. */
+	public static final int STEP_AGAIN = 34;
 	public static final double STEP_BEHIND = 4.0D, CLAW_REACH = 7.5D;
 	/** Wing beats: each throws a crescent. */
 	public static final int WAVE_FIRST = 14, WAVE_EVERY = 12;
-	public static final double WAVE_SPEED = 1.35D, WAVE_LENGTH = 46.0D, WAVE_HALF = 4.6D, WAVE_THICK = 0.35D;
+	public static final double WAVE_SPEED = 1.35D, WAVE_LENGTH = 46.0D, WAVE_HALF = 4.6D, WAVE_THICK = 0.35D, WAVE_CUTS = 1.25D;
 	/** Pearls: they gather around him and leave one by one. */
 	public static final int PEARL_FIRST = 18, PEARL_EVERY = 6;
 	public static final double PEARL_SPEED = 1.2D, PEARL_LENGTH = 56.0D, PEARL_RADIUS = 0.75D;
@@ -180,6 +182,11 @@ public final class EnderRules {
 	public static boolean meets(double lx, double ly, double lz, double dx, double dy, double dz){
 		double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		return length < 0.01D || (lx * dx + ly * dy + lz * dz) / length > Math.cos(Math.toRadians(EYE_ANGLE));
+	}
+
+	/** The End of All: when one of its breaths ends. */
+	public static boolean beat(int tick){
+		return tick == LAST_PULL + 30 || tick == LAST_PULL + 70;
 	}
 
 	/** Whether a pillar at sx, sz stands between the middle and someone, near enough to the straight way to hide them. */
