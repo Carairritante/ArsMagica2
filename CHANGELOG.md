@@ -7,6 +7,7 @@
 - **O planeta vem de cima**: ele ergue o planeta até o alto, e o mundo desce reto sobre a arena, em vez de vir das costas dele. Rebatido, volta para cima pelo mesmo caminho.
 - **A queda ganhou tempo**: são 13 segundos a mais entre a fuga e o escudo. O planeta cai em chamas, o jogador se vira e o vê, recua, olha para o próprio mundo e só então firma os pés e junta a mana no corpo para segurar.
 - **Cortes de câmera limpos**: em todas as cenas, o zoom do plano anterior sobrava por alguns quadros depois da troca. Agora a abertura vale na hora.
+- **Luz e lente de cinema** em todas as cenas do Orathion: o personagem recebe uma luz principal e um contorno na cor do lugar, o fundo sai de foco, o que corre borra e a câmera respira como se alguém a segurasse. Sem placa que copie a profundidade, ou com menos efeitos nas opções, a imagem continua como antes. No roteiro são os campos `cast`, `key`, `rim`, `blur`, `focus`, `motion`, `lens`, `hand` e `cut` do `look`.
 - **O planeta é o foco**: dali em diante só ficam o planeta, as mãos que ele deixou e quem segura. A câmera não para: abre das costas do mago para o mundo inteiro, voa rente ao escudo por baixo da crosta e gira em torno dele até o fim da disputa.
 - **Com um veterano**, quem dá o segundo empurrão são as mãos que ficaram, e as metades do planeta cortado também sobem e se perdem no céu.
 - **No fim**, o planeta salvo se cura e devolve a mana aos cinco mundos. A vitória vale o mesmo que antes, com o livro e tudo o que ela libera. Na derrota, o planeta cai como antes, e dele só se ouve a voz.

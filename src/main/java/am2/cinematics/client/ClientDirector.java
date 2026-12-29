@@ -226,6 +226,9 @@ public final class ClientDirector {
     private Field camRoll, prevCamRoll, fovHand, prevFovHand;
     private boolean rollUnavailable;
     private boolean fovUnavailable;
+    private final ScreenLook.Key screenLook = new ScreenLook.Key();
+    private final double[] sway = new double[3];
+    private final ActorLight actorLight = new ActorLight();
 
     /** Chamado pela thread de rede. */
     void enqueue(Object message) {
@@ -858,6 +861,13 @@ public final class ClientDirector {
         }
     }
 
+    /** Depois de tudo o que a cena desenha no mundo: a profundidade dá o foco e o movimento da lente. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onWorldDone(RenderWorldLastEvent event) {
+        if (active == null || active.review != null && !active.review.effects) return;
+        ScreenPass.capture(mc, active.scene, time(event.partialTicks), active.camera.posX, active.camera.posY, active.camera.posZ);
+    }
+
     // ---------------------------------------------------------------- corpo
 
     /** Um dos amigos que ajudam a parar o planeta, ou nulo. */
@@ -923,15 +933,27 @@ public final class ClientDirector {
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
-            if (!performer.before(poseOf(event.entityPlayer, event.partialRenderTick),
+            Pose.Key acting = poseOf(event.entityPlayer, event.partialRenderTick);
+            // Antes da pose: as luzes seguem a matriz da câmera, e não a do corpo que gira.
+            light(event, acting);
+            if (!performer.before(acting,
                     active.holding() || active.rehearsing() ? animation(event.partialRenderTick) : time(event.partialRenderTick), event.partialRenderTick,
                     event.entityPlayer, event.renderer, active.yaw)) {
                 event.setCanceled(true);
                 modelMod.restore();
+                actorLight.end();
             }
         } catch (RuntimeException e) {
             fail(e);
         }
+    }
+
+    private void light(RenderPlayerEvent.Pre event, Pose.Key acting) {
+        if (!ScreenLook.sample(active.scene.look, time(event.partialRenderTick), screenLook)) return;
+        // Os amigos ficam a poucos passos; a mesma luz serve para todos.
+        double[] stand = active.scene.stand == null ? new double[3] : active.scene.stand.clone();
+        for (int i = 0; i < 3; i++) stand[i] += acting == null ? 0 : acting.move[i] * acting.weight;
+        actorLight.begin(screenLook, stand, sample, active.yaw);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -992,6 +1014,7 @@ public final class ClientDirector {
                     event.entityPlayer, event.partialRenderTick);
         }
         performer.land();
+        actorLight.end();
         performer.restore();
         modelMod.restore();
     }
@@ -1137,6 +1160,14 @@ public final class ClientDirector {
             }
             yaw += 0.35 * ramp * Math.sin(clock * 0.07);
             pitch += 0.2 * ramp * Math.sin(clock * 0.05 + 1.3);
+        }
+        ScreenPass.from(sample, p.scene, time);
+        if (ScreenLook.sample(p.scene.look, time, screenLook) && screenLook.hand > 0 && (p.review == null || p.review.shake)) {
+            // Cada plano começa num ponto diferente do balanço; de longe ou com zoom, a mão pesa o que o quadro mostra.
+            ScreenLook.sway(animation(p.partial) + 37 * p.scene.shotStart(time), screenLook.hand * sample.fov / 60, sway);
+            yaw += sway[0];
+            pitch += sway[1];
+            roll += sway[2];
         }
         p.camera.setPose(pos.xCoord, pos.yCoord, pos.zCoord, (float) yaw,
                 MathHelper.clamp_float((float) pitch, -90, 90));

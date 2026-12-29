@@ -83,5 +83,10 @@
     {"t": 60, "type": "fade", "duration": 130, "from": 1, "to": 1, "color": "000000"},
     {"t": 88, "type": "sound", "name": "arsmagica2:orathion.phrase"},
     {"t": 90, "type": "title", "text": "Mais um para a coleção.", "voice": "orathion", "duration": 80, "y": 0.42}
+  ],
+  "look": [
+    {"t": 0, "bloom": 0.4, "shafts": 0, "vignette": 0.5, "grade": 0.55, "shadow": "2A0818", "light": "FFD9B0", "sun": [0, 60, -40], "key": "FF9A50", "rim": "55B8FF", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
+    {"t": 22, "cut": true, "shafts": 0.4, "vignette": 0.6},
+    {"t": 190}
   ]
 }

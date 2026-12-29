@@ -187,5 +187,16 @@
     {"t": 278, "type": "shake", "duration": 22, "strength": 3.2},
     {"t": 278, "type": "fade", "from": 0.9, "to": 0.2, "duration": 8, "color": "FFFFFF"},
     {"t": 290, "type": "fade", "from": 0.2, "to": 1, "duration": 9, "color": "FFFFFF"}
+  ],
+  "look": [
+    {"t": 0, "bloom": 0.4, "shafts": 0, "vignette": 0.45, "grade": 0.5, "shadow": "0A1440", "light": "E8F6FF", "sun": [0, 60, -40], "key": "9FE4FF", "rim": "FF7A30", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
+    {"t": 45, "cut": true, "shafts": 0.2},
+    {"t": 85, "cut": true, "shafts": 0},
+    {"t": 122, "cut": true, "focus": [8, 1.4, -23], "key": "FFD890", "rim": "55B8FF", "sun": [30, 30, -60]},
+    {"t": 172, "cut": true, "focus": []},
+    {"t": 178, "cut": true, "sun": [0, 300, -80], "shafts": 0.5, "bloom": 0.3},
+    {"t": 227, "cut": true, "key": "FFC080", "rim": "55B8FF"},
+    {"t": 250, "cut": true, "shafts": 0.6},
+    {"t": 300}
   ]
 }

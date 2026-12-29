@@ -47,15 +47,23 @@
     {"t": 491, "pos": [0, 1.9, -30.6], "look": [0, 30, 60], "fov": 70, "ease": "inOut"}
   ],
   "look": [
-    {"t": 0, "bloom": 0.7, "shafts": 0.8, "vignette": 0.5, "grade": 0.6, "shadow": "0A1440", "light": "FFF0DC", "sun": [0, 43.5, -28.6]},
+    {"t": 0, "bloom": 0.7, "shafts": 0.8, "vignette": 0.5, "grade": 0.6, "shadow": "0A1440", "light": "FFF0DC", "sun": [0, 43.5, -28.6], "key": "E8D0FF", "rim": "B060FF", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
+    {"t": 39, "cut": true, "key": "D8C8FF", "rim": "FF8AE0"},
     {"t": 60, "shafts": 0.3},
+    {"t": 77, "key": "8FE4FF", "rim": "D070FF"},
     {"t": 104, "shafts": 0},
-    {"t": 156, "bloom": 0.8, "sun": [0, 1, 0]},
+    {"t": 123, "cut": true, "key": "8FE4FF", "rim": "D070FF", "sun": [30, 30, 60]},
+    {"t": 156, "bloom": 0.8, "sun": [0, 1, 0], "key": "A8ECFF"},
     {"t": 215, "shafts": 0.4},
+    {"t": 216, "cut": true, "sun": [0, 67.5, 93], "key": "FFD0FF", "rim": "6FA8FF"},
     {"t": 250, "vignette": 0.6, "shafts": 0.7, "shadow": "1B0A45", "light": "FFE9D2", "sun": [0, 67.5, 93]},
     {"t": 296, "shafts": 1.1, "vignette": 0.75},
-    {"t": 300, "shafts": 0.7, "vignette": 0.5, "sun": [0, 100, 110]},
+    {"t": 300, "shafts": 0.7, "vignette": 0.5, "sun": [0, 100, 110], "key": "FFDFA0"},
     {"t": 378, "shafts": 0.4},
+    {"t": 454, "cut": true, "key": "FFDFA0", "rim": "9A6CFF", "blur": 1},
+    {"t": 463, "focus": []},
+    {"t": 464, "cut": true, "focus": [0, 1.4, -28]},
+    {"t": 476, "focus": [0, 60, 100]},
     {"t": 491}
   ],
   "pose": [

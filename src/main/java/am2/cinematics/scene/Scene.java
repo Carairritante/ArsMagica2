@@ -486,6 +486,19 @@ public final class Scene {
             if (o.has("shadow")) ScreenLook.rgb(colorField(o, "shadow", "000000"), k.shadow);
             if (o.has("light")) ScreenLook.rgb(colorField(o, "light", "ffffff"), k.light);
             if (o.has("sun")) vector(o, "sun", k.sun, MAX_LOOK_DISTANCE);
+            k.cast = number(o, "cast", last.cast, 0, 1);
+            k.blur = number(o, "blur", last.blur, 0, 3);
+            k.motion = number(o, "motion", last.motion, 0, 1);
+            k.lens = number(o, "lens", last.lens, 0, 1);
+            k.hand = number(o, "hand", last.hand, 0, 4);
+            if (o.has("key")) ScreenLook.rgb(colorField(o, "key", "ffffff"), k.key);
+            if (o.has("rim")) ScreenLook.rgb(colorField(o, "rim", "ffffff"), k.rim);
+            // "focus": [] devolve o foco a quem atua.
+            if (o.has("focus")) {
+                k.focused = array(o, "focus").size() > 0;
+                if (k.focused) vector(o, "focus", k.focus, MAX_LOOK_DISTANCE);
+            }
+            k.cut = bool(o, "cut", false);
             keys.add(k);
             last = k;
         }

@@ -5,11 +5,14 @@
   "hideGear": true,
   "stand": [0, 0, -28],
   "look": [
-    {"t": 0, "bloom": 0.4, "shafts": 0, "vignette": 0.5, "grade": 0.5, "shadow": "1B0A45", "light": "FFE9D2", "sun": [0, 206, 196]},
+    {"t": 0, "bloom": 0.4, "shafts": 0, "vignette": 0.5, "grade": 0.5, "shadow": "1B0A45", "light": "FFE9D2", "sun": [0, 206, 196], "key": "FFE2B8", "rim": "7A6CFF", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
     {"t": 63, "shafts": 0.2},
     {"t": 112, "shafts": 0.6},
+    {"t": 123, "key": "D8ECFF"},
     {"t": 226, "shafts": 0.3},
     {"t": 236, "shafts": 0, "vignette": 0.4},
+    {"t": 237, "cut": true, "key": "FFE0A8", "rim": "8A7CFF"},
+    {"t": 350, "cut": true, "key": "D8ECFF", "rim": "8A7CFF"},
     {"t": 430}
   ],
   "camera": [

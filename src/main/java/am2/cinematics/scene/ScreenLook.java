@@ -16,6 +16,15 @@ public final class ScreenLook {
         /** Cor para onde vão as sombras e as luzes, em 0..1. */
         public final double[] shadow = { .1, .03, .22 }, light = { 1, .95, .88 };
         public final double[] sun = new double[3];
+        /** Luz da cena sobre quem atua, desfoque do que está fora de foco, borrão do movimento, lente e câmera na mão. */
+        public double cast, blur, motion, lens, hand;
+        /** Cor da luz que vem de {@link #sun} e da que recorta quem atua por trás. */
+        public final double[] key = { 1, .9, .75 }, rim = { .5, .4, 1 };
+        /** Ponto em foco; sem ele, quem atua. */
+        public final double[] focus = new double[3];
+        public boolean focused;
+        /** Vale desde já, sem passar aos poucos da chave anterior: para as trocas de plano. */
+        public boolean cut;
 
         void copy(Key k) {
             t = k.t;
@@ -23,10 +32,19 @@ public final class ScreenLook {
             shafts = k.shafts;
             vignette = k.vignette;
             grade = k.grade;
+            cast = k.cast;
+            blur = k.blur;
+            motion = k.motion;
+            lens = k.lens;
+            hand = k.hand;
+            focused = k.focused;
             for (int i = 0; i < 3; i++) {
                 shadow[i] = k.shadow[i];
                 light[i] = k.light[i];
                 sun[i] = k.sun[i];
+                key[i] = k.key[i];
+                rim[i] = k.rim[i];
+                focus[i] = k.focus[i];
             }
         }
     }
@@ -42,19 +60,48 @@ public final class ScreenLook {
         while (i + 1 < keys.size() && keys.get(i + 1).t <= time) i++;
         Key a = keys.get(i), b = keys.get(Math.min(i + 1, keys.size() - 1));
         out.copy(a);
-        if (b == a) return true;
+        if (b == a || b.cut) return true;
         double u = (time - a.t) / (b.t - a.t);
         u = u * u * (3 - 2 * u);
         out.bloom += (b.bloom - a.bloom) * u;
         out.shafts += (b.shafts - a.shafts) * u;
         out.vignette += (b.vignette - a.vignette) * u;
         out.grade += (b.grade - a.grade) * u;
+        out.cast += (b.cast - a.cast) * u;
+        out.blur += (b.blur - a.blur) * u;
+        out.motion += (b.motion - a.motion) * u;
+        out.lens += (b.lens - a.lens) * u;
+        out.hand += (b.hand - a.hand) * u;
         for (int n = 0; n < 3; n++) {
             out.shadow[n] += (b.shadow[n] - a.shadow[n]) * u;
             out.light[n] += (b.light[n] - a.light[n]) * u;
             out.sun[n] += (b.sun[n] - a.sun[n]) * u;
+            out.key[n] += (b.key[n] - a.key[n]) * u;
+            out.rim[n] += (b.rim[n] - a.rim[n]) * u;
+            if (a.focused && b.focused) out.focus[n] += (b.focus[n] - a.focus[n]) * u;
         }
         return true;
+    }
+
+    /**
+     * O desfoque de uma lente focada em {@code point}: quanto borra o que está no infinito, em alturas de tela, e a
+     * distância em foco (0 = foco no infinito). Quanto mais perto o assunto e mais fechado o plano, mais o fundo se
+     * desfaz; num plano aberto, nada muda. Fora do quadro, quem atua deixa de mandar no foco.
+     */
+    public static double[] lens(Key look, Scene.Sample camera, double[] point, double aspect) {
+        double[] at = project(camera, look.focused ? look.focus : point, aspect);
+        double out = Math.max(Math.abs(at[0] - .5), Math.abs(at[1] - .5)) - .5;
+        double sure = at[2] <= .3 ? 0 : look.focused ? 1 : Math.max(0, Math.min(1, 1 - out / .25));
+        if (sure <= 0 || look.blur <= 0) return new double[] { 0, 0 };
+        double reach = at[2] / sure, wide = Math.tan(Math.toRadians(camera.fov / 2));
+        return new double[] { Math.min(.022, look.blur * .028 / (reach * wide)), reach };
+    }
+
+    /** O balanço de uma câmera segura na mão: guinada, altura e inclinação em graus. Igual para todos. */
+    public static void sway(double clock, double amount, double[] out) {
+        out[0] = amount * (.42 * Math.sin(clock * .091) + .22 * Math.sin(clock * .237 + 1.1) + .07 * Math.sin(clock * .71 + 2.3));
+        out[1] = amount * (.30 * Math.sin(clock * .117 + .7) + .17 * Math.sin(clock * .283 + 2.9) + .06 * Math.sin(clock * .83));
+        out[2] = amount * (.26 * Math.sin(clock * .073 + 1.9) + .10 * Math.sin(clock * .191));
     }
 
     /**

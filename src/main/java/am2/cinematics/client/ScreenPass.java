@@ -2,22 +2,27 @@ package am2.cinematics.client;
 
 import am2.AMCore;
 import am2.cinematics.AMCinematics;
+import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.ScreenLook;
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 
 /**
  * O acabamento da imagem: a luz transborda do que é claro, raios saem do rasgo, a cena ganha uma paleta e o golpe vira
  * tinta por um instante. Trabalha sobre a tela pronta, sem outro framebuffer: cópias pequenas são desenhadas num canto,
- * guardadas em textura e cobertas no fim pela imagem inteira.
+ * guardadas em textura e cobertas no fim pela imagem inteira. A profundidade é copiada assim que o mundo acaba de ser
+ * desenhado e dá o foco da lente e o borrão do movimento da câmera; sem ela, a cena segue sem os dois.
  */
 final class ScreenPass {
-    private static final int FULL = 0, NEAR = 1, WIDE = 2, RAYS = 3, COUNT = 4;
+    private static final int FULL = 0, NEAR = 1, WIDE = 2, RAYS = 3, STREAK = 4, DEPTH = 5, COUNT = 6;
     /** Segundos de tinta do golpe; depois dela vem o clarão. */
     private static final double INK = 1.7;
 
@@ -27,7 +32,129 @@ final class ScreenPass {
     private static int program, width, height;
     private static boolean tried;
 
+    /** Quanto tempo o obturador fica aberto: metade de um quadro de cinema, em segundos. */
+    private static final double SHUTTER = 1 / 48.;
+    private static final FloatBuffer floats = BufferUtils.createFloatBuffer(16);
+    private static final double[] view = new double[16], past = new double[16], eye = new double[3], subject = new double[3];
+    private static final Pose.Key body = new Pose.Key();
+    private static double near10, near14, shot = -1;
+    private static long last;
+    private static int deepWidth, deepHeight;
+    private static boolean deep, deepFailed, moved;
+
     private ScreenPass() {}
+
+    /** A câmera de agora, que na disputa do escudo não é a do roteiro, e quem atua, que pode estar voando. */
+    static void from(Scene.Sample now, Scene scene, double time) {
+        if (!Pose.sample(scene.pose, time, body)) for (int i = 0; i < 3; i++) body.move[i] = 0;
+        for (int i = 0; i < 3; i++) {
+            subject[i] = (scene.stand == null ? 0 : scene.stand[i]) + body.move[i] + (i == 1 ? 1.4 : 0);
+            camera.pos[i] = now.pos[i];
+            camera.look[i] = now.look[i];
+        }
+        camera.fov = now.fov;
+        camera.roll = now.roll;
+    }
+
+    /** Com o mundo pronto e a câmera ainda na matriz, antes de a mão do jogador limpar a profundidade. */
+    static void capture(Minecraft mc, Scene scene, double time, double x, double y, double z) {
+        deep = false;
+        if (deepFailed || AMCore.config.NoGFX() || AMCore.config.LowGFX() || !ScreenLook.sample(scene.look, time, look)
+                || look.blur + look.motion <= 0) return;
+        int w = mc.displayWidth, h = mc.displayHeight, unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        while (GL11.glGetError() != 0) {}
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + DEPTH);
+        int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        if (textures[DEPTH] == 0) textures[DEPTH] = GL11.glGenTextures();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[DEPTH]);
+        if (w != deepWidth || h != deepHeight) {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL14.GL_DEPTH_COMPONENT24, w, h, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_UNSIGNED_INT, (ByteBuffer) null);
+            deepWidth = w;
+            deepHeight = h;
+        }
+        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound);
+        GL13.glActiveTexture(unit);
+        int error = GL11.glGetError();
+        if (error != 0) {
+            deepFailed = true;
+            AMCinematics.log.warn("A cena segue sem foco e sem borrão de movimento: a placa não copia a profundidade (" + error + ")");
+            return;
+        }
+        deep = true;
+
+        double[] lens = matrix(GL11.GL_PROJECTION_MATRIX);
+        near10 = lens[10];
+        near14 = lens[14];
+        double[] now = times(lens, matrix(GL11.GL_MODELVIEW_MATRIX));
+        long clock = System.nanoTime();
+        double seconds = (clock - last) / 1e9, step = Math.sqrt(square(x - eye[0]) + square(y - eye[1]) + square(z - eye[2]));
+        // Numa troca de plano, ou depois de um engasgo, o quadro anterior não serve de comparação.
+        moved = seconds > 1e-4 && seconds < .2 && scene.shotStart(time) == shot && step < 1 + 160 * seconds;
+        if (moved) {
+            double[] shift = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x - eye[0], y - eye[1], z - eye[2], 1 };
+            double[] back = inverse(now);
+            moved = back != null;
+            if (moved) System.arraycopy(times(times(view, shift), back), 0, past, 0, 16);
+            shutter = Math.min(1.5, SHUTTER / seconds);
+        }
+        System.arraycopy(now, 0, view, 0, 16);
+        eye[0] = x;
+        eye[1] = y;
+        eye[2] = z;
+        shot = scene.shotStart(time);
+        last = clock;
+    }
+
+    private static double shutter;
+
+    private static double square(double v) { return v * v; }
+
+    private static double[] matrix(int which) {
+        floats.clear();
+        GL11.glGetFloat(which, floats);
+        double[] m = new double[16];
+        for (int i = 0; i < 16; i++) m[i] = floats.get(i);
+        return m;
+    }
+
+    /** Matrizes por colunas, como as do OpenGL. */
+    static double[] times(double[] a, double[] b) {
+        double[] m = new double[16];
+        for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) for (int i = 0; i < 4; i++) m[c * 4 + r] += a[i * 4 + r] * b[c * 4 + i];
+        return m;
+    }
+
+    /** @return nulo se a matriz não tem inversa */
+    static double[] inverse(double[] m) {
+        double[][] w = new double[4][8];
+        for (int r = 0; r < 4; r++) {
+            for (int c = 0; c < 4; c++) w[r][c] = m[c * 4 + r];
+            w[r][4 + r] = 1;
+        }
+        for (int c = 0; c < 4; c++) {
+            int best = c;
+            for (int r = c + 1; r < 4; r++) if (Math.abs(w[r][c]) > Math.abs(w[best][c])) best = r;
+            if (Math.abs(w[best][c]) < 1e-12) return null;
+            double[] row = w[best];
+            w[best] = w[c];
+            w[c] = row;
+            double by = row[c];
+            for (int i = 0; i < 8; i++) row[i] /= by;
+            for (int r = 0; r < 4; r++) {
+                double f = w[r][c];
+                if (r == c || f == 0) continue;
+                for (int i = 0; i < 8; i++) w[r][i] -= f * row[i];
+            }
+        }
+        double[] out = new double[16];
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) out[c * 4 + r] = w[r][4 + c];
+        return out;
+    }
 
     static void draw(Minecraft mc, Scene scene, double time, double clock) {
         if (AMCore.config.NoGFX()) return;
@@ -39,7 +166,7 @@ final class ScreenPass {
             }
         }
         if (!treated && blow == null || !load()) return;
-        if (!treated) look.bloom = look.shafts = look.vignette = look.grade = 0;
+        if (!treated) look.bloom = look.shafts = look.vignette = look.grade = look.lens = look.blur = look.motion = 0;
 
         int w = mc.displayWidth, h = mc.displayHeight;
         int program0 = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -63,10 +190,11 @@ final class ScreenPass {
             for (int i = 0; i < COUNT; i++) GL20.glUniform1i(at("uTex" + i), i);
             double aspect = w / (double) Math.max(1, h);
             GL20.glUniform1f(at("uAspect"), (float) aspect);
-            scene.sample(time, camera);
-
+            if (deep && deepWidth == w && deepHeight == h) optics(w, h, aspect);
+            deep = false;
             boolean glows = !AMCore.config.LowGFX() && look.bloom + look.shafts > .01;
             if (glows) glow(w, h, aspect);
+            GL20.glUniform1f(at("uLens"), glows ? (float) look.lens : 0);
             blow(blow, clock, aspect);
             GL20.glUniform2f(at("uLight"), glows ? (float) look.bloom : 0, (float) shafts);
             GL20.glUniform2f(at("uTone"), (float) look.grade, (float) look.vignette);
@@ -85,6 +213,28 @@ final class ScreenPass {
         }
     }
 
+    /** O foco e o movimento, sobre a imagem ainda sem brilho. */
+    private static void optics(int w, int h, double aspect) {
+        GL20.glUniform2f(at("uDepth"), (float) near10, (float) near14);
+        double[] focus = ScreenLook.lens(look, camera, subject, aspect);
+        if (focus[0] * h > .7) {
+            GL20.glUniform2f(at("uFocal"), (float) focus[0], (float) focus[1]);
+            pass(5, w, h, 0, 0);
+            copy(FULL, w, h);
+        }
+        if (!moved || look.motion <= 0) return;
+        // O quanto o centro da tela andou; um giro maior que isto é outro plano, não um movimento.
+        double[] far = new double[4];
+        for (int r = 0; r < 4; r++) far[r] = past[8 + r] + past[12 + r];
+        if (far[3] <= 0 || Math.hypot(far[0] / far[3], far[1] / far[3]) > .6) return;
+        floats.clear();
+        for (int i = 0; i < 16; i++) floats.put(i, (float) past[i]);
+        GL20.glUniformMatrix4(at("uPast"), false, floats);
+        GL20.glUniform1f(at("uShutter"), (float) (shutter * look.motion));
+        pass(6, w, h, 0, 0);
+        copy(FULL, w, h);
+    }
+
     private static double shafts;
 
     private static void glow(int w, int h, double aspect) {
@@ -100,6 +250,7 @@ final class ScreenPass {
             step(1, WIDE, ww, wh, 0, (float) i / wh);
         }
         GL20.glUniform1i(at("uSource"), NEAR);
+        if (look.lens > 0) step(7, STREAK, nw, nh, 1f / nw, 0);
         double[] sun = ScreenLook.project(camera, look.sun, aspect);
         // A luz fora do quadro ainda manda raios para dentro, até certo ponto; atrás da câmera, não.
         double out = Math.max(Math.abs(sun[0] - .5), Math.abs(sun[1] - .5)) - .5;
@@ -155,7 +306,7 @@ final class ScreenPass {
             GL13.glActiveTexture(GL13.GL_TEXTURE0 + i);
             if (textures[i] == 0) textures[i] = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
-            if (!fresh) continue;
+            if (!fresh || i == DEPTH) continue;
             int tw = i == FULL ? w : i == WIDE ? quarter(quarter(w)) : quarter(w), th = i == FULL ? h : i == WIDE ? quarter(quarter(h)) : quarter(h);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
