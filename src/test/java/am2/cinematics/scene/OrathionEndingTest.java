@@ -41,7 +41,7 @@ public class OrathionEndingTest {
         for (String name : new String[] { "morte", "derrota" }) {
             Scene s = read(name);
             boolean win = name.equals("morte");
-            assertTrue(s.duration == (win ? 430 : 282) && s.sustain < 0 && s.gates.isEmpty());
+            assertTrue(s.duration == (win ? 560 : 282) && s.sustain < 0 && s.gates.isEmpty());
             boolean title = false;
             for (Scene.Event e : s.events) {
                 if (e.type != Scene.Type.TITLE) continue;
@@ -89,8 +89,24 @@ public class OrathionEndingTest {
                 if (actor(after, Scene.ActorType.COLOSSUS, 0).sample(t, k)) assertEquals(0, k.alpha, 0);
             }
         }
-        for (Scene.Actor a : read("morte").actors)
-            assertTrue(a.type != Scene.ActorType.COLOSSUS && a.type != Scene.ActorType.SKYRIFT);
+        for (Scene.Actor a : read("morte").actors) assertTrue(a.type != Scene.ActorType.SKYRIFT);
+    }
+
+    /** O fim é do jogador. Só depois da tela preta ele aparece, vivo, sem os braços que deu. */
+    @Test public void heIsSeenAgainOnlyAfterTheScreenGoesBlack() throws Exception {
+        Scene s = read("morte");
+        Scene.Actor him = actor(s, Scene.ActorType.COLOSSUS, 0);
+        Scene.ActorKey k = new Scene.ActorKey();
+        for (double t = 0; t < 446; t += .5) assertFalse(him.sample(t, k));
+        for (double t = 446; t <= s.duration; t += .5) {
+            assertTrue(him.sample(t, k));
+            assertTrue(k.get(Scene.Channel.OFFER) == 1 && k.get(Scene.Channel.OFFERBACK) == 1 && k.get(Scene.Channel.DEATH) < .5);
+        }
+        for (double t = 422; t < 448; t += .5) {
+            boolean black = false;
+            for (Scene.Event e : s.events) black |= e.type == Scene.Type.FADE && t >= e.t && t < e.t + e.duration && e.from == 1 && e.color == 0;
+            assertTrue("t=" + t, black);
+        }
     }
 
     @Test public void fiveWorldsRecoverOnTheAudioCues() throws Exception {
@@ -120,7 +136,7 @@ public class OrathionEndingTest {
         Scene.Sample c = new Scene.Sample();
         assertTrue(book.sample(247, b));
         double[] contact = b.pos.clone(), palm = new double[3];
-        for (double t = s.duration; t >= 237; t -= .125) {
+        for (double t = 430; t >= 237; t -= .125) {
             assertTrue(book.sample(t, b));
             if (t <= 267) {
                 assertTrue(glow.sample(t, g));

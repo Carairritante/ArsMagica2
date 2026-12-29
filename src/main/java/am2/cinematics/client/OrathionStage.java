@@ -873,7 +873,7 @@ final class OrathionStage {
             break;
         }
         if (centre == null) return;
-        if (actor.meta != 0 && !present(scene, Scene.ActorType.COLOSSUS)) {
+        if (actor.meta != 0 && !present(scene, Scene.ActorType.COLOSSUS, time)) {
             // Ele já fugiu: a mana volta do mundo que ele jogou.
             for (Scene.Actor a : scene.actors) {
                 if (a.type != Scene.ActorType.PLANET || a.meta != 0 || !place(a, time, ox, oy, oz, yaw)) continue;
@@ -923,8 +923,9 @@ final class OrathionStage {
         }
     }
 
-    private static boolean present(Scene scene, Scene.ActorType type) {
-        for (Scene.Actor a : scene.actors) if (a.type == type) return true;
+    /** Se um ator desse tipo já entrou em cena neste tick. */
+    private static boolean present(Scene scene, Scene.ActorType type, double time) {
+        for (Scene.Actor a : scene.actors) if (a.type == type && a.keys.get(0).t <= time) return true;
         return false;
     }
 

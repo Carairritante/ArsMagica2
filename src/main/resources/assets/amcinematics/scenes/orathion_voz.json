@@ -287,6 +287,6 @@
     {"t": 502, "type": "fade", "from": 0, "to": 1, "duration": 8, "color": "000000"}
   ],
   "score": [
-    {"t": 0, "name": "score.call", "volume": 0.75}
+    {"t": 0, "name": "score.call", "volume": 0.85}
   ]
 }

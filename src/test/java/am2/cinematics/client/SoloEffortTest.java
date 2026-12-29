@@ -71,7 +71,7 @@ public class SoloEffortTest {
         for (double danger : new double[]{0, .5, 1}) for (double grip : new double[]{1, .35}) {
             v.danger = danger;
             v.grip = grip;
-            for (double t = 92; t < 106; t += .25) {
+            for (double t = SoloEffort.FACE; t < SoloEffort.FACE_END; t += .25) {
                 v.body(s, s.sustain, s.sustain + t, k);
                 r.sample(k);
                 SoloEffort.closeUp(c, t, s.stand, r.points[RigSample.NECK], danger);

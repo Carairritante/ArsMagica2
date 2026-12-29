@@ -274,6 +274,6 @@
     {"t": 370, "type": "fade", "from": 0.55, "to": 0, "duration": 16, "color": "FFE2B0"}
   ],
   "score": [
-    {"t": 0, "name": "score.arrival", "volume": 0.75}
+    {"t": 0, "name": "score.arrival", "volume": 0.85}
   ]
 }

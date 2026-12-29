@@ -110,7 +110,10 @@ public class PlanetPressureTest {
             if (t >= 617 && t < 643) continue;
             s.sample(t, c);
             rig.sample(at(s, t));
-            for (double[] p : rig.points) inFrame(c, s.stand, p, t == s.sustain ? .79 : .88);
+            // Na sustentação o plano é do rosto e das mãos: as pernas podem ficar fora.
+            int[] close = { RigSample.NECK, RigSample.HAND, RigSample.HAND + RigSample.LEFT };
+            if (t >= s.sustain) for (int n : close) inFrame(c, s.stand, rig.points[n], t == s.sustain ? .79 : .88);
+            else for (double[] p : rig.points) inFrame(c, s.stand, p, .88);
         }
         rig.sample(at(s, s.sustain));
         for (double[] mark : FriendRole.MARKS) {

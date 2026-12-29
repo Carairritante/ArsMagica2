@@ -90,7 +90,7 @@ public final class ClientDirector {
     /** Estes sons são estéreo e tocam no volume cheio. */
     private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
     /** Quanto a tela fica preta ao chegar à arena, se nenhuma cena começar antes. */
-    private static final int VEIL_TICKS = 24;
+    private static final int VEIL_TICKS = 24, WAKE_TICKS = 30;
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
@@ -100,6 +100,8 @@ public final class ClientDirector {
     private final RigSample closeRig = new RigSample();
     private final Pose.Key closePose = new Pose.Key();
     private int veil;
+    /** Ticks que faltam para a vista voltar depois de uma cena que terminou no escuro. */
+    private int wake;
 
     private static final class Playback {
         int session, elapsed, lastSoundTick, subject;
@@ -278,6 +280,7 @@ public final class ClientDirector {
         } else if (veil > 0) {
             veil--;
         }
+        if (wake > 0) wake--;
         if (!mc.isGamePaused()) GoldenCasting.tick();
         captures.clear();
         hands.clear();
@@ -301,7 +304,7 @@ public final class ClientDirector {
             }
             return;
         }
-        veil = 0;
+        veil = wake = 0;
         if (!isStillValid()) {
             end(true);
             return;
@@ -709,9 +712,19 @@ public final class ClientDirector {
         }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
+        // A cena que termina no escuro devolve o mundo aos poucos.
+        if (p.review == null && p.elapsed >= p.scene.duration - 2 && dark(p.scene)) wake = WAKE_TICKS;
         if (p.review == null && tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
         }
+    }
+
+    /** @return se o último quadro da cena é uma tela preta */
+    static boolean dark(Scene scene) {
+        for (Scene.Event e : scene.events) {
+            if (e.type == Scene.Type.FADE && e.t + e.duration >= scene.duration && e.to >= 1 && e.color == 0) return true;
+        }
+        return false;
     }
 
     /** O céu de sempre e, por cima dele, o que é grande e distante demais para os limites do jogo. */
@@ -1136,9 +1149,9 @@ public final class ClientDirector {
                 PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
             } else lookAt(p, friend, (float) p.partial);
         } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
-            if (!p.effort.friends.all.isEmpty() || age >= 106) PlanetWard.orbit(sample, age);
+            if (!p.effort.friends.all.isEmpty() || age >= SoloEffort.FACE_END) PlanetWard.orbit(sample, age);
             else if (age < 54) PlanetWard.crane(sample, age);
-            else if (age < 92) PlanetWard.skim(sample, age);
+            else if (age < SoloEffort.FACE) PlanetWard.skim(sample, age);
             else {
                 Effort.View v = p.effortAt(p.partial);
                 Pose.Key key = v.body(p.scene, time, time + age, closePose);
@@ -1364,8 +1377,9 @@ public final class ClientDirector {
     /** Tela preta entre chegar ao lugar do Orathion e a cena, para a arena não aparecer antes da hora. */
     @SubscribeEvent
     public void onVeil(RenderGameOverlayEvent.Post event) {
-        if (veil <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
-        int alpha = (int) (255 * Math.min(1, veil / 6.0));
+        if (veil <= 0 && wake <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        double left = Math.max(0, wake - event.partialTicks) / WAKE_TICKS;
+        int alpha = (int) (255 * Math.max(Math.min(1, veil / 6.0), left * left * (3 - 2 * left)));
         Gui.drawRect(0, 0, event.resolution.getScaledWidth(), event.resolution.getScaledHeight(), alpha << 24);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glColor4f(1, 1, 1, 1);

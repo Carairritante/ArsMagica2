@@ -54,7 +54,7 @@ public final class PlanetWard {
 
     /** Voo rente à tela, entre ela e as nuvens da crosta, com o planeta tomando o quadro. */
     public static void skim(Scene.Sample camera, double held) {
-        double u = Scene.Ease.IN_OUT.at((held - 54) / 38, null), turn = Math.toRadians(205 - 62 * u), far = 240 - 28 * u;
+        double u = Scene.Ease.IN_OUT.at((held - 54) / 32, null), turn = Math.toRadians(205 - 62 * u), far = 240 - 28 * u;
         camera.pos[0] = far * Math.cos(turn);
         camera.pos[1] = 68 - 3 * u;
         camera.pos[2] = -80 + far * Math.sin(turn);
@@ -67,7 +67,7 @@ public final class PlanetWard {
 
     /** Volta lenta em torno do mago, quase no chão, com o mundo inteiro acima dele. Dura o quanto a disputa durar. */
     public static void orbit(Scene.Sample camera, double held) {
-        double turn = Math.toRadians(-150 + 1.15 * (held - 106)), far = 6.5;
+        double turn = Math.toRadians(-150 + 1.15 * (held - 120)), far = 6.5;
         camera.pos[0] = far * Math.cos(turn);
         camera.pos[1] = .5;
         camera.pos[2] = -28 + far * Math.sin(turn);

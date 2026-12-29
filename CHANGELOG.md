@@ -7,6 +7,9 @@
 - **O planeta vem de cima**: ele ergue o planeta até o alto, e o mundo desce reto sobre a arena, em vez de vir das costas dele. Rebatido, volta para cima pelo mesmo caminho.
 - **A queda ganhou tempo**: são 13 segundos a mais entre a fuga e o escudo. O planeta cai em chamas, o jogador se vira e o vê, recua, olha para o próprio mundo e só então firma os pés e junta a mana no corpo para segurar.
 - **Cortes de câmera limpos**: em todas as cenas, o zoom do plano anterior sobrava por alguns quadros depois da troca. Agora a abertura vale na hora.
+- **O rosto de quem segura**: durante a sustentação e no empurrão final a câmera olha de cima, do lugar do planeta. De baixo, com a cabeça voltada para o alto, só se via o queixo.
+- **Um final com calma**: a mana dos planetas volta vista por cima do ombro de quem a devolveu, o último plano fica com o personagem e o planeta salvo, e a tela escurece. Depois dela há uma última cena curta, com o Orathion ferido e longe dali.
+- Toda cena que termina no escuro devolve a vista aos poucos, em vez de cortar para o jogo.
 - **Trilha original**, composta para cada cena: o Orathion tem um tema que nunca se resolve, e o jogador tem outro, que só toca inteiro quando o planeta é devolvido. Durante a disputa a música gira até o escudo vencer. Ela obedece ao volume de Música, e a música comum do jogo espera a cena acabar.
 - **O ar tem vida**: poeira na luz do pôr do sol, brasas que caem com o planeta e sobem na disputa, mana subindo na preparação.
 - **A derrota tem um fim à altura**: o escudo se apaga no rosto de quem segurava, e o planeta atinge o mundo que devia ser salvo, antes da voz.

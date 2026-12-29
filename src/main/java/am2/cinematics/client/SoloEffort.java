@@ -68,17 +68,21 @@ final class SoloEffort {
         k.tremor *= 1 - ease(t, -8, -4);
     }
 
-    /** Aproximar sem mirar na origem do jogador quando ele dobra os joelhos. */
+    /** Entre estes ticks da sustentação solo, a câmera é o que o planeta vê: o rosto de quem segura. */
+    static final int FACE = 86, FACE_END = 120;
+
+    /** De cima, porque ele olha para o alto: de baixo só se vê o queixo. Segue o pescoço, e não a origem do jogador. */
     static void closeUp(Scene.Sample camera, double age, double[] stand, double[] neck, double danger) {
-        PlanetPressure.brace(camera, age);
-        double u = ease(age, 92, 105);
-        double zoom = u * (.38 + .08 * danger);
-        for (int n = 0; n < 3; n++) {
-            double center = stand[n] + neck[n] + (n == 1 ? .12 : 0);
-            camera.look[n] += (center - camera.look[n]) * u;
-            camera.pos[n] += (camera.look[n] - camera.pos[n]) * zoom;
-        }
-        camera.fov -= 8 * u;
+        double u = ease(age, FACE, FACE_END);
+        double near = 1 - .1 * u - .05 * danger;
+        camera.look[0] = stand[0] + neck[0];
+        camera.look[1] = stand[1] + neck[1] + .2;
+        camera.look[2] = stand[2] + neck[2];
+        camera.pos[0] = camera.look[0] + (-1.15 + .8 * u) * near;
+        camera.pos[1] = camera.look[1] + (1.3 + .15 * u) * near;
+        camera.pos[2] = camera.look[2] + 2 * near;
+        camera.fov = 52 - 4 * u;
+        camera.roll = -3 + 5 * u;
     }
 
     /** Abrir espaço para a batida apenas na camada contínua do escudo. */
