@@ -1130,6 +1130,16 @@ public final class ClientDirector {
         return time(partial) + active.held + (active.holding() ? partial : 0);
     }
 
+    /** O rosto de quem segura, na altura em que a pose o deixou. `shot` é o momento dentro do plano. */
+    private void face(Playback p, double time, double age, double shot) {
+        Effort.View v = p.effortAt(p.partial);
+        Pose.Key key = v.body(p.scene, time, time + age, closePose);
+        if (p.scene.stand != null && PlanetPressure.planted(key)) {
+            closeRig.sample(key);
+            SoloEffort.closeUp(sample, shot, p.scene.stand, closeRig.points[RigSample.NECK], v.danger);
+        } else PlanetPressure.brace(sample, shot);
+    }
+
     private void pose(Playback p, double time) {
         if (p.review != null && p.review.free) {
             p.review.apply(p.camera);
@@ -1146,20 +1156,15 @@ public final class ClientDirector {
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
         if (friend != null) {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
-                PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
+                // De um amigo para outro, a reação alterna entre o lugar dele e o rosto de quem segura.
+                if (p.effort.friends.all.indexOf(friend) % 2 == 0) PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
+                else face(p, time, age, SoloEffort.FACE + 8 + friend.age - Effort.REACTION + p.partial);
             } else lookAt(p, friend, (float) p.partial);
         } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
             if (!p.effort.friends.all.isEmpty() || age >= SoloEffort.FACE_END) PlanetWard.orbit(sample, age);
             else if (age < 54) PlanetWard.crane(sample, age);
             else if (age < SoloEffort.FACE) PlanetWard.skim(sample, age);
-            else {
-                Effort.View v = p.effortAt(p.partial);
-                Pose.Key key = v.body(p.scene, time, time + age, closePose);
-                if (p.scene.stand != null && PlanetPressure.planted(key)) {
-                    closeRig.sample(key);
-                    SoloEffort.closeUp(sample, age, p.scene.stand, closeRig.points[RigSample.NECK], v.danger);
-                } else PlanetPressure.brace(sample, age);
-            }
+            else face(p, time, age, age);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
