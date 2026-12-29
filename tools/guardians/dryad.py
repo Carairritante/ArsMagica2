@@ -95,7 +95,7 @@ def strand(b, points, widths, outward, thick=1.3, cut=0, tone=0, mat='hair', bev
         slant = lambda x: t * (cut * x / w if i == len(P) - 1 else 0)
         rings.append([p + side * x + o * z + slant(x) for x, z in ((-w + e, thick / 2), (w - e, thick / 2), (w, thick / 2 - e), (w, -thick / 2), (-w, -thick / 2), (-w, thick / 2 - e))])
     each = [tone + rnd.uniform(-.7, 1.1) - .15 * i for i in range(len(P))] if steps is None else [tone + s for s in steps]
-    solid(b, mat, rings, lambda i, j: 2.1 + each[i] + (0, 1.1, -.5, -1.5, -.4, 1.3)[j])
+    solid(b, mat, rings, lambda i, j: 1.75 + each[i] + (0, 1.1, -.5, -1.5, -.4, 1.3)[j])
 
 
 SIDES = ((1, 'L'), (-1, 'R'))
@@ -130,10 +130,10 @@ for s, n in SIDES:
     bone('pad' + n, 'chest', 6 * s, 54, 0)
     # (height, how far out, how far to the front, lean, length, width, where they face from the side)
     for row, (y, x, deep, out, size, w, turns) in enumerate((
-            (51.8, 10.2, 3.2, 38, 5.6, 3.5, (-80, -46, -15, 15, 46, 80)),
-            (53.6, 9.4, 3.0, 54, 5.8, 3.6, (-76, -38, 0, 38, 76)),
-            (55.2, 8.0, 2.6, 72, 5.8, 3.6, (-80, -28, 28, 80)),
-            (56.0, 6.2, 1.6, 84, 5.2, 3.4, (-50, 0, 50)))):
+            (52.6, 9.4, 3.2, 50, 5.6, 3.5, (-80, -46, -15, 15, 46, 80)),
+            (54.2, 8.8, 3.0, 64, 5.8, 3.6, (-76, -38, 0, 38, 76)),
+            (55.5, 7.8, 2.6, 80, 5.8, 3.6, (-80, -28, 28, 80)),
+            (56.2, 6.2, 1.6, 92, 5.2, 3.4, (-50, 0, 50)))):
         for t in turns:
             a = math.radians(t)
             leaf('pad' + n, ((x - 1.6 + 1.6 * math.cos(a)) * s, y - .5 * abs(math.sin(a)), deep * math.sin(a) * 1.15), (90 - t) * s, out - 10 * abs(math.sin(a)), size, w, 'lime' if row > 1 else 'leaf', rnd.uniform(-6, 6))
@@ -286,17 +286,17 @@ def plait(b, p, q, w, thick, tone=0):
     for f, k in ((0, .5), (.28, 1), (.7, 1), (1, .42)):
         c, x, z = p + (q - p) * f, w * k / 2, thick * (.55 + .45 * k) / 2
         rings.append([c + side * u + np.array([0, 0, -v]) for u, v in ((-x, 0), (-x * .45, z), (x * .45, z), (x, 0), (x * .6, -z), (-x * .6, -z))])
-    solid(b, 'hair', rings, lambda i, j: tone + (2.7, 2.2, 1.6)[i] + (1.0, .3, -.5, -1.4, -1.6, -1)[j])
+    solid(b, 'hair', rings, lambda i, j: tone + (2.7, 2.2, 1.6)[i] + (1.5, .6, -.9, -2, -2, -1.6)[j])
 
 
 box('braid1', 'hair', (0, 53.4, -8.0), (3.4, 9, 1.8), (0, 0, 0), 'inner')
 box('braid2', 'hair', (0, 45, -8.1), (2.8, 9.6, 1.8), (0, 0, 0), 'inner')
-for s in (1, -1): plait('braid1', (4.6 * s, 60.4, -7.6), (.2 * s, 54.0 - .7 * s, -9.0), 3.8, 2.6, .1 * s)
+for s in (1, -1): plait('braid1', (4.9 * s, 62.0, -8.6), (.2 * s, 54.6 - .7 * s, -9.8), 4.0, 2.8, .1 * s)
 for i in range(5):
     y, k = 55.2 - i * 3.5, 1 - .07 * i
     for s in (1, -1):
         d = 1.75 if s > 0 else 0
-        plait('braid1' if i < 2 else 'braid2', (2.9 * s * k, y - d + 1.3, -8.7), (-.9 * s * k, y - d - 3.0, -9.4), 3.5 * k, 2.6 * k, .15 * s)
+        plait('braid1' if i < 2 else 'braid2', (3.2 * s * k, y - d + 1.3, -9.0), (-1.0 * s * k, y - d - 3.0, -9.9), 3.5 * k, 2.8 * k, .15 * s)
 box('braid3', 'gold', (0, 38.9, -8.4), (3.6, 2.2, 3))
 for a in (0, 90, 180, 270):
     o = (math.sin(math.radians(a)), 0, -math.cos(math.radians(a)))
