@@ -11,6 +11,24 @@
 - **Mira**: do segundo punho em diante, nos cortes seguintes e em um a cada quatro planetas, ele mira para onde o jogador está correndo (no máximo 9 blocos à frente). O aviso no chão continua com o mesmo tempo e dá para sair mudando de direção. Dano igual.
 - **24 sons próprios da luta**, feitos com gravações de domínio público: antes ela reaproveitava os sons das cenas. Receitas em `tools/guardians/orathion_fight_sounds.py`.
 
+## CR-47 — 29/12/2026 (Dríade nova: visual e comportamento)
+
+- **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
+- **Animações**: anda, respira, pisca, e faz uma semente brotar sobre a mão enquanto ajuda as plantas a crescer. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
+- **Humor**: cada dríade lembra de cada jogador e pode nascer desconfiada, amigável ou hostil. As flores do cabelo mostram: abrem para um amigo, fecham para um estranho e murcham quando ela está hostil. Mudas, flores e essências conquistam; bater nela irrita.
+- **Bênção**: ela para, levanta a mão e solta quatro ondas de luz que aceleram o crescimento de tudo num raio de 12 blocos, o dobro na chuva. Ela não colhe nem pega nada.
+- **Bênção por troca**: um presente dado no meio da plantação deixa a bênção ali por dias, mesmo sem ela: 1 por muda ou flor, 3 por essência, até 7.
+- **Guardiã**: cada uma adota uma árvore e protege 16 blocos em volta. Quem planta ali ganha a bênção; quem derruba árvores leva um aviso e depois tem todas as dríades por perto contra ele.
+- **Vida própria**: de dia toca as flores e senta perto da água, na chuva dança, à noite dorme encostada em uma árvore.
+- **Falas**: reclama quando fica tempo demais no escuro ou longe das plantas. Agachar e clicar com a mão vazia conversa com ela.
+- **Pedidos**: às vezes pede para plantar cinco mudas ou apagar um fogo, e agradece com confiança e um presente raro.
+- **Ajudante**: um amigo clica com a mão vazia para ela ficar abençoando dali, seguir ou ficar livre. Só com a confiança no máximo ela cura quem segue e prende os inimigos com raízes, e foge quando está muito ferida.
+- **Plantas de outros mods**: cada planta cresce pelas próprias regras, com suporte próprio para o IndustrialCraft 2.
+- **Inimiga**: uma hostil prende com raízes de longe (lentidão), bate e envenena.
+- **Onde vive**: nasce só no Bosque de Witchwood, em grupos de 2 a 4. As que nascem hostis não contam para invocar o Guardião da Natureza.
+- Configurações novas: `Dryads_Only_In_Ars_Biomes`, `Dryads_Grow_Plants` e `Dryads_Blessing_Radius`.
+- A textura agora é `textures/mobs/dryad.png`, com o rosto em `dryad_face.png`, `dryad_face_shut.png` e `dryad_face_angry.png`, todas geradas com o modelo por `tools/guardians/dryad.py`.
+
 ## CR-47 — 29/12/2026 (Nova progressão até o nível 99)
 
 - **XP por magia**: conta o mana real da magia, sem castigar quem tem afinidade alta nem quem lança rápido. Lutando vale 1,5 vez mais; repetir a mesma magia parado rende cada vez menos, até um quarto. Do 50 ao 90, com magias de 100 de mana, são cerca de 47 horas de luta (antes, 122). Magias de vários elementos e as gigantes têm um limite, para um mago forte levar perto de 10 horas nesse trecho e não 4.
