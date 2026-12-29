@@ -426,8 +426,9 @@ def saved():
 
 
 def ending():
-    """The scene after it: healed at 112, five worlds from 144, the book at 247 and the last voice at 326."""
-    p, z = Piece(430, 1), 0
+    """The scene after it: healed at 112, five worlds from 144, the book at 247, the last voice at 326, dark at 422.
+    And after the dark, him: seen from 448, awake at 512, gone at 534."""
+    p, z = Piece(560, 1), 0
     p.drone(['F2', 'C3'], 0, 80, -8, 1, 1)
     # on the knees, and up again
     p.solo([('F4', z + 8, 18), ('E4', z + 26, 12), ('D4', z + 38, 12), ('C4', z + 50, 22)], -7)
@@ -452,6 +453,13 @@ def ending():
     p.drone(['D2', 'Eb2'], z + 320, 92, -5, 1.4, 1.4)
     p.choir(['D3', 'Ab3'], z + 328, 80, -9, 'oo', 1.6, 1.4)
     for k, n in enumerate(('D4', 'Eb4', 'Ab4', 'G4')): p.bell(n, z + 332 + 16 * k, -9, (-.4, .4)[k % 2])
+    # his four notes, one short
+    p.drone(['D2', 'A2'], 446, 62, -7, 1.6, .2)
+    p.solo([('D3', 454, 15), ('Eb3', 469, 15), ('Ab3', 484, 26)], -5)
+    p.rise(484, 28, -6, 'D2')
+    p.blow(512, 1)
+    p.choir(['D3', 'Eb3', 'Ab3', 'D4'], 512, 22, -3, 'ah', .1, .06, 1.3)
+    p.drum(534, 0, 0, 1.4, .9)
     return p
 
 
