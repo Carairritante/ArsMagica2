@@ -14,9 +14,9 @@ import java.util.UUID;
  */
 public final class DryadMood {
 	public static final int WARY = 0, FRIENDLY = 1, HOSTILE = 2;
-	public static final int LIMIT = 100, FRIEND = 30, FOE = -30;
+	public static final int LIMIT = 100, FRIEND = 30, FOE = -30, BEST = 90;
 	/** What changes her trust. */
-	public static final int GIFT = 20, PLANTED = 5, STRUCK = -40, SAW_STRUCK = -20, FELLED = -3;
+	public static final int GIFT = 20, PLANTED = 5, STRUCK = -40, SAW_STRUCK = -20, FELLED = -3, FELLED_GUARDED = -10, HELPED = 25, FLOWER = 5, ESSENCE = 10;
 	/** Where the trust in a stranger starts, by temper. */
 	private static final int[] START = {0, 40, -50};
 

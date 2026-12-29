@@ -4,9 +4,14 @@
 
 - **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
 - **Animações**: anda, respira, pisca, e faz uma semente brotar sobre a mão enquanto ajuda as plantas a crescer. A trança, a bolsa e a saia acompanham o corpo. O Compêndio mostra o modelo novo.
-- **Humor**: cada dríade lembra de cada jogador. Pode nascer desconfiada, amigável ou hostil. Mudas de presente (clique direito) e árvores plantadas por perto conquistam; bater nela ou em outra dríade e derrubar árvores por perto irritam. Com o tempo ela esquece.
-- **Ajudante**: clique numa amigável com a mão vazia para ela ficar cuidando dali, seguir você ou ficar livre. Seguindo, ela luta contra os monstros que atacam você.
-- **Bênção**: ela para, levanta a mão e solta quatro ondas de luz que aceleram o crescimento de tudo num raio de 12 blocos. Repete a cada 20 segundos, mais ou menos, quando cuida de um lugar. Ela não colhe nem pega nada.
+- **Humor**: cada dríade lembra de cada jogador e pode nascer desconfiada, amigável ou hostil. As flores do cabelo mostram: abrem para um amigo, fecham para um estranho e murcham quando ela está hostil. Mudas, flores e essências conquistam; bater nela irrita.
+- **Bênção**: ela para, levanta a mão e solta quatro ondas de luz que aceleram o crescimento de tudo num raio de 12 blocos, o dobro na chuva. Ela não colhe nem pega nada.
+- **Bênção por troca**: um presente dado no meio da plantação deixa a bênção ali por dias, mesmo sem ela: 1 por muda ou flor, 3 por essência, até 7.
+- **Guardiã**: cada uma adota uma árvore e protege 16 blocos em volta. Quem planta ali ganha a bênção; quem derruba árvores leva um aviso e depois tem todas as dríades por perto contra ele.
+- **Vida própria**: de dia toca as flores e senta perto da água, na chuva dança, à noite dorme encostada em uma árvore.
+- **Falas**: reclama quando fica tempo demais no escuro ou longe das plantas. Agachar e clicar com a mão vazia conversa com ela.
+- **Pedidos**: às vezes pede para plantar cinco mudas ou apagar um fogo, e agradece com confiança e um presente raro.
+- **Ajudante**: um amigo clica com a mão vazia para ela ficar abençoando dali, seguir ou ficar livre. Só com a confiança no máximo ela cura quem segue e prende os inimigos com raízes, e foge quando está muito ferida.
 - **Plantas de outros mods**: cada planta cresce pelas próprias regras, com suporte próprio para o IndustrialCraft 2.
 - **Inimiga**: uma hostil prende com raízes de longe (lentidão), bate e envenena.
 - **Onde vive**: nasce só no Bosque de Witchwood, em grupos de 2 a 4. As que nascem hostis não contam para invocar o Guardião da Natureza.

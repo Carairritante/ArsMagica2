@@ -124,7 +124,9 @@ public class EntityManager implements IEntityManager{
 		EntityRegistry.registerModEntity(am2.bosses.orathion.EntityOrathion.class, "Orathion", 241, AMCore.instance, am2.bosses.orathion.EntityOrathion.RANGE, 20, false);
 		EntityRegistry.registerModEntity(am2.bosses.orathion.fight.EntityOrathionLimb.class, "OrathionLimb", 242, AMCore.instance, 320, 2, false);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.OrathionEvents());
-		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.entities.dryad.DryadEvents());
+		am2.entities.dryad.DryadEvents dryadEvents = new am2.entities.dryad.DryadEvents();
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(dryadEvents);
+		cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(dryadEvents);
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new am2.bosses.orathion.fight.OrathionFightEvents());
 		EntityRegistry.registerModEntity(am2.armor.water.EntityWaterCopy.class, "WaterOrbsCopy", 240, AMCore.instance, updateDistance, updateFrequency, updateVelocity);
 		EntityRegistry.registerModEntity(EntityThrownSickle.class, ThrownSickleID, 96, AMCore.instance, updateDistance, updateFrequency, updateVelocity);

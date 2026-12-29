@@ -1,6 +1,7 @@
 package am2.entities.dryad;
 
 import am2.LogHelper;
+import am2.blocks.BlocksCommonProxy;
 import net.minecraft.block.*;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
@@ -24,6 +25,23 @@ public final class Plants {
 		if (block == Blocks.air || block instanceof BlockGrass || block instanceof BlockMycelium || block instanceof BlockTallGrass || block instanceof BlockDoublePlant
 				|| block instanceof BlockFlower || block instanceof BlockMushroom || block instanceof BlockDeadBush || block instanceof BlockLilyPad || block instanceof BlockLeavesBase) return false;
 		return block instanceof IGrowable || block instanceof IPlantable || named(block, PAM_FRUIT) || ic2(world, x, y, z, block) != null;
+	}
+
+	public static boolean isFlower(Block block){
+		return block instanceof BlockFlower || block instanceof BlockDoublePlant || block == BlocksCommonProxy.rainRockrose || block == BlocksCommonProxy.imbuedMoonflower || block == BlocksCommonProxy.stormSawtooth;
+	}
+
+	/** How many plants stand here that somebody grows, counted up to a limit. */
+	public static int field(World world, int cx, int cy, int cz, int r, int limit){
+		int n = 0;
+		for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++){
+			if (!world.blockExists(x, cy, z)) continue;
+			for (int y = cy - 3; y <= cy + 4; y++){
+				Block block = world.getBlock(x, y, z);
+				if (!(block instanceof BlockSapling) && isPlant(world, x, y, z, block) && ++n >= limit) return n;
+			}
+		}
+		return n;
 	}
 
 	/** A plant that can still use some time. */

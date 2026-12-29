@@ -38,7 +38,9 @@ public final class DryadModel extends ModelBase{
 	private int[] lists;
 	/** The front of her face is finer than the rest and is made smooth by the graphics card, near and far. */
 	private static final ResourceLocation FACE = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face.png"), SHUT = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_shut.png"), ANGRY = new ResourceLocation("arsmagica2", "textures/mobs/dryad_face_angry.png");
-	private int sprout, hand, face;
+	private int sprout, hand, face, flower, petal;
+	/** The flowers that open besides the first one when she likes who is close: where on her head, turned how, how big, and how green and blue. */
+	private static final double[][] MORE = {{6.6D, 68.6D, 8.6D, 24, 30, 0.95D, 0.62D, 0.78D}, {-9.6D, 65.9D, 2.4D, -78, 15, 1.05D, 0.86D, 0.40D}, {9.7D, 66.6D, 0.6D, 84, 50, 1.05D, 0.62D, 0.78D}, {2.2D, 70.6D, 8.6D, 4, 0, 0.7D, 0.86D, 0.40D}};
 	private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
 	/** Where the seed floats, how grown it is and how old she is, from the last time that she was drawn. */
 	private double[] palm;
@@ -51,6 +53,8 @@ public final class DryadModel extends ModelBase{
 				sprout = model.bone("sprout");
 				hand = model.bone("handL");
 				face = model.bone("face");
+				flower = model.bone("flower");
+				petal = model.bone("petal0");
 				int count = model.bones.size(), first = GLAllocation.generateDisplayLists(count);
 				lists = new int[count];
 				for (int i = 0; i < count; i++) compile(i, lists[i] = first + i);
@@ -91,23 +95,51 @@ public final class DryadModel extends ModelBase{
 
 	@Override
 	public void render(Entity entity, float swing, float amount, float age, float yaw, float pitch, float scale){
-		if (!ready()) return;
+		if (!ready() || entity == null) return;
 		// who is only shown, as in the Compendium, is always at it
 		EntityDryad dryad = entity instanceof EntityDryad && entity.addedToChunk ? (EntityDryad)entity : null;
-		double show = dryad == null ? 1 : GuardianShapes.smooth(dryad.handUp(Math.max(0, Math.min(1, age - dryad.ticksExisted))));
+		float part = Math.max(0, Math.min(1, age - entity.ticksExisted));
+		double show = dryad == null ? 1 : GuardianShapes.smooth(dryad.posed(EntityDryad.BLESSES, part));
 		// her stride matches the ground that she covers
 		amount = Math.min(1, amount * 1.5F);
 		show *= 1 - GuardianShapes.smooth(GuardianShapes.clamp(amount * 4 - 0.4D));
-		double[][] bones = model.bones(GuardianShapes.at(0, 0, 0), turns(swing, amount, age, yaw, pitch, show, dryad != null, entity == null ? 0 : entity.getEntityId()));
-		boolean shut = blink(age, entity == null ? 0 : entity.getEntityId());
+		double[][] turns = turns(swing, amount, age, yaw, pitch, show, dryad != null, entity.getEntityId());
+		double[] body = dryad == null ? GuardianShapes.at(0, 0, 0) : pose(turns, dryad, part, age);
+		double[][] bones = model.bones(body, turns);
+		double open = dryad == null ? 1 : GuardianShapes.smooth(dryad.bloom(part)), dead = dryad == null ? 0 : GuardianShapes.smooth(dryad.wither(part));
+		petals(bones, open, dead);
+		boolean shut = blink(age, entity.getEntityId()) || dryad != null && dryad.posed(EntityDryad.SLEEPS, part) > 0.5F;
+		// not when all of her is drawn once more in red
+		boolean fade = dead > 0 && GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
 		GL11.glPushMatrix();
 		stand(scale);
 		for (int i = 0; i < lists.length; i++){
 			if (i == sprout || i == face) continue;
 			GL11.glPushMatrix();
 			multiply(bones[i]);
-			GL11.glCallList(lists[i]);
+			if (fade && i >= petal && i < petal + 5){
+				GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+				GL11.glColor4d(1 - 0.45D * dead, 1 - 0.62D * dead, 1 - 0.78D * dead, 1);
+				GL11.glCallList(lists[i]);
+				GL11.glPopAttrib();
+			}else GL11.glCallList(lists[i]);
 			GL11.glPopMatrix();
+		}
+		if (dryad != null && open > 0.02D && dead < 0.5D) for (int n = 0; n < MORE.length; n++){
+			double[] w = MORE[n], turned = GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.moved(bones[model.bone("head")], w[0], w[1], w[2]), 1, w[3]), 2, w[4]);
+			GuardianModel.Bone b = model.bones.get(flower);
+			double size = w[5] * open;
+			for (int i = flower; i < petal + 5; i = i == flower ? petal : i + 1){
+				// the same turn that this petal has on the first flower
+				double[] own = i == flower ? GuardianShapes.at(0, 0, 0) : bent(GuardianShapes.at(0, 0, 0), i - petal, open, 0);
+				GL11.glPushMatrix();
+				multiply(GuardianShapes.moved(GuardianShapes.times(GuardianShapes.scaled(turned, size), own), -b.x, -b.y, -b.z));
+				GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+				if (i != flower && GL11.glIsEnabled(GL11.GL_TEXTURE_2D)) GL11.glColor4d(1, w[6], w[7], 1);
+				GL11.glCallList(lists[i]);
+				GL11.glPopAttrib();
+				GL11.glPopMatrix();
+			}
 		}
 		drawFace(bones[face], dryad != null && dryad.shownMood() == DryadMood.HOSTILE ? ANGRY : shut ? SHUT : FACE);
 		GL11.glPopMatrix();
@@ -275,6 +307,101 @@ public final class DryadModel extends ModelBase{
 		set(r, "sideL", 8 * left, 0, 1.4D * breeze + 7 * lift);
 		set(r, "sideR", 8 * right, 0, 1.4D * breeze - 7 * lift);
 		return r;
+	}
+
+	/** The flower in her hair is open for a friend, closed for a stranger, and withered and hanging when she is hostile. */
+	private void petals(double[][] bones, double open, double dead){
+		GuardianModel.Bone b = model.bones.get(flower);
+		double[] m = GuardianShapes.moved(bones[flower], b.x, b.y, b.z);
+		m = GuardianShapes.turned(m, 0, 58 * dead);
+		for (int i = 0; i < 5; i++){
+			bones[petal + i] = GuardianShapes.moved(bent(m, i, open, dead), -b.x, -b.y, -b.z);
+		}
+		bones[flower] = GuardianShapes.moved(m, -b.x, -b.y, -b.z);
+	}
+
+	private static double[] bent(double[] m, int i, double open, double dead){
+		double way = i * 72 + 78, shut = GuardianShapes.lerp(GuardianShapes.lerp(74, 0, open), 48 + 26 * GuardianShapes.hash(5, i, 3), dead);
+		return GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.turned(m, 2, way), 1, -shut), 2, -way);
+	}
+
+	/** Mixes in how she sits, sleeps, dances and kneels, and gives where her body is. */
+	private double[] pose(double[][] r, EntityDryad dryad, float part, float age){
+		double sleep = GuardianShapes.smooth(dryad.posed(EntityDryad.SLEEPS, part)), sit = GuardianShapes.smooth(dryad.posed(EntityDryad.SITS, part)), down = Math.max(sleep, sit);
+		double kneel = GuardianShapes.smooth(dryad.posed(EntityDryad.TOUCHES, part)), dance = GuardianShapes.smooth(dryad.posed(EntityDryad.DANCES, part));
+		double[] body = GuardianShapes.at(0, 0, 0);
+		if (down > 0){
+			double slow = Math.sin(age * 0.04D);
+			body = GuardianShapes.moved(body, 0, -29.5D * down, -2 * down);
+			to(r, "hips", down, -4 - 8 * sleep, 0, 0);
+			to(r, "chest", down, 4 + 3 * sleep + 1.6D * slow, 0, 0);
+			to(r, "head", sleep, 24 + 2 * slow, 10, 8);
+			to(r, "legL", down, -82, -6, 5);
+			to(r, "legR", down, -80, 6, -5);
+			to(r, "shinL", down, sit > sleep ? 34 + 8 * Math.sin(age * 0.09D) : 10, 0, 0);
+			to(r, "shinR", down, sit > sleep ? 34 - 8 * Math.sin(age * 0.09D) : 4, 0, 0);
+			to(r, "armL", down, -24, 0, 10);
+			to(r, "armR", down, -24, 0, -10);
+			to(r, "foreL", down, -42, -26, 0);
+			to(r, "foreR", down, -42, 26, 0);
+			to(r, "front", down, -78, 0, 0);
+			to(r, "frontL", down, -70, 0, 4);
+			to(r, "frontR", down, -70, 0, -4);
+			to(r, "sideL", down, -30, 0, 14);
+			to(r, "sideR", down, -30, 0, -14);
+			to(r, "back", down, 62, 0, 0);
+			to(r, "backL", down, 40, 0, 10);
+			to(r, "backR", down, 40, 0, -10);
+			to(r, "bag", down, -20, 0, -24);
+			to(r, "braid1", down, 4, 0, 0);
+		}
+		if (kneel > 0){
+			double touch = Math.sin(age * 0.12D);
+			body = GuardianShapes.moved(body, 0, -13.5D * kneel, 0);
+			to(r, "hips", kneel, 10, 0, 0);
+			to(r, "chest", kneel, 30, 8, 0);
+			to(r, "head", kneel, 4 + 3 * touch, 6, 0);
+			to(r, "legL", kneel, -86, 0, 6);
+			to(r, "shinL", kneel, 76, 0, 0);
+			to(r, "legR", kneel, -18, 0, -4);
+			to(r, "shinR", kneel, 86, 0, 0);
+			to(r, "armR", kneel, -72 + 5 * touch, -8, -4);
+			to(r, "foreR", kneel, -14, 0, 0);
+			to(r, "armL", kneel, -34, 0, 14);
+			to(r, "foreL", kneel, -60, -20, 0);
+			to(r, "front", kneel, -60, 0, 0);
+			to(r, "frontL", kneel, -72, 0, 4);
+		}
+		if (dance > 0){
+			double t = dryad.posedFor() + part, beat = t * Math.PI / 20;
+			// two beats to the sides, and round once
+			double round = 360 * GuardianShapes.smooth(GuardianShapes.clamp((t % 80 - 44) / 32));
+			body = GuardianShapes.turned(GuardianShapes.moved(body, 1.6D * Math.sin(beat) * dance, 1.8D * Math.abs(Math.sin(beat)) * dance, 0), 1, round * dance);
+			to(r, "hips", dance, 0, 10 * Math.sin(beat), 5 * Math.sin(beat));
+			to(r, "chest", dance, -5, -14 * Math.sin(beat), -7 * Math.sin(beat));
+			to(r, "head", dance, -12, 10 * Math.sin(beat), 9 * Math.sin(beat));
+			to(r, "armL", dance, -30, 0, 112 + 24 * Math.sin(beat));
+			to(r, "armR", dance, -30, 0, -112 + 24 * Math.sin(beat));
+			to(r, "foreL", dance, -24 - 14 * Math.cos(beat), 0, 14);
+			to(r, "foreR", dance, -24 + 14 * Math.cos(beat), 0, -14);
+			to(r, "legL", dance, -30 * Math.max(0, Math.sin(beat)), 0, 5);
+			to(r, "legR", dance, -30 * Math.max(0, -Math.sin(beat)), 0, -5);
+			to(r, "shinL", dance, 50 * Math.max(0, Math.sin(beat)), 0, 0);
+			to(r, "shinR", dance, 50 * Math.max(0, -Math.sin(beat)), 0, 0);
+			for (String flap : new String[]{"front", "frontL", "frontR"}) to(r, flap, dance, -20 - 8 * Math.abs(Math.sin(beat)), 0, 0);
+			for (String flap : new String[]{"back", "backL", "backR"}) to(r, flap, dance, 20 + 8 * Math.abs(Math.sin(beat)), 0, 0);
+			to(r, "sideL", dance, 0, 0, 20);
+			to(r, "sideR", dance, 0, 0, -20);
+			to(r, "braid1", dance, 6, 0, -16 * Math.sin(beat - 0.6D));
+		}
+		return body;
+	}
+
+	private void to(double[][] r, String bone, double much, double x, double y, double z){
+		double[] at = r[model.bone(bone)];
+		at[0] = mix(at[0], x, much);
+		at[1] = mix(at[1], y, much);
+		at[2] = mix(at[2], z, much);
 	}
 
 	private void set(double[][] r, String bone, double x, double y, double z){

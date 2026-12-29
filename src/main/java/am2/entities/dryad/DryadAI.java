@@ -25,7 +25,7 @@ import java.util.List;
 
 /** What a dryad does by herself. */
 public final class DryadAI {
-	private static final double WALK = 0.45D, HURRY = 0.62D;
+	static final double WALK = 0.45D, HURRY = 0.62D;
 
 	private DryadAI(){
 	}
@@ -42,6 +42,7 @@ public final class DryadAI {
 		@Override
 		public boolean shouldExecute(){
 			if (dryad.getAttackTarget() != null) return false;
+			if (dryad.weak() && dryad.order() == EntityDryad.FOLLOWS) return super.shouldExecute();
 			if (dryad.getAITarget() instanceof EntityPlayer && dryad.hates((EntityPlayer)dryad.getAITarget())) return false;
 			return super.shouldExecute();
 		}
@@ -181,6 +182,7 @@ public final class DryadAI {
 
 		@Override
 		public boolean shouldExecute(){
+			if (dryad.askedToBless()) wait = 0;
 			// asked every third tick
 			if (--wait > 0 || !dryad.onGround || dryad.getAttackTarget() != null || !AMCore.config.dryadsGrow()) return false;
 			wait = 20;
@@ -220,12 +222,14 @@ public final class DryadAI {
 		public void updateTask(){
 			double from = EntityDryad.wave(time), to = EntityDryad.wave(++time);
 			if (to <= from) return;
+			// the rain makes it stronger
+			int strength = dryad.inRain() ? 2 : 1;
 			World world = dryad.worldObj;
 			int cx = MathHelper.floor_double(dryad.posX), cy = MathHelper.floor_double(dryad.posY), cz = MathHelper.floor_double(dryad.posZ), r = AMCore.config.dryadsBlessing();
 			for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++){
 				double far = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (r + 0.01D);
 				if (far < from || far >= to || !world.blockExists(x, cy, z)) continue;
-				for (int y = cy - 3; y <= cy + 4; y++) Plants.grow(world, x, y, z);
+				for (int y = cy - 3; y <= cy + 4; y++) for (int n = 0; n < strength; n++) Plants.grow(world, x, y, z);
 			}
 		}
 	}
@@ -242,13 +246,15 @@ public final class DryadAI {
 		@Override
 		public boolean shouldExecute(){
 			ChunkCoordinates home = dryad.home();
-			if (home == null) dryad.detachHome();
+			ChunkCoordinates tree = dryad.order() == EntityDryad.FREE ? dryad.tree() : null;
+			if (tree != null) dryad.setHomeArea(tree.posX, tree.posY, tree.posZ, 12);
+			else if (home == null) dryad.detachHome();
 			else dryad.setHomeArea(home.posX, home.posY, home.posZ, EntityDryad.STROLL);
 			return super.shouldExecute();
 		}
 	}
 
-	/** She helps the friend whom she follows against monsters. */
+	/** She helps her best friend, whom she follows, against monsters, until she is badly hurt. */
 	public static final class Defend extends EntityAIBase {
 		private final EntityDryad dryad;
 		private EntityLivingBase foe;
@@ -260,7 +266,7 @@ public final class DryadAI {
 		@Override
 		public boolean shouldExecute(){
 			EntityPlayer friend = dryad.order() == EntityDryad.FOLLOWS ? dryad.friend() : null;
-			if (friend == null) return false;
+			if (friend == null || dryad.weak() || dryad.mood().trust(friend.getUniqueID()) < DryadMood.BEST) return false;
 			for (EntityLivingBase one : new EntityLivingBase[]{friend.getAITarget(), friend.getLastAttacker()}){
 				if (!(one instanceof IMob) || !one.isEntityAlive() || dryad.getDistanceSqToEntity(one) > 256) continue;
 				foe = one;
@@ -276,7 +282,7 @@ public final class DryadAI {
 
 		@Override
 		public boolean continueExecuting(){
-			return foe.isEntityAlive() && dryad.getAttackTarget() == foe && dryad.getDistanceSqToEntity(foe) < 576;
+			return foe.isEntityAlive() && !dryad.weak() && dryad.getAttackTarget() == foe && dryad.getDistanceSqToEntity(foe) < 576;
 		}
 
 		@Override
@@ -300,7 +306,7 @@ public final class DryadAI {
 			for (Entity one : new ArrayList<Entity>((List<Entity>)(List<?>)dryad.worldObj.playerEntities)){
 				EntityPlayer player = (EntityPlayer)one;
 				double far = dryad.getDistanceSqToEntity(player);
-				if (far >= near || !dryad.hates(player) || player.isInvisible() && far > 16 || !dryad.getEntitySenses().canSee(player)) continue;
+				if (far >= near || dryad.hands() == EntityDryad.SLEEPS && far > 36 || !dryad.hates(player) || player.isInvisible() && far > 16 || !dryad.getEntitySenses().canSee(player)) continue;
 				near = far;
 				foe = player;
 			}

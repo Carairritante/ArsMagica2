@@ -371,9 +371,11 @@ for i, (a, y) in enumerate(ring):
     seg('head', 'vine', p, q, .9)
 FX, FY, FZ = -6.4, 66.9, 9.2
 bone('flower', 'head', FX, FY, FZ)
+# each petal is a bone of its own: DryadModel opens, closes and withers them by her mood
+for i in range(5): bone('petal%d' % i, 'flower', FX, FY, FZ)
 for i in range(5):
     a = math.radians(i * 72 + 78)
-    block('flower', 'petal', (FX + 1.55 * math.cos(a), FY + 1.55 * math.sin(a), FZ), (1.9, 1.6, .8), (0, 0, i * 72 + 78), 2.9 - .5 * (i % 2), .25)
+    block('petal%d' % i, 'petal', (FX + 1.55 * math.cos(a), FY + 1.55 * math.sin(a), FZ), (1.9, 1.6, .8), (0, 0, i * 72 + 78), 2.9 - .5 * (i % 2), .25)
 block('flower', 'gold', (FX, FY, FZ + .4), (1.4, 1.4, .8), (0, 0, 12), 2.6, point=.3)
 for s, n in SIDES:
     branch('head', [(4.2 * s, 68.4, .2), (6.3 * s, 71.4, 0), (7.0 * s, 74.0, 0), (7.9 * s, 76.6, 0), (8.3 * s, 78.8, 0)], (2.6, 2.3, 2.0, 1.7, 1.3))
