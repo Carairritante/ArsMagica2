@@ -204,9 +204,9 @@ public final class LifeMoves {
 
 	private static EntityCreature child(World world, int which){
 		switch (which){
-		case 0: return new EntityEarthElemental(world);
-		case 1: return new EntityFireElemental(world);
-		case 2: return new EntityManaElemental(world);
+		case 0: return new EntityEarthElemental(world).lesser();
+		case 1: return new EntityFireElemental(world).lesser();
+		case 2: return new EntityManaElemental(world).lesser();
 		default: return new EntityDarkling(world);
 		}
 	}

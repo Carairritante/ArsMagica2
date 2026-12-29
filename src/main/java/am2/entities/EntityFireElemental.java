@@ -1,77 +1,106 @@
 package am2.entities;
 
-import am2.AMCore;
-import am2.LogHelper;
-import am2.entities.ai.EntityAIFireballAttack;
-import am2.particles.AMParticle;
-import am2.particles.ParticleApproachPoint;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.*;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.monster.EntityMob;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
+import am2.bosses.magic.SpellElement;
+import am2.damage.DamageSources;
+import am2.entities.elemental.ElementalRules;
+import am2.entities.elemental.EntityElemental;
+import am2.items.ItemEssence;
+import am2.items.ItemOre;
+import am2.items.ItemsCommonProxy;
+import am2.spell.SpellHelper;
+import am2.utility.NPCSpells;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Items;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-import java.util.List;
+/** Fast and reckless: claws that burn, an eruption around it and three bolts of fire in a row. Water and frost put it out. */
+public class EntityFireElemental extends EntityElemental{
 
-public class EntityFireElemental extends EntityMob{
-
-	private static final ItemStack defaultHeldItem;
-	private static final int cookRadius = 10;
-	private int burnTimer;
-
-	private byte burning;
+	/** Kept for the old way of cooking what lies around: the item that it cooks. */
+	private static final int COOKS = 19;
 
 	public EntityFireElemental(World world){
-		super(world);
-		setSize(1F, 2F);
+		super(world, ElementalRules.FIRE);
 		isImmuneToFire = true;
-
-		initAI();
-	}
-
-	private void initAI(){
-		this.getNavigator().setBreakDoors(true);
-		this.tasks.addTask(0, new EntityAISwimming(this));
-		this.tasks.addTask(2, new EntityAIBreakDoor(this));
-		this.tasks.addTask(2, new EntityAIFireballAttack(this, 0.5f, 1, 20));
-		this.tasks.addTask(3, new EntityAIAttackOnCollide(this, EntityPlayer.class, 0.5f, false));
-		this.tasks.addTask(7, new EntityAIWander(this, 0.5f));
-		this.tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
-		this.tasks.addTask(8, new EntityAILookIdle(this));
-		this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-		this.targetTasks.addTask(3, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 0, true));
-	}
-
-	@Override
-	protected boolean isAIEnabled(){
-		return true;
-	}
-
-	@Override
-	protected void applyEntityAttributes(){
-		super.applyEntityAttributes();
-		this.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(15D);
 	}
 
 	@Override
 	protected void entityInit(){
 		super.entityInit();
-		dataWatcher.addObject(18, 0);
-		dataWatcher.addObject(19, 0);
+		dataWatcher.addObject(COOKS, 0);
 	}
 
 	@Override
-	public int getTotalArmorValue(){
-		return 5;
+	protected int lesserLife(){
+		return 15;
 	}
 
+	@Override
+	protected boolean casts(){
+		return true;
+	}
+
+	@Override
+	protected DamageSource source(int which){
+		return which == ElementalRules.BURST ? DamageSources.causeEntityFireDamage(this) : super.source(which);
+	}
+
+	@Override
+	protected void preparing(int which, int tick, EntityLivingBase target){
+		if (which == ElementalRules.CAST && !isLesser() && (tick == 6 || tick == 12)) bolt(target);
+	}
+
+	@Override
+	protected void land(int which, EntityLivingBase target){
+		if (which == ElementalRules.CAST) bolt(target);
+		else super.land(which, target);
+	}
+
+	private void bolt(EntityLivingBase target){
+		if (target == null) return;
+		double dx = target.posX - posX, dz = target.posZ - posZ, dy = target.boundingBox.minY + target.height * 0.5D - posY - getEyeHeight();
+		rotationPitch = (float)-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+		playSound("arsmagica2:guardian.fire.bolt", 1.5F, 1.1F);
+		SpellHelper.instance.applyStackStage(NPCSpells.instance.fireBolt, this, null, posX, posY, posZ, 0, worldObj, false, false, 0);
+	}
+
+	@Override
+	protected void struck(EntityLivingBase e){
+		e.setFire(isLesser() ? 2 : 5);
+		push(e, posX, posZ, 0.4D, 0.2D);
+	}
+
+	@Override
+	protected void burst(EntityLivingBase e){
+		e.setFire(8);
+		push(e, posX, posZ, 0.9D, 0.5D);
+	}
+
+	@Override
+	protected float feels(SpellElement element, DamageSource source){
+		return element == SpellElement.FIRE ? 0 : element == SpellElement.FROST || element == SpellElement.WATER ? ElementalRules.WEAK : 1;
+	}
+
+	@Override
+	public void onLivingUpdate(){
+		// rain and water eat it
+		if (!worldObj.isRemote && isWet()) attackEntityFrom(DamageSource.drown, isLesser() ? 1 : 4);
+		super.onLivingUpdate();
+	}
+
+	@Override
+	protected void spoils(int looting){
+		leaves(ItemsCommonProxy.essence, ItemEssence.META_FIRE, 1, 2, 1, looting);
+		leaves(Items.blaze_powder, 0, 2, 4, 1, looting);
+		leaves(Items.blaze_rod, 0, 1, 2, 0.5D, looting);
+		leaves(ItemsCommonProxy.itemOre, ItemOre.META_SUNSTONE, 1, 1, 0.3D, looting);
+	}
+
+	/** Its fire is drawn with its body. */
 	@Override
 	public boolean isBurning(){
-		return this.getAttackTarget() != null;
+		return false;
 	}
 
 	@Override
@@ -80,100 +109,18 @@ public class EntityFireElemental extends EntityMob{
 	}
 
 	@Override
-	protected String getLivingSound(){
-		return "fire_elem_living";
+	public int getBrightnessForRender(float partial){
+		return 0xF000F0;
 	}
 
 	@Override
-	protected String getHurtSound(){
-		return "fire_elem_hurt";
-	}
-
-	@Override
-	protected String getDeathSound(){
-		return "fire_elem_death";
-	}
-
-	public int getEntityBrightnessForRender(float f){
-		return 0xf000f0;
-	}
-
-	public float getEntityBrightness(float f){
+	public float getBrightness(float partial){
 		return 1.0F;
 	}
 
 	@Override
-	public void onLivingUpdate(){
-		if (isWet()){
-			this.attackEntityFrom(DamageSource.drown, 1);
-		}
-		if (!this.worldObj.isRemote){
-			try {
-				if (this.getAttackTarget() != null && !this.getAttackTarget().isDead) {
-					if (this.dataWatcher.getWatchableObjectByte(0) == (byte) 0) {
-						this.dataWatcher.updateObject(0, (byte) 1);
-						burnTimer = 20;
-					}
-				} else {
-					if (burnTimer > 0) {
-						burnTimer--;
-					} else if (this.dataWatcher.getWatchableObjectByte(0) == (byte) 1) {
-						this.dataWatcher.updateObject(0, (byte) 0);
-					}
-				}
-			} catch (Exception e) {
-				LogHelper.warn("----------------------ATTENTION!!!----------------------");
-				LogHelper.warn("CASTING INT (datawatcher) TO BYTE FAILED.");
-				LogHelper.warn("This means that a fundamentally broken mod that modifies datawatcher IDs is present in your instance.");
-				LogHelper.warn("Find it and remove it - it will cause issues with multiple mods, not just this one. Up until recently this");
-				LogHelper.warn("was caused by ASJCore, however the new versions of it no longer cause this issue: well done Socol.");
-				LogHelper.warn("In conclusion, see if you need to update ASJCore.");
-				LogHelper.warn("----------------------ATTENTION!!!----------------------");
-			}
-		}
-		super.onLivingUpdate();
-	}
-
-	@Override
-	public void onUpdate(){
-		int cookTargetID = dataWatcher.getWatchableObjectInt(19);
-		if (cookTargetID != 0){
-			List<EntityItem> items = worldObj.getEntitiesWithinAABB(EntityItem.class, this.boundingBox.expand(cookRadius, cookRadius, cookRadius));
-			EntityItem inanimate = null;
-			for (EntityItem item : items){
-				if (item.getEntityId() == cookTargetID){
-					inanimate = item;
-				}
-			}
-
-			if (inanimate != null && worldObj.isRemote){
-				AMParticle effect = (AMParticle)AMCore.instance.proxy.particleManager.spawn(worldObj, "fire", posX, posY + getEyeHeight(), posZ);
-				if (effect != null){
-					effect.setIgnoreMaxAge(true);
-					effect.AddParticleController(new ParticleApproachPoint(effect, inanimate.posX + (rand.nextFloat() - 0.5), inanimate.posY + (rand.nextFloat() - 0.5), inanimate.posZ + (rand.nextFloat() - 0.5), 0.1f, 0.1f, 1, false).setKillParticleOnFinish(true));
-				}
-			}
-		}
-
-		if (worldObj.isRemote && rand.nextInt(100) > 75 && !isBurning())
-			for (int i = 0; i < AMCore.config.getGFXLevel(); i++)
-				worldObj.spawnParticle("largesmoke", posX + (rand.nextDouble() - 0.5D) * width, posY + rand.nextDouble() * height, posZ + (rand.nextDouble() - 0.5D) * width, 0.0D, 0.0D, 0.0D);
-		super.onUpdate();
-	}
-
-	@Override
-	public ItemStack getHeldItem(){
-		return defaultHeldItem;
-	}
-
-	static{
-		defaultHeldItem = new ItemStack(Blocks.fire, 1);
-	}
-
-	@Override
-	public boolean getCanSpawnHere(){
-		if (!SpawnBlacklists.entityCanSpawnHere(this.posX, this.posZ, worldObj, this))
-			return false;
-		return super.getCanSpawnHere();
+	protected String voice(String what){
+		return "arsmagica2:" + (what.equals("strike") ? "guardian.fire.claw" : what.equals("gather") ? "guardian.fire.gather" : what.equals("cast") ? "guardian.fire.whoosh"
+				: what.equals("hurt") ? "guardian.fire.hit" : what.equals("death") ? "guardian.fire.shatter" : what.equals("idle") ? "mob.fireguardian.idle" : "guardian.earth.impact");
 	}
 }
