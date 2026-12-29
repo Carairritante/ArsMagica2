@@ -1324,6 +1324,18 @@
 			"guardian/arcane/gather"
 		]
 	},
+	"guardian.arcane.surge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/surge"
+		]
+	},
+	"guardian.arcane.library": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/library"
+		]
+	},
 	"guardian.arcane.open": {
 		"category": "hostile",
 		"sounds": [

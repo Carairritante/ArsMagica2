@@ -1,5 +1,16 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
+
+- **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
+- **Véu e Três Reflexos**: ele some e reaparece na hora, sem deslizar pelo chão até o lugar novo.
+- **Aparição**: ele nasce de frente para o jogador mais próximo, e não de costas.
+- **Avisos falsos**: quando a Biblioteca quebra, a segunda fase começa ou ele morre, os golpes que o servidor já cancelou somem da tela.
+- **Juízo Arcano**: o raio era um bloco branco liso. Agora tem brilho que se desfaz nas bordas, pulsa, ilumina o chão e deixa um rastro de luz onde bate.
+- **Corte de Selos**: a lâmina corre pela linha em vez de só aparecer e sumir. Contramágica, lanças, colunas de luz e morte também ganharam luz mais suave, e as letras da Biblioteca não passam mais na cara de quem olha.
+- **Sons no tempo certo**: a carga do raio, da Biblioteca e da segunda fase termina junto com o golpe (sobrava até 1 segundo). Véu e Contramágica soam na hora. O som do raio e o da Contramágica param quando são quebrados. A Biblioteca ganhou um som próprio enquanto dura.
+- Testado em jogo, no cliente pequeno: todos os golpes, o dano deles e uma luta inteira.
+- Não testado: servidor dedicado, segundo jogador, Angelica, modpack inteiro, e ninguém ouviu os sons, só foram medidos.
 ## CR-47 — 29/12/2026 (Guardião da Terra: revisão de efeitos, sons e ataques)
 
 - **Mira consertada**: a rocha arremessada e os monólitos deviam cair na frente de quem corre, mas caíam sempre onde o jogador estava. Agora antecipam a corrida.
