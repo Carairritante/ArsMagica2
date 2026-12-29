@@ -1555,6 +1555,16 @@ am2.tooltip.ender_boots.3=§5Gravidade invertida§7: agache e pule, também no a
 am2.tooltip.ender_boots.4=§5Corpo de Vazio§7: a cada 7 s um golpe atravessa você§f
 am2.tooltip.ender_boots.5=§5Sem dano de queda. O vazio devolve você§f
 key.EnderStep=Botas do Ender, Passo Sombrio
+am2.tooltip.mage.protection=§bRedução de dano da peça  §f%s%%
+am2.tooltip.mage.repair=§7Usa mana para se reparar ao sofrer dano
+am2.tooltip.mage.requires=§6Vestes de Mago §7(requer 4 peças)
+am2.tooltip.mage.active=§aVestes de Mago (4/4) - Bônus ativos
+am2.tooltip.mage.progress=§6Vestes de Mago §7(%s/4) - Requer 4 peças
+am2.tooltip.mage.damage=  +5% de dano de magias
+am2.tooltip.mage.duration=  +25% de duração das magias
+am2.tooltip.mage.regeneration=  -20% no tempo de regeneração de mana
+am2.tooltip.mage.upkeep=  -25% no custo de mana do reparo
+
 am2.tooltip.archmage.hood1=§6Todos os poderes do elmo do Fogo§7: fornalha, sopro (agachar duas vezes), renascer
 am2.tooltip.archmage.hood2=§7Visão noturna
 am2.tooltip.archmage.robe1=§aTodos os poderes da armadura da Terra§7: placas, punhos, mergulho, coração
