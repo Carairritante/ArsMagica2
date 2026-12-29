@@ -223,8 +223,9 @@ public final class ClientDirector {
 
     private boolean lookBorrowed;
     private float realYaw, realPitch;
-    private Field camRoll, prevCamRoll;
+    private Field camRoll, prevCamRoll, fovHand, prevFovHand;
     private boolean rollUnavailable;
+    private boolean fovUnavailable;
 
     /** Chamado pela thread de rede. */
     void enqueue(Object message) {
@@ -1075,7 +1076,7 @@ public final class ClientDirector {
         if (p.review != null && p.review.free) {
             p.review.apply(p.camera);
             setRoll(0);
-            p.userFovScale = 1;
+            setFov(p, 1);
             return;
         }
         p.scene.sample(time, sample);
@@ -1142,7 +1143,7 @@ public final class ClientDirector {
         setRoll((float) roll);
 
         float userFov = Math.max(1, mc.gameSettings.fovSetting);
-        p.userFovScale = (float) (sample.fov / userFov);
+        setFov(p, (float) (sample.fov / userFov));
     }
 
     /** A vez de um amigo: a câmera da cena dele, com a âncora na marca, espelhada para quem está à esquerda. */
@@ -1195,6 +1196,23 @@ public final class ClientDirector {
                 from.xCoord + (to.xCoord - from.xCoord) * fraction,
                 from.yCoord + (to.yCoord - from.yCoord) * fraction,
                 from.zCoord + (to.zCoord - from.zCoord) * fraction);
+    }
+
+    /** O jogo suaviza a abertura por uns ticks, e num corte sobrava o zoom do plano anterior. Aqui ela vale na hora. */
+    private void setFov(Playback p, float scale) {
+        p.userFovScale = scale;
+        if (fovUnavailable) return;
+        try {
+            if (fovHand == null) {
+                prevFovHand = ReflectionHelper.findField(EntityRenderer.class, "fovModifierHandPrev", "field_78506_S");
+                fovHand = ReflectionHelper.findField(EntityRenderer.class, "fovModifierHand", "field_78507_R");
+            }
+            fovHand.setFloat(mc.entityRenderer, scale);
+            prevFovHand.setFloat(mc.entityRenderer, scale);
+        } catch (Exception e) {
+            fovUnavailable = true;
+            AMCinematics.log.warn("Abertura imediata da câmera indisponível: " + e);
+        }
     }
 
     private void setRoll(float roll) {
