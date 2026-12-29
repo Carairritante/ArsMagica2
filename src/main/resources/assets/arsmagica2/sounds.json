@@ -1,4 +1,12 @@
 {
+	"orathion.score.call": {"category": "music", "sounds": [{"name": "orathion/score/call", "stream": true}]},
+	"orathion.score.arrival": {"category": "music", "sounds": [{"name": "orathion/score/arrival", "stream": true}]},
+	"orathion.score.fall": {"category": "music", "sounds": [{"name": "orathion/score/fall", "stream": true}]},
+	"orathion.score.hold": {"category": "music", "sounds": [{"name": "orathion/score/hold", "stream": true}]},
+	"orathion.score.saved": {"category": "music", "sounds": [{"name": "orathion/score/saved", "stream": true}]},
+	"orathion.score.ending": {"category": "music", "sounds": [{"name": "orathion/score/ending", "stream": true}]},
+	"orathion.score.cut": {"category": "music", "sounds": [{"name": "orathion/score/cut", "stream": true}]},
+	"orathion.score.lost": {"category": "music", "sounds": [{"name": "orathion/score/lost", "stream": true}]},
 	"orathion.impact.arsenal": {"category": "hostile", "sounds": ["orathion/impact/arsenal"]},
 	"orathion.impact.chime": {"category": "hostile", "sounds": ["orathion/impact/chime"]},
 	"orathion.impact.cut": {"category": "hostile", "sounds": ["orathion/impact/cut"]},

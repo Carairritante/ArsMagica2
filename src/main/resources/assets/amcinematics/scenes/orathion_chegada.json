@@ -55,15 +55,16 @@
     {"t": 583, "pos": [0, 1.9, -30.6], "look": [0, 30, 60], "fov": 70, "ease": "inOut"}
   ],
   "look": [
-    {"t": 0, "bloom": 0.7, "shafts": 0.8, "vignette": 0.5, "grade": 0.6, "shadow": "0A1440", "light": "FFF0DC", "sun": [0, 43.5, -28.6], "key": "E8D0FF", "rim": "B060FF", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
+    {"t": 0, "bloom": 0.7, "shafts": 0.8, "vignette": 0.5, "grade": 0.6, "shadow": "0A1440", "light": "FFF0DC", "sun": [0, 43.5, -28.6], "key": "E8D0FF", "rim": "B060FF", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6, "air": 1.3, "ember": 0.2, "mote": "D8C8FF", "wind": [0, 0.16, 0]},
     {"t": 39, "cut": true, "key": "D8C8FF", "rim": "FF8AE0"},
     {"t": 60, "shafts": 0.3},
     {"t": 77, "key": "8FE4FF", "rim": "D070FF"},
     {"t": 104, "shafts": 0},
-    {"t": 123, "cut": true, "key": "8FE4FF", "rim": "D070FF", "sun": [30, 30, 60]},
+    {"t": 123, "cut": true, "key": "8FE4FF", "rim": "D070FF", "sun": [30, 30, 60], "air": 1, "ember": 0.4, "mote": "8FE4FF", "wind": [0, 0.02, 0]},
     {"t": 156, "bloom": 0.8, "sun": [0, 1, 0], "key": "A8ECFF"},
+    {"t": 157, "cut": true, "air": 0.9, "ember": 0.3, "mote": "8FE4FF", "wind": [0, 0.05, 0]},
     {"t": 215, "shafts": 0.4},
-    {"t": 216, "cut": true, "sun": [0, 67.5, 93], "key": "FFD0FF", "rim": "6FA8FF"},
+    {"t": 216, "cut": true, "sun": [0, 67.5, 93], "key": "FFD0FF", "rim": "6FA8FF", "air": 1, "ember": 0, "mote": "C8B0FF", "wind": [0.006, 0.002, -0.004]},
     {"t": 253, "cut": true, "sun": [0, 67.5, 93], "key": "C8B0FF", "rim": "6FA8FF", "cast": 0.85, "blur": 1.6, "shafts": 0.1, "vignette": 0.6, "shadow": "1B0A45", "light": "FFE9D2"},
     {"t": 270, "key": "D8B8FF", "cast": 0.85},
     {"t": 288, "key": "FFE0B0", "cast": 1},
@@ -71,13 +72,13 @@
     {"t": 335, "shafts": 1.1, "vignette": 0.75},
     {"t": 336, "cut": true, "blur": 1.6, "shafts": 0.2, "key": "FFE6B8", "cast": 1, "bloom": 0.8, "hand": 1.2},
     {"t": 365, "bloom": 1.1, "key": "FFF4DC"},
-    {"t": 366, "cut": true, "shafts": 1.2, "vignette": 0.4, "blur": 0.6, "hand": 2, "bloom": 0.9, "sun": [0, 97, 100]},
+    {"t": 366, "cut": true, "shafts": 1.2, "vignette": 0.4, "blur": 0.6, "hand": 2, "bloom": 0.9, "sun": [0, 97, 100], "air": 2.4, "ember": 0.8, "mote": "FFE2A0", "wind": [0, 0.03, -0.4]},
     {"t": 391, "shafts": 0.8, "hand": 1},
-    {"t": 392, "cut": true, "shafts": 0.7, "vignette": 0.5, "blur": 1, "hand": 0.6, "bloom": 0.8, "cast": 0.85, "sun": [0, 100, 110], "key": "FFDFA0", "rim": "9A6CFF"},
-    {"t": 424, "cut": true, "blur": 0.4, "shafts": 0.8, "focus": [0, 60, 100]},
+    {"t": 392, "cut": true, "shafts": 0.7, "vignette": 0.5, "blur": 1, "hand": 0.6, "bloom": 0.8, "cast": 0.85, "sun": [0, 100, 110], "key": "FFDFA0", "rim": "9A6CFF", "air": 1.6, "ember": 0.8, "mote": "FFD68A", "wind": [0, 0.05, -0.05]},
+    {"t": 424, "cut": true, "blur": 0.4, "shafts": 0.8, "focus": [0, 60, 100], "air": 1.4, "ember": 0.6, "mote": "FFD68A", "wind": [0.01, 0.03, -0.03]},
     {"t": 470, "shafts": 0.4, "cut": true, "focus": [], "blur": 0.8, "bloom": 0.45},
     {"t": 545, "bloom": 0.36},
-    {"t": 546, "cut": true, "key": "FFDFA0", "rim": "9A6CFF", "blur": 1, "bloom": 0.7},
+    {"t": 546, "cut": true, "key": "FFDFA0", "rim": "9A6CFF", "blur": 1, "bloom": 0.7, "air": 1.2, "ember": 0.4, "mote": "FFD68A", "wind": [0.01, 0.015, -0.02]},
     {"t": 555, "focus": []},
     {"t": 556, "cut": true, "focus": [0, 1.4, -28]},
     {"t": 568, "focus": [0, 60, 100]},
@@ -271,5 +272,8 @@
     {"t": 366, "type": "impact", "duration": 16, "strength": 1, "stop": 3, "color": "FFE2B0", "pos": [0, 97, 100]},
     {"t": 368, "type": "shake", "duration": 50, "strength": 2.2},
     {"t": 370, "type": "fade", "from": 0.55, "to": 0, "duration": 16, "color": "FFE2B0"}
+  ],
+  "score": [
+    {"t": 0, "name": "score.arrival", "volume": 0.75}
   ]
 }

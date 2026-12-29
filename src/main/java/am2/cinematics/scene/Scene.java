@@ -312,11 +312,29 @@ public final class Scene {
     public final List<Gate> gates;
     /** Luz e cor da tela ao longo da cena (vazia = a imagem do jogo, sem tratamento). */
     public final List<ScreenLook.Key> look;
+    /** A trilha: qual música vale a partir de cada tick. */
+    public final List<Cue> score;
+
+    public static final class Cue {
+        public int t;
+        public String name;
+        public double volume;
+        /** Volta ao começo quando acaba: para as pausas que duram o quanto o jogador aguentar. */
+        public boolean loop;
+    }
+
+    /** A música deste instante, ou nulo no silêncio. */
+    public Cue cue(int time) {
+        Cue now = null;
+        for (Cue c : score) if (c.t <= time) now = c;
+        return now == null || now.name.isEmpty() ? null : now;
+    }
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
             String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival,
-            List<ScreenLook.Key> look) {
+            List<ScreenLook.Key> look, List<Cue> score) {
+        this.score = Collections.unmodifiableList(score);
         this.look = Collections.unmodifiableList(look);
         this.groupArrival = groupArrival && stand != null && !pose.isEmpty();
         this.second = Collections.unmodifiableList(second);
@@ -465,7 +483,25 @@ public final class Scene {
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
                 root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
                 parsePoses(root, "second", duration), bool(root, "groupArrival", false),
-                parseLook(root, duration));
+                parseLook(root, duration), parseScore(root, duration));
+    }
+
+    private static List<Cue> parseScore(JsonObject root, int duration) {
+        List<Cue> cues = new ArrayList<Cue>();
+        if (!root.has("score")) return cues;
+        int last = -1;
+        for (JsonElement element : array(root, "score")) {
+            JsonObject o = element.getAsJsonObject();
+            Cue c = new Cue();
+            c.t = (int) number(o, "t", -1, 0, duration);
+            if (c.t <= last) throw new IllegalArgumentException("score.t deve ser crescente (t=" + c.t + ")");
+            last = c.t;
+            c.name = string(o, "name", "");
+            c.volume = number(o, "volume", 1, 0, 1);
+            c.loop = bool(o, "loop", false);
+            cues.add(c);
+        }
+        return cues;
     }
 
     private static List<ScreenLook.Key> parseLook(JsonObject root, int duration) {
@@ -491,6 +527,10 @@ public final class Scene {
             k.motion = number(o, "motion", last.motion, 0, 1);
             k.lens = number(o, "lens", last.lens, 0, 1);
             k.hand = number(o, "hand", last.hand, 0, 4);
+            k.air = number(o, "air", last.air, 0, 3);
+            k.ember = number(o, "ember", last.ember, 0, 1);
+            if (o.has("mote")) ScreenLook.rgb(colorField(o, "mote", "ffffff"), k.mote);
+            if (o.has("wind")) vector(o, "wind", k.wind, 1);
             if (o.has("key")) ScreenLook.rgb(colorField(o, "key", "ffffff"), k.key);
             if (o.has("rim")) ScreenLook.rgb(colorField(o, "rim", "ffffff"), k.rim);
             // "focus": [] devolve o foco a quem atua.

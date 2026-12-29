@@ -20,6 +20,9 @@ public final class ScreenLook {
         public double cast, blur, motion, lens, hand;
         /** Cor da luz que vem de {@link #sun} e da que recorta quem atua por trás. */
         public final double[] key = { 1, .9, .75 }, rim = { .5, .4, 1 };
+        /** O que flutua no ar: quanto, se é poeira (0) ou brasa (1), a cor e o vento em blocos por tick. */
+        public double air, ember;
+        public final double[] mote = { 1, .9, .75 }, wind = new double[3];
         /** Ponto em foco; sem ele, quem atua. */
         public final double[] focus = new double[3];
         public boolean focused;
@@ -37,6 +40,8 @@ public final class ScreenLook {
             motion = k.motion;
             lens = k.lens;
             hand = k.hand;
+            air = k.air;
+            ember = k.ember;
             focused = k.focused;
             for (int i = 0; i < 3; i++) {
                 shadow[i] = k.shadow[i];
@@ -45,6 +50,8 @@ public final class ScreenLook {
                 key[i] = k.key[i];
                 rim[i] = k.rim[i];
                 focus[i] = k.focus[i];
+                mote[i] = k.mote[i];
+                wind[i] = k.wind[i];
             }
         }
     }
@@ -72,12 +79,16 @@ public final class ScreenLook {
         out.motion += (b.motion - a.motion) * u;
         out.lens += (b.lens - a.lens) * u;
         out.hand += (b.hand - a.hand) * u;
+        out.air += (b.air - a.air) * u;
+        out.ember += (b.ember - a.ember) * u;
         for (int n = 0; n < 3; n++) {
             out.shadow[n] += (b.shadow[n] - a.shadow[n]) * u;
             out.light[n] += (b.light[n] - a.light[n]) * u;
             out.sun[n] += (b.sun[n] - a.sun[n]) * u;
             out.key[n] += (b.key[n] - a.key[n]) * u;
             out.rim[n] += (b.rim[n] - a.rim[n]) * u;
+            out.mote[n] += (b.mote[n] - a.mote[n]) * u;
+            // O vento não muda aos poucos: cada grão dá um salto quando ele muda, então só nas trocas de plano.
             if (a.focused && b.focused) out.focus[n] += (b.focus[n] - a.focus[n]) * u;
         }
         return true;
@@ -102,6 +113,40 @@ public final class ScreenLook {
         out[0] = amount * (.42 * Math.sin(clock * .091) + .22 * Math.sin(clock * .237 + 1.1) + .07 * Math.sin(clock * .71 + 2.3));
         out[1] = amount * (.30 * Math.sin(clock * .117 + .7) + .17 * Math.sin(clock * .283 + 2.9) + .06 * Math.sin(clock * .83));
         out[2] = amount * (.26 * Math.sin(clock * .073 + 1.9) + .10 * Math.sin(clock * .191));
+    }
+
+    /** Matrizes por colunas, como as do OpenGL. */
+    public static double[] times(double[] a, double[] b) {
+        double[] m = new double[16];
+        for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) for (int i = 0; i < 4; i++) m[c * 4 + r] += a[i * 4 + r] * b[c * 4 + i];
+        return m;
+    }
+
+    /** @return nulo se a matriz não tem inversa */
+    public static double[] inverse(double[] m) {
+        double[][] w = new double[4][8];
+        for (int r = 0; r < 4; r++) {
+            for (int c = 0; c < 4; c++) w[r][c] = m[c * 4 + r];
+            w[r][4 + r] = 1;
+        }
+        for (int c = 0; c < 4; c++) {
+            int best = c;
+            for (int r = c + 1; r < 4; r++) if (Math.abs(w[r][c]) > Math.abs(w[best][c])) best = r;
+            if (Math.abs(w[best][c]) < 1e-12) return null;
+            double[] row = w[best];
+            w[best] = w[c];
+            w[c] = row;
+            double by = row[c];
+            for (int i = 0; i < 8; i++) row[i] /= by;
+            for (int r = 0; r < 4; r++) {
+                double f = w[r][c];
+                if (r == c || f == 0) continue;
+                for (int i = 0; i < 8; i++) w[r][i] -= f * row[i];
+            }
+        }
+        double[] out = new double[16];
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) out[c * 4 + r] = w[r][4 + c];
+        return out;
     }
 
     /** O tremor de um impacto: ondas que nunca se repetem juntas, em vez de um zumbido parelho. Entre -1 e 1. */

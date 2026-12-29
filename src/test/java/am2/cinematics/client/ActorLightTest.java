@@ -36,10 +36,10 @@ public class ActorLightTest {
     public void theReprojectionGoesBackToTheSamePoint() {
         double[] lens = { 1.2, 0, 0, 0, 0, 1.7, 0, 0, 0, 0, -1.0002, -1, 0, 0, -.1, 0 };
         double c = Math.cos(.7), s = Math.sin(.7);
-        double[] all = ScreenPass.times(lens, new double[] { c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, .4, -2, 1, 1 });
-        double[] one = ScreenPass.times(all, ScreenPass.inverse(all));
+        double[] all = ScreenLook.times(lens, new double[] { c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, .4, -2, 1, 1 });
+        double[] one = ScreenLook.times(all, ScreenLook.inverse(all));
         for (int i = 0; i < 16; i++) assertEquals(i % 5 == 0 ? 1 : 0, one[i], 1e-9);
-        assertNull(ScreenPass.inverse(new double[16]));
+        assertNull(ScreenLook.inverse(new double[16]));
     }
 
     @Test

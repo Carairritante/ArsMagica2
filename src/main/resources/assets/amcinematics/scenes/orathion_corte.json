@@ -124,7 +124,7 @@
       {"t": 197, "alpha": 0, "ease": "inOut"}
     ]},
     {"type": "ward", "meta": 2, "color": "4DB8FF", "keys": [
-      {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "alpha": 1, "beam": 0.3, "mood": 1, "crack": 0.1},
+      {"t": 0, "pos": [0, 0, 0], "scale": 215, "open": 1, "alpha": 0.55, "beam": 0.3, "mood": 1, "crack": 0.1},
       {"t": 44, "mood": 0.4, "beam": 0.2, "ease": "inOut"},
       {"t": 45, "alpha": 0.3, "ease": "inOut"},
       {"t": 84, "alpha": 0.3, "ease": "inOut"},
@@ -179,9 +179,11 @@
     {"t": 185, "type": "shake", "duration": 5, "strength": 1.3},
     {"t": 199, "type": "sound", "name": "arsmagica2:slash.rift"},
     {"t": 199, "type": "shake", "duration": 7, "strength": 2.25},
+    {"t": 199, "type": "impact", "duration": 14, "stop": 3, "strength": 1, "pos": [0, 335, -80], "color": "FFE9A0"},
     {"t": 236, "type": "sound", "name": "arsmagica2:orathion.push"},
     {"t": 243, "type": "fade", "from": 0.8, "to": 0, "duration": 8, "color": "BFEAFF"},
     {"t": 243, "type": "shake", "duration": 14, "strength": 2.4},
+    {"t": 243, "type": "impact", "duration": 10, "stop": 1, "strength": 0.5, "pos": [0, 2, -28], "color": "BFEAFF"},
     {"t": 268, "type": "sound", "name": "arsmagica2:orathion.planet_near", "pitch": 1.19},
     {"t": 278, "type": "sound", "name": "arsmagica2:orathion.planet_hit", "pitch": 0.84},
     {"t": 278, "type": "shake", "duration": 22, "strength": 3.2},
@@ -189,14 +191,17 @@
     {"t": 290, "type": "fade", "from": 0.2, "to": 1, "duration": 9, "color": "FFFFFF"}
   ],
   "look": [
-    {"t": 0, "bloom": 0.4, "shafts": 0, "vignette": 0.45, "grade": 0.5, "shadow": "0A1440", "light": "E8F6FF", "sun": [0, 60, -40], "key": "9FE4FF", "rim": "FF7A30", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6},
-    {"t": 45, "cut": true, "shafts": 0.2},
-    {"t": 85, "cut": true, "shafts": 0},
-    {"t": 122, "cut": true, "focus": [8, 1.4, -23], "key": "FFD890", "rim": "55B8FF", "sun": [30, 30, -60]},
-    {"t": 172, "cut": true, "focus": []},
-    {"t": 178, "cut": true, "sun": [0, 300, -80], "shafts": 0.5, "bloom": 0.3},
-    {"t": 227, "cut": true, "key": "FFC080", "rim": "55B8FF"},
-    {"t": 250, "cut": true, "shafts": 0.6},
+    {"t": 0, "bloom": 0.12, "shafts": 0, "vignette": 0.45, "grade": 0.5, "shadow": "0A1440", "light": "D8E8FF", "sun": [0, 60, -40], "key": "9FE4FF", "rim": "FF7A30", "cast": 0.85, "blur": 1, "motion": 0.8, "lens": 0.7, "hand": 0.6, "air": 2.2, "ember": 1, "mote": "FFB468", "wind": [0.06, 0.05, -0.06]},
+    {"t": 45, "cut": true, "shafts": 0.2, "bloom": 0.3, "air": 0.7, "ember": 1, "mote": "FFA45A", "wind": [0.03, 0.05, 0]},
+    {"t": 85, "cut": true, "shafts": 0, "bloom": 0.25, "air": 2.2, "ember": 1, "mote": "FFA45A", "wind": [0.05, 0.03, -0.06]},
+    {"t": 122, "cut": true, "focus": [8, 1.4, -23], "key": "FFE0A8", "rim": "55B8FF", "sun": [-16, 30, 20], "bloom": 0.35, "cast": 1, "air": 1.8, "ember": 0.7, "mote": "FFD890", "wind": [0.03, 0.04, 0]},
+    {"t": 172, "cut": true, "focus": [], "sun": [0, 60, -40], "cast": 0.85, "air": 1.6, "ember": 0.8, "mote": "FFE9A0", "wind": [0.05, 0.06, 0]},
+    {"t": 178, "cut": true, "sun": [0, 300, -80], "shafts": 0.5, "bloom": 0.3, "air": 0.7, "ember": 0.8, "mote": "FFE9A0", "wind": [0, 0.08, 0]},
+    {"t": 227, "cut": true, "key": "FFC080", "rim": "55B8FF", "air": 2.2, "ember": 0.9, "mote": "BFEAFF", "wind": [0, 0.1, 0]},
+    {"t": 250, "cut": true, "shafts": 0.6, "air": 0.8, "ember": 0.8, "mote": "BFEAFF", "wind": [0, 0.2, 0]},
     {"t": 300}
+  ],
+  "score": [
+    {"t": 0, "name": "score.cut", "volume": 0.8}
   ]
 }

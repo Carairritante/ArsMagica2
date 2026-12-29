@@ -41,11 +41,11 @@ public class OrathionEndingTest {
         for (String name : new String[] { "morte", "derrota" }) {
             Scene s = read(name);
             boolean win = name.equals("morte");
-            assertTrue(s.duration == (win ? 430 : 190) && s.sustain < 0 && s.gates.isEmpty());
+            assertTrue(s.duration == (win ? 430 : 282) && s.sustain < 0 && s.gates.isEmpty());
             boolean title = false;
             for (Scene.Event e : s.events) {
                 if (e.type != Scene.Type.TITLE) continue;
-                assertTrue(e.t == (win ? 328 : 90));
+                assertTrue(e.t == (win ? 328 : 182));
                 assertTrue(e.voice == (win ? Scene.Voice.UNKNOWN : Scene.Voice.ORATHION));
                 title = true;
             }
@@ -147,13 +147,13 @@ public class OrathionEndingTest {
         Scene.ActorKey k = new Scene.ActorKey();
         Scene.Sample c = new Scene.Sample();
         sound(s, 18, "shield_crack");
-        sound(s, 44, "planet_hit");
+        sound(s, 80, "planet_hit");
         assertTrue(shield.sample(18, k) && k.get(Scene.Channel.CRACK) == 1);
-        assertTrue(shield.sample(36, k) && k.alpha == 0 && k.get(Scene.Channel.BEAM) == 0);
-        for (double t = 0; t < 44; t += .125) {
+        assertTrue(shield.sample(72, k) && k.alpha == 0 && k.get(Scene.Channel.BEAM) == 0);
+        for (double t = 0; t < 80; t += .125) {
             assertTrue(planet.sample(t, k) && k.pos[1] - k.scale - 13 > 0);
         }
-        for (double t = 44; t <= 47; t += .125) {
+        for (double t = 80; t <= 83; t += .125) {
             assertTrue(planet.sample(t, k));
             assertEquals(0, k.pos[1] - k.scale - 13, EPS);
             assertTrue(Math.hypot(k.pos[0], k.pos[2]) <= 45);
@@ -161,6 +161,6 @@ public class OrathionEndingTest {
             visible(c, ZERO, new double[] { k.pos[0], 0, k.pos[2] });
         }
         for (Scene.Event e : s.events)
-            if (e.type == Scene.Type.FADE) assertTrue(e.t >= 48);
+            if (e.type == Scene.Type.FADE) assertTrue(e.t >= 84);
     }
 }

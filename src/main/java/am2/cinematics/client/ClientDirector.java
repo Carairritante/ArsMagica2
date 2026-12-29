@@ -71,6 +71,7 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent17;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -322,6 +323,7 @@ public final class ClientDirector {
         }
         if (!mc.isGamePaused()) {
             playDueEvents();
+            playScore();
             active.effort.friends.tick(friendSounds);
             spawnParticles();
             actors.tick(active.scene, time(0));
@@ -750,6 +752,17 @@ public final class ClientDirector {
         }
     }
 
+    private void playScore() {
+        Scene.Cue cue = active.scene.cue(active.elapsed);
+        if (cue != null) OrathionSounds.score(cue.name, (float) cue.volume, cue.loop, active.elapsed - cue.t);
+    }
+
+    /** A música comum do jogo espera a da cena acabar. */
+    @SubscribeEvent
+    public void onMusic(PlaySoundEvent17 event) {
+        if (active != null && !active.scene.score.isEmpty() && event.name != null && event.name.startsWith("music.")) event.result = null;
+    }
+
     /** Sons e raios que acontecem em um instante exato. */
     private void playDueEvents() {
         for (Scene.Event e : active.scene.events) {
@@ -853,6 +866,10 @@ public final class ClientDirector {
                         active.effortAt(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
                         active.x, active.y, active.z, active.yaw);
             }
+            if ((review == null || review.effects) && ScreenLook.sample(active.scene.look, time(event.partialTicks), screenLook)) {
+                AirMotes.draw(screenLook, animation(event.partialTicks), active.yaw,
+                        active.camera.posX, active.camera.posY, active.camera.posZ);
+            }
             if (review != null) review.rig.draw(review, review.clock.sample(event.partialTicks), active.player.posX,
                     active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
@@ -953,6 +970,11 @@ public final class ClientDirector {
         // Os amigos ficam a poucos passos; a mesma luz serve para todos.
         double[] stand = active.scene.stand == null ? new double[3] : active.scene.stand.clone();
         for (int i = 0; i < 3; i++) stand[i] += acting == null ? 0 : acting.move[i] * acting.weight;
+        // Num plano feito para um amigo, é dele a posição que a luz procura.
+        double[] shown = screenLook.focused ? screenLook.focus : null;
+        if (shown != null && Math.abs(shown[0] - stand[0]) + Math.abs(shown[1] - stand[1]) + Math.abs(shown[2] - stand[2]) < 24) {
+            stand = new double[] { shown[0], stand[1], shown[2] };
+        }
         actorLight.begin(screenLook, stand, sample, active.yaw);
     }
 

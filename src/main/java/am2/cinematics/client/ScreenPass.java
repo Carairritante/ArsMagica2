@@ -90,16 +90,16 @@ final class ScreenPass {
         double[] lens = matrix(GL11.GL_PROJECTION_MATRIX);
         near10 = lens[10];
         near14 = lens[14];
-        double[] now = times(lens, matrix(GL11.GL_MODELVIEW_MATRIX));
+        double[] now = ScreenLook.times(lens, matrix(GL11.GL_MODELVIEW_MATRIX));
         long clock = System.nanoTime();
         double seconds = (clock - last) / 1e9, step = Math.sqrt(square(x - eye[0]) + square(y - eye[1]) + square(z - eye[2]));
         // Numa troca de plano, ou depois de um engasgo, o quadro anterior não serve de comparação.
         moved = seconds > 1e-4 && seconds < .2 && scene.shotStart(time) == shot && step < 1 + 160 * seconds;
         if (moved) {
             double[] shift = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x - eye[0], y - eye[1], z - eye[2], 1 };
-            double[] back = inverse(now);
+            double[] back = ScreenLook.inverse(now);
             moved = back != null;
-            if (moved) System.arraycopy(times(times(view, shift), back), 0, past, 0, 16);
+            if (moved) System.arraycopy(ScreenLook.times(ScreenLook.times(view, shift), back), 0, past, 0, 16);
             shutter = Math.min(1.5, SHUTTER / seconds);
         }
         System.arraycopy(now, 0, view, 0, 16);
@@ -120,40 +120,6 @@ final class ScreenPass {
         double[] m = new double[16];
         for (int i = 0; i < 16; i++) m[i] = floats.get(i);
         return m;
-    }
-
-    /** Matrizes por colunas, como as do OpenGL. */
-    static double[] times(double[] a, double[] b) {
-        double[] m = new double[16];
-        for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) for (int i = 0; i < 4; i++) m[c * 4 + r] += a[i * 4 + r] * b[c * 4 + i];
-        return m;
-    }
-
-    /** @return nulo se a matriz não tem inversa */
-    static double[] inverse(double[] m) {
-        double[][] w = new double[4][8];
-        for (int r = 0; r < 4; r++) {
-            for (int c = 0; c < 4; c++) w[r][c] = m[c * 4 + r];
-            w[r][4 + r] = 1;
-        }
-        for (int c = 0; c < 4; c++) {
-            int best = c;
-            for (int r = c + 1; r < 4; r++) if (Math.abs(w[r][c]) > Math.abs(w[best][c])) best = r;
-            if (Math.abs(w[best][c]) < 1e-12) return null;
-            double[] row = w[best];
-            w[best] = w[c];
-            w[c] = row;
-            double by = row[c];
-            for (int i = 0; i < 8; i++) row[i] /= by;
-            for (int r = 0; r < 4; r++) {
-                double f = w[r][c];
-                if (r == c || f == 0) continue;
-                for (int i = 0; i < 8; i++) w[r][i] -= f * row[i];
-            }
-        }
-        double[] out = new double[16];
-        for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) out[c * 4 + r] = w[r][4 + c];
-        return out;
     }
 
     static void draw(Minecraft mc, Scene scene, double time, double clock) {

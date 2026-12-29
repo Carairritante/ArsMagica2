@@ -52,7 +52,7 @@
     {"t": 504, "pos": [2.1, 0.75, -6.2], "look": [0, 1.4, 0], "fov": 54, "ease": "inOut"}
   ],
   "look": [
-    {"t": 0, "bloom": 0.45, "shafts": 0.35, "vignette": 0.55, "grade": 0.7, "shadow": "2A1840", "light": "FFD9A0", "sun": [95, 9, -4], "key": "FFC890", "rim": "FFB070", "cast": 0.9, "blur": 1.6, "motion": 0.4, "lens": 0.8, "hand": 0.5, "focus": [-1.6, 0.7, -1.4]},
+    {"t": 0, "bloom": 0.45, "shafts": 0.35, "vignette": 0.55, "grade": 0.7, "shadow": "2A1840", "light": "FFD9A0", "sun": [95, 9, -4], "key": "FFC890", "rim": "FFB070", "cast": 0.9, "blur": 1.6, "motion": 0.4, "lens": 0.8, "hand": 0.5, "focus": [-1.6, 0.7, -1.4], "air": 1.1, "ember": 0, "mote": "FFD9A0", "wind": [0.008, 0.003, 0.006]},
     {"t": 24, "focus": [-1.6, 0.7, -1.4]},
     {"t": 46, "focus": [0, 1.4, -4]},
     {"t": 57},
@@ -60,12 +60,13 @@
     {"t": 108, "cut": true, "blur": 1},
     {"t": 124, "grade": 0.7, "vignette": 0.6, "light": "F4C8B8"},
     {"t": 176, "bloom": 0.3, "shafts": 0, "vignette": 0.5, "grade": 0.6, "shadow": "1B0A45", "light": "FFE9D2", "sun": [0, 64.24, 91.75]},
-    {"t": 193, "cut": true, "bloom": 0.5, "sun": [0, 64.24, 91.75], "key": "D9A0FF", "rim": "8FB4FF"},
+    {"t": 193, "cut": true, "bloom": 0.5, "sun": [0, 64.24, 91.75], "key": "D9A0FF", "rim": "8FB4FF", "air": 1.4, "ember": 0.5, "mote": "C79CFF", "wind": [0, 0.03, 0.07]},
     {"t": 194, "bloom": 0.6, "shafts": 0.5, "vignette": 0.5, "grade": 0.6},
-    {"t": 356, "bloom": 0.7, "vignette": 0.55, "key": "FFD08A", "rim": "A05CFF"},
-    {"t": 418, "shafts": 0.8},
+    {"t": 279, "cut": true, "air": 1.6, "ember": 0.6, "mote": "C79CFF", "wind": [0, 0.02, 0.12]},
+    {"t": 356, "bloom": 0.7, "vignette": 0.55, "key": "FFD08A", "rim": "A05CFF", "cut": true, "air": 1.6, "ember": 0.8, "mote": "FFD08A", "wind": [0.02, 0.04, 0.04]},
+    {"t": 418, "shafts": 0.8, "cut": true, "air": 1.8, "ember": 0.6, "mote": "C79CFF", "wind": [0, 0.14, 0.1]},
     {"t": 466, "shafts": 0.5},
-    {"t": 467, "cut": true, "key": "D9A0FF", "rim": "8FB4FF"},
+    {"t": 467, "cut": true, "key": "D9A0FF", "rim": "8FB4FF", "air": 0.8, "ember": 0, "mote": "C79CFF", "wind": [0.005, -0.01, 0]},
     {"t": 510, "bloom": 0.3, "shafts": 0, "vignette": 0.4, "grade": 0.3}
   ],
   "pose": [
@@ -284,5 +285,8 @@
     {"t": 478, "type": "shake", "duration": 12, "strength": 2.2},
     {"t": 478, "type": "fade", "from": 0.7, "to": 0, "duration": 10, "color": "FFFFFF"},
     {"t": 502, "type": "fade", "from": 0, "to": 1, "duration": 8, "color": "000000"}
+  ],
+  "score": [
+    {"t": 0, "name": "score.call", "volume": 0.75}
   ]
 }
