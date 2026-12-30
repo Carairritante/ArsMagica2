@@ -251,8 +251,6 @@ public class AMClientEventHandler{
 	public void onRenderWorldLast(RenderWorldLastEvent event){
 		am2.client.vfx.OrbitalStormVFX.renderAll(event.partialTicks);
 		am2.client.vfx.TornadoVFX.renderAll(event.partialTicks);
-		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingCircleVFX.renderAll(event.partialTicks);
-		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingAtmosphereVFX.renderAll(event.partialTicks);
 		am2.client.vfx.AnimeBeamVFX.renderAll(event.partialTicks);
 		am2.client.bolt.BoltClient.renderAll(event.partialTicks);
 	}
@@ -264,8 +262,8 @@ public class AMClientEventHandler{
 			am2.client.vfx.OrbitalStormVFX.clearAll();
 			am2.client.vfx.TornadoVFX.clearAll();
 			// Mana Shield has no visual overlay or hit particles.
-			am2.client.vfx.CastingCircleVFX.clearAll();
-			am2.client.vfx.CastingAtmosphereVFX.reset();
+			am2.client.vfx.CastingAnimationState.clear();
+			am2.client.vfx.StormSkyVFX.endRender();
 			am2.client.vfx.AnimeBeamVFX.clearAll();
 			am2.client.bolt.BoltClient.clearAll();
 		}

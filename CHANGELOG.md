@@ -2,11 +2,25 @@
 
 ## CR-47 — 30/12/2026 (sons mais compactados)
 
-- **O JAR perde cerca de 2,4 MB, só nos sons**: eles passam de 16,1 para 13,7 MB. Nenhum som saiu e nenhum mudou de duração, de lugar ou de volume.
+- **O JAR perde cerca de 2,4 MB, só nos sons**: eles passam de 16,1 para 13,7 MB. Nenhum som saiu e a duração muda no máximo 0,03 s.
 - Metade da redução vem de guardar os mesmos sons de um jeito mais econômico, sem perda nenhuma. A outra metade vem de 388 sons dos Guardiões, do Orathion, do Arquimago e dos cortes, gerados de novo a partir das gravações com um pouco menos de qualidade. Os que pioravam na medição ficaram na qualidade de antes.
 - **Ficaram como estavam** a música do Orathion, os sons das asas e o do Escudo de Mana.
 - `tools/pack_ogg.py` compacta sons novos sem perda; `tools/guardians/compact.txt` guarda a qualidade escolhida para cada som, e as receitas dos sons leem esse arquivo.
 - Validação: os 614 arquivos foram decodificados com o JOrbis, a biblioteca de som do Minecraft 1.7.10, sem erro. Falta ouvir os sons em jogo.
+
+## CR-47 — 30/12/2026 (conjuração sem círculos de runas nem chuva das Silver)
+
+- Nenhuma magia desenha mais os círculos de runas que se formavam ao redor do personagem enquanto ele canalizava, nem as faíscas que saíam deles.
+- Canalizar uma magia Silver não muda mais o céu nem derruba nada: saem a chuva de fogo, a nevasca, os meteoros, os raios, as nuvens e os sons que vinham com eles. Vale também para o Lightning Strike com três Lunar.
+- A magia lançada continua igual, com os próprios efeitos. Custo, dano e tempo de conjuração não mudam.
+- Vale para livro, pergaminho e cajado, na própria tela e na dos outros jogadores. Saíram os modelos, as imagens e o código que só isso usava.
+
+## CR-47 — 30/12/2026 (Lightning Strike cai do céu; o raio por forma passa para o Lightning Damage)
+
+- **Lightning Strike** agora é sempre raio caindo do céu, e a forma só diz onde e como ele cai: onde o projétil (que voa como um raio com galhos) ou o beam acerta, em cada alvo da corrente, em cima da runa. A Zona, a Parede e a Onda têm uma nuvem de tempestade em cima, de onde os raios continuam caindo, e uma Área grande junta a sua por um instante. Quanto maior o raio da magia, como com vários Lunar, maior a tempestade. A nuvem fica bem no alto (uns 35 a 45 blocos) e lançamentos seguidos empilham: cada um tem a sua, em alturas diferentes, com todos os raios. Debaixo de teto baixo não há nuvem e os raios saem do teto. Os raios finos entre as descargas são só visuais.
+- **Lightning Damage** ficou com o visual de raio em cada forma, que era do Lightning Strike: projétil que é um raio, beam contínuo saindo da mão, corrente que pula de alvo em alvo, chão eletrificado na Zona, rede na Parede, cortina na Onda. Numa Área, os raios saem do meio para cada alvo.
+- Os raios das duas magias são grossos e claros, e os de uma Área ou Zona crescem com o tamanho dela. Os raios dos Guardiões não mudam.
+- Dano, custo e limites das duas magias não mudam. Tudo é desenhado pelo código, sem textura nova. O servidor e os jogadores precisam do mesmo JAR.
 
 ## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
 

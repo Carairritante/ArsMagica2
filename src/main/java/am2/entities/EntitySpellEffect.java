@@ -476,8 +476,8 @@ public class EntitySpellEffect extends Entity{
 				}
 			}
 
-			// drawn as lightning by am2.client.bolt instead
-			if (carriesStrike()) return;
+			// drawn by am2.client.bolt instead
+			if (carriesStrike() || carriesArcs()) return;
 
 			double dist = this.dataWatcher.getWatchableObjectFloat(WATCHER_RADIUS);
 
@@ -732,14 +732,23 @@ public class EntitySpellEffect extends Entity{
 	/** -1 until it is known. */
 	private int strikeCarrier = -1;
 
-	/** Whether the spell in this effect calls lightning (Lightning Strike). */
+	/** Whether it calls lightning from the sky. */
 	public boolean carriesStrike(){
+		return (lightning() & 1) != 0;
+	}
+
+	/** Whether it is lightning itself. */
+	public boolean carriesArcs(){
+		return (lightning() & 2) != 0;
+	}
+
+	private int lightning(){
 		if (strikeCarrier < 0){
 			ItemStack stack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
-			if (stack == null) return false;
-			strikeCarrier = am2.spell.components.StrikeForm.carriedBy(stack) ? 1 : 0;
+			if (stack == null) return 0;
+			strikeCarrier = (am2.spell.components.StrikeForm.carriedBy(stack) ? 1 : 0) | (am2.spell.components.StrikeForm.arcs(stack) ? 2 : 0);
 		}
-		return strikeCarrier == 1;
+		return strikeCarrier;
 	}
 
 	public boolean isZone(){
