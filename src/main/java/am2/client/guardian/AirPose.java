@@ -89,6 +89,13 @@ final class AirPose {
 		key(k, 10, 'o', CURLED);
 		key(k, AirRules.EYE_OPEN - 5, 's', CURLED + " y 6");
 		key(k, AirRules.EYE_OPEN, 'b', GLORY);
+		// each blade of the storm is thrown by one of his arms
+		for (int i = 0; i < AirRules.EYE_BLADES; i++){
+			int at = AirRules.EYE_BLADE + i * AirRules.EYE_AGAIN;
+			key(k, at - AirRules.EYE_AIM, 's', GLORY + " cx -26 y 16");
+			key(k, at - 4, 'o', GLORY + (i % 2 == 0 ? " cx -22 cy -34 aR -170 0 -14 fR -20" : " cx -22 cy 34 aL -170 0 14 fL -20"));
+			key(k, at + 1, 'o', GLORY + (i % 2 == 0 ? " cx 24 cy 30 aR -60 0 40 fR -4 wp 26" : " cx 24 cy -30 aL -60 0 -40 fL -4 wp 26"));
+		}
 		key(k, AirRules.EYE_STOP, 's', GLORY + " cx -26 y 16");
 		key(k, AirRules.EYE_END, 's', "");
 		k = move(BossActions.ENRAGING);

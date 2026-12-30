@@ -1,5 +1,35 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião do Ender: revisão de golpes, efeitos e sons)
+
+- **Mira**: os golpes que deviam prever para onde o jogador corre quase nunca previam. Agora ele mesmo acompanha o movimento do alvo (Asas do Vazio, Pérolas, Investida, Mãos e Passo Sombrio). Mudar de direção continua desviando.
+- **Asas do Vazio** passam por cima das bordas das crateras em vez de parar nelas. Pular ou refletir continua funcionando.
+- **Fim de Tudo**: ficou aberto a golpes depois da explosão, como devia (o jogo encerrava o golpe em dez segundos). O buraco agora puxa em dois trancos antes do fim, e o chão mostra em verde onde cada pilar protege.
+- **Passo Sombrio**: um rastro corre no chão até onde ele vai sair. Na última fase ele dá dois passos seguidos, e não aparece mais dentro de tetos baixos.
+- **Buraco Negro** se fecha em si mesmo um instante antes de explodir.
+- **Sons próprios** para o que usava o som de outro golpe: Asas, refletir, golpe engolido, a corrida invisível antes da Investida, o chão rachando antes das Garras, pilares caindo e batendo, casulo, Mãos fechando, abertura do Fim de Tudo e a subida antes de cada explosão. Os avisos terminam no instante em que o golpe acontece.
+- Nenhum dano mudou.
+
+
+## CR-47 — 30/12/2026 (Guardião do Ar: revisão de ataques, efeitos e sons)
+
+- **Mira consertada**: a terceira e a quinta Lâminas de Vento deviam ir para onde o jogador corre, mas iam sempre para onde ele estava. Agora acompanham o passo dele. O dano não mudou.
+- **Queda do Falcão**: a marca trava um pouco antes, porque nem correndo dava para sair dela a tempo. Em troca, a queda solta um anel de vento pelo chão (6 de dano), que se pula.
+- **Olho do Furacão**: quem ficava no olho não precisava fazer nada. Agora quatro lâminas (8 de dano) saem da tempestade, cada uma avisada por uma linha vermelha: fina, saia para o lado; larga, pule.
+- **Efeitos**: ele desce como um falcão de vento em vez de um cone branco; a lâmina deitada deixa um rastro largo no chão; o Furacão pulsa antes de estourar; estrelas giram em volta dele enquanto está atordoado; cada golpe que acerta tem o seu impacto.
+- **Tela mais limpa**: as paredes da tempestade somem perto da câmera, e o clarão do Passo do Vento só aparece no último corte (eram três seguidos).
+- **Sons**: aviso antes do estouro do Furacão, das lâminas da tempestade e do anel de vento, com as gravações que ele já tinha. O som do mergulho agora termina junto com a queda.
+- Vida, orbes e o dano dos golpes antigos não mudam.
+
+## CR-47 — 29/12/2026 (Armadura do Arquimago: efeitos e sons novos)
+
+- **Domínio do Arquimago**: a noite agora sobe do chão e se fecha em uma cúpula de estrelas, com quatro constelações, uma para cada pedra, que brilham quando ela golpeia. No fim o céu quebra como vidro. De fora, a cúpula fica quase transparente. Se o mago morre, o Domínio dele se fecha.
+- **Golpes do Domínio**: cada pedra tem o seu. O fogo cai e explode, cristais saem do chão, a água sobe em espiral e o fim abre um buraco negro.
+- **Magia Suprema**: as quatro luzes são puxadas para o mago e estouram em uma coluna com quatro fitas coloridas. Enquanto dura, as fitas correm em volta dele e as pedras deixam rastro.
+- **Pedras**: cada magia lança uma luz da mão até a pedra, que se acende. Vestir a última peça abre um círculo no chão, e um golpe recebido acende um escudo do lado de onde veio.
+- **16 sons próprios** (`archmage.*`, 365 KB), feitos de gravações CC0 por `tools/guardians/archmage_sounds.py`. Antes a armadura usava os sons dos Guardiões. Cada pedra é uma nota, e a Magia Suprema é o acorde inteiro.
+- Em primeira pessoa os clarões são mais fracos. Os números da armadura não mudam. Os golpes de terra do Domínio não mostram mais, junto, o efeito e o som do soco da armadura da Terra.
+
 ## CR-47 — 29/12/2026 (Guardião da Vida: revisão)
 
 - **Mira corrigida**: as sementes e as penas agora caem à frente de quem anda. No servidor a velocidade do jogador era lida sempre como zero, então bastava andar para nunca ser atingido.

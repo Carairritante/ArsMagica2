@@ -48,7 +48,8 @@ public final class ArchmagePower {
 
 	private static final class State {
 		int lit, supreme;
-		long stoneAt = -100;
+		long stoneAt = -100, guardAt = -100, dressAt = -200;
+		boolean dressed;
 		/** Of his domain: where it is, how long it still lasts and how many blows it has struck. */
 		double x, y, z;
 		int domain, blows, dimension;
@@ -123,19 +124,34 @@ public final class ArchmagePower {
 			s.lit = 0;
 			s.supreme = ArchmageRules.SUPREME;
 			ArchmageShow.send(player, ArchmageShow.SUPREME, player.posX, player.posY, player.posZ);
-			sound(player, "guardian.arcane.burst", 1.4F, 1.25F);
-		}else sound(player, "guardian.arcane.rune", 0.7F, 0.9F + 0.15F * s.lit);
+			sound(player, "archmage.supreme", 1.6F, 1.0F);
+			sound(player, "archmage.supreme_hum", 0.8F, 1.0F);
+		}else {
+			ArchmageShow.send(player, ArchmageShow.STONE, player.posX, player.posY, player.posZ, s.lit - 1);
+			sound(player, "archmage.stone" + s.lit, 0.8F, 1.0F);
+		}
 		tell(player, s);
 	}
 
 	// ---------------------------------------------------------------- blows
 
-	/** Inside his domain he takes half. */
+	/** Inside his domain he takes half. Every blow that comes through is seen and heard on the whole set. */
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void hurt(LivingHurtEvent event){
 		if (!(event.entityLiving instanceof EntityPlayer) || !server(event.entityLiving) || event.source.canHarmInCreative()) return;
 		State s = STATES.get(((EntityPlayer)event.entityLiving).getUniqueID());
-		if (s != null && s.domain > 0 && inside(s, event.entityLiving)) event.ammount *= ArchmageRules.DOMAIN_SHELTER;
+		if (s == null) return;
+		if (s.domain > 0 && inside(s, event.entityLiving)) event.ammount *= ArchmageRules.DOMAIN_SHELTER;
+		if (s.dressed && event.ammount >= ArchmageRules.GUARD_LEAST && time(event.entityLiving) - s.guardAt >= ArchmageRules.GUARD_EVERY) guard((EntityPlayer)event.entityLiving, s, event.source);
+	}
+
+	/** Only a picture and a sound: what the armour holds back is in its numbers. */
+	private static void guard(EntityPlayer player, State s, DamageSource source){
+		Entity from = source.getSourceOfDamage() != null ? source.getSourceOfDamage() : source.getEntity();
+		if (from == null || from == player) return;
+		s.guardAt = time(player);
+		ArchmageShow.send(player, ArchmageShow.GUARD, player.posX, player.posY, player.posZ, from.posX - player.posX, from.posZ - player.posZ);
+		sound(player, "archmage.guard", 0.6F, 0.95F + 0.1F * player.getRNG().nextFloat());
 	}
 
 	// ---------------------------------------------------------------- the domain
@@ -157,7 +173,9 @@ public final class ArchmagePower {
 			e.velocityChanged = true;
 		}
 		ArchmageShow.send(player, ArchmageShow.DOMAIN, s.x, s.y, s.z, ArchmageRules.DOMAIN);
-		sound(player, "guardian.arcane.domain", 2.5F, 1.1F);
+		sound(player, "archmage.domain", 2.5F, 1.0F);
+		// it stays where the domain is, whatever he does
+		player.worldObj.playSoundEffect(s.x, s.y, s.z, "arsmagica2:archmage.domain_hum", 1.2F, 1.0F);
 		tell(player, s);
 	}
 
@@ -166,8 +184,14 @@ public final class ArchmagePower {
 		return e.dimension == s.dimension && dx * dx + dz * dz < ArchmageRules.DOMAIN_REACH * ArchmageRules.DOMAIN_REACH && Math.abs(e.posY - s.y) < ArchmageRules.DOMAIN_HIGH;
 	}
 
+	/** Its end is heard gathering before it is seen. */
+	private static void close(EntityPlayer player, State s){
+		player.worldObj.playSoundEffect(s.x, s.y, s.z, "arsmagica2:archmage.domain_close", 2.2F, 1.0F);
+	}
+
 	private static void domain(EntityPlayer player, State s){
 		int age = ArchmageRules.DOMAIN - s.domain--;
+		if (s.domain == ArchmageRules.DOMAIN_CLOSE && player.dimension == s.dimension) close(player, s);
 		if (inside(s, player)){
 			ExtendedProperties props = ExtendedProperties.For(player);
 			if (age % 10 == 0) props.setCurrentMana(Math.min(props.getMaxMana(), props.getCurrentMana() + props.getMaxMana() * ArchmageRules.DOMAIN_MANA));
@@ -194,7 +218,7 @@ public final class ArchmagePower {
 			}
 			ArchmageShow.send(player, ArchmageShow.BLOW, e.posX, e.posY, e.posZ, stone, e.height);
 		}
-		if (struck > 0) player.worldObj.playSoundEffect(s.x, s.y, s.z, "arsmagica2:guardian." + new String[]{"fire.hit", "earth.impact", "arcane.lance", "arcane.hit"}[stone], 1.6F, 1.1F);
+		if (struck > 0) player.worldObj.playSoundEffect(s.x, s.y, s.z, "arsmagica2:archmage." + new String[]{"fire", "earth", "tide", "end"}[stone], 1.6F, 0.96F + 0.08F * player.getRNG().nextFloat());
 	}
 
 	// ---------------------------------------------------------------- each tick
@@ -209,10 +233,30 @@ public final class ArchmagePower {
 			s = of(event.player);
 		}
 		if (s.domain > 0){
-			if (event.player.isDead || event.player.getHealth() <= 0) s.domain = 0;
-			else domain(event.player, s);
+			if (event.player.isDead || event.player.getHealth() <= 0){
+				if (s.domain > ArchmageRules.DOMAIN_CLOSE && event.player.dimension == s.dimension){
+					ArchmageShow.send(event.player, ArchmageShow.SHUT, s.x, s.y, s.z);
+					close(event.player, s);
+				}
+				s.domain = 0;
+			}else domain(event.player, s);
 		}
-		if (s.supreme > 0 && --s.supreme == 0) tell(event.player, s);
+		if (full != s.dressed){
+			s.dressed = full;
+			// not for whoever only comes back into the world with it on
+			if (full && event.player.ticksExisted > 40 && time(event.player) - s.dressAt > ArchmageRules.DRESS_EVERY){
+				s.dressAt = time(event.player);
+				ArchmageShow.send(event.player, ArchmageShow.DRESS, event.player.posX, event.player.posY, event.player.posZ);
+				sound(event.player, "archmage.dress", 1.2F, 1.0F);
+			}
+		}
+		if (s.supreme > 0 && --s.supreme == 0){
+			tell(event.player, s);
+			if (full){
+				ArchmageShow.send(event.player, ArchmageShow.EASE, event.player.posX, event.player.posY, event.player.posZ);
+				sound(event.player, "archmage.supreme_end", 0.9F, 1.0F);
+			}
+		}
 		if (!full && (s.lit > 0 || s.supreme > 0)){
 			s.lit = s.supreme = 0;
 			tell(event.player, s);

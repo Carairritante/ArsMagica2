@@ -20,6 +20,8 @@ import java.util.Map;
 /** Each thing the Ender Guardian does to the world around him: mostly he opens it, and the End is behind it. */
 final class EnderScenes {
 	private static final float[] INK = {0.02F, 0.00F, 0.05F};
+	/** Where nothing reaches one. No other thing of his has this colour in his last phase. */
+	private static final float[] SAFE = {0.35F, 1.0F, 0.85F};
 	private static final double[] X = {1, 0, 0}, Y = {0, 1, 0}, Z = {0, 0, 1};
 
 	/** Sizes about his body are of his model; this makes them his. */
@@ -256,6 +258,56 @@ final class EnderScenes {
 		}
 	}
 
+	/** Something runs under the ground from one pool to the other: the way he comes. */
+	static final class Seam extends EarthScenes.Scene {
+		private final Floor floor = new Floor();
+		private final double[] d, side;
+		private final double length, run;
+
+		Seam(double x, double y, double z, double tx, double tz, double run, float[] tint){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.tint = tint;
+			this.run = Math.max(0.1D, run);
+			length = Math.max(0.1D, Math.hypot(tx - x, tz - z));
+			d = new double[]{(tx - x) / length, 0, (tz - z) / length};
+			side = new double[]{-d[2], 0, d[0]};
+			life = this.run + 0.45D;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double head(){
+			return length * GuardianShapes.smooth(age() / run);
+		}
+
+		@Override
+		void tick(World world){
+			if (age() > run) return;
+			double f = head(), px = x + d[0] * f, pz = z + d[2] * f, g = EarthShow.ground(world, px, y, pz, 4, 5);
+			GuardianRock.Look look = GuardianRock.ground(world, px, g, pz);
+			for (int i = GuardianBits.many(6); i > 0; i--) GuardianBits.chip(world, look, px + GuardianBits.jitter(0.8D), g + 0.2D, pz + GuardianBits.jitter(0.8D), GuardianBits.jitter(3), 4 + 4 * random(), GuardianBits.jitter(3), 0.7D, 0.08D + 0.12D * random());
+			for (int i = GuardianBits.many(8); i > 0; i--) GuardianBits.streak(px, g + 0.3D, pz, d[0] * 5 + GuardianBits.jitter(3), 3 + 5 * random(), d[2] * 5 + GuardianBits.jitter(3), 0.35D, 0.06D, i % 3 == 0 ? EnderBody.PALE : tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double f = head(), from = length * GuardianShapes.smooth((age() - 0.45D) / run);
+			floor.strip(t, cam, x, y, z, d, side, from, f, 0.55D, 0.03D, age(), INK, 0, 0.2D, 0.9D);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double f = head(), from = length * GuardianShapes.smooth((age() - 0.35D) / run);
+			floor.strip(t, cam, x, y, z, d, side, from, f, 0.75D, 0.035D, age(), tint, 0.1D, 0, 0.6D);
+			floor.strip(t, cam, x, y, z, d, side, from, f, 0.16D, 0.05D, age(), tint, 0.85D, 0, 1);
+		}
+	}
+
 	// ---------------------------------------------------------------- claw and wings
 
 	/** Four gashes one above another where the claw went through the air. */
@@ -361,6 +413,14 @@ final class EnderScenes {
 				double w = GuardianBits.jitter(EnderRules.WAVE_HALF);
 				GuardianBits.streak(from[0] + d[0] * far + side[0] * w, from[1] + d[1] * far + side[1] * w, from[2] + d[2] * far + side[2] * w, -d[0] * 4, GuardianBits.jitter(1), -d[2] * 4, 0.35D, 0.05D, i % 3 == 0 ? EnderBody.PALE : tint);
 			}
+			// it is so low that it takes the skin off the ground
+			for (int i = GuardianBits.many(7); i > 0; i--){
+				double w = GuardianBits.jitter(EnderRules.WAVE_HALF * 0.8D), back = 2 * random(), px = from[0] + d[0] * (far - back) + side[0] * w, py = from[1] + d[1] * (far - back), pz = from[2] + d[2] * (far - back) + side[2] * w, g = EarthShow.ground(world, px, py, pz, 1, 3);
+				if (py - g > 1.6D) continue;
+				GuardianRock.Look look = GuardianRock.ground(world, px, g, pz);
+				if (i % 2 == 0) GuardianBits.dust(px, g + 0.2D, pz, d[0] * 3 + side[0] * w * 0.5D, 1.6D, d[2] * 3 + side[2] * w * 0.5D, 0.55D, 0.55D, GuardianBits.dust(look));
+				else GuardianBits.chip(world, look, px, g + 0.2D, pz, d[0] * 5 + GuardianBits.jitter(2), 3 + 3 * random(), d[2] * 5 + GuardianBits.jitter(2), 0.6D, 0.06D + 0.1D * random());
+			}
 		}
 
 		private void blade(Tessellator t, double[] cam, double back, double grow, float[] c, double white, double alpha, double tail){
@@ -397,6 +457,8 @@ final class EnderScenes {
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double f = fade();
 			blade(t, cam, 0.1D, 1.0D, tint, 0.2D, 0.75D * f, Math.min(3.4D, head() * 0.4D));
+			// where it has been the air still shows it, twice, paler each time
+			for (int i = 1; i < 3; i++) if (head() > 3.2D * i) blade(t, cam, 3.2D * i, 1 - 0.12D * i, tint, 0.1D, (0.34D - 0.11D * i) * f, 0.8D);
 			// the edge
 			for (int layer = 0; layer < 2; layer++){
 				t.startDrawingQuads();
@@ -557,8 +619,10 @@ final class EnderScenes {
 		private final int boss;
 		/** The great one, over the whole arena, or the one over his hands. */
 		private final boolean great;
-		private final double high, most, reach, open, stop;
+		private final double high, most, reach, open, stop, falls;
+		private final Floor floor = new Floor();
 		private double over = -1;
+		private int beaten;
 
 		Hole(int boss, double x, double y, double z, float[] tint){
 			this(boss, x, y, z, tint, false);
@@ -572,6 +636,7 @@ final class EnderScenes {
 			reach = great ? EnderRules.LAST_REACH : EnderRules.HOLE_REACH;
 			open = great ? EnderRules.LAST_UP : EnderRules.HOLE_OPEN;
 			stop = great ? EnderRules.LAST_BLAST : EnderRules.HOLE_STOP;
+			falls = great ? EnderRules.LAST_FALLS : EnderRules.HOLE_STOP - 9;
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -589,7 +654,8 @@ final class EnderScenes {
 			double tick = age() * 20, s = tick < open ? 0.35D * GuardianShapes.smooth(tick / 14.0D) : 0.35D + (great ? 0.45D + 0.55D * GuardianShapes.clamp((tick - open) / (stop - open)) : 1) * most * GuardianShapes.overshoot((tick - open) / (great ? 24.0D : 9.0D));
 			double end = over >= 0 ? (age() - over) / 0.25D : (tick - stop) / 5.0D;
 			// it falls into itself before it bursts
-			if (great && over < 0) s *= 1 - 0.86D * GuardianShapes.easeIn((tick - EnderRules.LAST_FALLS) / (stop - EnderRules.LAST_FALLS));
+			if (over < 0) s *= 1 - (great ? 0.86D : 0.7D) * GuardianShapes.easeIn((tick - falls) / (stop - falls));
+			if (great) s *= 1 - 0.16D * gulp();
 			return s * (1 - GuardianShapes.easeIn(end)) * (1 + 0.03D * Math.sin(age() * 21));
 		}
 
@@ -604,6 +670,15 @@ final class EnderScenes {
 			double tick = age() * 20;
 			if (tick < open || over >= 0) return;
 			double hy = y + high;
+			if (great) for (int beat = beaten + 1; beat <= tick; beat++){
+				beaten = beat;
+				if (!EnderRules.beat(beat)) continue;
+				GuardianScreen.hit(x, hy, z, 0.55D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48), tint);
+				for (int i = GuardianBits.many(120); i > 0; i--){
+					double a = random() * Math.PI * 2, r = 8 + 20 * random();
+					GuardianBits.streak(x + Math.cos(a) * r, y + 0.4D + 2 * random(), z + Math.sin(a) * r, -Math.cos(a) * r * 1.6D, 3 + 5 * random(), -Math.sin(a) * r * 1.6D, 0.5D, 0.09D, i % 3 == 0 ? EnderBody.PALE : tint);
+				}
+			}
 			for (int i = GuardianBits.many(great ? 22 : 14); i > 0; i--) GuardianBits.inward(x, hy, z, great ? 38 : 20, 0.55D, great ? 0.14D : 0.09D, i % 3 == 0 ? EnderBody.PALE : tint);
 			for (int i = GuardianBits.many(great ? 9 : 4); i > 0; i--){
 				// the ground comes loose and goes up
@@ -622,7 +697,14 @@ final class EnderScenes {
 
 		/** How near it is to bursting: all of it turns white. */
 		private double white(){
-			return great && over < 0 ? GuardianShapes.smooth((age() * 20 - EnderRules.LAST_FALLS) / (stop - EnderRules.LAST_FALLS)) : 0;
+			return over < 0 ? GuardianShapes.smooth((age() * 20 - falls) / (stop - falls)) : 0;
+		}
+
+		/** The great one breathes in: 1 when a breath ends, then less. */
+		private double gulp(){
+			double tick = age() * 20, most = 0;
+			for (int beat = EnderRules.LAST_PULL; beat < EnderRules.LAST_BLAST; beat++) if (EnderRules.beat(beat) && tick >= beat) most = Math.max(most, 1 - GuardianShapes.clamp((tick - beat) / 12.0D));
+			return most;
 		}
 
 		@Override
@@ -638,6 +720,19 @@ final class EnderScenes {
 			for (int i = 0; i < 4; i++){
 				double k = (now * 0.75D + i / 4.0D) % 1.0D, r = reach * (1 - k);
 				GuardianDraw.ring(t, px, gy, pz, r, r + 0.9D, tint, 0.2D, 0.6D * Math.sin(Math.PI * k), 0);
+			}
+			if (great && over < 0){
+				double breath = gulp(), shown = GuardianShapes.clamp((now * 20 - EnderRules.LAST_PULL) / 12.0D);
+				if (breath > 0) GuardianDraw.wall(t, px, gy, pz, reach * breath, reach * breath * 0.96D, 5.0D * breath, tint, 0.4D, 0.8D * breath, frame());
+				// where one is out of its reach: the shade of each pillar that stands
+				for (EarthScenes.Scene other : EarthEffects.showing()){
+					if (!(other instanceof Pillar) || !((Pillar)other).landed || shown <= 0) continue;
+					double far = Math.max(0.1D, Math.hypot(other.x - x, other.z - z)), pulse = 0.75D + 0.25D * Math.sin(now * 9);
+					double[] d = {(other.x - x) / far, 0, (other.z - z) / far}, side = {-d[2], 0, d[0]};
+					double from = far + EnderRules.PILLAR_HALF, to = Math.min(EnderRules.ARENA - 1, from + 11 * shown);
+					floor.strip(t, cam, x, y, z, d, side, from, to, EnderRules.SHELTER_WIDTH, 0.07D, now, SAFE, 0.35D, 0.95D * pulse, 0.45D);
+					for (int e = -1; e <= 1; e += 2) floor.strip(t, cam, x + side[0] * EnderRules.SHELTER_WIDTH * e, y, z + side[2] * EnderRules.SHELTER_WIDTH * e, d, side, from, to, 0.18D, 0.09D, now, SAFE, 0.8D, 1, 0.7D);
+				}
 			}
 			t.startDrawingQuads();
 			for (int i = 0; i < (great ? 30 : 14); i++){

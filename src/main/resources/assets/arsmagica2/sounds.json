@@ -1479,6 +1479,77 @@
 			"guardian/ender/rise"
 		]
 	},
+	"guardian.ender.wave": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/wave1",
+			"guardian/ender/wave2"
+		]
+	},
+	"guardian.ender.back": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/back"
+		]
+	},
+	"guardian.ender.swallow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/swallow1",
+			"guardian/ender/swallow2"
+		]
+	},
+	"guardian.ender.stalk": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/stalk"
+		]
+	},
+	"guardian.ender.crack": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/crack"
+		]
+	},
+	"guardian.ender.fall": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/fall1",
+			"guardian/ender/fall2"
+		]
+	},
+	"guardian.ender.pillar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pillar1",
+			"guardian/ender/pillar2"
+		]
+	},
+	"guardian.ender.wrap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/wrap"
+		]
+	},
+	"guardian.ender.grab": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/grab1",
+			"guardian/ender/grab2"
+		]
+	},
+	"guardian.ender.last": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/last"
+		]
+	},
+	"guardian.ender.fallin": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/fallin"
+		]
+	},
 	"guardian.ender.step": {
 		"category": "hostile",
 		"sounds": [
@@ -2583,5 +2654,69 @@
 		"sounds": [
 			"orathion/hold"
 		]
+	},
+	"archmage.dress": {
+		"category": "player",
+		"sounds": ["archmage/dress"]
+	},
+	"archmage.stone1": {
+		"category": "player",
+		"sounds": ["archmage/stone1"]
+	},
+	"archmage.stone2": {
+		"category": "player",
+		"sounds": ["archmage/stone2"]
+	},
+	"archmage.stone3": {
+		"category": "player",
+		"sounds": ["archmage/stone3"]
+	},
+	"archmage.supreme": {
+		"category": "player",
+		"sounds": ["archmage/supreme"]
+	},
+	"archmage.supreme_hum": {
+		"category": "player",
+		"sounds": ["archmage/supreme_hum"]
+	},
+	"archmage.supreme_end": {
+		"category": "player",
+		"sounds": ["archmage/supreme_end"]
+	},
+	"archmage.domain": {
+		"category": "player",
+		"sounds": ["archmage/domain"]
+	},
+	"archmage.domain_hum": {
+		"category": "player",
+		"sounds": ["archmage/domain_hum"]
+	},
+	"archmage.domain_close": {
+		"category": "player",
+		"sounds": ["archmage/domain_close"]
+	},
+	"archmage.fire": {
+		"category": "player",
+		"sounds": ["archmage/fire"]
+	},
+	"archmage.earth": {
+		"category": "player",
+		"sounds": ["archmage/earth"]
+	},
+	"archmage.tide": {
+		"category": "player",
+		"sounds": ["archmage/tide"]
+	},
+	"archmage.end": {
+		"category": "player",
+		"sounds": ["archmage/end"]
+	},
+	"archmage.guard": {
+		"category": "player",
+		"sounds": ["archmage/guard"]
+	},
+	"archmage.ready": {
+		"category": "player",
+		"sounds": ["archmage/ready"]
 	}
 }
