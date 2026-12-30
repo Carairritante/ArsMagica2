@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
+
+- **Golpes que crescem com as fases**: o último golpe das Garras solta um corte de fogo na primeira fase, três em leque na segunda e cinco na terceira. A saída do Mergulho espalha um anel de fogo que se pula (dois na terceira fase, 9 de dano). O Sopro deixa o chão queimando por três segundos a partir da segunda fase.
+- **Mira corrigida**: as Setas do Purgatório deviam mirar à frente de quem corre, mas para jogadores isso nunca funcionava. Agora funciona, e parte das pedras da Chuva de Fogo faz o mesmo.
+- **Fogo realista, no Guardião e no Elmo do Fogo**: as chamas agora são gás queimando de verdade, simulado pelo próprio mod ao entrar no mundo, com labaredas que se torcem, explosões que viram fumaça e lava no lugar das cores chapadas. Vale para as três cores do fogo, os sopros, a juba do elmo, o Renascer, o Pequeno Sol e a Supernova. Não há arquivo de textura novo. Nos primeiros segundos do jogo, enquanto o fogo é preparado, aparece o desenho antigo.
+- O ar em volta do Guardião brilha e solta brasas, e o fogo dele cobre também os braços e os ombros. Apagado, ele é pedra com brasas nas rachaduras, que pulsam cada vez mais rápido até ele se acender.
+- **Treze sons novos**: Supernova, Pequeno Sol, pedras caindo, asas, rasante da fênix, anel, armadura derretendo, renascimento, Estrela Branca, brasa, morte, o fogo do corpo e o selo da Marca. Os sons longos param quando o golpe é interrompido.
+- Vida, armadura e o dano dos golpes antigos não mudam. O Guardião do Ender continua o maior de todos.
+
 ## CR-47 — 29/12/2026 (Guardião do Ender: revisão de golpes, efeitos e sons)
 
 - **Mira**: os golpes que deviam prever para onde o jogador corre quase nunca previam. Agora ele mesmo acompanha o movimento do alvo (Asas do Vazio, Pérolas, Investida, Mãos e Passo Sombrio). Mudar de direção continua desviando.

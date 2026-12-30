@@ -181,7 +181,7 @@ final class ElementalScenes implements EntityElemental.Pictures{
 		}
 		GuardianDraw.normal();
 		if (e.rules == ElementalRules.FIRE && age < 18){
-			FireInk ink = new FireInk();
+			FireInk ink = new FireInk(true, 1);
 			for (int i = 0; i < 34; i++){
 				double a = i * 2.4D, d = far * Math.sqrt((i + 0.5D) / 34), up = Math.sin(Math.PI * clamp((age - d * 0.7D) / 13));
 				if (up > 0) ink.lick(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.95D * up, (4.8D - d * 0.42D) * up, i);
@@ -303,7 +303,7 @@ final class ElementalScenes implements EntityElemental.Pictures{
 
 	/** Its bolts burn like it does, with a tail behind them. */
 	private static void comets(Tessellator t, EntityElemental e, double x, double y, double z, float partial){
-		FireInk ink = new FireInk();
+		FireInk ink = new FireInk(true, 1);
 		boolean any = false;
 		for (Object o : e.worldObj.loadedEntityList){
 			if (!(o instanceof EntitySpellProjectile)) continue;
@@ -330,7 +330,7 @@ final class ElementalScenes implements EntityElemental.Pictures{
 		Object[][] from = {{"head", 0.0D, 55.0D, 4.0D, 5.0D, 17.0D}, {"head", 3.0D, 55.0D, 1.0D, 4.0D, 13.0D}, {"head", -3.0D, 55.0D, 1.0D, 4.0D, 13.0D}, {"chest", 0.0D, 47.0D, -7.0D, 5.5D, 17.0D},
 				{"armL", 19.0D, 49.0D, 0.0D, 4.5D, 13.0D}, {"armR", -19.0D, 49.0D, 0.0D, 4.5D, 13.0D}, {"armL", 23.0D, 48.0D, -3.0D, 3.5D, 10.0D}, {"armR", -23.0D, 48.0D, -3.0D, 3.5D, 10.0D},
 				{"foreL", 20.0D, 12.0D, 0.0D, 5.0D, 13.0D}, {"foreR", -20.0D, 12.0D, 0.0D, 5.0D, 13.0D}};
-		FireInk ink = new FireInk();
+		FireInk ink = new FireInk(true, 1);
 		for (int i = 0; i < (e.act() == 0 ? 8 : from.length); i++){
 			Object[] f = from[i];
 			double[] p = body.point((String)f[0], (Double)f[1], (Double)f[2], (Double)f[3]);

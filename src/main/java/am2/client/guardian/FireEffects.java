@@ -20,6 +20,7 @@ import java.util.Locale;
 public final class FireEffects {
 	/** How far this frame is between two ticks. */
 	static float partial;
+	private static double looked;
 
 	static void show(Minecraft mc, int kind, int id, int seed, double[] v){
 		World world = mc.theWorld;
@@ -107,7 +108,11 @@ public final class FireEffects {
 				((FireScenes.Brand)s).tell(v, back);
 				told = true;
 			}
-			if (!told) EarthEffects.add(new FireScenes.Brand(id, v, hue));
+			if (!told){
+				FireScenes.Brand brand = new FireScenes.Brand(id, v, hue);
+				EarthEffects.add(brand);
+				FireSounds.brand(brand);
+			}
 			break;
 		}
 		case FireShow.BRAND_END: {
@@ -126,6 +131,7 @@ public final class FireEffects {
 			break;
 		case FireShow.SUN:
 			EarthEffects.add(new FireScenes.Sun(world, id, x, y, z, v[3], hue));
+			FireSounds.during(id, BossActions.JUDGEMENT, "sun", 6.0F);
 			break;
 		case FireShow.SUN_DIM:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Sun && ((FireScenes.Sun)s).boss == id) ((FireScenes.Sun)s).dim(v[3]);
@@ -181,7 +187,8 @@ public final class FireEffects {
 			GuardianScreen.hit(x, y + 1, z, 1.0D * near, FireInk.STEAM);
 			break;
 		case FireShow.Great.NOVA:
-			EarthEffects.add(new FireScenes.Nova(id, seed, x, y, z, hue));
+			EarthEffects.add(new FireScenes.Nova(id, seed, x, EarthShow.ground(world, x, y, z, 2, 5), z, hue));
+			FireSounds.during(id, BossActions.DOMAIN, "nova", 8.0F);
 			break;
 		case FireShow.Great.NOVA_DIM:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof FireScenes.Nova && ((FireScenes.Nova)s).boss == id) ((FireScenes.Nova)s).dim(v[4]);
@@ -201,6 +208,12 @@ public final class FireEffects {
 			GuardianScreen.hit(x, y + 4, z, 2.0D * near, GuardianDraw.WHITE);
 			break;
 		}
+		case FireShow.Great.RING:
+			EarthEffects.add(new FireScenes.Ring(world, x, y, z, v[4], hue));
+			break;
+		case FireShow.Great.FLAMES:
+			EarthEffects.add(new FireScenes.Flames(seed, x, y, z, v[4], v[5] / 20.0D, hue));
+			break;
 		case FireShow.Great.DAWN:
 			EarthEffects.add(new EarthScenes.Gathering(id, x, y - 0.8D, z, FireRules.ENRAGE_BURST / 20.0D, FireInk.DAWN));
 			break;
@@ -258,6 +271,7 @@ public final class FireEffects {
 		case 1:
 			steam(x, y + 3.4D, z, 60);
 			EarthEffects.add(new FireScenes.Steam(id, x, y, z));
+			FireSounds.during(id, BossActions.STAGGERED, "ember", 3.0F);
 			EarthEffects.add(new EarthScenes.Shout(x, y + 3.6D, z, c, 1.0D));
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.6D, FireInk.STEAM));
 			GuardianScreen.hit(x, y + 3.6D, z, 0.9D * near, c);
@@ -302,5 +316,20 @@ public final class FireEffects {
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void frame(RenderWorldLastEvent event){
 		partial = event.partialTicks;
+		World world = Minecraft.getMinecraft().theWorld;
+		if (world != null) FireSheet.ready();
+		if (world == null || GuardianDraw.now() < looked + 0.5D && GuardianDraw.now() >= looked) return;
+		looked = GuardianDraw.now();
+		// every one of them that is there warms the place he is in
+		for (Object o : new java.util.ArrayList<Object>(world.loadedEntityList)){
+			if (!(o instanceof EntityFireGuardian) || ((EntityFireGuardian)o).getHealth() <= 0) continue;
+			EntityFireGuardian boss = (EntityFireGuardian)o;
+			boolean shown = false;
+			for (EarthScenes.Scene s : EarthEffects.showing()) shown |= s instanceof FireScenes.Hearth && ((FireScenes.Hearth)s).boss == boss.getEntityId();
+			if (shown) continue;
+			FireScenes.Hearth hearth = new FireScenes.Hearth(boss);
+			EarthEffects.add(hearth);
+			FireSounds.burning(hearth);
+		}
 	}
 }

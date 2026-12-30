@@ -41,6 +41,14 @@ public final class FireMoves {
 
 	private static final class Crescent {
 		double x, y, z, dx, dz, gone;
+		/** The same for all that left one claw: nobody is cut by two of them. */
+		Set<Integer> struck;
+	}
+
+	/** Fire that runs outwards over the ground. */
+	private static final class Ring {
+		double x, y, z, r;
+		int wait;
 		final Set<Integer> struck = new HashSet<Integer>();
 	}
 
@@ -62,6 +70,10 @@ public final class FireMoves {
 	private final List<Bolt> bolts = new ArrayList<Bolt>();
 	private final List<Crescent> crescents = new ArrayList<Crescent>();
 	private final List<Meteor> meteors = new ArrayList<Meteor>();
+	private final List<Ring> rings = new ArrayList<Ring>();
+	/** Where his prey was a tick ago and how it moves: the game does not know that of a player on the server. */
+	private EntityLivingBase watched;
+	private double seenX, seenZ, goesX, goesZ;
 	private Brand brand;
 	private EntityLivingBase target;
 	private int diveWait = 100, rainWait = 160, brandWait = 80, sunWait, eruptWait = 240, flyWait = 200, novaWait = 120, novaLeft, rain, rainTick, diveStruck, sunLeft;
@@ -132,9 +144,11 @@ public final class FireMoves {
 			rain = 1;
 			rainTick = 0;
 		}
+		watch();
 		wounds();
 		bolts();
 		crescents();
+		rings();
 		brand();
 		rain();
 		meteors();
@@ -164,10 +178,27 @@ public final class FireMoves {
 	public void clear(){
 		bolts.clear();
 		crescents.clear();
+		rings.clear();
 		meteors.clear();
 		rain = 0;
 		if (brand != null) show(FireShow.BRAND_END, brand.x, brand.y, brand.z, 0);
 		brand = null;
+	}
+
+	private void watch(){
+		if (target != watched){
+			watched = target;
+			goesX = goesZ = 0;
+		}else if (target != null){
+			double dx = target.posX - seenX, dz = target.posZ - seenZ;
+			// what is faster than this was moved by magic
+			if (Math.hypot(dx, dz) > 2.0D) dx = dz = 0;
+			goesX += (dx - goesX) * 0.35D;
+			goesZ += (dz - goesZ) * 0.35D;
+		}
+		if (target == null) return;
+		seenX = target.posX;
+		seenZ = target.posZ;
 	}
 
 	/** What he was doing was broken: he reels, or goes out. */
@@ -217,8 +248,7 @@ public final class FireMoves {
 		if (tick == FireRules.ENRAGE_BURST){
 			if (boss.isStar()) great(FireShow.Great.STAR);
 			else show(FireShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
-			sound("roar", 5.0F, 1.25F);
-			sound("burst", 5.0F, 0.7F);
+			sound(boss.isStar() ? "dawn" : "reborn", 6.0F, 1.0F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 13.0D, 7.0D)) push(e, boss.posX, boss.posZ, 1.4D, 0.5D);
 			sunWait = boss.isStar() ? 500 : 60;
 			if (boss.isStar()) eruptWait = Math.min(eruptWait, 40);
@@ -247,7 +277,7 @@ public final class FireMoves {
 			b.from = FireRules.bolt(i, count, boss.posX, boss.posY, boss.posZ, boss.rotationYaw);
 			// every other one goes where he will be
 			double lead = i % 2 == 0 ? 0 : target.getDistance(b.from[0], b.from[1], b.from[2]) / FireRules.BOLT_SPEED;
-			double[] d = unit(target.posX + (target.posX - target.lastTickPosX) * lead - b.from[0], target.boundingBox.minY + 0.5D - b.from[1], target.posZ + (target.posZ - target.lastTickPosZ) * lead - b.from[2]);
+			double[] d = unit(target.posX + goesX * lead - b.from[0], target.boundingBox.minY + 0.5D - b.from[1], target.posZ + goesZ * lead - b.from[2]);
 			b.to = hit(b.from, new double[]{b.from[0] + d[0] * 58.0D, b.from[1] + d[1] * 58.0D, b.from[2] + d[2] * 58.0D});
 			b.length = Math.max(0.1D, distance(b.from, b.to));
 			bolts.add(b);
@@ -303,14 +333,19 @@ public final class FireMoves {
 				if (attack(e, i == 2 ? 11 : 7, 2)) push(e, boss.posX, boss.posZ, i == 2 ? 0.8D : 0.25D, i == 2 ? 0.35D : 0.1D);
 			}
 			if (i < 2) continue;
-			Crescent c = new Crescent();
-			c.dx = look[0];
-			c.dz = look[1];
-			c.x = boss.posX + look[0] * 2.3D;
-			c.z = boss.posZ + look[1] * 2.3D;
-			c.y = ground(c.x, boss.posY, c.z);
-			crescents.add(c);
-			show(FireShow.CRESCENT, c.x, c.y, c.z, c.dx, c.dz, crescentLength(c));
+			Set<Integer> struck = new HashSet<Integer>();
+			for (double turn : FireRules.fan(boss.life())){
+				double a = Math.toRadians(turn), cos = Math.cos(a), sin = Math.sin(a);
+				Crescent c = new Crescent();
+				c.struck = struck;
+				c.dx = look[0] * cos - look[1] * sin;
+				c.dz = look[0] * sin + look[1] * cos;
+				c.x = boss.posX + c.dx * 2.3D;
+				c.z = boss.posZ + c.dz * 2.3D;
+				c.y = ground(c.x, boss.posY, c.z);
+				crescents.add(c);
+				show(FireShow.CRESCENT, c.x, c.y, c.z, c.dx, c.dz, crescentLength(c));
+			}
 		}
 	}
 
@@ -337,6 +372,49 @@ public final class FireMoves {
 		}
 	}
 
+	private void ring(int wait){
+		Ring r = new Ring();
+		r.x = boss.posX;
+		r.y = boss.posY;
+		r.z = boss.posZ;
+		r.r = FireRules.RING_FROM;
+		r.wait = wait;
+		rings.add(r);
+	}
+
+	private void rings(){
+		for (Iterator<Ring> it = rings.iterator(); it.hasNext(); ){
+			Ring r = it.next();
+			if (r.wait-- > 0) continue;
+			if (r.wait == -1){
+				show(FireShow.GREAT, r.x, r.y, r.z, FireShow.Great.RING, FireRules.RING_REACH);
+				boss.worldObj.playSoundEffect(r.x, r.y + 1, r.z, "arsmagica2:guardian.fire.ring", 4.0F, 0.95F + 0.1F * boss.getRNG().nextFloat());
+			}
+			r.r += FireRules.RING_SPEED;
+			if (r.r > FireRules.RING_REACH){
+				it.remove();
+				continue;
+			}
+			List<double[]> walls = null;
+			for (EntityLivingBase e : near(r.x, r.y, r.z, r.r + 1.5D, 6.0D)){
+				if (r.struck.contains(e.getEntityId()) || !FireRules.ringed(Math.hypot(e.posX - r.x, e.posZ - r.z), e.boundingBox.minY - r.y, r.r, e.width / 2.0D)) continue;
+				if (walls == null) walls = walls();
+				r.struck.add(e.getEntityId());
+				if (!shielded(walls, r.x, e.boundingBox.minY, r.z, e) && !reflects(e) && attack(e, 9, 4)) push(e, r.x, r.z, 0.5D, 0.4D);
+			}
+		}
+	}
+
+	/** Ground that goes on burning. */
+	private void scorch(double x, double y, double z, int ticks){
+		Meteor m = new Meteor();
+		m.x = x;
+		m.y = y;
+		m.z = z;
+		m.pool = ticks;
+		meteors.add(m);
+	}
+
 	// ---------------------------------------------------------------- breath
 
 	private double[] mouth(){
@@ -361,8 +439,16 @@ public final class FireMoves {
 			boss.turnTo(boss.posX + breath[0] * 10, boss.posZ + breath[2] * 10, 5);
 			at = mouth();
 		}
-		if (tick == FireRules.BREATH_FIRE) sound("breath", 5.0F, 1.0F);
 		if (tick % 2 == 0) show(FireShow.BREATH_AT, at[0], at[1], at[2], breath[0], breath[1], breath[2], burns ? 1 : 0);
+		if (burns && boss.isEnraged() && tick % 9 == 0){
+			// blue fire stays where it met the ground
+			double[] end = hit(at, new double[]{at[0] + breath[0] * FireRules.BREATH_LENGTH, at[1] + breath[1] * FireRules.BREATH_LENGTH, at[2] + breath[2] * FireRules.BREATH_LENGTH});
+			double y = ground(end[0], end[1], end[2]);
+			if (distance(at, end) < FireRules.BREATH_LENGTH - 0.1D && Math.abs(end[1] - y) < 2.5D){
+				scorch(end[0], y, end[2], FireRules.SCORCH);
+				show(FireShow.GREAT, end[0], y, end[2], FireShow.Great.FLAMES, FireRules.POOL_RADIUS, FireRules.SCORCH);
+			}
+		}
 		if (!burns || tick % 5 != 0) return;
 		List<double[]> walls = walls();
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.BREATH_LENGTH + 2.0D, FireRules.BREATH_LENGTH)){
@@ -421,6 +507,7 @@ public final class FireMoves {
 			show(FireShow.DIVE_OUT, boss.posX, boss.posY, boss.posZ, 0);
 			wound(1, boss.posX, boss.posY, boss.posZ, 5.2D, 3.0D);
 			sound("burst", 5.0F, 1.0F);
+			for (int i = 0; i < boss.life(); i++) ring(4 + i * FireRules.RING_AGAIN);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.ERUPT_RADIUS, 10.0D)) if (attack(e, 15, 5)) push(e, boss.posX, boss.posZ, 0.4D, 0.95D);
 		}
 	}
@@ -480,7 +567,7 @@ public final class FireMoves {
 		if (b.returned != null && boss.getDistanceSq(b.x, b.y - 3.3D, b.z) < 7.0D){
 			brand = null;
 			show(FireShow.BRAND_END, b.x, b.y, b.z, 2);
-			sound("forge", 4.0F, 1.5F);
+			sound("melt", 5.0F, 1.0F);
 			boss.melt();
 			return;
 		}
@@ -523,6 +610,11 @@ public final class FireMoves {
 		rain--;
 		EntityLivingBase e = target != null ? target : boss.getAttackTarget();
 		double cx = e == null ? boss.posX : e.posX, cy = e == null ? boss.posY : e.posY, cz = e == null ? boss.posZ : e.posZ, a = boss.getRNG().nextDouble() * Math.PI * 2, r = rain % 3 == 0 ? 0 : 3.5D + (FireRules.RAIN_FIELD - 3.5D) * Math.sqrt(boss.getRNG().nextDouble());
+		// one of those that are meant for him falls where he will be
+		if (r == 0 && rain % 2 == 0 && e != null && e == watched){
+			cx += goesX * FireRules.RAIN_WARN;
+			cz += goesZ * FireRules.RAIN_WARN;
+		}
 		double[] p = within(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
 		Meteor m = new Meteor();
 		m.x = p[0];
@@ -532,6 +624,7 @@ public final class FireMoves {
 		m.pool = FireRules.POOL;
 		meteors.add(m);
 		show(FireShow.METEOR, m.x, m.y, m.z, FireRules.RAIN_WARN, FireRules.POOL);
+		boss.worldObj.playSoundEffect(m.x, m.y + 4, m.z, "arsmagica2:guardian.fire.falling", 1.6F, 0.92F + 0.16F * boss.getRNG().nextFloat());
 	}
 
 	private void meteors(){
@@ -555,12 +648,11 @@ public final class FireMoves {
 		if (tick == 1){
 			sunTurn = boss.getRNG().nextDouble() * Math.PI * 2;
 			show(FireShow.SUN, boss.posX, boss.posY, boss.posZ, sunTurn);
-			sound("sun", 6.0F, 1.0F);
 		}
 		if (tick == FireRules.SUN_PILLARS) sound("impact", 3.0F, 0.7F);
 		if (tick != FireRules.SUN_BURST) return;
 		show(FireShow.SUN_END, boss.posX, boss.posY, boss.posZ, 1);
-		sound("burst", 8.0F, 0.6F);
+		sound("sunburst", 9.0F, 1.0F);
 		wound(3, boss.posX, boss.posY, boss.posZ, 8.0D, 3.0D);
 		// under a low roof it hangs lower
 		double up = 3.0D;
@@ -663,7 +755,9 @@ public final class FireMoves {
 			// from the end that is nearer to him
 			if (Math.hypot(lane[2] - boss.posX, lane[3] - boss.posZ) < Math.hypot(lane[0] - boss.posX, lane[1] - boss.posZ)) lane = new double[]{lane[2], lane[3], lane[0], lane[1]};
 			great(FireShow.Great.FLIGHT, lane[0], lane[1], lane[2], lane[3], which == all - 1 ? 1 : 0);
-			sound("phoenix", 5.0F, 1.1F + 0.1F * which);
+			// he calls out the first time; after that one hears only the wings
+			if (which == 0) sound("phoenix", 6.0F, 1.1F);
+			sound("wings", 5.0F, 1.0F + 0.06F * which);
 		}
 		if (lane == null) return;
 		double[] was = {boss.posX, boss.posZ}, now;
@@ -677,7 +771,7 @@ public final class FireMoves {
 		if (at == 0) return;
 		boss.setPosition(now[0], ground(now[0], boss.posY, now[1]), now[1]);
 		boss.turnTo(lane[2] * 2 - lane[0], lane[3] * 2 - lane[1], 40);
-		if (at == FireRules.FLY_WARN) sound("whoosh", 7.0F, 0.6F);
+		if (at == FireRules.FLY_WARN) sound("crossing", 7.0F, 1.0F);
 		if (at < FireRules.FLY_WARN) return;
 		double dx = lane[2] - lane[0], dz = lane[3] - lane[1], length = Math.max(0.1D, Math.hypot(dx, dz));
 		dx /= length;
@@ -691,12 +785,7 @@ public final class FireMoves {
 		// nothing that stands in his way is left standing
 		wound(1, now[0], boss.posY + 4.4D, now[1], 4.0D, -1);
 		if (at % 2 == 0){
-			Meteor m = new Meteor();
-			m.x = now[0];
-			m.y = boss.posY;
-			m.z = now[1];
-			m.pool = 70;
-			meteors.add(m);
+			scorch(now[0], boss.posY, now[1], 70);
 		}
 	}
 
@@ -709,7 +798,6 @@ public final class FireMoves {
 		}
 		if (tick == 1){
 			great(FireShow.Great.NOVA);
-			sound("nova", 8.0F, 1.0F);
 		}
 		if (tick < FireRules.NOVA_PULL) return;
 		if (tick < FireRules.NOVA_BURST){
@@ -728,8 +816,7 @@ public final class FireMoves {
 		}
 		if (tick != FireRules.NOVA_BURST) return;
 		great(FireShow.Great.NOVA_END, 1);
-		sound("burst", 10.0F, 0.45F);
-		sound("eruption", 10.0F, 0.6F);
+		sound("supernova", 10.0F, 1.0F);
 		Vec3 centre = Vec3.createVectorHelper(boss.posX, boss.posY + 4.5D, boss.posZ);
 		List<double[]> walls = walls();
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, FireRules.NOVA_REACH, 20.0D)){

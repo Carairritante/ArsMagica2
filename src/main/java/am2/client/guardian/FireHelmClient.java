@@ -88,6 +88,12 @@ public final class FireHelmClient {
 	}
 
 	private static void flame(Tessellator t, double x, double y, double size, float[][] ink, double alpha, long frame){
+		if (ink.length > 1 && FireSheet.ready()){
+			FireInk fire = new FireInk(false, 16);
+			fire.flame(x, y + 1, 0, new double[]{1, 0, 0}, new double[]{0, -1, 0}, 4.2D * (0.5D + 0.5D * size), 20 * size, 0);
+			fire.draw(t, ink, alpha);
+			return;
+		}
 		double[] side = {1, 0, 0}, up = {0, -1, 0};
 		double lean = frame == 0 ? 0 : (GuardianShapes.hash(frame, 1, 71) - 0.5D) * 5;
 		for (int i = 0; i < ink.length; i++){

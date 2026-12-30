@@ -88,6 +88,68 @@ sound(G + 'dying', [
     S('rise/breath', -1, 0, cut=[0, 1.5], ends=5.2), S('fire/whoosh', -7, -3, reverse=True, cut=[.1, 1.2], fade_in=1, ends=5.2)],
       lufs=-6.5, seconds=5.25, space='hall', fade=0.05)
 
+# ---- each of these belongs to one thing alone, and the client stops the long ones when what they belong to is broken (FireSounds)
+# the star is let go: all of it at once, a hole in the air behind it, and what is left of the arena raining down
+sound(G + 'supernova', [
+    S('explosion/huge', -4, 1, .03, cut=[0, 3.2], fade_out=1.8), S('explosion/near', -8, 0, 0), S('thunder/crack', -4, -1, 0, seed=1, cut=[.12, 2.4], fade_out=1.6), S('explosion/far', -5, -1, .25, seed=1, cut=[0, 3], fade_out=2), S('fire/whoosh', -9, -1, .05),
+    S('fire/large', -3, -3, .3, cut=[3.6, 7.6], fade_in=.3, fade_out=3), S('rocket/launch', -6, -5, .2, cut=[.5, 3.6], fade_out=2.2), S('note/church_bell', -14, -9, .02, cut=[0, 3.5], fade_out=3), S('break/rock', -3, -8, 1.0, scatter=dict(rate=11, rate_to=2, dur=3.2, pitch=7, gain=8)), S('riser/swell', -6, -8, reverse=True, cut=[.2, 2.1], at=.1, fade_out=1), sub(70, 22, 2.6, 0)],
+      lufs=-5.5, seconds=5.6, space='cathedral', over=.5)
+# the little sun comes down: brighter and shorter
+sound(G + 'sunburst', [
+    S('explosion/huge', 1, 0, .02, cut=[0, 2.6], fade_out=1.5), S('explosion/near', -4, 0, 0), S('thunder/crack', 1, -2, 0, seed=2, cut=[.12, 1.8], fade_out=1.2), S('fire/whoosh', -3, 0, .02), S('glass/break', -7, -8, .04), S('fire/large', 2, -4, .2, cut=[4, 7.4], fade_out=2),
+    *chord('note/hand_bell', (-5, 2, 7), -12, .05, .03, cut=[0, 3], fade_out=2), S('break/rock', -2, -9, .7, scatter=dict(rate=9, rate_to=2, dur=2, pitch=6, gain=8)), sub(85, 28, 1.6, -1)],
+      lufs=-6, seconds=4.0, space='hall', over=.45)
+# a burning rock on its way: it lands at 1.3 s
+sound(G + 'falling', *[[
+    S('fire/whoosh', -5 + s, -1, reverse=True, cut=[.05, 1.3], fade_in=.8, ends=1.3), S('fire/large', 2 + s, -3, 0, cut=[3.8, 5.2], fade_in=.9, fade_out=.05), S('rocket/launch', 1 + s, -6, 0, cut=[.8, 2.2], fade_in=.9, fade_out=.05, glide=-7), S('whoosh/low', 2, -3, ends=1.3, cut=[.05, .9], fade_in=.5)] for s in (0, 2)],
+    lufs=-11, seconds=1.32, fade=.05)
+# the great bird beats its wings three times as it turns, and calls once
+sound(G + 'wings', [
+    S('wings/flap', -13, 0, .02, cut=[0, .3], events=dict(count=3, gap=.42, softer=-1.5)), S('whoosh_big/gust', -4, -2, 0, cut=[.2, 1.0], fade_out=.3, events=dict(count=3, gap=.42)), S('fire/whoosh', -1, -3, .02, cut=[.08, .6], fade_out=.2, events=dict(count=3, gap=.42)),
+    S('fire/large', 0, -7, 0, cut=[4, 5.6], fade_in=.2, fade_out=.4), S('crow/caw', -9, -8, .55, cut=[.05, .5], fade_out=.2, bend=[[0, 2], [.4, -3]])],
+      lufs=-9, seconds=1.6, space='hall')
+# it crosses the arena in .7 s, over the head of whoever stands there
+sound(G + 'crossing', [
+    S('rocket/launch', 0, -1, 0, cut=[.7, 2.4], fade_in=.25, fade_out=.9, glide=-10), S('fire/whoosh', -6, 0, .1, cut=[.05, 1.5], fade_out=.6), S('whoosh_big/gust', -7, -1, .08, cut=[.1, 1.3], fade_out=.5), S('parrot/squawk', -6, -5, .02, cut=[.55, 1.05], fade_out=.2, bend=[[0, 4], [.5, -7]]),
+    S('explosion/small', -8, -3, .12, events=dict(count=6, gap=.1, softer=1)), S('break/rock', -5, -7, .2, events=dict(count=6, gap=.1, softer=1)), S('fire/large', -1, -5, .4, cut=[3.8, 6], fade_in=.3, fade_out=1.4), sub(85, 34, .9, -4, .1)],
+      lufs=-7, seconds=2.4, space='hall')
+# his fire runs over the ground in a ring
+sound(G + 'ring', [
+    S('fire/whoosh', -3, 0, 0, cut=[.05, 1.6], fade_out=.8), S('fire/large', 1, -2, .05, cut=[4.2, 6], fade_in=.1, fade_out=1.2, glide=-5), S('whoosh/low', 0, -2, 0, cut=[.05, .9], fade_out=.4), S('explosion/near', -7, -5, 0), sub(90, 36, .7, -5)],
+      lufs=-9, seconds=1.9, space='hall')
+# his own brand on him: the armour runs down him
+sound(G + 'melt', [
+    S('anvil/strike', -7, 0, 0), S('hit/metal', -10, -2, .01), S('water/sizzle', -7, -1, .08, fade_out=.8), S('pan/sizzle', -5, -6, .15, cut=[.2, 1.8], fade_out=1.2), S('lion/roar', -5, -3, .08, seed=2, cut=[.08, 1.4], fade_out=.7), S('note/church_bell', -9, -7, 0, cut=[0, 2], fade_out=1.6), S('explosion/near', -6, -5, 0), sub(100, 38, .6, -5)],
+      lufs=-7.5, seconds=2.6, space='hall')
+# blue, he is born again: the coal cracks, and a bird cries out of the lion
+sound(G + 'reborn', [
+    S('lion/roar', -3, 0, .05, seed=1, cut=[.08, 1.7], fade_out=.7), S('parrot/squawk', -7, -3, .1, cut=[.55, 1.05], fade_out=.2, bend=[[0, 3], [.6, -3]]), S('elephant/trumpet', -2, -4, .08, seed=2, cut=[.02, 1.1], fade_out=.6), S('explosion/huge', -1, -1, 0, cut=[0, 2.6], fade_out=1.4), S('glass/break', -6, -6, 0),
+    S('fire/whoosh', 1, -1, 0), S('fire/large', 4, -3, .1, cut=[3.8, 7.4], fade_in=.2, fade_out=2.2), *chord('note/hand_bell', (-8, -1, 4, 11), -12, .1, .09, cut=[0, 4], fade_out=2.5), sub(90, 32, 1.1, -3)],
+      lufs=-6, seconds=4.2, space='hall', over=.35)
+# and in the end a star: a choir of metal under three throats
+sound(G + 'dawn', [
+    S('lion/roar', -8, 0, .05, seed=1, cut=[.08, 1.7], fade_out=.7), S('lion/roar', -2, -3, .07, seed=2, cut=[.08, 1.6], fade_out=.8), S('elephant/trumpet', -10, -3, .05, seed=2, cut=[.02, 1.1], fade_out=.6), S('explosion/huge', -4, 0, 0, cut=[0, 3], fade_out=1.6), S('thunder/crack', -3, -3, 0, seed=1, cut=[.12, 2.2], fade_out=1.4),
+    S('fire/whoosh', -6, -1, 0), S('fire/large', 1, -4, .1, cut=[3.6, 7.8], fade_in=.2, fade_out=3), *chord('note/singing_bowl', (-12, -5, 4), -8, .05, .12, cut=[0, 4], fade_out=3), S('note/church_bell', -12, -7, 0, cut=[0, 4], fade_out=3), sub(75, 26, 1.8, -1)],
+      lufs=-5.5, seconds=5.2, space='cathedral', over=.4)
+# put out: the stone ticks as it cools, and a heart under it comes back, faster and faster, until 5.4 s
+sound(G + 'ember', [
+    S('water/sizzle', -10, -4, 0, fade_out=1), S('pan/sizzle', -12, -9, .3, cut=[.2, 2.2], fade_out=1.8), S('break/rock', 3, -12, .5, scatter=dict(rate=4, rate_to=2, dur=3.6, pitch=8, gain=8)), S('heart/beat', -4, 0, .6, cut=[0, .32], events=dict(count=11, gap=.8, faster=.88, softer=-1.4)),
+    S('fire/camp', 0, -6, 1.6, cut=[6, 9.8], fade_in=2.4, fade_out=.05), S('fire/whoosh', -5, -2, reverse=True, cut=[.1, 1.3], fade_in=1, ends=5.45), S('lion/roar', -9, -9, cut=[.2, .9], fade_in=.6, ends=5.4)],
+      lufs=-11, seconds=5.5, space='hall', fade=.05)
+# the great burst he dies in, and the bird that leaves him
+sound(G + 'farewell', [
+    S('explosion/huge', -2, 0, 0, cut=[0, 3], fade_out=1.6), S('explosion/near', -5, 0, 0), S('thunder/crack', -2, -4, 0, seed=1, cut=[.12, 2.2], fade_out=1.4), S('fire/whoosh', -5, 0, .02), S('parrot/squawk', -5, -1, .5, cut=[.55, 1.05], fade_out=.2, bend=[[0, 4], [.6, -4]]), S('elephant/trumpet', 2, -5, .55, seed=2, cut=[.05, 1.0], fade_out=.6),
+    S('wings/flap', -12, -4, .9, cut=[0, .3], events=dict(count=6, gap=.5, softer=1.5)), S('fire/large', 1, -5, .3, cut=[3.8, 7.6], fade_in=.3, fade_out=3), *chord('note/hand_bell', (-12, -5, 4), -9, .5, .2, cut=[0, 4], fade_out=3), sub(80, 28, 1.6, -2)],
+      lufs=-6, seconds=6.0, space='cathedral', over=.4)
+# he burns, for as long as he does
+sound(G + 'burning', [
+    S('fire/large', -3, 0, 0, cut=[2.4, 8.6]), S('fire/camp', -2, -4, 0, cut=[5, 11.5]), S('cat/purr', -10, -7, 0, cut=[0, 1.4], events=dict(count=3, gap=1.9))],
+      lufs=-16, seconds=4.6, loop=1.2)
+# the brand on its way: a coin that spins
+sound(G + 'brand', [
+    S('note/singing_bowl', -5, -3, 0, cut=[0, 3], fade_in=.2), S('fire/large', 5, -1, 0, cut=[4, 7.5]), S('whoosh_big/gust', 5, -3, 0, cut=[.2, .5], fade_in=.1, fade_out=.1, events=dict(count=14, gap=.18))],
+      lufs=-13, seconds=1.8, loop=.7)
+
 sound(M + 'idle',
       [S('lion/roar', -9, 0, 0, seed=1, cut=[.5, 1.4], fade_in=.25, fade_out=.5), S('cat/purr', -8, -5, 0, cut=[0, 1.4], fade_out=.6), S('fire/large', 0, -7, 0, cut=[3.9, 6], fade_in=.3, fade_out=1)],
       [S('bear/growl', -7, 0, 0, cut=[2.9, 3.9], fade_in=.2, fade_out=.5), S('fire/whoosh', -8, -6, .1, cut=[.05, 1.1], fade_out=.6), S('fire/camp', 0, -8, 0, cut=[9, 11], fade_out=.8)],
