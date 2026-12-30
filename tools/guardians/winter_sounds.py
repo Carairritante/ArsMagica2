@@ -51,6 +51,55 @@ sound(G + 'dying', [
     S('ice/crack', -1, -4, 2.4, seed=1, cut=[.1, .7], fade_out=.1, events=dict(count=9, gap=.45, faster=.86, softer=1)), S('cymbal/reverse', -4, -6, cut=[.5, 1.5], ends=4.8), S('glass/break', -7, 2, 4.8), S('explosion/huge', -3, 0, 4.8, cut=[0, 3], fade_out=1.8), S('ice/crack', -6, 1, 4.82), S('break/glass', -3, -2, 4.85), S('glass/clink', 4, -13, 5.1, scatter=dict(rate=9, rate_to=2, dur=2.4, pitch=7, gain=9)), S('wind/gale', 0, -6, 5, cut=[1.6, 5], fade_in=.3, fade_out=2.4)],
       lufs=-7, seconds=8.3, space='cathedral', over=.4)
 
+# ---- what only the end of the fight has. The storm and the titan gather until 1.75 s, and are there
+sound(G + 'blizzard', [
+    S('wind/gale', -3, -5, 0, cut=[14.6, 16.4], fade_in=1.4, fade_out=.05), S('riser/tension', -5, -10, cut=[1, 2.8], ends=1.75), S('ice/crack', -3, -9, .2, cut=[0, .6], fade_out=.2, events=dict(count=6, gap=.36, faster=.86, softer=-1.5)), S('bear/growl', -8, -3, .2, cut=[2.8, 3.9], fade_in=.4, fade_out=.1),
+    S('explosion/near', -5, 0, 1.75), S('bear/growl', -4, 1, 1.78, cut=[2.7, 4.3], fade_in=.03, fade_out=.8), S('wolf/howl', -8, -2, 1.85, cut=[.5, 1.9], fade_in=.1, fade_out=.8), S('glass/break', -6, -4, 1.75), S('wind/gale', 1, -2, 1.75, cut=[1.6, 5.6], fade_in=.1, fade_out=2.2), S('hail/roof', -4, -9, 1.9, cut=[4, 7], fade_out=1.5), sub(85, 30, 1.2, -3, 1.75)],
+      lufs=-7, seconds=5.2, space='hall', over=.35)
+sound(G + 'titan', [
+    S('rumble/quake', -4, -7, 0, cut=[0, 1.4], fade_in=1, fade_out=.05), S('riser/shepard', -10, -9, cut=[1.6, 3.6], ends=1.75), S('ice/crack', -8, -9, .15, seed=1, cut=[.05, .9], fade_out=.2, events=dict(count=7, gap=.34, faster=.82, softer=-1.5)), S('tree/fall', -9, -9, .1, cut=[.1, .8], fade_out=.3),
+    S('explosion/huge', -5, 1, 1.75, fade_out=1.5), S('bear/growl', -9, 2, 1.78, cut=[2.7, 4.5], fade_in=.03, fade_out=.9), S('elephant/trumpet', -14, 0, 1.8, cut=[.1, 1.1], fade_out=.6, lowpass=3000), S('lion/roar', -12, 0, 1.8, seed=2, cut=[.08, 1.7], fade_out=.8), S('braam/hit', -3, -7, 1.75, fade_out=1.5), S('break/glass', -7, -2, 1.77), S('pad/glass', 0, -9, 2.2, cut=[.2, 4], fade_out=2), sub(70, 26, 1.8, -2, 1.75)],
+      lufs=-6.5, seconds=6.2, space='cathedral', over=.45)
+# the ground strains for 1.25 s, and then a ring of it breaks and runs away
+sound(G + 'glacier', [
+    S('rumble/quake', -2, 0, 0, cut=[0, 1.4], fade_in=.7, fade_out=.04), S('ice/crack', -10, 0, .1, seed=1, cut=[.05, .9], fade_out=.2, events=dict(count=5, gap=.3, faster=.8, softer=-1.5)), S('tree/fall', -5, -5, 0, cut=[.1, .9], fade_out=.2), S('bear/growl', -6, -3, .1, cut=[2.8, 3.7], fade_in=.4, fade_out=.04), S('whoosh_big/reverse', -2, -2, cut=[.1, .9], ends=1.25)],
+      lufs=-9, seconds=1.27, space='hall', fade=.04, over=.45)
+sound(G + 'wave', *[[
+    S('explosion/near', -7 - s, 5, 0, fade_out=1), S('ice/crack', -8, 5, 0, cut=[0, .6], fade_out=.2), S('ice/crack', -4 + s, 0, .12, cut=[0, .5], fade_out=.2, seed=s, events=dict(count=14, gap=.13, loose=.3, softer=1)), S('break/rock', -8, -1, .05, seed=s, events=dict(count=8, gap=.2, loose=.4, softer=1.3)), S('glass/break', -6, -6, .1, events=dict(count=6, gap=.27, loose=.5, softer=1.5)), S('waves/rocks', 0, -5, 0, cut=[.8, 3.2], fade_in=.05, fade_out=1.6), sub(75, 28, 1.0, 3)] for s in (0, 2)],
+      lufs=-7.5, seconds=2.4, space='hall', over=.45)
+# all the cold there is goes up into one thing: it is whole at 4.55 s, and falls
+sound(G + 'moon', [
+    S('wind/gale', -5, -2, 0, cut=[14, 17.2], fade_in=3, fade_out=.05), S('riser/shepard', -6, -4, cut=[.2, 3.6], ends=4.55), S('pad/glass', -5, -9, .3, cut=[0, 3.0], fade_in=2, fade_out=.3), S('note/singing_bowl', -7, -16, .7, cut=[0, 2.5], fade_in=.3, fade_out=.5), S('note/singing_bowl', -2, -13, 2.4, cut=[0, 1.9], fade_out=.1),
+    S('ice/crack', -5, -8, .7, cut=[0, .6], fade_out=.2, events=dict(count=12, gap=.36, faster=.96, softer=-.7)), S('rumble/quake', -5, -3, 2.0, cut=[0, 1.9], fade_in=1.2, fade_out=.05), S('glass/clink', 3, -14, .6, scatter=dict(rate=2, rate_to=10, dur=3.8, pitch=7, gain=8))],
+      lufs=-9, seconds=4.6, space='cathedral', fade=.05)
+sound(G + 'moonfall', [
+    S('pass/jet', -4, -8, 0, cut=[.2, .85], fade_in=.4, fade_out=.03), S('fall/air', -5, -9, 0, cut=[0, .55], fade_in=.3, fade_out=.03), S('whoosh_big/reverse', -1, -7, cut=[0, .9], ends=.77), S('bear/growl', -9, -10, 0, cut=[3.0, 3.5], fade_out=.05),
+    S('explosion/huge', -7, 5, .8, fade_out=1.5), S('explosion/far', -4, 0, .8, fade_out=1.5), S('thunder/crack', -5, -4, .78, cut=[.15, 2.8], fade_out=1.5), S('ice/crack', -10, 2, .8, cut=[0, .8]), S('break/rock', -9, 0, .9, events=dict(count=9, gap=.24, loose=.6, softer=1)), S('break/glass', -6, -1, .82, events=dict(count=3, gap=.5, softer=3)), S('glass/clink', 0, -12, 1.4, scatter=dict(rate=12, rate_to=2, dur=2.8, pitch=8, gain=9)), sub(62, 24, 2.2, 0, .8)],
+      lufs=-5.5, seconds=5.4, space='cathedral', over=.5)
+sound(G + 'moonbreak', [
+    S('fire/whoosh', -4, -2, 0), S('ice/crack', -6, 1, 0, cut=[0, .8]), S('explosion/near', -4, -1, .05), S('glass/break', -8, 1, .05), S('break/glass', -4, 0, .08, events=dict(count=4, gap=.3, softer=2.5)), S('glass/clink', 2, -8, .2, scatter=dict(rate=22, rate_to=3, dur=2.4, pitch=9, gain=9)), S('ice/cubes', -5, -3, .5, cut=[0, 1], fade_out=.4), S('water/sizzle', -5, -7, .2, fade_out=1), S('power_down/synth', -7, -12, .1)],
+      lufs=-7, seconds=3.4, space='cathedral')
+# a fist out of the clouds: heard for 1.1 s, and then there
+sound(G + 'comet', [
+    S('pass/jet', -1, 0, 0, cut=[0, 1.1], fade_in=1, fade_out=.03), S('fall/air', -2, -3, .1, cut=[0, .95], fade_in=.8, fade_out=.03), S('whoosh_big/reverse', 0, 0, cut=[0, .9], ends=1.08), S('wind/gale', 5, -5, 0, cut=[14.5, 15.9], fade_in=.6, fade_out=.03), S('ice/crack', 0, -8, .2, cut=[0, .4], events=dict(count=4, gap=.22, softer=-2))],
+      lufs=-10, seconds=1.1, fade=.03)
+sound(G + 'hammer', *[[
+    S('explosion/near', -8 + s, 1, 0, fade_out=1), S('explosion/small', -9, 0, 0), S('ice/crack', -9, 1, 0, seed=s, cut=[0, .8]), S('hit/metal', -12, -5, 0), S('break/rock', -8, -4, .04, seed=s, events=dict(count=6, gap=.17, loose=.6, softer=2)), S('glass/break', -7, -3, .02), S('ice/cubes', -7, -5, .25, cut=[0, .9], fade_out=.4), sub(78, 28, 1.0, 0)] for s in (0, 2)],
+      lufs=-7, seconds=1.9, space='hall', over=.5)
+sound(G + 'icicle', *[[
+    S('swish/zing', 1 - s, -4, 0, cut=[0, .3], fade_out=.1), S('ice/crack', -2 - s, 0, .06, cut=[0, .45], fade_out=.15, seed=0 if s < 4 else 2), S('glass/break', -3 - s, -3, .06), S('punch/body', -7, -2, .06, seed=s), S('ice/cubes', -2 - s, -9, .2, cut=[0, .4], fade_out=.2)] for s in (0, 2, 4)],
+      lufs=-11, seconds=.85)
+sound(G + 'call', [
+    S('wind/gale', 4, 0, 0, cut=[14.6, 16.2], fade_in=.6, fade_out=.05), S('swell/cymbal', 4, -5, cut=[3, 4.7], ends=.95), S('ice/crack', 1, -2, .1, cut=[0, .4], fade_out=.1, events=dict(count=7, gap=.18, faster=.85, softer=-1)), S('wolf/howl', -5, -12, 0, cut=[.5, 1.2], fade_in=.2, fade_out=.1)],
+      lufs=-11, seconds=1.0, fade=.05)
+# close: the arms go up and freeze thick, 0.85 s; and what a fist drags over the ice
+sound(G + 'raise', [
+    S('bear/growl', -5, 0, 0, cut=[2.7, 3.35], fade_in=.1, fade_out=.05), S('ice/crack', -4, -1, .05, cut=[0, .5], fade_out=.1, events=dict(count=5, gap=.19, faster=.86, softer=-1)), S('whoosh_fast/reverse', -5, -2, ends=.84), S('step/snow', -7, -3, 0)],
+      lufs=-11, seconds=.86, fade=.04)
+sound(G + 'chain', [
+    S('chain/rattle', -5, 0, 0, seed=1), S('chain/rattle', -8, -2, .5), S('step/snow', -7, -2, 0, scatter=dict(rate=14, rate_to=10, dur=1.8, pitch=4, gain=8)), S('ice/crack', -2, -7, .2, cut=[0, .4], events=dict(count=4, gap=.4)), S('wind/window', 1, -8, 0, cut=[1, 3], fade_out=.6)],
+      lufs=-12, seconds=2.1)
+
 sound(M + 'idle',
       [S('bear/growl', -9, 0, 0, cut=[2.7, 3.7], fade_in=.3, fade_out=.6), S('wind/window', 0, -6, 0, cut=[1.1, 3], fade_in=.4, fade_out=.8)],
       [S('wolf/howl', -14, 0, 0, cut=[.5, 1.3], fade_in=.3, fade_out=.8, lowpass=2600), S('ice/crack', -6, -6, .3, seed=1, cut=[.1, .9]), S('wind/gale', 2, -7, 0, cut=[1.6, 3.6], fade_in=.3, fade_out=.8)],
