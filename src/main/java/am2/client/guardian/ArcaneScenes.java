@@ -97,6 +97,24 @@ final class ArcaneScenes {
 
 	// ---------------------------------------------------------------- pages and splinters
 
+	/** A band of light that is strongest along its middle and nothing at its rims. Inside a batch of quads. */
+	private static void soft(Tessellator t, double[] a, double[] b, double halfA, double halfB, float[] tint, double white, double alphaA, double alphaB){
+		double[] s = GuardianShapes.unit(GuardianShapes.cross(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, a));
+		for (int side = -1; side <= 1; side += 2){
+			GuardianDraw.colour(t, tint, white, alphaA);
+			t.addVertex(a[0], a[1], a[2]);
+			GuardianDraw.colour(t, tint, white, 0);
+			t.addVertex(a[0] + s[0] * halfA * side, a[1] + s[1] * halfA * side, a[2] + s[2] * halfA * side);
+			t.addVertex(b[0] + s[0] * halfB * side, b[1] + s[1] * halfB * side, b[2] + s[2] * halfB * side);
+			GuardianDraw.colour(t, tint, white, alphaB);
+			t.addVertex(b[0], b[1], b[2]);
+		}
+	}
+
+	private static double[] between(double[] a, double[] b, double k){
+		return new double[]{GuardianShapes.lerp(a[0], b[0], k), GuardianShapes.lerp(a[1], b[1], k), GuardianShapes.lerp(a[2], b[2], k)};
+	}
+
 	/** Loose pages in the air. They are thrown, or drawn to a point, and flutter. */
 	static final class Pages extends EarthScenes.Scene {
 		private final List<double[]> sheets = new ArrayList<double[]>();
@@ -408,6 +426,8 @@ final class ArcaneScenes {
 	private static void spear(Tessellator t, double[] tip, double[] d, double length, double half, float[] tint, double alpha){
 		double[] neck = {tip[0] - d[0] * half * 5, tip[1] - d[1] * half * 5, tip[2] - d[2] * half * 5}, tail = {tip[0] - d[0] * length, tip[1] - d[1] * length, tip[2] - d[2] * length};
 		t.startDrawingQuads();
+		soft(t, tail, neck, half, half * 5, tint, 0, 0, 0.6D * alpha);
+		soft(t, neck, new double[]{tip[0] + d[0] * half * 2, tip[1] + d[1] * half * 2, tip[2] + d[2] * half * 2}, half * 5, half * 2, tint, 0, 0.6D * alpha, 0);
 		GuardianDraw.colour(t, tint, 0.0D, 0.45D * alpha);
 		GuardianDraw.line(t, tail, neck, 0, half * 2.6D);
 		GuardianDraw.line(t, neck, tip, half * 2.6D, 0);
@@ -492,6 +512,14 @@ final class ArcaneScenes {
 		private final int number;
 		private final double[] ground;
 		private boolean cut;
+		private double gone = -1;
+
+		/** It will not fall after all. */
+		void out(){
+			if (cut || gone >= 0) return;
+			gone = age();
+			life = gone + 0.2D;
+		}
 
 		Cut(World world, double x, double y, double z, double dx, double dz, double wait, int number, float[] tint){
 			this.x = x;
@@ -514,7 +542,7 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
-			if (cut || age() < wait) return;
+			if (cut || gone >= 0 || age() < wait) return;
 			cut = true;
 			double near = EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 40);
 			GuardianScreen.hit(x, y + 1, z, 0.62D * near, tint);
@@ -538,6 +566,7 @@ final class ArcaneScenes {
 		@Override
 		void marks(Tessellator t, double[] cam){
 			double since = age() - wait;
+			if (gone >= 0) return;
 			if (since < 0){
 				GL11.glColor4f(INK[0], INK[1], INK[2], 0.55F);
 				strip(t, cam, 0.62D, ArcaneRules.CUT_HALF * GuardianShapes.easeOut(age() / 0.28D), 0);
@@ -547,18 +576,20 @@ final class ArcaneScenes {
 			GL11.glColor4f(0.02F, 0, 0.04F, 0.95F);
 			strip(t, cam, 0.30D * (1 - GuardianShapes.smooth(since / 1.4D)), ArcaneRules.CUT_HALF, 0.004D);
 			// ink: the blade is black before it is light
-			if (since < 0.16D) blade(t, cam, 1.0D, GuardianShapes.easeOut(since / 0.05D), INK, 0, 0.96D * (1 - since / 0.16D));
+			if (since < 0.2D) blade(t, cam, 1.7D, since, INK, 0, 0.9D * (1 - since / 0.2D), 0);
 		}
 
-		/** An upright crescent as long as the line. */
-		private void blade(Tessellator t, double[] cam, double wide, double k, float[] tint, double white, double alpha){
+		/** An upright crescent that runs along the line: its head leaves first, and its tail comes after it. Bright at its edge. */
+		private void blade(Tessellator t, double[] cam, double wide, double since, float[] tint, double white, double alpha, double low){
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
-			GuardianDraw.colour(t, tint, white, alpha);
-			int n = 32;
+			double head = GuardianShapes.easeOut(since / 0.09D), tail = GuardianShapes.smooth((since - 0.07D) / 0.34D), way = number % 2 == 0 ? 1 : -1;
+			int n = 40;
 			for (int i = 0; i <= n; i++){
-				double p = i / (double)n * 2 - 1, g = p * ArcaneRules.CUT_HALF * k, high = 4.6D * Math.sqrt(Math.max(0, 1 - p * p)), thick = wide * (0.35D + 0.65D * (1 - p * p));
+				double q = i / (double)n, p = way * (GuardianShapes.lerp(tail, head, q) * 2 - 1), g = p * ArcaneRules.CUT_HALF, high = 4.8D * Math.sqrt(Math.max(0, 1 - p * p)), taper = Math.sin(Math.PI * q), thick = wide * taper, seen = Math.min(1, taper * 3);
 				double px = x + dx * g - cam[0], pz = z + dz * g - cam[2], py = y - cam[1];
+				GuardianDraw.colour(t, tint, white, low * seen);
 				t.addVertex(px, py + Math.max(-0.2D, high - thick * 1.5D) - 0.2D, pz);
+				GuardianDraw.colour(t, tint, white, alpha * seen);
 				t.addVertex(px, py + high, pz);
 			}
 			t.draw();
@@ -566,7 +597,7 @@ final class ArcaneScenes {
 
 		@Override
 		void seals(Tessellator t, double[] cam){
-			double age = age(), a = age < wait ? GuardianShapes.clamp(age / 0.15D) : 1 - (age - wait) / 0.12D;
+			double age = age(), a = gone >= 0 ? 1 - (age - gone) / 0.2D : age < wait ? GuardianShapes.clamp(age / 0.15D) : 1 - (age - wait) / 0.12D;
 			if (a <= 0) return;
 			bind(LETTERS);
 			t.startDrawingQuads();
@@ -588,6 +619,7 @@ final class ArcaneScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double age = age(), since = age - wait;
+			if (gone >= 0) return;
 			if (since < 0){
 				double k = age / wait, reach = ArcaneRules.CUT_HALF * GuardianShapes.easeOut(age / 0.28D);
 				// the two edges close on the line as its time runs out
@@ -597,10 +629,10 @@ final class ArcaneScenes {
 				strip(t, cam, 0.05D + 0.03D * k, reach, 0.02D);
 				return;
 			}
-			double k = since / 0.42D;
-			if (k < 1){
-				blade(t, cam, 1.15D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.1D, 0.85D * (1 - k));
-				blade(t, cam, 0.36D * (1 - k), GuardianShapes.easeOut(since / 0.06D), tint, 0.95D, 1 - k);
+			if (since < 0.41D){
+				blade(t, cam, 2.6D, since, tint, 0, 0.75D, 0);
+				blade(t, cam, 1.1D, since, tint, 0.45D, 0.9D, 0);
+				blade(t, cam, 0.15D, since, tint, 1, 1, 0.2D);
 			}
 			double heat = 1 - since / 1.3D;
 			if (heat <= 0) return;
@@ -617,6 +649,7 @@ final class ArcaneScenes {
 	static final class Counter extends EarthScenes.Scene {
 		private final int boss;
 		private double closed = -1;
+		private final ArcaneSound hum;
 
 		Counter(int boss, double x, double y, double z, float[] tint){
 			this.boss = boss;
@@ -625,6 +658,7 @@ final class ArcaneScenes {
 			this.z = z;
 			this.tint = tint;
 			life = ArcaneRules.COUNTER_END / 20.0D + 0.3D;
+			hum = ArcaneSound.play("counter", boss, x, y, z, 3.0F, 1.0F, false);
 		}
 
 		@Override
@@ -651,6 +685,7 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
+			if (closed >= 0 && age() >= closed) hum.fade();
 			if (closed >= 0) return;
 			double[] p = place()[0];
 			for (int i = GuardianBits.many(3); i > 0; i--) GuardianBits.inward(p[0], p[1], p[2], 5, 0.5D, 0.05D, i == 1 ? ArcaneBody.PALE : tint);
@@ -714,8 +749,9 @@ final class ArcaneScenes {
 			double k = age() / 0.55D;
 			if (b == null || k >= 1) return;
 			double[] me = at(b), a = {x - cam[0], y + 1.1D - cam[1], z - cam[2]}, c = {me[0] - cam[0], me[1] + 2.5D - cam[1], me[2] - cam[2]};
-			double head = GuardianShapes.easeOut(k * 1.6D), tail = GuardianShapes.easeIn(k);
+			double head = GuardianShapes.easeOut(k * 3.5D), tail = GuardianShapes.easeIn((k - 0.35D) / 0.65D);
 			t.startDrawingQuads();
+			soft(t, between(a, c, tail), between(a, c, head), 0.55D, 0.95D, tint, 0.2D, 0.35D, 0.75D);
 			for (int n = 0; n < 4; n++){
 				double[] before = null;
 				for (int i = 0; i <= 14; i++){
@@ -723,7 +759,7 @@ final class ArcaneScenes {
 					double[] now = {GuardianShapes.lerp(a[0], c[0], p) + jx, GuardianShapes.lerp(a[1], c[1], p) + jy, GuardianShapes.lerp(a[2], c[2], p) + jz};
 					if (before != null){
 						GuardianDraw.colour(t, tint, n == 0 ? 0.9D : 0.2D, 1 - k);
-						GuardianDraw.line(t, before, now, n == 0 ? 0.05D : 0.09D, n == 0 ? 0.05D : 0.09D);
+						GuardianDraw.line(t, before, now, n == 0 ? 0.07D : 0.10D, n == 0 ? 0.07D : 0.10D);
 					}
 					before = now;
 				}
@@ -800,6 +836,14 @@ final class ArcaneScenes {
 	static final class Strike extends EarthScenes.Scene {
 		private final double radius, wait;
 		private boolean burst;
+		private double gone = -1;
+
+		/** It will not burst after all. */
+		void out(){
+			if (burst || gone >= 0) return;
+			gone = age();
+			life = gone + 0.25D;
+		}
 
 		Strike(double x, double y, double z, double radius, double wait, float[] tint){
 			this.x = x;
@@ -818,7 +862,7 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
-			if (burst || age() < wait) return;
+			if (burst || gone >= 0 || age() < wait) return;
 			burst = true;
 			GuardianScreen.hit(x, y + 1, z, 0.34D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 18), tint);
 			for (int i = GuardianBits.many(22); i > 0; i--){
@@ -829,7 +873,7 @@ final class ArcaneScenes {
 
 		@Override
 		void marks(Tessellator t, double[] cam){
-			if (age() > wait) return;
+			if (gone >= 0 || age() > wait) return;
 			t.startDrawing(GL11.GL_TRIANGLE_FAN);
 			GuardianDraw.colour(t, INK, 0, 0.5D * GuardianShapes.clamp(age() / 0.2D));
 			t.addVertex(x - cam[0], y + 0.035D - cam[1], z - cam[2]);
@@ -839,7 +883,7 @@ final class ArcaneScenes {
 
 		@Override
 		void seals(Tessellator t, double[] cam){
-			double k = age() / wait, out = (age() - wait) / 0.3D;
+			double k = age() / wait, out = gone >= 0 ? (age() - gone) / 0.25D : (age() - wait) / 0.3D;
 			if (out >= 1) return;
 			bind(SEAL);
 			seal(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], X, Z, radius * 1.06D * GuardianShapes.overshoot(age() / 0.2D) * (out > 0 ? 1 + 0.4D * out : 1), age() * (1 + 3 * k), tint, 0.15D + 0.4D * GuardianShapes.clamp(k), out > 0 ? 1 - out : 0.9D);
@@ -848,6 +892,7 @@ final class ArcaneScenes {
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
+			if (gone >= 0) return;
 			double k = age() / wait, cx = x - cam[0], cy = y + 0.06D - cam[1], cz = z - cam[2];
 			if (k < 1){
 				double r = radius * (2.1D - 1.1D * k);
@@ -860,9 +905,10 @@ final class ArcaneScenes {
 			GuardianDraw.wall(t, cx, cy, cz, radius * (0.9D - 0.4D * o), radius * (0.7D - 0.4D * o), 6.5D * GuardianShapes.easeOut(o * 2), tint, 0.3D, 0.9D * (1 - o), frame());
 			t.startDrawingQuads();
 			for (int i = 0; i < 2; i++){
-				double w = radius * (i == 0 ? 0.55D : 0.24D) * (1 - o);
-				GuardianDraw.colour(t, tint, i == 0 ? 0.1D : 0.95D, (i == 0 ? 0.6D : 1) * (1 - o));
-				GuardianDraw.line(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 9 * GuardianShapes.easeOut(o * 2), cz}, w, 0);
+				double w = radius * (i == 0 ? 0.95D : 0.42D) * (1 - o), top = 11 * GuardianShapes.easeOut(o * 2.5D);
+				double[] foot = {cx, cy, cz}, waist = {cx, cy + top * 0.3D, cz}, tip = {cx, cy + top, cz};
+				soft(t, foot, waist, w * 1.15D, w, tint, i == 0 ? 0.1D : 1, (i == 0 ? 0.8D : 1) * (1 - o), (i == 0 ? 0.8D : 1) * (1 - o));
+				soft(t, waist, tip, w, w * 0.2D, tint, i == 0 ? 0.1D : 1, (i == 0 ? 0.8D : 1) * (1 - o), 0);
 			}
 			t.draw();
 		}
@@ -874,6 +920,7 @@ final class ArcaneScenes {
 	static final class Domain extends EarthScenes.Scene {
 		private final int boss;
 		private double alone;
+		private final ArcaneSound hum;
 		private final double radius;
 		private final List<double[]> floor = new ArrayList<double[]>();
 		private final GuardianRock.Look shelf = new GuardianRock.Look(), wood = new GuardianRock.Look();
@@ -886,8 +933,10 @@ final class ArcaneScenes {
 			this.z = z;
 			this.radius = radius;
 			this.tint = tint;
-			life = last + 1.0D;
-			ending = last;
+			// the server says when it is over; this is for when it does not
+			life = last + 1.5D;
+			ending = last + 0.6D;
+			hum = ArcaneSound.play("library", 0, x, y + 4, z, 2.5F, 1.0F, true);
 			shelf.block = Blocks.bookshelf;
 			wood.block = Blocks.planks;
 			wood.meta = 5;
@@ -907,6 +956,7 @@ final class ArcaneScenes {
 			if (age() > ending) return;
 			ending = age();
 			life = age() + 0.9D;
+			hum.fade();
 			double inside = EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 48);
 			for (int i = 0; i < 3; i++) EarthEffects.add(new Shards(x, y + 1, z, radius * (0.95D - 0.2D * i), 90, i == 0 ? 6 : 3, 1.1D, 1.5D, i == 0 ? tint : ArcaneBody.PALE));
 			EarthEffects.add(Pages.thrown(x, y + 7, z, 70, 14, 2, 4.0D, tint));
@@ -928,6 +978,7 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
+			if (age() > ending) hum.fade();
 			// he was taken away in the middle of it: his library goes too
 			if (ArcaneScenes.boss(boss) != null) alone = age();
 			else if (age() - alone > 1.5D) shatter();
@@ -1014,8 +1065,11 @@ final class ArcaneScenes {
 			t.startDrawingQuads();
 			for (int i = GuardianBits.many(90); i > 0; i--){
 				double up = (h(8, i, 1) + age() * 0.03D * (1 + h(8, i, 2))) % 1.0D, a = h(8, i, 3) * Math.PI * 2 + age() * 0.08D, r = radius * (0.45D + 0.45D * h(8, i, 4));
-				GuardianDraw.colour(t, i % 4 == 0 ? GuardianDraw.GOLD : i % 2 == 0 ? ArcaneBody.PALE : tint, 0.2D, 0.75D * f * k * Math.sin(Math.PI * up));
-				letter(t, view, cx + Math.cos(a) * r, cy + 0.5D + 13 * up, cz + Math.sin(a) * r, 0.2D + 0.2D * h(8, i, 5), i);
+				double lx = cx + Math.cos(a) * r, ly = cy + 0.5D + 13 * up, lz = cz + Math.sin(a) * r, far = GuardianShapes.clamp((Math.sqrt(lx * lx + ly * ly + lz * lz) - 3.5D) / 4);
+				// not in the face of whoever looks
+				if (far <= 0) continue;
+				GuardianDraw.colour(t, i % 4 == 0 ? GuardianDraw.GOLD : i % 2 == 0 ? ArcaneBody.PALE : tint, 0.2D, 0.75D * f * k * far * Math.sin(Math.PI * up));
+				letter(t, view, lx, ly, lz, 0.2D + 0.2D * h(8, i, 5), i);
 			}
 			t.draw();
 			bind(GuardianDraw.SEAL);
@@ -1074,6 +1128,10 @@ final class ArcaneScenes {
 		private double[] was, now;
 		private double told, ended = -1;
 		private boolean burns, loosed;
+		private ArcaneSound hum;
+		private final double feet;
+		/** Where it met something: x, y, z, when. */
+		private final List<double[]> burnt = new ArrayList<double[]>();
 
 		Beam(int boss, double x, double y, double z, float[] tint){
 			this.boss = boss;
@@ -1082,6 +1140,9 @@ final class ArcaneScenes {
 			this.z = z;
 			this.tint = tint;
 			life = ArcaneRules.BEAM_END / 20.0D + 0.5D;
+			feet = y;
+			// its sounds are played here, for they stop when it is broken; it swells for 2.4 s, and fires a little sooner
+			hum = ArcaneSound.play("gather", boss, x, y, z, 4.0F, 1.12F, false);
 		}
 
 		@Override
@@ -1099,6 +1160,7 @@ final class ArcaneScenes {
 			z = v[2];
 			if (v[7] > 0 && !loosed){
 				loosed = true;
+				hum = ArcaneSound.play("beam", boss, v[0], v[1], v[2], 6.0F, 1.0F, false);
 				GuardianScreen.hit(v[0], v[1], v[2], 0.9D * EarthEffects.felt(Minecraft.getMinecraft(), v[0], v[1], v[2], 48), tint);
 				EarthEffects.add(new EarthScenes.Shout(v[0], v[1], v[2], tint, 0.6D));
 			}
@@ -1107,6 +1169,11 @@ final class ArcaneScenes {
 
 		void end(){
 			if (ended < 0) ended = age();
+		}
+
+		/** How thick its heart is there. */
+		private double heart(double g){
+			return 0.62D + 0.13D * Math.sin(g * 1.9D - age() * 42) + 0.10D * Math.sin(g * 0.7D - age() * 27 + 2);
 		}
 
 		private double[] current(){
@@ -1123,6 +1190,7 @@ final class ArcaneScenes {
 
 		@Override
 		void tick(World world){
+			if (strength() < 1) hum.fade();
 			if (now == null || ended >= 0) return;
 			double[] c = current();
 			if (!burns){
@@ -1130,6 +1198,7 @@ final class ArcaneScenes {
 				return;
 			}
 			double[] e = {c[0] + c[3] * c[6], c[1] + c[4] * c[6], c[2] + c[5] * c[6]};
+			if (c[6] < ArcaneRules.BEAM_LENGTH - 0.5D) burnt.add(new double[]{e[0], e[1] + 0.05D, e[2], age()});
 			for (int i = GuardianBits.many(9); i > 0; i--){
 				GuardianBits.streak(e[0], e[1], e[2], GuardianBits.jitter(8) - c[3] * 5, GuardianBits.jitter(8) + 2, GuardianBits.jitter(8) - c[5] * 5, 0.4D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 				double g = c[6] * random();
@@ -1166,13 +1235,53 @@ final class ArcaneScenes {
 				t.draw();
 				return;
 			}
-			double w = ArcaneRules.BEAM_WIDTH * s * (0.9D + 0.1D * h(frame(), 1, 1)) * (1 + 0.5D * Math.max(0, 1 - (age() - ArcaneRules.BEAM_FIRE / 20.0D) / 0.25D));
-			double[][] layers = {{2.1D, 0, 0.10D}, {1.75D, 0, 0.14D}, {1.45D, 0, 0.20D}, {1.2D, 0.1D, 0.35D}, {1.0D, 0.3D, 0.6D}, {0.82D, 0.6D, 0.8D}, {0.62D, 1.0D, 1.0D}};
-			for (double[] l : layers){
-				GuardianDraw.colour(t, tint, l[1], l[2] * s);
-				double[] neck = {a[0] + d[0] * 2.5D, a[1] + d[1] * 2.5D, a[2] + d[2] * 2.5D};
-				GuardianDraw.line(t, a, neck, w * l[0] * 0.35D, w * l[0]);
-				GuardianDraw.line(t, neck, b, w * l[0], w * l[0]);
+			double fired = age() - ArcaneRules.BEAM_FIRE / 20.0D, w = ArcaneRules.BEAM_WIDTH * s * (0.92D + 0.08D * h(frame(), 1, 1)) * (1 + 0.7D * Math.max(0, 1 - fired / 0.25D));
+			double[] neck = between(a, b, Math.min(1, 2.5D / Math.max(2.5D, c[6])));
+			for (double[] l : new double[][]{{3.4D, 0, 0.35D}, {2.0D, 0, 0.75D}, {1.35D, 0.35D, 0.9D}}){
+				soft(t, a, neck, w * l[0] * 0.3D, w * l[0], tint, l[1], l[2] * s, l[2] * s);
+				soft(t, neck, b, w * l[0], w * l[0], tint, l[1], l[2] * s, l[2] * s);
+			}
+			// its heart is never still: knots of light run down it
+			int parts = AMCore.config.LowGFX() ? 16 : 40;
+			for (int i = 0; i < parts; i++){
+				double k0 = i / (double)parts, k1 = (i + 1.0D) / parts, g0 = k0 * c[6], g1 = k1 * c[6];
+				double r0 = heart(g0) * w * Math.min(1, 0.3D + g0 * 0.28D), r1 = heart(g1) * w * Math.min(1, 0.3D + g1 * 0.28D);
+				soft(t, between(a, b, k0), between(a, b, k1), r0, r1, tint, 1, s, s);
+				GuardianDraw.colour(t, tint, 1, 0.9D * s);
+				GuardianDraw.line(t, between(a, b, k0), between(a, b, k1), r0 * 0.42D, r1 * 0.42D);
+			}
+			// slivers that outrun it
+			double[][] rim = across(d);
+			for (int i = 0; i < 18; i++){
+				double k = (h(6, i, 1) + age() * (1.6D + h(6, i, 2))) % 1.0D, p = h(6, i, 3) * Math.PI * 2, r = w * (0.75D + 0.5D * h(6, i, 4)), long1 = Math.min(1, k + 3.5D / Math.max(4, c[6]));
+				double[] o = {(rim[0][0] * Math.cos(p) + rim[1][0] * Math.sin(p)) * r, (rim[0][1] * Math.cos(p) + rim[1][1] * Math.sin(p)) * r, (rim[0][2] * Math.cos(p) + rim[1][2] * Math.sin(p)) * r}, q0 = between(a, b, k), q1 = between(a, b, long1);
+				for (int j = 0; j < 3; j++){
+					q0[j] += o[j];
+					q1[j] += o[j];
+				}
+				GuardianDraw.colour(t, i % 2 == 0 ? ArcaneBody.PALE : tint, 0.7D, 0.8D * s * Math.sin(Math.PI * k));
+				GuardianDraw.line(t, q0, q1, 0, 0.05D);
+			}
+			// the ground under it is lit
+			double floor = feet + 0.04D - cam[1];
+			double[] low = {a[0], floor, a[2]}, out = {b[0], floor, b[2]}, flat = GuardianShapes.unit(new double[]{-(b[2] - a[2]), 0, b[0] - a[0]});
+			for (int side = -1; side <= 1; side += 2){
+				GuardianDraw.colour(t, tint, 0.1D, 0.5D * s);
+				t.addVertex(low[0], floor, low[2]);
+				GuardianDraw.colour(t, tint, 0, 0);
+				t.addVertex(low[0] + flat[0] * 3.2D * side, floor, low[2] + flat[2] * 3.2D * side);
+				t.addVertex(out[0] + flat[0] * 3.2D * side, floor, out[2] + flat[2] * 3.2D * side);
+				GuardianDraw.colour(t, tint, 0.1D, 0.5D * s);
+				t.addVertex(out[0], floor, out[2]);
+			}
+			// and where it met the ground it still burns
+			for (int i = 1; i < burnt.size(); i++){
+				double[] m = burnt.get(i - 1), n = burnt.get(i);
+				double heat = 1 - (age() - n[3]) / 1.1D;
+				if (heat <= 0 || Math.abs(m[0] - n[0]) + Math.abs(m[2] - n[2]) > 6) continue;
+				double[] p = {m[0] - cam[0], m[1] - cam[1], m[2] - cam[2]}, q1 = {n[0] - cam[0], n[1] - cam[1], n[2] - cam[2]};
+				soft(t, p, q1, 0.9D * heat, 0.9D * heat, tint, 0.2D, 0.9D * heat, 0.9D * heat);
+				soft(t, p, q1, 0.25D * heat, 0.25D * heat, tint, 1, heat, heat);
 			}
 			// two threads wound around it
 			double[][] q = across(d);
@@ -1321,8 +1430,8 @@ final class ArcaneScenes {
 					if (k <= 0) continue;
 					double a = h(31, i, 0) * Math.PI * 2 + age() * 0.4D * (i % 2 == 0 ? 1 : -1), up = Math.asin(1.6D * h(31, i, 1) - 0.6D), far = (6 + 8 * h(31, i, 2)) * k;
 					double[] d = {Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)}, from = {cx + d[0] * 0.3D, cy + 2.8D + d[1] * 0.3D, cz + d[2] * 0.3D}, to = {cx + d[0] * far, cy + 2.8D + d[1] * far, cz + d[2] * far};
-					GuardianDraw.beam(t, from, to, 0.05D, 0.7D * k, tint, 0.0D, 0.75D);
-					GuardianDraw.beam(t, from, to, 0.03D, 0.2D * k, tint, 0.7D, 0.95D);
+					soft(t, from, to, 0.12D, 1.5D * k, tint, 0.0D, 0.95D, 0);
+					soft(t, from, to, 0.08D, 0.45D * k, tint, 0.8D, 1, 0);
 				}
 				t.draw();
 				return;
@@ -1331,10 +1440,10 @@ final class ArcaneScenes {
 			if (k >= 1) return;
 			double w = 1.7D * (1 - GuardianShapes.easeOut(k)) + 0.04D;
 			t.startDrawingQuads();
-			GuardianDraw.colour(t, tint, 0.25D, 0.8D * (1 - k));
-			GuardianDraw.line(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 60, cz}, w, w * 0.6D);
-			GuardianDraw.colour(t, tint, 1, 1 - k);
-			GuardianDraw.line(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 60, cz}, w * 0.45D, w * 0.25D);
+			double[] low = {cx, cy, cz}, sky = {cx, cy + 60, cz};
+			soft(t, low, sky, w * 3.2D, w * 1.8D, tint, 0, 0.6D * (1 - k), 0.2D * (1 - k));
+			soft(t, low, sky, w * 1.5D, w * 0.9D, tint, 0.4D, 1 - k, 0.6D * (1 - k));
+			soft(t, low, sky, w * 0.7D, w * 0.4D, tint, 1, 1 - k, 1 - k);
 			t.draw();
 		}
 

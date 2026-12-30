@@ -16,6 +16,10 @@ public final class EarthRules {
 
 	public static final int PUNCH_ONE = 9, PUNCH_TWO = 20, PUNCH_END = 32;
 	public static final int SMASH_HIT = 16, SMASH_END = 40;
+	/** Enraged, the ground answers its blow with a second ring this many ticks after the first. */
+	public static final int SMASH_AGAIN = 13;
+	/** How far in front of it both fists come down, and how far around that they hurt. */
+	public static final double SMASH_AHEAD = 2.0D, SMASH_RADIUS = 4.0D;
 	public static final int ROCK_LIFT = 7, ROCK_THROW = 20, ROCK_END = 36;
 	/** Blocks a tick. */
 	public static final double ROCK_SPEED = 1.5D;
@@ -130,6 +134,11 @@ public final class EarthRules {
 			at -= weights[i];
 		}
 		return null;
+	}
+
+	/** How fast someone goes, from tick to tick: smoothed, because a player's steps arrive unevenly. A jump through magic is no step. */
+	public static double pace(double before, double step){
+		return Math.abs(step) > 3.0D ? 0.0D : before * 0.6D + step * 0.4D;
 	}
 
 	/** Where it is in a jump: x, y, z. Up fast and slowing, still for a moment, down faster and faster. */

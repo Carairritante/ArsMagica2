@@ -23,6 +23,22 @@ final class EarthScenes {
 		return GuardianShapes.hash(seed, a, b);
 	}
 
+	/** The slate it works with: greyer than the stone of its body, so that it is not taken for earth. */
+	static GuardianRock.Look rock(World world, double x, double y, double z, int kind){
+		GuardianRock.Look look = GuardianRock.stone(world, x, y, z, kind);
+		look.r = 0.88F;
+		look.g = 0.86F;
+		look.b = 0.92F;
+		return look;
+	}
+
+	/** Molten stone. It shines by itself. */
+	static GuardianRock.Look molten(){
+		GuardianRock.Look look = new GuardianRock.Look();
+		look.block = net.minecraft.init.Blocks.lava;
+		return look;
+	}
+
 	/** Twelve drawings a second. */
 	private static long frame(){
 		return (long)Math.floor(GuardianDraw.now() * 12.0D);
@@ -332,9 +348,9 @@ final class EarthScenes {
 			for (double d = 0.8D; d < EarthRules.FISSURE_LENGTH; d += 0.52D){
 				int i = spikes.size();
 				double side = (h(seed, i, 1) - 0.5D) * 1.9D, px = x + dx * d - dz * side, pz = z + dz * d + dx * side, g = EarthShow.ground(world, px, y, pz, 3, 5);
-				double tall = (1.0D + 1.9D * h(seed, i, 2)) * (1.0D + 0.04D * d) * (i % 4 == 0 ? 1.35D : 1.0D);
+				double tall = (1.0D + 1.6D * h(seed, i, 2)) * (1.0D + 0.012D * d) * (i % 4 == 0 ? 1.4D : 1.0D);
 				spikes.add(new double[]{px, g, pz, d, tall, 0.26D + 0.12D * tall, side, h(seed, i, 3), h(seed, i, 4)});
-				looks.add(GuardianRock.stone(world, px, g, pz, i));
+				looks.add(rock(world, px, g, pz, i));
 			}
 		}
 
@@ -368,7 +384,7 @@ final class EarthScenes {
 			for (int i = 0; i < spikes.size(); i++){
 				double[] s = spikes.get(i);
 				if (s[3] > end) continue;
-				double since = age - up(s[3]) + 0.05D, k = since <= 0 ? 0 : since < 0.17D ? GuardianShapes.overshoot(since / 0.17D) : 1 - GuardianShapes.easeIn((since - 1.25D) / 0.45D);
+				double since = age - up(s[3]) + 0.05D, k = since <= 0 ? 0 : since < 0.17D ? GuardianShapes.overshoot(since / 0.17D) : 1 - GuardianShapes.easeIn((since - 0.95D) / 0.40D);
 				if (k <= 0.01D) continue;
 				double[] m = GuardianShapes.at(s[0] - cam[0], s[1] - cam[1] - 0.1D - s[4] * (1 - k), s[2] - cam[2]);
 				// they lean the way the crack runs, and away from its middle
@@ -378,8 +394,78 @@ final class EarthScenes {
 			}
 		}
 
+		private double back(){
+			return (age() - up(0) - 0.7D) * 20 * EarthRules.FISSURE_SPEED;
+		}
+
+		/** The ground that will break: straight, as wide as what hurts, with arrows that run the way it goes. */
+		private void lane(Tessellator t, double[] cam){
+			double front = EarthRules.FISSURE_LENGTH * GuardianShapes.easeOut(age() / wait), half = EarthRules.FISSURE_WIDTH, flow = age() * 14.0D;
+			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+			for (double[] p : path){
+				if (p[3] > front) break;
+				double px = x + dx * p[3], pz = z + dz * p[3];
+				GuardianDraw.colour(t, GuardianDraw.DANGER, 0, 0.36D);
+				t.addVertex(px - dz * half - cam[0], p[1] + 0.008D - cam[1], pz + dx * half - cam[2]);
+				t.addVertex(px + dz * half - cam[0], p[1] + 0.008D - cam[1], pz - dx * half - cam[2]);
+			}
+			t.draw();
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, GuardianDraw.DANGER, 0.45D, 0.9D);
+			for (int i = 0; i + 1 < path.length && path[i + 1][3] <= front; i++) for (int e = -1; e <= 1; e += 2){
+				double a = path[i][3], b = path[i + 1][3], out = half * e, in = (half - 0.09D) * e;
+				edge(t, cam, a, out, path[i][1]);
+				edge(t, cam, a, in, path[i][1]);
+				edge(t, cam, b, in, path[i + 1][1]);
+				edge(t, cam, b, out, path[i + 1][1]);
+			}
+			for (double d = flow % 2.4D; d < front - 0.6D; d += 2.4D) for (int e = -1; e <= 1; e += 2){
+				double g = path[Math.min(path.length - 1, (int)(d / 0.6D))][1];
+				edge(t, cam, d, half * 0.72D * e, g);
+				edge(t, cam, d + 0.34D, half * 0.72D * e, g);
+				edge(t, cam, d + 0.98D, 0, g);
+				edge(t, cam, d + 0.64D, 0, g);
+			}
+			t.draw();
+		}
+
+		private void edge(Tessellator t, double[] cam, double along, double side, double ground){
+			t.addVertex(x + dx * along - dz * side - cam[0], ground + 0.012D - cam[1], z + dz * along + dx * side - cam[2]);
+		}
+
+		/** Light that stands out of the open crack, taller where the stone is about to come. */
+		private void curtain(Tessellator t, double[] cam){
+			double back = back(), front = (age() - wait) * 20 * EarthRules.FISSURE_SPEED * 2.2D, blow = (age() - up(0)) * 20 * EarthRules.FISSURE_SPEED;
+			long f = frame();
+			for (int layer = 0; layer < 2; layer++){
+				t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+				for (int i = 0; i < path.length; i++){
+					double[] p = path[i];
+					if (p[3] > front || p[3] < back || p[3] > end) continue;
+					double near = Math.max(0, 1 - Math.abs(p[3] - blow - 1.5D) / 4.0D), tall = (0.35D + 0.9D * h(f, i, layer) + 2.6D * near * near) * (layer == 0 ? 1 : 0.5D) * GuardianShapes.clamp((p[3] - back) / 3);
+					GuardianDraw.colour(t, layer == 0 ? tint : GuardianDraw.GOLD, layer * 0.4D, 0.6D);
+					t.addVertex(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]);
+					GuardianDraw.colour(t, tint, 0, 0);
+					t.addVertex(p[0] - cam[0] + dz * 0.2D * (h(f, i, 7) - 0.5D), p[1] + tall - cam[1], p[2] - cam[2] - dx * 0.2D * (h(f, i, 7) - 0.5D));
+				}
+				t.draw();
+			}
+		}
+
+		/** Each spike comes out with a flash at its foot. */
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < spikes.size(); i += 2){
+				double[] s = spikes.get(i);
+				double k = (age() - up(s[3]) + 0.05D) / 0.22D;
+				if (k <= 0 || k >= 1 || s[3] > end) continue;
+				GuardianDraw.colour(t, tint, 0.5D, 1 - k);
+				GuardianDraw.sprite(t, view, s[0] - cam[0], s[1] + 0.5D - cam[1], s[2] - cam[2], 1.9D * (0.4D + 0.6D * GuardianShapes.easeOut(k * 2)), i + k);
+			}
+		}
+
 		private void strip(Tessellator t, double[] cam, double half, double lift){
-			double age = age(), front = age < wait ? EarthRules.FISSURE_LENGTH * GuardianShapes.easeOut(age / wait) : 99, back = (age - up(0) - 0.9D) * 20 * EarthRules.FISSURE_SPEED;
+			double age = age(), front = age < wait ? EarthRules.FISSURE_LENGTH * GuardianShapes.easeOut(age / wait) : 99, back = back();
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
 			for (int i = 0; i < path.length; i++){
 				double[] p = path[i], a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
@@ -400,12 +486,17 @@ final class EarthScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			// the warning is the colour of danger; once it breaks, of its power
-			boolean warning = age() < wait;
-			float[] c = warning ? GuardianDraw.DANGER : tint;
-			GL11.glColor4f(c[0], c[1], c[2], warning ? 0.30F : 0.45F);
-			strip(t, cam, warning ? EarthRules.FISSURE_WIDTH : 0.75D, 0.008D);
-			GL11.glColor4f(0.45F + 0.55F * c[0], 0.45F + 0.55F * c[1], 0.45F + 0.55F * c[2], 0.95F);
-			strip(t, cam, warning ? 0.06D : 0.17D, 0.012D);
+			if (age() < wait){
+				GuardianDraw.normal();
+				lane(t, cam);
+				GuardianDraw.additive();
+				return;
+			}
+			GL11.glColor4f(tint[0], tint[1], tint[2], 0.30F);
+			strip(t, cam, 0.62D, 0.008D);
+			GL11.glColor4f(0.45F + 0.55F * tint[0], 0.45F + 0.55F * tint[1], 0.45F + 0.55F * tint[2], 0.95F);
+			strip(t, cam, 0.13D, 0.012D);
+			curtain(t, cam);
 		}
 	}
 
@@ -479,6 +570,8 @@ final class EarthScenes {
 			double left = 1 - GuardianShapes.clamp((tick - EarthRules.LEAP_LAND) / 4.0D);
 			double[] at = EarthRules.leap(tick, from, to, height), top = EarthRules.leap(EarthRules.LEAP_FALL, from, to, height);
 			long f = frame();
+			// painted, not added: fire added to a blue sky turns pink
+			GuardianDraw.normal();
 			t.startDrawingQuads();
 			for (int i = 0; i < 26; i++){
 				double a = Math.PI * 2 * h(f, i, 0), r = 0.4D + 1.9D * h(f, i, 1), tall = (top[1] + 5 - at[1]) * (0.35D + 0.75D * h(f, i, 2));
@@ -487,6 +580,7 @@ final class EarthScenes {
 				GuardianDraw.line(t, foot, new double[]{foot[0], foot[1] + tall, foot[2]}, (0.10D + 0.22D * h(f, i, 5)) * left, 0);
 			}
 			t.draw();
+			GuardianDraw.additive();
 			// the air pushed out of its way
 			GL11.glPushMatrix();
 			GuardianDraw.wall(t, at[0] - cam[0], at[1] - 0.6D - cam[1], at[2] - cam[2], 1.4D, 2.6D, 6.5D, tint, 0.3D, 0.55D * left, f);
@@ -548,7 +642,7 @@ final class EarthScenes {
 			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
 			for (int i = 0; i < EarthRules.RAIN_COUNT; i++){
 				double[] p = place(i, tick, cam);
-				if (p != null) GuardianRock.boulder(t, GuardianShapes.turned(GuardianShapes.at(p[0], p[1], p[2]), 1, tick * 5 + i * 40), 0.62D, 1.9D, seed + i, GuardianRock.stone(mc.theWorld, x, y + 4, z, 1));
+				if (p != null) GuardianRock.boulder(t, GuardianShapes.turned(GuardianShapes.at(p[0], p[1], p[2]), 1, tick * 5 + i * 40), 0.62D, 1.9D, seed + i, rock(mc.theWorld, x, y + 4, z, 1));
 			}
 		}
 
@@ -604,12 +698,13 @@ final class EarthScenes {
 			double[] p = at(k), q = at(k + 0.03D);
 			double pitch = Math.toDegrees(Math.atan2(Math.hypot(q[0] - p[0], q[2] - p[2]), q[1] - p[1])), yaw = Math.toDegrees(Math.atan2(q[0] - p[0], q[2] - p[2]));
 			double[] m = GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.at(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]), 1, yaw), 0, pitch), 1, age() * 500);
-			GuardianRock.boulder(t, m, 0.62D, 1.9D, seed, GuardianRock.stone(net.minecraft.client.Minecraft.getMinecraft().theWorld, p[0], p[1], p[2], 1));
+			GuardianRock.boulder(t, m, 0.62D, 1.9D, seed, rock(net.minecraft.client.Minecraft.getMinecraft().theWorld, p[0], p[1], p[2], 1));
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double k = Math.min(1, age() / life);
+			GuardianDraw.normal();
 			t.startDrawingQuads();
 			for (int layer = 0; layer < 2; layer++){
 				double[] before = null;
@@ -617,12 +712,13 @@ final class EarthScenes {
 					double[] p = at(Math.max(0, k - 0.24D * i / 9));
 					double[] now = {p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]};
 					double w = (layer == 0 ? 0.75D : 0.30D) * (1 - i / 9.0D);
-					GuardianDraw.colour(t, tint, layer * 0.75D, 0.55D * (1 - i / 10.0D));
+					GuardianDraw.colour(t, layer == 0 ? tint : GuardianDraw.GOLD, layer * 0.3D, 0.85D * (1 - i / 10.0D));
 					if (before != null) GuardianDraw.line(t, before, now, (layer == 0 ? 0.75D : 0.30D) * (1 - (i - 1) / 9.0D), w);
 					before = now;
 				}
 			}
 			t.draw();
+			GuardianDraw.additive();
 		}
 	}
 
@@ -661,7 +757,7 @@ final class EarthScenes {
 		void stones(Tessellator t, double[] cam){
 			if (age() > life) return;
 			double[] p = at(age());
-			GuardianRock.boulder(t, GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.at(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]), 1, age() * 180), 0, age() * 620), 1.0D, 1.0D, seed, GuardianRock.stone(net.minecraft.client.Minecraft.getMinecraft().theWorld, p[0], p[1], p[2], 1));
+			GuardianRock.boulder(t, GuardianShapes.turned(GuardianShapes.turned(GuardianShapes.at(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]), 1, age() * 180), 0, age() * 620), 1.0D, 1.0D, seed, rock(net.minecraft.client.Minecraft.getMinecraft().theWorld, p[0], p[1], p[2], 1));
 		}
 
 		@Override
@@ -694,6 +790,7 @@ final class EarthScenes {
 		private static final double UP = 11.4D, SIZE = 3.8D;
 		private final int seed;
 		private final GuardianRock.Look[] looks = new GuardianRock.Look[2];
+		private final GuardianRock.Look molten = molten();
 		private double[] target;
 		private double thrownAt = -1, flight = 1;
 		private boolean over;
@@ -706,7 +803,7 @@ final class EarthScenes {
 			this.z = z;
 			tint = GuardianDraw.EMBER;
 			life = (EarthRules.JUDGE_THROW + 10) / 20.0D;
-			for (int i = 0; i < 2; i++) looks[i] = GuardianRock.stone(world, x, y + 3, z, i);
+			for (int i = 0; i < 2; i++) looks[i] = rock(world, x, y + 3, z, i);
 		}
 
 		void thrown(double[] to, double ticks){
@@ -721,10 +818,12 @@ final class EarthScenes {
 			over = true;
 			life = age();
 			double[] c = centre();
+			// the pieces that fall are cold
+			for (int i = 0; i < 2; i++) looks[i] = rock(world, c[0], c[1], c[2], i);
 			for (int i = GuardianBits.many(120); i > 0; i--){
 				double[] d = GuardianShapes.unit(new double[]{GuardianBits.jitter(1), GuardianBits.jitter(1), GuardianBits.jitter(1)});
 				double v = 4 + 7 * GuardianBits.RANDOM.nextDouble();
-				GuardianBits.chip(world, looks[i % 2], c[0] + d[0] * 2, c[1] + d[1] * 2, c[2] + d[2] * 2, d[0] * v, d[1] * v + 3, d[2] * v, 2.6D, 0.34D);
+				GuardianBits.chip(world, i % 5 == 0 ? molten : looks[i % 2], c[0] + d[0] * 2, c[1] + d[1] * 2, c[2] + d[2] * 2, d[0] * v, d[1] * v + 3, d[2] * v, 2.6D, 0.34D);
 				if (i % 2 == 0) GuardianBits.streak(c[0], c[1], c[2], d[0] * v * 2.6D, d[1] * v * 2.6D, d[2] * v * 2.6D, 0.8D, 0.09D, GuardianDraw.EMBER);
 				if (i % 3 == 0) GuardianBits.dust(c[0] + d[0] * 2, c[1] + d[1] * 2, c[2] + d[2] * 2, d[0] * v, d[1] * v, d[2] * v, 1.1D, 1.5D, GuardianBits.dust(looks[0]));
 			}
@@ -741,9 +840,9 @@ final class EarthScenes {
 		private void hot(){
 			double k = Math.min(1, 0.25D + grown()) * (0.85D + 0.15D * Math.sin(age() * 9));
 			for (GuardianRock.Look look : looks){
-				look.r = (float)GuardianShapes.lerp(0.80D, 1.0D, k);
-				look.g = (float)GuardianShapes.lerp(0.72D, 0.66D, k);
-				look.b = (float)GuardianShapes.lerp(0.67D, 0.40D, k);
+				look.r = (float)GuardianShapes.lerp(0.88D, 1.0D, k);
+				look.g = (float)GuardianShapes.lerp(0.86D, 0.62D, k);
+				look.b = (float)GuardianShapes.lerp(0.92D, 0.48D, k);
 				look.light = look.light & 0xFFFF0000 | Math.max(look.light & 0xFFFF, (int)(15 * k) << 4);
 			}
 		}
@@ -781,13 +880,16 @@ final class EarthScenes {
 				double s = (0.66D + 0.46D * h(seed, i, 1)) * (AMCore.config.LowGFX() ? 1.35D : 1);
 				double[] m = GuardianShapes.moved(whole, Math.cos(a) * round * r, up * r, Math.sin(a) * round * r);
 				if (in < 1){
-					double b = h(seed, i, 2) * Math.PI * 2, far = 5 + 9 * h(seed, i, 3), gx = x + Math.cos(b) * far - cam[0], gz = z + Math.sin(b) * far - cam[2], gy = y - 0.6D - cam[1] + 3.0D * GuardianShapes.easeOut(fly * 1.6D);
+					double b = h(seed, i, 2) * Math.PI * 2, far = 4 + 7 * h(seed, i, 3), gx = x + Math.cos(b) * far - cam[0], gz = z + Math.sin(b) * far - cam[2], gy = y - 0.6D - cam[1] + 3.0D * GuardianShapes.easeOut(fly * 1.6D);
 					m[3] = GuardianShapes.lerp(gx, m[3], in);
 					m[7] = GuardianShapes.lerp(gy, m[7], in);
 					m[11] = GuardianShapes.lerp(gz, m[11], in);
+					// small on their way, and never in the viewer's face
+					if (m[3] * m[3] + m[7] * m[7] + m[11] * m[11] < 12.0D) continue;
+					s *= 0.5D + 0.5D * in;
 				}
 				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, h(seed, i, 4) * 90 + (1 - in) * 400), 0, h(seed, i, 5) * 90 + (1 - in) * 300);
-				GuardianRock.cube(t, m, s, s * 0.9D, s, looks[i % 2], true);
+				GuardianRock.cube(t, m, s, s * 0.9D, s, i % 5 == 1 ? molten : looks[i % 2], true);
 			}
 		}
 
@@ -853,6 +955,266 @@ final class EarthScenes {
 		@Override
 		double dark(){
 			return over ? 0 : Math.min(1, age() / 1.5D);
+		}
+	}
+
+	// ---------------------------------------------------------------- fists
+
+	/** Before a blow: light and stones run into its fist, and the ground it will hit turns red. */
+	static final class Charge extends Scene {
+		private final int boss;
+		private final boolean right;
+		private final double reach;
+		private final BossActions action;
+
+		Charge(int boss, double x, double y, double z, boolean right, double life, double reach, float[] tint){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.right = right;
+			this.life = life;
+			this.reach = reach;
+			this.tint = tint;
+			am2.bosses.EntityEarthGuardian guardian = EarthEffects.boss(boss);
+			action = guardian == null ? null : guardian.getCurrentAction();
+		}
+
+		@Override
+		boolean warns(){
+			return reach > 0;
+		}
+
+		@Override
+		void tick(World world){
+			if (action != null && action != BossActions.IDLE && age() > 0.1D && !EarthEffects.doing(boss, action)){
+				life = -1;
+				return;
+			}
+			for (int hand = right ? 1 : 0; hand < 2; hand++){
+				double[] p = EarthBody.hand(boss, hand == 1);
+				if (p == null) return;
+				for (int i = GuardianBits.many(4); i > 0; i--) GuardianBits.inward(p[0], p[1], p[2], 3.2D, 0.22D, 0.06D, i % 3 == 0 ? GuardianDraw.GOLD : tint);
+				double px = x + GuardianBits.jitter(2.5D), pz = z + GuardianBits.jitter(2.5D), g = EarthShow.ground(world, px, y, pz, 2, 3);
+				if (GuardianBits.many(3) > 0) GuardianBits.chip(world, GuardianRock.ground(world, px, g, pz), px, g + 0.2D, pz, (p[0] - px) * 0.8D, 6.5D, (p[2] - pz) * 0.8D, 0.9D, 0.12D);
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			am2.bosses.EntityEarthGuardian guardian = EarthEffects.boss(boss);
+			if (reach <= 0 || guardian == null) return;
+			double yaw = Math.toRadians(guardian.bodyYaw), k = GuardianShapes.clamp(age() / life), cx = guardian.posX - Math.sin(yaw) * EarthRules.SMASH_AHEAD - cam[0], cy = y + 0.05D - cam[1], cz = guardian.posZ + Math.cos(yaw) * EarthRules.SMASH_AHEAD - cam[2];
+			GuardianDraw.ring(t, cx, cy, cz, 0, reach * k, GuardianDraw.DANGER, 0, 0.10D, 0.40D);
+			GuardianDraw.ring(t, cx, cy + 0.01D, cz, reach * 0.965D, reach, GuardianDraw.DANGER, 0.2D, 0.9D, 0.9D);
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double k = GuardianShapes.clamp(age() / life);
+			for (int hand = right ? 1 : 0; hand < 2; hand++){
+				double[] p = EarthBody.hand(boss, hand == 1);
+				if (p == null) return;
+				double[] n = GuardianShapes.unit(new double[]{cam[0] - p[0], cam[1] - p[1], cam[2] - p[2]});
+				GuardianDraw.colour(t, tint, 0.35D * k, 0.9D * k);
+				GuardianDraw.sprite(t, view, p[0] - cam[0] + n[0], p[1] - cam[1] + n[1], p[2] - cam[2] + n[2], 0.5D + 1.9D * k * (0.9D + 0.1D * Math.sin(age() * 60)), age() * 5);
+			}
+		}
+	}
+
+	/** A short flash. */
+	static final class Glint extends Scene {
+		private final double size;
+
+		Glint(double x, double y, double z, double size, float[] tint){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.size = size;
+			this.tint = tint;
+			life = 0.22D;
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double k = GuardianShapes.clamp(age() / life), px = x - cam[0], py = y - cam[1], pz = z - cam[2];
+			double[] n = GuardianShapes.unit(new double[]{-px, -py, -pz});
+			GuardianDraw.colour(t, tint, 0.6D, 1 - k * k);
+			GuardianDraw.sprite(t, view, px + n[0], py + n[1], pz + n[2], size * (0.4D + 0.6D * GuardianShapes.easeOut(k * 2)), k);
+		}
+	}
+
+	/** Frost shuts its fist in a lump of ice, which breaks as it comes to itself. */
+	static final class Frozen extends Scene {
+		private final int boss, seed;
+		private final boolean both;
+		private final GuardianRock.Look ice = new GuardianRock.Look();
+
+		Frozen(int boss, int seed, double x, double y, double z, boolean both, float[] tint){
+			this.boss = boss;
+			this.seed = seed;
+			this.both = both;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.tint = tint;
+			ice.block = net.minecraft.init.Blocks.packed_ice;
+			life = 2.1D;
+		}
+
+		private double[] fist(int hand){
+			return EarthBody.hand(boss, hand == 1);
+		}
+
+		@Override
+		void tick(World world){
+			boolean ends = age() > life - 0.08D;
+			for (int hand = both ? 0 : 1; hand < 2; hand++){
+				double[] p = fist(hand);
+				if (p == null) return;
+				if (ends) for (int i = GuardianBits.many(16); i > 0; i--) GuardianBits.chip(world, ice, p[0], p[1], p[2], GuardianBits.jitter(5), 3 + GuardianBits.jitter(4), GuardianBits.jitter(5), 1.4D, 0.16D);
+				if (GuardianBits.many(1) > 0) GuardianBits.mote(p[0] + GuardianBits.jitter(1), p[1] + GuardianBits.jitter(1), p[2] + GuardianBits.jitter(1), 0, -0.8D, 0, 0.8D, 0.06D, tint);
+			}
+			if (ends) life = -1;
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			double k = GuardianShapes.overshoot(age() / 0.16D);
+			for (int hand = both ? 0 : 1; hand < 2; hand++){
+				double[] p = fist(hand);
+				if (p == null) return;
+				for (int i = 0; i < 14; i++){
+					double up = 1 - 2 * (i + 0.5D) / 14, round = Math.sqrt(1 - up * up), a = i * 2.399963D;
+					double[] m = GuardianShapes.at(p[0] + Math.cos(a) * round * 0.3D - cam[0], p[1] + up * 0.3D - cam[1], p[2] + Math.sin(a) * round * 0.3D - cam[2]);
+					// spikes of ice, each out from the middle
+					m = GuardianShapes.turned(GuardianShapes.turned(m, 1, 90 - Math.toDegrees(a)), 0, Math.toDegrees(Math.acos(up)));
+					GuardianRock.spike(t, m, 0.40D * k, (0.55D + 0.5D * h(seed, i, 51)) * k, 0, ice, true);
+				}
+			}
+		}
+	}
+
+	/** A fist lands: rings of air shot forward, and the ground under them swept away. */
+	static final class Punch extends Scene {
+		private final double dx, dz, power;
+
+		Punch(World world, double x, double y, double z, double dx, double dz, boolean second, float[] tint){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.dx = dx;
+			this.dz = dz;
+			this.tint = tint;
+			power = second ? 1.0D : 0.7D;
+			life = 0.38D;
+			double g = EarthShow.ground(world, x, y, z, 2, 4);
+			GuardianRock.Look look = GuardianRock.ground(world, x, g, z);
+			for (int i = GuardianBits.many((int)(26 * power)); i > 0; i--){
+				double side = GuardianBits.jitter(1), run = 5 + 9 * GuardianBits.RANDOM.nextDouble();
+				GuardianBits.streak(x, y, z, dx * run * 1.5D - dz * side * 7, 1 + GuardianBits.jitter(5), dz * run * 1.5D + dx * side * 7, 0.35D, 0.07D, i % 3 == 0 ? GuardianDraw.GOLD : tint);
+				if (i % 2 == 0) GuardianBits.dust(x - dz * side, g + 0.3D, z + dx * side, dx * run - dz * side * 3, 0.5D, dz * run + dx * side * 3, 0.6D, 0.7D, GuardianBits.dust(look));
+				if (i % 3 == 0) GuardianBits.chip(world, look, x - dz * side, g + 0.3D, z + dx * side, dx * run * 0.7D - dz * side * 2, 4 + GuardianBits.jitter(2), dz * run * 0.7D + dx * side * 2, 1.2D, 0.12D);
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < 3; i++){
+				double k = (age() - i * 0.045D) / (life - 0.09D);
+				if (k <= 0 || k >= 1) continue;
+				double far = 0.4D + (1.2D + 1.5D * i) * GuardianShapes.easeOut(k), r = power * (2.7D - 0.55D * i) * GuardianShapes.easeOut(k * 1.3D), half = 0.5D * power * (1 - k);
+				double cx = x + dx * far - cam[0], cy = y - cam[1], cz = z + dz * far - cam[2];
+				t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+				for (int j = 0; j <= 40; j++){
+					double a = Math.PI * 2 * j / 40, c = Math.cos(a), s = Math.sin(a), jag = 1 + 0.07D * (h(frame(), j % 40, i) - 0.5D);
+					GuardianDraw.colour(t, tint, 0.75D, 0.95D * (1 - k));
+					t.addVertex(cx - dz * c * r * jag, cy + s * r * jag, cz + dx * c * r * jag);
+					GuardianDraw.colour(t, tint, 0.1D, 0);
+					t.addVertex(cx - dz * c * (r + half) * jag - dx * half, cy + s * (r + half) * jag, cz + dx * c * (r + half) * jag - dz * half);
+				}
+				t.draw();
+			}
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			double k = age() / 0.16D;
+			if (k >= 1) return;
+			GuardianDraw.colour(t, tint, 0.7D, 1 - k * k);
+			GuardianDraw.sprite(t, view, x - cam[0], y - cam[1], z - cam[2], 3.2D * power * (0.5D + 0.5D * GuardianShapes.easeOut(k * 2)), 0.6D);
+		}
+	}
+
+	/** Fire breaks out of the ground in a ring, one place after another. Only a picture: the wave is what hurts. */
+	static final class Vents extends Scene {
+		/** From the outside in: smoke-red, ember, gold, and nearly white. */
+		private static final float[][] FIRE = {{0.62F, 0.10F, 0.03F}, {1.00F, 0.36F, 0.06F}, {1.00F, 0.70F, 0.20F}, {1.00F, 0.95F, 0.72F}};
+		private final List<double[]> places = new ArrayList<double[]>();
+		private int next;
+
+		/** A flame that is full at its foot and thins out to nothing at its tip. */
+		private static void tongue(Tessellator t, double[] foot, double[] side, double half, double height, double bend, float[] c, double alpha){
+			double[] before = null;
+			for (int i = 0; i <= 4; i++){
+				double k = i / 4.0D, w = half * (1 - k) * (1 + 1.3D * k), b = bend * k * k, y = foot[1] + height * k;
+				double[] now = {foot[0] + side[0] * (b - w), y, foot[2] + side[2] * (b - w), foot[0] + side[0] * (b + w), y, foot[2] + side[2] * (b + w), alpha * (1 - 0.8D * k * k)};
+				if (before != null){
+					t.setColorRGBA_F(c[0], c[1], c[2], (float)before[6]);
+					t.addVertex(before[0], before[1], before[2]);
+					t.addVertex(before[3], before[4], before[5]);
+					t.setColorRGBA_F(c[0], c[1], c[2], (float)now[6]);
+					t.addVertex(now[3], now[4], now[5]);
+					t.addVertex(now[0], now[1], now[2]);
+				}
+				before = now;
+			}
+		}
+
+		Vents(World world, int seed, double x, double y, double z, double reach, int count){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tint = GuardianDraw.EMBER;
+			life = 1.5D;
+			int n = GuardianBits.many(count);
+			for (int i = 0; i < n; i++){
+				double r = reach * (0.45D + 0.55D * h(seed, i, 31)), a = Math.PI * 2 * (i + 0.6D * h(seed, i, 30)) / n, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+				places.add(new double[]{px, EarthShow.ground(world, px, y, pz, 3, 4), pz, 0.05D + 0.05D * i, 2.4D + 3.4D * h(seed, i, 32)});
+			}
+		}
+
+		@Override
+		void tick(World world){
+			while (next < places.size() && age() >= places.get(next)[3]){
+				double[] p = places.get(next++);
+				GuardianRock.Look look = GuardianRock.ground(world, p[0], p[1], p[2]), hot = molten();
+				for (int i = GuardianBits.many(9); i > 0; i--) GuardianBits.chip(world, i % 3 == 0 ? look : hot, p[0], p[1] + 0.3D, p[2], GuardianBits.jitter(3.5D), 7 + GuardianBits.jitter(4), GuardianBits.jitter(3.5D), 1.5D, 0.11D);
+				for (int i = GuardianBits.many(6); i > 0; i--) GuardianBits.streak(p[0], p[1] + 0.4D, p[2], GuardianBits.jitter(3), 11 + GuardianBits.jitter(4), GuardianBits.jitter(3), 0.6D, 0.07D, i % 2 == 0 ? GuardianDraw.GOLD : tint);
+				GuardianBits.dust(p[0], p[1] + 0.3D, p[2], 0, 1.5D, 0, 0.9D, 1.1D, GuardianBits.dust(look));
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			long f = frame();
+			GuardianDraw.normal();
+			t.startDrawingQuads();
+			for (int i = 0; i < places.size(); i++){
+				double[] p = places.get(i);
+				double k = GuardianShapes.hold((age() - p[3]) / 1.0D, 0.16D, 0.6D);
+				if (k <= 0) continue;
+				for (int layer = 0; layer < 4; layer++) for (int j = -2; j <= 2; j++){
+					double wide = 1 - 0.22D * layer, side = j * 0.26D * wide, tall = p[4] * k * (1 - 0.24D * layer) * (1 - 0.20D * Math.abs(j)) * (0.62D + 0.55D * h(f, i * 40 + layer * 5 + j, 1));
+					tongue(t, new double[]{p[0] + view[0][0] * side - cam[0], p[1] - cam[1], p[2] + view[0][2] * side - cam[2]}, view[0], 0.34D * wide * k, tall, (h(f, i * 40 + layer * 5 + j, 2) - 0.5D) * 0.7D, FIRE[layer], Math.min(1, k * 1.5D));
+				}
+			}
+			t.draw();
+			GuardianDraw.additive();
+			for (double[] p : places){
+				double k = GuardianShapes.hold((age() - p[3]) / 1.2D, 0.1D, 0.7D);
+				if (k > 0) GuardianDraw.ring(t, p[0] - cam[0], p[1] + 0.05D - cam[1], p[2] - cam[2], 0, 1.5D * k, tint, 0.3D, 0.8D * k, 0);
+			}
 		}
 	}
 
