@@ -24,8 +24,8 @@ public final class LightningRules {
 	/** How much of a blow full drums hold back, and how much more he takes with none. */
 	public static final float SHIELD = 0.5F, OPEN = 1.25F;
 
-	/** Thunder lances: a mark on the ground, and STRIKE_WARN later the lance is there. */
-	public static final int STRIKE_FIRST = 6, STRIKE_EVERY = 8, STRIKE_WARN = 13;
+	/** Thunder lances: a mark on the ground, and STRIKE_WARN later the lance is there. It is thrown STRIKE_FLIGHT before that. */
+	public static final int STRIKE_FIRST = 6, STRIKE_EVERY = 8, STRIKE_WARN = 13, STRIKE_FLIGHT = 3;
 	public static final double STRIKE_RADIUS = 1.7D, STRIKE_REACH = 34.0D;
 	/** Static: as the old one, a cloud, a circle of eight blocks and a discharge at each of these ticks. */
 	public static final int STATIC_CLOUD = 20, STATIC_END = 112;
@@ -39,8 +39,10 @@ public final class LightningRules {
 	/** Lightning runes on the ground. */
 	public static final int RUNE_CAST = 16, RUNES_END = 32, RUNE_ARM = 18, RUNE_LAST = 170;
 	public static final double RUNE_RADIUS = 1.5D;
+	/** One that is set off lights the others: ticks until the first of them, and between them. */
+	public static final int RUNE_FUSE = 10, RUNE_NEXT = 6;
 	/** Scrambled synapses: a ring along the ground that is jumped over. */
-	public static final int RING_GO = 26, RING_END = 44, RING_SCRAMBLE = 200;
+	public static final int RING_GO = 26, RING_END = 44, RING_SCRAMBLE = 200, RING_ECHO = 15;
 	public static final double RING_START = 1.6D, RING_SPEED = 0.62D, RING_REACH = 17.0D, RING_HEIGHT = 0.55D;
 	/** Lightning step: a line is drawn, and he is at its other end. */
 	public static final int STEP_FIRST = 6, STEP_WARN = 14, STEP_EVERY = 19;
@@ -162,6 +164,22 @@ public final class LightningRules {
 	public static double[] shelter(int i, double x, double z, double turn){
 		double a = turn + i * Math.PI / 2;
 		return new double[]{x + Math.cos(a) * SHELTER, z + Math.sin(a) * SHELTER};
+	}
+
+	/** Ticks until the rune that is this far down the line goes off, once another one did. */
+	public static int fuse(int place){
+		return RUNE_FUSE + RUNE_NEXT * place;
+	}
+
+	/** How many ticks of someone's walk are remembered, and the fastest that is believed. */
+	public static final int WATCHED = 5;
+	private static final double FASTEST = 0.7D;
+
+	/** Blocks a tick along x and z, from the places of the last ticks: x, z, the newest first. */
+	public static double[] pace(double[] places){
+		int last = places.length - 2;
+		double x = (places[0] - places[last]) * 2 / last, z = (places[1] - places[last + 1]) * 2 / last, fast = Math.hypot(x, z);
+		return fast <= FASTEST ? new double[]{x, z} : new double[]{x / fast * FASTEST, z / fast * FASTEST};
 	}
 
 	/** Distance from a point to the segment between two others, on the ground plane. */

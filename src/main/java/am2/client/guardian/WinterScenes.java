@@ -1067,6 +1067,14 @@ final class WinterScenes {
 			else for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.dust(p[0] + GuardianBits.jitter(4), p[1] + 3, p[2] + GuardianBits.jitter(4), GuardianBits.jitter(3), 7, GuardianBits.jitter(3), 0.9D, 1.8D, PALE);
 		}
 
+		/** Its shadow, where it will fall: small and dark at the end. */
+		@Override
+		void marks(Tessellator t, double[] cam){
+			if (ended >= 0 || to == null) return;
+			double k = GuardianShapes.clamp((age() * 20 - WinterRules.MOON_AIM) / (WinterRules.MOON_LAND - WinterRules.MOON_AIM)), r = GuardianShapes.lerp(15, 8, k);
+			GuardianDraw.ring(t, to[0] - cam[0], to[1] + 0.03D - cam[1], to[2] - cam[2], 0, r, DEEP, 0, 0.25D + 0.5D * k * k, 0);
+		}
+
 		@Override
 		void stones(Tessellator t, double[] cam){
 			if (ended >= 0 && broken) return;
@@ -1120,6 +1128,224 @@ final class WinterScenes {
 		@Override
 		double dark(){
 			return ended >= 0 ? 0 : 0.6D * GuardianShapes.clamp(age() * 20 / 40);
+		}
+	}
+
+	/** What the moon was made of rushes out over the ground, and leaves it white. */
+	static final class Frostfall extends EarthScenes.Scene {
+		private final double reach;
+
+		Frostfall(double x, double y, double z, double reach){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.reach = reach;
+			tint = AURORA;
+			life = 3.4D;
+		}
+
+		@Override
+		void tick(World world){
+			double k = age() / 0.9D;
+			if (k < 1) for (int i = GuardianBits.many(26); i > 0; i--){
+				double a = random() * Math.PI * 2, r = 2 + reach * GuardianShapes.easeOut(k);
+				GuardianBits.dust(x + Math.cos(a) * r, y + 0.4D + 2.5D * random() * (1 - k), z + Math.sin(a) * r, Math.cos(a) * 9 * (1 - k), 1.2D, Math.sin(a) * 9 * (1 - k), 1.3D, 1.5D, PALE);
+			}
+			for (int i = GuardianBits.many(3); i > 0; i--){
+				double a = random() * Math.PI * 2, r = reach * Math.sqrt(random());
+				GuardianBits.mote(x + Math.cos(a) * r, y + 3 + 5 * random(), z + Math.sin(a) * r, GuardianBits.jitter(0.5D), -1.6D, GuardianBits.jitter(0.5D), 1.8D, 0.06D, i % 2 == 0 ? GuardianDraw.WHITE : tint);
+			}
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double left = 1 - GuardianShapes.smooth((age() - 1.2D) / 2.2D);
+			GuardianDraw.ring(t, x - cam[0], y + 0.045D - cam[1], z - cam[2], 0, reach * GuardianShapes.easeOut(age() / 0.8D), PALE, 0.6D, 0.6D * left, 0.2D * left);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double cx = x - cam[0], cy = y + 0.1D - cam[1], cz = z - cam[2];
+			for (int i = 0; i < 4; i++){
+				double q = (age() - i * 0.10D) / 0.85D;
+				if (q <= 0 || q >= 1) continue;
+				double r = reach * GuardianShapes.easeOut(q);
+				GuardianDraw.wall(t, cx, cy, cz, r, r * 0.94D, (i == 0 ? 11 : 6) * (1 - q * 0.7D), i % 2 == 0 ? tint : STORM, 0.3D, 0.55D * (1 - q), frame() + i);
+				GuardianDraw.ring(t, cx, cy, cz, r * 0.88D, r, tint, 0.6D, 0, 0.9D * (1 - q));
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- its hands before a blow
+
+	/** Cold runs together in its hands before they fall, and light stays behind where they pass. With a reach, where they will fall is on the ground. */
+	static final class Hands extends EarthScenes.Scene {
+		final int boss;
+		private final double until, reach;
+		/** For each hand: when, x, y, z. */
+		private final List<List<double[]>> ways = new ArrayList<List<double[]>>();
+		private final BossActions move;
+
+		Hands(int boss, double x, double y, double z, double until, double reach, float[] tint){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.until = until;
+			this.reach = reach;
+			this.tint = tint;
+			life = 7;
+			for (int i = 0; i < 2; i++) ways.add(new ArrayList<double[]>());
+			EntityWinterGuardian b = boss(boss);
+			move = b == null ? null : b.getCurrentAction();
+		}
+
+		@Override
+		boolean warns(){
+			return reach > 0;
+		}
+
+		@Override
+		void tick(World world){
+			EntityWinterGuardian b = boss(boss);
+			if (b == null || b.isDead || b.getHealth() <= 0 || age() > until + 0.3D && b.getCurrentAction() != move){
+				life = -1;
+				return;
+			}
+			if (age() > until) return;
+			for (int side = 0; side < 2; side++){
+				double[] h = WinterBody.hand(b, side);
+				if (h == null) continue;
+				double big = b.isTitan() ? 1.5D : 1;
+				for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.inward(h[0], h[1], h[2], 2.8D * big, 0.32D, 0.06D * big, i % 2 == 0 ? GuardianDraw.WHITE : tint);
+				GuardianBits.dust(h[0] + GuardianBits.jitter(0.5D), h[1], h[2] + GuardianBits.jitter(0.5D), 0, -1.2D, 0, 0.7D, 0.4D * big, PALE);
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			EntityWinterGuardian b = boss(boss);
+			if (b == null) return;
+			double now = age(), k = now / until, big = b.isTitan() ? 1.5D : 1;
+			for (int side = 0; side < 2; side++){
+				List<double[]> way = ways.get(side);
+				double[] h = WinterBody.hand(b, side);
+				if (h != null && (way.isEmpty() || now - way.get(way.size() - 1)[0] > 0.008D)) way.add(new double[]{now, h[0], h[1], h[2]});
+				while (!way.isEmpty() && now - way.get(0)[0] > 0.22D) way.remove(0);
+				if (h != null && k < 1){
+					t.startDrawingQuads();
+					GuardianDraw.colour(t, tint, 0.45D, 0.9D * GuardianShapes.clamp(k * 3));
+					flake(t, new double[]{h[0] - cam[0], h[1] - cam[1], h[2] - cam[2]}, view[0], view[1], (0.5D + 0.9D * k) * big, (side == 0 ? 1 : -1) * now * 5, k * 1.4D, 1.6D, 2 + side);
+					t.draw();
+				}
+				if (way.size() < 3) continue;
+				double[] a = way.get(0), z = way.get(way.size() - 1);
+				double fast = Math.sqrt((a[1] - z[1]) * (a[1] - z[1]) + (a[2] - z[2]) * (a[2] - z[2]) + (a[3] - z[3]) * (a[3] - z[3])) / Math.max(0.05D, z[0] - a[0]), show = GuardianShapes.clamp((fast - 9 * big) / (9 * big));
+				if (show <= 0.02D) continue;
+				for (int layer = 0; layer < 2; layer++){
+					t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+					for (int i = 0; i < way.size(); i++){
+						double[] p = way.get(i), q = way.get(Math.min(way.size() - 1, i + 1)), o = way.get(Math.max(0, i - 1));
+						double[] at = {p[1] - cam[0], p[2] - cam[1], p[3] - cam[2]}, side1 = GuardianShapes.unit(GuardianShapes.cross(new double[]{q[1] - o[1], q[2] - o[2], q[3] - o[3]}, at));
+						double f = i / (way.size() - 1.0D), w = (layer == 0 ? 0.55D : 0.16D) * big * f;
+						GuardianDraw.colour(t, tint, layer == 0 ? 0.15D : 1, (layer == 0 ? 0.6D : 0.9D) * f * show);
+						t.addVertex(at[0] + side1[0] * w, at[1] + side1[1] * w, at[2] + side1[2] * w);
+						t.addVertex(at[0] - side1[0] * w, at[1] - side1[1] * w, at[2] - side1[2] * w);
+					}
+					t.draw();
+				}
+			}
+			if (reach <= 0 || k >= 1.05D) return;
+			// it turns with whom it aims at, so this does too
+			double[] p = at(b);
+			double yaw = Math.toRadians(b.prevBodyYaw + net.minecraft.util.MathHelper.wrapAngleTo180_float(b.bodyYaw - b.prevBodyYaw) * ArcaneEffects.partial), cx = p[0] - Math.sin(yaw) * 1.8D - cam[0], cy = p[1] + 0.06D - cam[1], cz = p[2] + Math.cos(yaw) * 1.8D - cam[2], on = GuardianShapes.clamp(k * 5);
+			GuardianDraw.ring(t, cx, cy, cz, 0, reach * GuardianShapes.clamp(k), GuardianDraw.DANGER, 0, 0.12D * on, 0.4D * on);
+			GuardianDraw.ring(t, cx, cy + 0.01D, cz, reach * 0.95D, reach, GuardianDraw.DANGER, 0.4D, 0.9D * on, 0.9D * on);
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, GuardianDraw.DANGER, 0.3D, 0.8D * on);
+			flake(t, new double[]{cx, cy + 0.01D, cz}, X, Z, reach * 0.92D, now * 0.8D, k * 1.3D, 1.3D, 7);
+			t.draw();
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			EntityWinterGuardian b = boss(boss);
+			double k = age() / until;
+			if (b == null || k > 1.25D) return;
+			for (int side = 0; side < 2; side++){
+				double[] h = WinterBody.hand(b, side);
+				if (h == null) continue;
+				double s = (k < 1 ? 0.6D + 1.6D * k * k : 2.2D * (1.25D - k) / 0.25D) * (b.isTitan() ? 1.5D : 1);
+				GuardianDraw.colour(t, tint, 0.5D, 0.8D);
+				GuardianDraw.sprite(t, view, h[0] - cam[0], h[1] - cam[1], h[2] - cam[2], s, age() * 2);
+			}
+		}
+	}
+
+	/** Blocks of ice as tall as the titan break out around it as its heart wakes, a pillar of light over it; then they fly apart. */
+	static final class Throne extends EarthScenes.Scene {
+		private static final double STAYS = 1.7D;
+		private final World world;
+		private final int seed;
+		private boolean apart;
+
+		Throne(World world, int seed, double x, double y, double z){
+			this.world = world;
+			this.seed = seed;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tint = AURORA;
+			life = STAYS + 0.3D;
+		}
+
+		private double[] tooth(int i){
+			double a = Math.PI * 2 * (i + 0.5D * h(seed, i, 0)) / 13, r = 7.4D + 1.8D * h(seed, i, 1);
+			return new double[]{x + Math.cos(a) * r, z + Math.sin(a) * r, a, 4.2D + 3.4D * h(seed, i, 2)};
+		}
+
+		@Override
+		void tick(World world){
+			if (apart || age() < STAYS) return;
+			apart = true;
+			for (int i = 0; i < 13; i++){
+				double[] s = tooth(i);
+				EarthEffects.add(new ArcaneScenes.Shards(s[0], y + s[3] * 0.4D, s[1], s[3] * 0.22D, 12, 6, 0.42D, 1.0D, PALE));
+				puff(s[0], y + 1.5D, s[1], 8, 5, tint);
+			}
+		}
+
+		@Override
+		void stones(Tessellator t, double[] cam){
+			if (apart) return;
+			for (int i = 0; i < 13; i++){
+				double[] s = tooth(i);
+				double k = GuardianShapes.overshoot((age() - 0.03D * (i % 4)) / 0.22D);
+				if (age() < 0.03D * (i % 4) + 0.01D) continue;
+				double[] m = GuardianShapes.at(s[0] - cam[0], y - 0.3D - cam[1], s[1] - cam[2]);
+				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, 90 - Math.toDegrees(s[2])), 0, 20 + 12 * h(seed, i, 3));
+				GuardianRock.spike(t, m, 0.5D + 0.05D * s[3], s[3] * k, 0, ice(i), true);
+				GuardianRock.spike(t, GuardianShapes.turned(GuardianShapes.moved(m, 0.7D, 0, 0), 2, -16), 0.42D, s[3] * 0.5D * k, 0, ice(i + 1), true);
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = age() / 1.5D;
+			if (k >= 1) return;
+			double cx = x - cam[0], cy = y - cam[1], cz = z - cam[2], w = 2.6D * GuardianShapes.easeOut(k * 6) * (1 - GuardianShapes.easeIn(k));
+			t.startDrawingQuads();
+			GuardianDraw.beam(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 46, cz}, w, w * 1.6D, tint, 0.1D, 0.45D * (1 - k));
+			GuardianDraw.beam(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 46, cz}, w * 0.35D, w * 0.6D, GuardianDraw.WHITE, 1, 0.55D * (1 - k));
+			t.draw();
+			for (int i = 0; i < 4; i++){
+				// flakes that climb it
+				double up = 4 + 30 * GuardianShapes.easeOut(k * 1.3D - i * 0.08D);
+				t.startDrawingQuads();
+				GuardianDraw.colour(t, i % 2 == 0 ? tint : STORM, 0.4D, 0.9D * (1 - k));
+				flake(t, new double[]{cx, cy + up - i * 3, cz}, X, Z, 3 + 5 * k + i, age() * (i % 2 == 0 ? 2 : -2), 1, 1.4D, 4 + i);
+				t.draw();
+			}
 		}
 	}
 
@@ -1183,6 +1409,16 @@ final class WinterScenes {
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
+			// the gate in the sky it comes out of
+			double open = GuardianShapes.easeOut(age() / (lands - FALL)) * (1 - GuardianShapes.easeIn((age() - lands) / 0.4D));
+			if (open > 0.02D){
+				t.startDrawingQuads();
+				for (int i = 0; i < 2; i++){
+					GuardianDraw.colour(t, i == 0 ? tint : STORM, 0.35D, 0.85D * open);
+					flake(t, new double[]{x - cam[0], y + 27 + 1.5D * i - cam[1], z - cam[2]}, X, Z, (8.5D - 2.5D * i) * open, age() * (i == 0 ? 1.6D : -2.2D), 1, 1.5D, 4 + i);
+				}
+				t.draw();
+			}
 			if (age() < lands - FALL || age() > lands + 0.1D) return;
 			double cx = x - cam[0], cy = y + high() - cam[1], cz = z - cam[2];
 			GuardianDraw.wall(t, cx, cy, cz, 2.6D * S, 3.3D * S, 14, tint, 0.4D, 0.7D, frame());
@@ -1411,15 +1647,23 @@ final class WinterScenes {
 				life = -1;
 				return;
 			}
-			for (int i = GuardianBits.many(age() < 0.6D ? 7 : 1); i > 0; i--)
-				GuardianBits.dust(b.posX + GuardianBits.jitter(1.5D), b.posY + 1 + 3 * random(), b.posZ + GuardianBits.jitter(1.5D), GuardianBits.jitter(1), 2.2D, GuardianBits.jitter(1), 0.8D, 0.45D, GuardianDraw.WHITE);
-			for (int i = GuardianBits.many(3); i > 0; i--)
-				GuardianBits.streak(b.posX + GuardianBits.jitter(1.7D), b.posY + 1.5D + 2.4D * random(), b.posZ + GuardianBits.jitter(1.7D), 0, -1.5D, 0, 0.7D, 0.04D, FROST);
+			// as long as it is soft it steams, and drips
+			double big = b.isTitan() ? 1.5D : 1;
+			for (int i = GuardianBits.many(age() < 0.6D ? 9 : 3); i > 0; i--)
+				GuardianBits.dust(b.posX + GuardianBits.jitter(1.6D * big), b.posY + (1.4D + 3 * random()) * big, b.posZ + GuardianBits.jitter(1.6D * big), GuardianBits.jitter(0.8D), 2.6D, GuardianBits.jitter(0.8D), 1.2D, 0.55D * big, GuardianDraw.WHITE);
+			for (int i = GuardianBits.many(6); i > 0; i--)
+				GuardianBits.streak(b.posX + GuardianBits.jitter(1.7D * big), b.posY + (1.2D + 2.6D * random()) * big, b.posZ + GuardianBits.jitter(1.7D * big), 0, -4.5D, 0, 0.45D, 0.05D, i % 3 == 0 ? GuardianDraw.WHITE : FROST);
+			for (int i = GuardianBits.many(2); i > 0; i--)
+				GuardianBits.mote(b.posX + GuardianBits.jitter(1.8D * big), b.posY + 0.3D, b.posZ + GuardianBits.jitter(1.8D * big), GuardianBits.jitter(0.6D), 2.4D, GuardianBits.jitter(0.6D), 1.1D, 0.06D, HEAT);
+			x = b.posX;
+			z = b.posZ;
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
-			double k = age() / 0.7D;
+			double k = age() / 0.7D, warm = Math.min(1, age() * 3) * Math.min(1, (life - age()) * 1.5D);
+			// what is warm lies around its foot, and pulses faster as the cold comes back
+			if (warm > 0.01D) GuardianDraw.ring(t, x - cam[0], y - 2.33D - cam[1], z - cam[2], 0.4D, 3.0D + 0.25D * Math.sin(age() * (4 + 1.2D * age())), tint, 0.1D, 0.5D * warm, 0);
 			if (k >= 1) return;
 			GuardianDraw.wall(t, x - cam[0], y - 2.3D - cam[1], z - cam[2], 1.6D + 2 * k, 1.2D + 3 * k, 6, tint, 0.2D, 0.8D * (1 - k), frame());
 		}

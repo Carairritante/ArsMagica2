@@ -37,6 +37,8 @@ public final class WinterBody {
 		boolean dying;
 		/** How much of its shell is shown: it follows what there is. */
 		double ice = 1;
+		/** Where its hands are in the world. */
+		final double[][] hands = new double[2][];
 	}
 
 	private WinterBody(){}
@@ -115,6 +117,8 @@ public final class WinterBody {
 			if (action == BossActions.RISING && !dying) at[i] = blown(at[i], i, tick, x, y, z);
 		}
 
+		if (real && boss.look instanceof Look) for (int side = 0; side < 2; side++) ((Look)boss.look).hands[side] = hand(at, model.bone(side == 0 ? "handL" : "handR"));
+
 		// ---- drawing
 		Tessellator t = Tessellator.instance;
 		float bx = OpenGlHelper.lastBrightnessX, by = OpenGlHelper.lastBrightnessY;
@@ -187,6 +191,24 @@ public final class WinterBody {
 			GL11.glColor4f(1, 1, 1, 1);
 			RenderHelper.enableStandardItemLighting();
 		}
+	}
+
+	/** The middle of a hand, in the world. */
+	private static double[] hand(double[][] at, int bone){
+		double[] p = new double[3];
+		int n = 0;
+		for (int i = 0; i < at.length; i++) if (model.boxes.get(i).bone == bone){
+			for (int a = 0; a < 3; a++) p[a] += at[i][3 + a * 4];
+			n++;
+		}
+		if (n == 0) return null;
+		return new double[]{p[0] / n + net.minecraft.client.renderer.entity.RenderManager.renderPosX, p[1] / n + net.minecraft.client.renderer.entity.RenderManager.renderPosY, p[2] / n + net.minecraft.client.renderer.entity.RenderManager.renderPosZ};
+	}
+
+	/** Where a hand was in the last frame (0 left, 1 right), or null when it is not there. */
+	static double[] hand(EntityWinterGuardian boss, int side){
+		if (!(boss.look instanceof Look) || !(side == 0 ? boss.hasLeftArm() : boss.hasRightArm())) return null;
+		return ((Look)boss.look).hands[side];
 	}
 
 	private static void bind(ResourceLocation texture){
