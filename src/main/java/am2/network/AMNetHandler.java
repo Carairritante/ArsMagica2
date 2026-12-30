@@ -291,7 +291,7 @@ public class AMNetHandler{
 			boolean gesture = age < 36 && caster >= 0 && world.getEntityByID(caster) instanceof EntityPlayer;
 			writer.add(gesture ? caster : -1).add(age).add(formation);
 		}
-		sendPacketToAllClientsNear(world.provider.dimensionId, cx, cy, cz, 320, AMPacketIDs.TORNADO_DEBRIS, writer.generate());
+		sendPacketToAllClientsNear(world.provider.dimensionId, cx, cy, cz, 560, AMPacketIDs.TORNADO_DEBRIS, writer.generate());
 	}
 
 	public void sendAoEShockwaveToClients(double x, double y, double z, int side, float radius, World world, ItemStack spellStack){

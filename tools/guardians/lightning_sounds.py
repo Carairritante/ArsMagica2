@@ -32,6 +32,18 @@ sound(G + 'judge', [
 sound(G + 'lift', [
     S('laser/beam', -14, -1, 0, dur=3, fade_in=.4, fade_out=.6), S('swell/air', 0, -2, 0, cut=[0, 3.1], fade_in=.2, fade_out=1), S('rumble/quake', 1, -2, 0, dur=3, fade_in=.3, fade_out=1), S('break/rock', -6, -4, .1, events=dict(count=5, gap=.5, loose=.6, softer=-.5)), *sparks(-7, .1, 2.6, 14), S('riser/air', -3, -7, 0)],
       lufs=-9, seconds=3.2)
+# 1.75 s of current through whoever hangs there, worse and worse
+sound(G + 'burn', [
+    *sparks(0, 0, 1.7, 45, 75), S('laser/beam', -7, -3, 0, dur=1.75, fade_in=.1, fade_out=.04), S('fly/buzz', -5, -4, 0, cut=[.2, 1.6], fade_in=.05, fade_out=.1), S('rumble/quake', 3, -5, 0, dur=1.75, fade_in=.6, fade_out=.04), S('thunder/crack', 0, -2, reverse=True, cut=[.2, 1.3], fade_in=.8, ends=1.75)],
+      lufs=-10, seconds=1.77, fade=.04)
+# thrown down: the air first, the crack that lets go over it
+sound(G + 'throw', [
+    S('whoosh_big/jet', -1, 0, 0, cut=[.35, 1.2], fade_out=.3), S('whip/crack', -4, 0, .02, cut=[.19, .8], fade_out=.3), S('pro_zip/down', -5, -5, 0), S('thunder/crack', 1, -4, .02, seed=1, cut=[.12, 1.0], fade_out=.6), *sparks(-6, 0, .6, 40, 8)],
+      lufs=-9, seconds=1.0)
+# .75 s: strokes of light drawn in the air, for the stamp of `rune`
+sound(G + 'carve', [
+    *sparks(-2, 0, .7, 25, 60, 3), S('whoosh_fast/tight', 4, -2, 0, cut=[0, .3]), S('whoosh_fast/tight', 6, -2, .2, cut=[0, .3]), S('whoosh_fast/tight', 8, -1, .4, cut=[0, .3]), S('note/hand_bell', 2, -9, 0, cut=[0, .7], fade_out=.4), S('note/hand_bell', 5, -9, .2, cut=[0, .5], fade_out=.3), S('note/hand_bell', 9, -9, .4, cut=[0, .35], fade_out=.2), S('laser/beam', -4, -7, 0, dur=.75, fade_in=.6, fade_out=.03)],
+      lufs=-11, seconds=.77, fade=.04)
 # half a second of warning
 sound(G + 'mark', *[[
     *sparks(-8, 0, .2, 14, 30, 2 + s), *sparks(-1, .2, .3, 40, 70, 2 + s), S('pro_zip/up', -7 + 2 * s, -5, .2), S('laser/beam', -5, -4, 0, dur=.5, fade_in=.45, fade_out=.03)] for s in (0, 1)],
@@ -53,14 +65,22 @@ sound(G + 'rune', [
 sound(G + 'short', [
     S('bulb/burst', -4, 0, 0), S('explosion/near', -1, -1, 0), *sparks(0, 0, 1.4, 60, 5), S('power_down/synth', -10, -5, .05), S('laser/beam', -12, -5, 0, dur=1.2, fade_out=1), S('water/sizzle', -5, -6, .2, fade_out=.6), S('lion/roar', -4, -5, .05, seed=2, cut=[.2, 1.0], fade_out=.5)],
       lufs=-9, seconds=2.2)
+# what is left in him while he is open: it jumps, it stops, it jumps again
+sound(G + 'fizz', [
+    *sparks(-1, 0, .35, 40, 12), *sparks(-3, .5, .2, 35, 15, 2), *sparks(-2, .82, .4, 45, 6, -2), S('water/sizzle', -7, -8, 0, fade_in=.1, fade_out=.5), S('bulb/burst', -7, -7, .5), S('laser/beam', -13, -8, 0, dur=1.2, fade_in=.05, fade_out=.8)],
+      lufs=-14, seconds=1.4)
 # one great clap and its long echo
 sound(G + 'spear', [
     S('explosion/huge', -2, 0, 0, cut=[0, 3.8], fade_out=2), S('thunder/crack', -3, 1, 0, seed=1, cut=[.12, 4.4], fade_out=2.6), S('thunder/clap', -4, 0, 0, cut=[0, 5], fade_out=2.6), S('explosion/near', -1, 0, 0), S('whip/crack', -5, -1, 0, cut=[.19, .9], fade_out=.3), S('explosion/far', -5, -2, .6, cut=[0, 3.4], fade_out=1.6), *sparks(-7, .05, 1.6, 50, 8), S('break/rock', -5, -5, .3, events=dict(count=5, gap=.3, softer=-2, loose=.6)), sub(70, 26, 2, -1)],
       lufs=-6, seconds=5.8, space='hall', over=.45)
-# it grows for 5.5 s and lets go
+# it grows for 3.7 s, until the first discharge
 sound(G + 'static', [
-    *sparks(-1, 0, 5.4, 5, 50), S('laser/beam', -12, -4, 0, dur=5.5, fade_in=4.4, fade_out=.04), S('fly/buzz', -9, -7, 0, cut=[.2, 2.9], fade_in=1.5, fade_out=.2), S('rumble/quake', 0, -6, 0, dur=5.5, fade_in=4.5, fade_out=.04), S('riser/shepard', -4, -6, cut=[0, 3.6], ends=5.5), S('thunder/crack', -2, -1, reverse=True, cut=[.2, 1.6], fade_in=1.1, ends=5.5)],
-      lufs=-9, seconds=5.55, fade=.04)
+    *sparks(-1, 0, 3.6, 5, 55), S('laser/beam', -12, -4, 0, dur=3.7, fade_in=3, fade_out=.04), S('fly/buzz', -9, -7, 0, cut=[.2, 2.4], fade_in=1.5, fade_out=.2), S('rumble/quake', 0, -6, 0, dur=3.7, fade_in=3, fade_out=.04), S('riser/shepard', -1, -6, cut=[0, 3.5], ends=3.7), S('thunder/crack', -2, -1, reverse=True, cut=[.2, 1.6], fade_in=1.1, ends=3.7)],
+      lufs=-9, seconds=3.72, fade=.04)
+# the breath before each of the later ones: .65 s
+sound(G + 'surge', [
+    *sparks(-2, 0, .62, 30, 80), S('thunder/crack', 2, 0, reverse=True, cut=[.2, .95], fade_in=.4, ends=.65), S('laser/beam', -8, -4, 0, dur=.65, fade_in=.55, fade_out=.03), S('rise/breath', 4, -4, cut=[.4, 1.4], ends=.65)],
+      lufs=-10, seconds=.67, fade=.03)
 # a zip, and the clap .12 s after it
 sound(G + 'step', *[[
     S('whoosh_fast/tight', 2, -1, 0, cut=[0, .3]), S('pro_zip/down', -3, -7, 0), S('thunder/crack', 3 - s, 0, .12, seed=1, cut=[.12, 1.8], fade_out=1), S('explosion/near', 1, -1, .12), S('whip/crack', 0, -1, .12, cut=[.19, .7], fade_out=.2), *sparks(-7, .12, .7, 36, 6), sub(110, 36, .5, -4, .12)] for s in (0, 2)],

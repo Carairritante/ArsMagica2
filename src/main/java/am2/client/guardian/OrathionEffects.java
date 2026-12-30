@@ -38,10 +38,35 @@ public final class OrathionEffects {
 	private static double shownHealth = 1D, spentSince = -1D;
 	private static int phase;
 
-	/** Orathion in this world, or null. */
-	/** More than a wave of Guardians on the disc: the last call. */
-	static boolean crowded() { return boss() != null && boss.getGuardians() > 3; }
+	/** Seconds between two blows that may turn the picture to ink, and what the others may do at most. */
+	private static final double INK_REST = 4D, CALM = .45D;
+	private static double inked = -INK_REST;
+	private static String who = "", what = "";
+	private static float[] whose = GOLD;
+	private static double named = -10D;
 
+	private static boolean fighting() { return boss() != null && boss.getFightPhase() > 0; }
+
+	/** How hard a blow may hit the screen here. With all the Guardians on the disc none of them flashes it. */
+	static double bearable(double strength) {
+		if (strength < .5D || !fighting()) return strength;
+		double now = GuardianDraw.now();
+		if (boss.getGuardians() > 3 || now - inked < INK_REST) return CALM;
+		inked = now;
+		return strength;
+	}
+
+	/** A name shown under his bar. False when he is not fighting: then it takes the whole screen. */
+	static boolean banner(String name, String title, float[] colour) {
+		if (!fighting()) return false;
+		who = name;
+		what = title;
+		whose = colour;
+		named = GuardianDraw.now();
+		return true;
+	}
+
+	/** Orathion in this world, or null. */
 	static EntityOrathion boss() { return boss != null && !boss.isDead && boss.worldObj == Minecraft.getMinecraft().theWorld ? boss : null; }
 
 	private static String say(String key, Object... args) { return StatCollector.translateToLocalFormatted("am2.orathion." + key, args); }
@@ -64,6 +89,7 @@ public final class OrathionEffects {
 				EarthEffects.add(new EarthScenes.Slabs(world, seed, x, y, z, 3D + 4D * power));
 				if (v[4] > 0) EarthEffects.add(new EarthScenes.Wave(x, y, z, v[4], GOLD));
 				GuardianBits.burst(world, x, y, z, Math.min(2D, power), GOLD);
+				if (v.length > 5 && v[5] > 0) EarthEffects.add(new OrathionBlows.Weight(x, y, z, v[5], GOLD));
 				GuardianScreen.hit(x, y, z, Math.min(1.1D, power * .75D) * EarthEffects.felt(mc, x, y, z, 70), GOLD);
 				break;
 			}
@@ -72,7 +98,7 @@ public final class OrathionEffects {
 				EarthEffects.add(new OrathionScenes.Planet(seed, x, y, z, v[4], (int)v[5]));
 				break;
 			case OrathionShow.LINE:
-				EarthEffects.add(new OrathionScenes.Line(x, y, z, v[3], v[4], v[5], v[6], v[7] / 20D));
+				EarthEffects.add(new OrathionScenes.Line(x, y, z, v[3], v[4], v[5], v[6], v[7] / 20D, v.length > 8 ? v[8] / 20D : 0));
 				break;
 			case OrathionShow.GAZE: {
 				OrathionScenes.Gaze gaze = null;
@@ -105,7 +131,9 @@ public final class OrathionEffects {
 				break;
 			case OrathionShow.LAW: {
 				int law = (int)v[3];
-				GuardianScreen.name(say("law." + law), say("law." + law + ".text", element((int)v[4])), v[4] > 0 ? GuardianDraw.rgb(SpellElement.byId((int)v[4]).colour) : GOLD);
+				float[] tint = v[4] > 0 ? GuardianDraw.rgb(SpellElement.byId((int)v[4]).colour) : law == 2 ? VIOLET : GOLD;
+				GuardianScreen.name(say("law." + law), say("law." + law + ".text", element((int)v[4])), tint);
+				if (law > 0) EarthEffects.add(new OrathionBlows.Writ(law, tint, x, y, z));
 				break;
 			}
 			case OrathionShow.HURT:
@@ -163,6 +191,9 @@ public final class OrathionEffects {
 			EntityOrathionLimb.Kind kind = limb.getKind();
 			if (kind == EntityOrathionLimb.Kind.STORM || kind == EntityOrathionLimb.Kind.GRASP || kind == EntityOrathionLimb.Kind.STOP)
 				EarthEffects.add(new OrathionScenes.Counter(limb));
+			if (kind == EntityOrathionLimb.Kind.FIST || kind == EntityOrathionLimb.Kind.GRASP) EarthEffects.add(new OrathionBlows.Fall(limb));
+			else if (kind == EntityOrathionLimb.Kind.SWEEP) EarthEffects.add(new OrathionBlows.Furrow(limb));
+			else if (kind == EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionBlows.Chasm(limb));
 			if (kind == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
 			else if (kind.hand() && kind != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
 		}
@@ -251,8 +282,44 @@ public final class OrathionEffects {
 			centre(font, say("law.break", LAW_BREAKS), width, y, 0xFFAA00);
 			y += 11;
 		}
-		if (boss.getGuardians() > 0) centre(font, say("guardians", boss.getGuardians()), width, y, 0xB8B0C8);
+		if (boss.getGuardians() > 0) {
+			centre(font, say("guardians", boss.getGuardians()), width, y, 0xB8B0C8);
+			y += 11;
+		}
+		name(font, width, y + 6);
 		mc.getTextureManager().bindTexture(net.minecraft.client.gui.Gui.icons);
+	}
+
+	/** The name of what comes, large and short, where the floor is not. */
+	private static void name(FontRenderer font, int width, double y) {
+		double age = GuardianDraw.now() - named, k = GuardianShapes.hold(age / 2.8D, .08D, .20D);
+		if (age < 0 || k <= .03D) return;
+		// not in capitals: the game's font squeezes the ones with an accent
+		String big = who;
+		double size = Math.min(2.2D, width * .6D / Math.max(1, font.getStringWidth(big))) * (1 + .9D * (1 - GuardianShapes.easeOut(age / .22D)));
+		double half = Math.max(font.getStringWidth(big) * 1.1D, font.getStringWidth(what) * .5D) + 26, middle = width / 2D;
+		int alpha = Math.max(5, (int)(255 * k)) << 24;
+		int tint = (int)(255 * (.45D + .55D * whose[0])) << 16 | (int)(255 * (.45D + .55D * whose[1])) << 8 | (int)(255 * (.45D + .55D * whose[2]));
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+		GuardianDraw.normal();
+		for (int side = -1; side <= 1; side += 2) {
+			double a = side < 0 ? middle - half : middle, b = side < 0 ? middle : middle + half, l = side < 0 ? 0 : 1, r = 1 - l;
+			fill(a, y - 2, b, y + 32, .03, .01, .07, .72 * k * l + 0, .03, .01, .07, .72 * k * r);
+			for (int line = 0; line < 2; line++) fill(a, line == 0 ? y - 3 : y + 32, b, line == 0 ? y - 2 : y + 33, whose[0], whose[1], whose[2], k * l, whose[0], whose[1], whose[2], k * r);
+		}
+		GL11.glPopAttrib();
+		GL11.glEnable(GL11.GL_BLEND);
+		GuardianDraw.normal();
+		GL11.glPushMatrix();
+		GL11.glTranslated(middle, y + 9.5D, 0);
+		GL11.glScaled(size, size, 1);
+		font.drawStringWithShadow(big, -font.getStringWidth(big) / 2, -4, alpha | tint);
+		GL11.glPopMatrix();
+		centre(font, what, width, (int)y + 21, alpha | 0xF4EBDD);
 	}
 
 	private static void centre(FontRenderer font, String text, int width, int y, int colour) {

@@ -59,10 +59,10 @@ public class GuardianProgressTest {
         assertNull(Golden.forSkill("other"));
         // The Arcane Passage is a Silver spell: no Guardian is asked for it.
         assertNull(Golden.forSkill("Passage"));
-        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(89, 1, true));
-        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(90, 0, true));
-        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(90, 1, false));
-        assertTrue(SpellUnlockManager.meetsGoldenEndgameRequirements(90, 1, true));
+        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(59, 1, true));
+        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(60, 0, true));
+        assertFalse(SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, false));
+        assertTrue(SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, true));
     }
 
     private static void checkPair(String name, GuardianProgress first, GuardianProgress second) {

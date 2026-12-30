@@ -72,6 +72,7 @@ public final class WinterMoves {
 	/** A fist of the titan that is falling. */
 	private static final class Slam {
 		double x, y, z;
+		boolean flash;
 		int left;
 	}
 
@@ -101,6 +102,9 @@ public final class WinterMoves {
 	private final List<Cut> cuts = new ArrayList<Cut>();
 	private final List<Hail> hail = new ArrayList<Hail>();
 	private EntityLivingBase target;
+	/** Where the target was in the last tick, and how far it goes in one: the game itself does not know that of a player here. */
+	private EntityLivingBase followed;
+	private double seenX, seenZ, goesX, goesZ;
 	/** The charge: its way, how far is left of it, whom it met. */
 	private double[] way;
 	private double far;
@@ -151,6 +155,7 @@ public final class WinterMoves {
 		if (zeroReady > 0) zeroReady--;
 		if (moonReady > 0) moonReady--;
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
+		follow();
 		fists();
 		roads();
 		cuts();
@@ -178,6 +183,22 @@ public final class WinterMoves {
 		if (length > 0 && tick >= length) boss.finish();
 	}
 
+	/** How fast the target runs. What a player's game tells comes unevenly, so it is a mean; a spell that carries them off is not running. */
+	private void follow(){
+		if (target == null || target != followed){
+			followed = target;
+			goesX = goesZ = 0;
+		}else{
+			double dx = target.posX - seenX, dz = target.posZ - seenZ;
+			boolean ran = Math.hypot(dx, dz) < 1.5D;
+			goesX += ((ran ? dx : 0) - goesX) * 0.3D;
+			goesZ += ((ran ? dz : 0) - goesZ) * 0.3D;
+		}
+		if (target == null) return;
+		seenX = target.posX;
+		seenZ = target.posZ;
+	}
+
 	// ---------------------------------------------------------------- the magic that answers a move
 
 	/** It took a blow of this element. */
@@ -199,7 +220,6 @@ public final class WinterMoves {
 		warmed += element == SpellElement.FIRE ? WinterRules.HEAT_FIRE : element == SpellElement.NONE ? 0.5F : 0.9F;
 		if (warmed < WinterRules.ZERO_BREAK) return;
 		show(WinterShow.ZERO_ENDS, boss.posX, boss.posY, boss.posZ, 1);
-		sound("shatter", 4.0F, 1.1F);
 		answered(boss.posX, boss.posY + 3.0D, boss.posZ, SpellElement.FIRE);
 	}
 
@@ -210,7 +230,8 @@ public final class WinterMoves {
 		if (now == BossActions.DOMAIN && boss.getTicksInCurrentAction() < WinterRules.ZERO_FREEZE && warmed < WinterRules.ZERO_BREAK) show(WinterShow.ZERO_ENDS, boss.posX, boss.posY, boss.posZ, 1);
 		if (now == BossActions.JUDGEMENT && boss.getTicksInCurrentAction() < WinterRules.MOON_LAND) breakMoon();
 		for (Fist f : fists) f.held = null;
-		sound("stagger", 2.5F, 1.0F);
+		// an answer and the last of its ice may come together: it reels once
+		if (now != BossActions.STAGGERED || boss.getTicksInCurrentAction() > 5) sound("stagger", 2.5F, 1.0F);
 		boss.setCurrentAction(BossActions.STAGGERED);
 	}
 
@@ -271,14 +292,13 @@ public final class WinterMoves {
 	private void enraging(int tick){
 		if (tick == 1){
 			show(boss.isTitan() ? WinterShow.TITAN_GATHER : WinterShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 3.5F, 1.0F);
+			// they gather and burst in one sound
+			sound(boss.isTitan() ? "titan" : "blizzard", 5.0F, 1.0F);
 		}
 		if (tick != WinterRules.ENRAGE_BURST) return;
 		show(boss.isTitan() ? WinterShow.TITAN : WinterShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
 		// the moon does not wait long
 		if (boss.isTitan()) moonReady = 60;
-		sound("roar", 5.0F, boss.isTitan() ? 0.6F : 0.8F);
-		sound("shatter", 4.0F, 0.8F);
 		away(1.2D);
 		if (boss.isTitan()){
 			// the ground gives way under its weight
@@ -314,12 +334,16 @@ public final class WinterMoves {
 
 	private void smash(int tick){
 		if (tick < WinterRules.SMASH_HIT - 4) face(target, 12);
+		if (tick == 1){
+			show(WinterShow.HANDS, boss.posX, boss.posY, boss.posZ, WinterRules.SMASH_HIT, WinterRules.SMASH_REACH);
+			sound("raise", 3.0F, 1.0F);
+		}
 		if (tick != WinterRules.SMASH_HIT) return;
 		double[] look = look();
 		double x = boss.posX + look[0] * 1.8D, z = boss.posZ + look[1] * 1.8D, y = floor(x, boss.posY, z);
 		impact(x, y, z, 0.6D);
 		sound(boss.getAttackSound(), 4.0F, 0.8F);
-		for (EntityLivingBase e : near(x, y, z, 4.0D, 3.5D)) if (attack(e, 8)){
+		for (EntityLivingBase e : near(x, y, z, WinterRules.SMASH_REACH, 3.5D)) if (attack(e, 8)){
 			chill(e, 60, 1);
 			fling(e, 0, 1.1D, 0);
 		}
@@ -379,6 +403,7 @@ public final class WinterMoves {
 
 	private void launch(int tick){
 		if (tick < WinterRules.LAUNCH_SECOND) face(target, 20);
+		if (tick == 1) show(WinterShow.HANDS, boss.posX, boss.posY, boss.posZ, WinterRules.LAUNCH, 0);
 		if (tick == 4) sound("charge", 2.0F, 1.2F);
 		if (target == null) return;
 		if (tick == WinterRules.LAUNCH) send(boss.hasLeftArm() ? 0 : 1);
@@ -394,7 +419,7 @@ public final class WinterMoves {
 		// its left is on the right of whoever looks at it
 		f.at = new double[]{boss.posX + look[0] * 1.6D + look[1] * k * 1.5D, boss.posY + 2.6D, boss.posZ + look[1] * 1.6D - look[0] * k * 1.5D};
 		double lead = 0.6D * target.getDistanceToEntity(boss) / WinterRules.FIST_SPEED;
-		double dx = target.posX + (target.posX - target.lastTickPosX) * lead - f.at[0], dy = target.boundingBox.minY + target.height * 0.55D - f.at[1], dz = target.posZ + (target.posZ - target.lastTickPosZ) * lead - f.at[2];
+		double dx = target.posX + goesX * lead - f.at[0], dy = target.boundingBox.minY + target.height * 0.55D - f.at[1], dz = target.posZ + goesZ * lead - f.at[2];
 		double length = Math.max(0.1D, Math.sqrt(dx * dx + dy * dy + dz * dz));
 		f.dir = new double[]{dx / length, dy / length, dz / length};
 		f.left = WinterRules.FIST_REACH;
@@ -651,7 +676,8 @@ public final class WinterMoves {
 				gaps[i] = told[i + 2] = at;
 			}
 			show(WinterShow.GLACIER, source[0], source[1], source[2], told);
-			sound("gather", 4.0F, 0.7F);
+			show(WinterShow.HANDS, boss.posX, boss.posY, boss.posZ, WinterRules.GLACIER_GO, 0);
+			sound("glacier", 5.0F, 1.0F);
 		}
 		int since = tick - WinterRules.GLACIER_GO;
 		if (source == null || since < 0 || since % every != 0 || since / every >= count) return;
@@ -661,9 +687,9 @@ public final class WinterMoves {
 		r.z = source[2];
 		r.gap = gaps[since / every];
 		rings.add(r);
-		impact(r.x, r.y, r.z, 0.9D);
-		sound("avalanche", 5.0F, 0.7F);
-		sound("spikes", 4.0F, 0.7F);
+		// only the first one flashes: the others come too soon after it
+		burst(r.x, r.y, r.z, 0.9D, since == 0 ? 1.0D : 0.5D);
+		boss.worldObj.playSoundEffect(r.x, r.y, r.z, "arsmagica2:guardian.winter.wave", 6.0F, 1.0F - 0.06F * (since / every));
 	}
 
 	private void rings(){
@@ -696,19 +722,17 @@ public final class WinterMoves {
 		if (tick == 1){
 			moon = middle();
 			show(WinterShow.MOON, moon[0], moon[1], moon[2]);
-			sound("zero", 6.0F, 0.75F);
 		}
 		if (moon == null) return;
 		if (tick == WinterRules.MOON_AIM){
 			if (target != null) moon = new double[]{target.posX, floor(target.posX, target.posY, target.posZ), target.posZ};
 			show(WinterShow.MOON_AIMS, moon[0], moon[1], moon[2], WinterRules.MOON_RADIUS, WinterRules.MOON_LAND - WinterRules.MOON_AIM);
 		}
-		if (tick == WinterRules.MOON_FALL) sound("roar", 6.0F, 0.6F);
+		// it falls and lands in one sound
+		if (tick == WinterRules.MOON_FALL) boss.worldObj.playSoundEffect(moon[0], moon[1], moon[2], "arsmagica2:guardian.winter.moonfall", 8.0F, 1.0F);
 		if (tick != WinterRules.MOON_LAND) return;
 		show(WinterShow.MOON_ENDS, moon[0], moon[1], moon[2], 0);
-		impact(moon[0], moon[1], moon[2], 1.6D);
-		sound("freeze", 6.0F, 0.6F);
-		sound("shatter", 6.0F, 0.6F);
+		burst(moon[0], moon[1], moon[2], 1.6D, 1.0D);
 		for (EntityLivingBase e : near(moon[0], moon[1], moon[2], WinterRules.MOON_RADIUS, 12.0D)){
 			double off = Math.hypot(e.posX - moon[0], e.posZ - moon[2]);
 			if (attack(e, off < WinterRules.MOON_HEART ? 26 : 16)){
@@ -729,7 +753,7 @@ public final class WinterMoves {
 	private void breakMoon(){
 		if (moon == null) return;
 		show(WinterShow.MOON_ENDS, moon[0], moon[1], moon[2], 1);
-		sound("shatter", 6.0F, 0.8F);
+		sound("moonbreak", 6.0F, 1.0F);
 		moon = null;
 	}
 
@@ -737,18 +761,21 @@ public final class WinterMoves {
 
 	private void titan(int tick){
 		face(target, 10);
-		if (tick == 3) sound("charge", 5.0F, 0.6F);
+		if (tick == 1) show(WinterShow.HANDS, boss.posX, boss.posY, boss.posZ, WinterRules.TITAN_FIRST, 0);
+		if (tick == 3) sound(boss.getAttackSound(), 5.0F, 0.7F);
 		int since = tick - WinterRules.TITAN_FIRST, number = since / WinterRules.TITAN_EVERY;
 		if (since < 0 || since % WinterRules.TITAN_EVERY != 0 || number >= WinterRules.TITAN_COUNT || target == null) return;
 		Slam s = new Slam();
 		// the first where they are, the others where they are going
 		double lead = number == 0 ? 0 : 12.0D;
-		s.x = target.posX + (target.posX - target.lastTickPosX) * lead;
-		s.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
+		s.x = target.posX + goesX * lead;
+		s.z = target.posZ + goesZ * lead;
 		s.y = floor(s.x, target.posY, s.z);
 		s.left = WinterRules.TITAN_FLIGHT;
+		s.flash = number == 0 || number == WinterRules.TITAN_COUNT - 1;
 		slams.add(s);
 		show(WinterShow.TITAN_FIST, s.x, s.y, s.z, WinterRules.TITAN_RADIUS, s.left, number % 2);
+		boss.worldObj.playSoundEffect(s.x, s.y + 4.0D, s.z, "arsmagica2:guardian.winter.comet", 4.0F, 1.0F);
 	}
 
 	private void slams(){
@@ -756,7 +783,9 @@ public final class WinterMoves {
 			Slam s = it.next();
 			if (--s.left > 0) continue;
 			it.remove();
-			impact(s.x, s.y, s.z, 1.0D);
+			// the first and the last flash
+			burst(s.x, s.y, s.z, 1.0D, s.flash ? 1.0D : 0.45D);
+			boss.worldObj.playSoundEffect(s.x, s.y, s.z, "arsmagica2:guardian.winter.hammer", 5.0F, 1.0F);
 			for (EntityLivingBase e : near(s.x, s.y, s.z, WinterRules.TITAN_RADIUS, 5.0D)) if (attack(e, 15)){
 				chill(e, 60, 1);
 				push(e, s.x, s.z, 0.8D, 0.8D);
@@ -823,13 +852,13 @@ public final class WinterMoves {
 
 	private void rain(int tick){
 		face(target, 10);
-		if (tick == 4) sound("gather", 2.5F, 1.4F);
+		if (tick == 4) sound("call", 4.0F, 1.0F);
 		int since = tick - WinterRules.HAIL_FIRST, number = since / WinterRules.HAIL_EVERY;
 		if (since < 0 || since % WinterRules.HAIL_EVERY != 0 || number >= WinterRules.HAIL_COUNT || target == null) return;
 		// one on the target, the next where it runs to, the next beside it
 		double lead = number % 3 == 1 ? 14.0D : number % 3 == 2 ? 6.0D : 0.0D, spread = number % 3 == 0 ? 0.0D : 2.4D;
-		fall(target.posX + (target.posX - target.lastTickPosX) * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread, target.posY,
-				target.posZ + (target.posZ - target.lastTickPosZ) * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread);
+		fall(target.posX + goesX * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread, target.posY,
+				target.posZ + goesZ * lead + (boss.getRNG().nextDouble() - 0.5D) * 2 * spread);
 	}
 
 	private void fall(double x, double y, double z){
@@ -847,8 +876,8 @@ public final class WinterMoves {
 			Hail h = it.next();
 			if (--h.left > 0) continue;
 			it.remove();
-			impact(h.x, h.y, h.z, 0.3D);
-			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.winter.spikes", 2.0F, 1.2F);
+			burst(h.x, h.y, h.z, 0.3D, 1.0D);
+			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.winter.icicle", 2.0F, 0.92F + 0.16F * boss.getRNG().nextFloat());
 			for (EntityLivingBase e : near(h.x, h.y, h.z, WinterRules.HAIL_RADIUS, 4.5D)) if (!reflects(e) && attack(e, 8)){
 				chill(e, 60, 1);
 				push(e, h.x, h.z, 0.4D, 0.45D);
@@ -868,7 +897,6 @@ public final class WinterMoves {
 				pillars.add(new double[]{p[0], floor(p[0], boss.posY, p[1]), p[1]});
 			}
 			show(WinterShow.ZERO, x, boss.posY, z, turn);
-			sound("zero", 5.0F, 1.0F);
 		}
 		int fallen = tick - WinterRules.ZERO_PILLARS;
 		if (fallen >= 0 && fallen % 5 == 0 && fallen / 5 < pillars.size()){
@@ -925,8 +953,13 @@ public final class WinterMoves {
 		WinterShow.send(boss, what, x, y, z, more);
 	}
 
+	/** How a blow looks, for one with a sound of its own. screen: how much of it reaches the picture itself. */
+	private void burst(double x, double y, double z, double power, double screen){
+		show(WinterShow.IMPACT, x, y, z, power, screen);
+	}
+
 	private void impact(double x, double y, double z, double power){
-		show(WinterShow.IMPACT, x, y, z, power);
+		burst(x, y, z, power, 1.0D);
 		boss.worldObj.playSoundEffect(x, y, z, "arsmagica2:guardian.winter.impact", (float)(1.5D + 2.5D * power), (float)(1.25D - 0.35D * power));
 	}
 

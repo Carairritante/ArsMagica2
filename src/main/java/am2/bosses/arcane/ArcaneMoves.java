@@ -19,9 +19,11 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The Arcane Guardian's moves on the server: who is hurt, when and where. The times are in ArcaneRules. */
@@ -53,6 +55,8 @@ public final class ArcaneMoves {
 	private final List<Cut> cuts = new ArrayList<Cut>();
 	private final List<Strike> strikes = new ArrayList<Strike>();
 	private final List<EntityArcaneGuardian> mirrors = new ArrayList<EntityArcaneGuardian>();
+	/** Where each one was a tick ago and how he moves: x, z, blocks a tick along x and z. */
+	private final Map<Integer, double[]> seen = new HashMap<Integer, double[]>();
 	private final Set<Integer> reflecting = new HashSet<Integer>();
 	private EntityLivingBase target;
 	private int veilWait, mirrorsWait = 200, domainWait, beamWait = 160, volley, mirrorsLeft, domainLeft, domainTick, beamStruck, countered = -1;
@@ -103,6 +107,7 @@ public final class ArcaneMoves {
 		if (mirrorsWait > 0) mirrorsWait--;
 		if (domainWait > 0 && domainLeft <= 0) domainWait--;
 		if (beamWait > 0) beamWait--;
+		watch();
 		lances();
 		cuts();
 		strikes();
@@ -128,6 +133,29 @@ public final class ArcaneMoves {
 		if (length > 0 && tick >= length) boss.finish();
 	}
 
+	/**
+	 * Follows whoever he fights with his own eyes: the place of a player comes to the server between two ticks, so his
+	 * lastTickPos is always where he is now, and every blow that should have led him was thrown at his heels.
+	 */
+	private void watch(){
+		Set<Integer> now = new HashSet<Integer>();
+		if (target != null) watch(target, now);
+		if (domainLeft > 0) for (EntityLivingBase e : near(domain[0], domain[1], domain[2], ArcaneRules.DOMAIN_RADIUS + 1.5D, 24.0D)) if (e instanceof EntityPlayer) watch(e, now);
+		seen.keySet().retainAll(now);
+	}
+
+	private void watch(EntityLivingBase e, Set<Integer> now){
+		if (!now.add(e.getEntityId())) return;
+		double[] was = seen.get(e.getEntityId());
+		seen.put(e.getEntityId(), was == null ? new double[]{e.posX, e.posZ, 0, 0} : ArcaneRules.seen(was, e.posX, e.posZ));
+	}
+
+	/** Where he will be so many ticks from now, if he goes on as he does. */
+	private double[] ahead(EntityLivingBase e, double ticks){
+		double[] s = seen.get(e.getEntityId());
+		return s == null ? new double[]{e.posX, e.posZ} : new double[]{e.posX + s[2] * ticks, e.posZ + s[3] * ticks};
+	}
+
 	/** Dead, or gone: nothing of his stays. */
 	public void clear(){
 		for (EntityArcaneGuardian m : new ArrayList<EntityArcaneGuardian>(mirrors)) m.vanish(ArcaneShow.MIRROR_FOUND);
@@ -141,6 +169,9 @@ public final class ArcaneMoves {
 	// ---------------------------------------------------------------- appearing and changing
 
 	private void rising(int tick){
+		// he is written with his face to whoever called him, wherever the altar looks; the game never tells the clients of a
+		// turn made in the first tick
+		if (tick >= 5) face(boss.worldObj.getClosestPlayerToEntity(boss, 40.0D), tick < 9 ? 360 : 6);
 		if (tick == 1){
 			show(ArcaneShow.RISE, boss.posX, boss.posY, boss.posZ);
 			sound("rise", 4.0F, 1.0F);
@@ -157,7 +188,7 @@ public final class ArcaneMoves {
 		if (tick == 1){
 			clear();
 			show(ArcaneShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 4.0F, 1.25F);
+			sound("surge", 4.0F, 1.0F);
 		}
 		if (tick == ArcaneRules.ENRAGE_BURST){
 			show(ArcaneShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
@@ -183,7 +214,8 @@ public final class ArcaneMoves {
 			double[] from = ArcaneRules.portal(i, count, boss.posX, boss.posY, boss.posZ, boss.rotationYaw);
 			// every other one goes where he will be, so that neither standing nor running straight is safe
 			double lead = i % 2 == 0 ? 0 : target.getDistance(from[0], from[1], from[2]) / ArcaneRules.LANCE_SPEED;
-			throwLance(from, new double[]{target.posX + (target.posX - target.lastTickPosX) * lead, target.boundingBox.minY + target.height * 0.5D, target.posZ + (target.posZ - target.lastTickPosZ) * lead}, boss.isIllusion() ? 3 : 6, null);
+			double[] there = ahead(target, lead);
+			throwLance(from, new double[]{there[0], target.boundingBox.minY + target.height * 0.5D, there[1]}, boss.isIllusion() ? 3 : 6, null);
 			sound("lance", 1.8F, 0.95F + 0.05F * i);
 		}
 	}
@@ -224,6 +256,7 @@ public final class ArcaneMoves {
 			}else if (met instanceof EntityLivingBase){
 				EntityLivingBase e = (EntityLivingBase)met;
 				if (!l.returned && reflects(e, l.volley)){
+					boss.worldObj.playSoundEffect(e.posX, e.posY + 1, e.posZ, "arsmagica2:guardian.arcane.crack", 2.0F, 1.6F);
 					throwLance(new double[]{e.posX, e.boundingBox.minY + e.height * 0.6D, e.posZ}, new double[]{boss.posX, boss.posY + 2.2D, boss.posZ}, l.damage, e);
 					continue;
 				}
@@ -254,9 +287,10 @@ public final class ArcaneMoves {
 		if (since < 0 || since % ArcaneRules.CUT_EVERY != 0 || since / ArcaneRules.CUT_EVERY >= count || target == null) return;
 		int i = since / ArcaneRules.CUT_EVERY;
 		double a = cutAngle + i * Math.PI * (count == 3 ? 1.0D / 3.0D : 0.4D), lead = i % 2 == 0 ? 0 : 9;
+		double[] there = ahead(target, lead);
 		Cut c = new Cut();
-		c.x = target.posX + (target.posX - target.lastTickPosX) * lead;
-		c.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
+		c.x = there[0];
+		c.z = there[1];
 		c.y = ground(c.x, target.posY, c.z);
 		c.dx = Math.cos(a);
 		c.dz = Math.sin(a);
@@ -284,7 +318,6 @@ public final class ArcaneMoves {
 		face(target, 10);
 		if (tick == 2){
 			show(ArcaneShow.COUNTER, boss.posX, boss.posY, boss.posZ);
-			sound("counter", 3.0F, 1.0F);
 		}
 	}
 
@@ -320,14 +353,14 @@ public final class ArcaneMoves {
 			double[] from = {boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ};
 			veil = place(8.0D, 13.0D);
 			if (veil == null) veil = new double[]{boss.posX, boss.posY, boss.posZ};
-			show(ArcaneShow.VEIL, from[0], boss.posY, from[2], veil[0], veil[1], veil[2]);
+			show(ArcaneShow.VEIL, from[0], boss.posY, from[2], veil[0], veil[1], veil[2], ArcaneRules.VEIL_BACK - tick);
 			strike(from[0], from[1], from[2], ArcaneRules.VEIL_RADIUS, 7, ArcaneRules.VEIL_BURST - tick);
 			sound("veil", 2.5F, 1.0F);
 		}
 		if (tick == ArcaneRules.VEIL_BACK && veil != null){
 			boss.setPositionAndUpdate(veil[0], veil[1], veil[2]);
 			face(target, 360);
-			sound("veil", 2.0F, 1.3F);
+			sound("veil", 2.0F, 0.8F);
 		}
 	}
 
@@ -361,7 +394,7 @@ public final class ArcaneMoves {
 		face(target, 20);
 		if (tick == 3) sound("seal", 3.0F, 0.8F);
 		if (tick != ArcaneRules.MIRRORS_SPLIT) return;
-		sound("veil", 3.0F, 0.8F);
+		sound("veil", 3.0F, 1.0F);
 		double cx = target == null ? boss.posX : target.posX, cy = target == null ? boss.posY : target.posY, cz = target == null ? boss.posZ : target.posZ;
 		double start = boss.getRNG().nextDouble() * Math.PI * 2.0D;
 		double[][] spots = new double[3][];
@@ -374,7 +407,7 @@ public final class ArcaneMoves {
 		}
 		double[] own = {boss.posX, boss.posY, boss.posZ};
 		if (spots[0] != null){
-			show(ArcaneShow.VEIL, own[0], own[1], own[2], spots[0][0], spots[0][1], spots[0][2]);
+			show(ArcaneShow.VEIL, own[0], own[1], own[2], spots[0][0], spots[0][1], spots[0][2], 0);
 			boss.setPositionAndUpdate(spots[0][0], spots[0][1], spots[0][2]);
 			face(target, 360);
 		}
@@ -386,7 +419,7 @@ public final class ArcaneMoves {
 			boss.worldObj.spawnEntityInWorld(m);
 			m.getMoves().face(target, 360);
 			mirrors.add(m);
-			show(ArcaneShow.VEIL, own[0], own[1], own[2], spots[i][0], spots[i][1], spots[i][2]);
+			show(ArcaneShow.VEIL, own[0], own[1], own[2], spots[i][0], spots[i][1], spots[i][2], -1);
 		}
 		mirrorsLeft = ArcaneRules.MIRRORS_LAST;
 	}
@@ -419,7 +452,7 @@ public final class ArcaneMoves {
 
 	private void open(int tick){
 		face(target, 10);
-		if (tick == 1) sound("gather", 4.0F, 1.0F);
+		if (tick == 1) sound("surge", 4.0F, 1.14F);
 		if (tick != ArcaneRules.DOMAIN_OPEN) return;
 		BossArena a = boss.getArena();
 		// inside the barrier of a ritual the library fills it, wherever he stands
@@ -435,6 +468,7 @@ public final class ArcaneMoves {
 		domainLeft--;
 		domainTick++;
 		if (domainLeft == 0){
+			strikes.clear();
 			show(ArcaneShow.DOMAIN_BREAK, domain[0], domain[1], domain[2]);
 			sound("shatter", 4.0F, 0.9F);
 			return;
@@ -447,7 +481,8 @@ public final class ArcaneMoves {
 			if (Math.hypot(e.posX - domain[0], e.posZ - domain[2]) > ArcaneRules.DOMAIN_RADIUS - 1.2D) push(e, domain[0], domain[2], -0.55D, 0.12D);
 			if (domainTick % ArcaneRules.DOMAIN_EVERY == 0 && domainLeft > ArcaneRules.DOMAIN_WARN){
 				double lead = domainTick / ArcaneRules.DOMAIN_EVERY % 2 == 0 ? 0 : 12;
-				double x = e.posX + (e.posX - e.lastTickPosX) * lead, z = e.posZ + (e.posZ - e.lastTickPosZ) * lead;
+				double[] there = ahead(e, lead);
+				double x = there[0], z = there[1];
 				strike(x, ground(x, e.posY, z), z, ArcaneRules.STRIKE_RADIUS, 8, ArcaneRules.DOMAIN_WARN);
 			}
 		}
@@ -506,7 +541,6 @@ public final class ArcaneMoves {
 	private void beam(int tick){
 		if (tick == 1){
 			show(ArcaneShow.BEAM, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 4.0F, 0.85F);
 		}
 		boolean burns = tick >= ArcaneRules.BEAM_FIRE && tick < ArcaneRules.BEAM_STOP;
 		if (tick < ArcaneRules.BEAM_FIRE - 6) face(target, 8);
@@ -520,7 +554,6 @@ public final class ArcaneMoves {
 			boss.turnTo(boss.posX + beam[0] * 10, boss.posZ + beam[2] * 10, 4);
 			from = muzzle();
 		}
-		if (tick == ArcaneRules.BEAM_FIRE) sound("beam", 6.0F, 1.0F);
 		if (tick >= ArcaneRules.BEAM_STOP || tick % 2 != 0) return;
 		double[] to = {from[0] + beam[0] * ArcaneRules.BEAM_LENGTH, from[1] + beam[1] * ArcaneRules.BEAM_LENGTH, from[2] + beam[2] * ArcaneRules.BEAM_LENGTH};
 		MovingObjectPosition block = boss.worldObj.rayTraceBlocks(vec(from), vec(to));

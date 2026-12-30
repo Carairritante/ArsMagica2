@@ -1,21 +1,12 @@
 package am2.guis.grimoire;
 
-import am2.api.SkillTreeEntry;
-import am2.api.spell.ItemSpellBase;
-import am2.api.spell.enums.SkillPointTypes;
-import am2.api.spell.enums.SkillTrees;
 import am2.blocks.BlocksCommonProxy;
-import am2.items.ItemSpellBook;
 import am2.items.ItemsCommonProxy;
 import am2.lore.ArcaneCompendium;
 import am2.lore.CompendiumEntry;
-import am2.playerextensions.ExtendedProperties;
 import am2.playerextensions.SkillData;
-import am2.playerextensions.VoiceVaultStorage;
-import am2.skills.VocalResonance;
-import am2.spell.SkillManager;
-import am2.spell.SkillTreeManager;
-import am2.spell.SpellUnlockManager;
+import am2.progression.Goals;
+import am2.progression.ProgressView;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
@@ -23,7 +14,6 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -32,12 +22,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Interactive scrollable 4-track progression map ("Jornada") inside the Grimoire:
- * 1. Mage Path (Awakening -> Oculus -> Inscription -> Crafting Altar -> Spell Book -> Affinities)
- * 2. Etherium Power Path (Obelisk -> Essence Refiner -> Black Aurem -> Celestial Prism -> Mana Battery)
- * 3. All 10 Guardians Hunt (tracked LIVE via real ExtendedProperties.guardian1..guardian10 + Mana bonus counter!)
- * 4. Archmage & Secrets (Astral Compass -> Eternal Bond -> Silver Skill -> Golden Tornado -> Vocal Resonance -> Vocal Aura)
- *    including live requirement checklists for Tornado, Vocal Resonance, and each Guardian.
+ * The Journey inside the Grimoire: four tracks of steps, each lit only by what the player really did (the same facts the
+ * server uses, {@link Goals}). One step can be followed; with none, the page points at what can be done today.
  */
 @SideOnly(Side.CLIENT)
 final class GrimoireJourney {
@@ -45,6 +31,7 @@ final class GrimoireJourney {
 	private static final int TRACK_H = 54;
 	private static final int BOSS_TRACK_H = 88;
 	private static final int TRACK_GAP = 4;
+	private static final int BOSSES = 2;
 
 	static final class Step {
 		final String key;
@@ -114,13 +101,18 @@ final class GrimoireJourney {
 					new Step("boss_fire", "BossFireGuardian", 2, 8),
 					new Step("boss_ender", "BossEnderGuardian", 2, 9)
 			}),
-			new Track("am2.grimoire.track.archmage", 0xFFD966, false, new Step[]{
-					new Step("astral", "astral_divination_ritual", 3, 0),
-					new Step("soulbound", "true_soulbound_ritual", 3, 1),
-					new Step("silver", "silver_skills", 3, 2),
-					new Step("tornado", "Tornado", 3, 3),
+			new Track("am2.grimoire.track.archmage", 0xFFD966, true, new Step[]{
+					new Step("silver", "silver_skills", 3, 0),
+					new Step("astral", "astral_divination_ritual", 3, 1),
+					new Step("fusion", "world_fusion", 3, 2),
+					new Step("soulbound", "true_soulbound_ritual", 3, 3),
 					new Step("vocal", "VocalResonance", 3, 4),
-					new Step("vocal_aura", "vocal_resonance_ritual", 3, 5)
+					new Step("vocal_aura", "vocal_resonance_ritual", 3, 5),
+					new Step("tornado", "Tornado", 3, 6),
+					new Step("arsenal", "Arsenal", 3, 7),
+					new Step("colossus", "ColossusHand", 3, 8),
+					new Step("slash", "WorldSlash", 3, 9),
+					new Step("orathion", "BossOrathion", 3, 10)
 			})
 	};
 
@@ -167,110 +159,75 @@ final class GrimoireJourney {
 		return cached;
 	}
 
+	/** The same facts the server uses: see {@link Goals}. */
 	private boolean computeDone(Step step, EntityPlayer player, SkillData skills) {
-		if (player == null) return false;
-		ExtendedProperties props = ExtendedProperties.For(player);
-		int level = props != null ? props.getMagicLevel() : 0;
-		String k = step.key;
-		if ("awaken".equals(k)) return level >= 1;
-		if ("oculus".equals(k)) return skills != null && (skills.getKnownShapes().length + skills.getKnownComponents().length > 0);
-		if ("inscribe".equals(k)) return level >= 3 || hasItem(player, ItemSpellBase.class);
-		if ("altar".equals(k)) return level >= 5 || hasItem(player, ItemSpellBase.class);
-		if ("spellbook".equals(k)) return level >= 10 || hasItem(player, ItemSpellBook.class);
-		if ("affinity".equals(k)) return level >= 25;
-
-		// Etherium power progression (unlocked entries or player progression)
-		if ("obelisk".equals(k)) return isUnlocked("obelisk") || level >= 8;
-		if ("refiner".equals(k)) return isUnlocked("essence_refiner") || level >= 12;
-		if ("blackaurem".equals(k)) return isUnlocked("blackaurem_structure") || level >= 20;
-		if ("prism".equals(k)) return isUnlocked("celestialprism_structure") || level >= 25;
-		if ("battery".equals(k)) return isUnlocked("mana_battery") || level >= 30;
-
-		// REAL guardian1..guardian10 flags synced from server!
-		if (props != null) {
-			if ("boss_water".equals(k)) return props.guardian1;
-			if ("boss_earth".equals(k)) return props.guardian2;
-			if ("boss_air".equals(k)) return props.guardian3;
-			if ("boss_arcane".equals(k)) return props.guardian4;
-			if ("boss_life".equals(k)) return props.guardian5;
-			if ("boss_nature".equals(k)) return props.guardian6;
-			if ("boss_lightning".equals(k)) return props.guardian7;
-			if ("boss_winter".equals(k)) return props.guardian8;
-			if ("boss_fire".equals(k)) return props.guardian9;
-			if ("boss_ender".equals(k)) return props.guardian10;
-		}
-
-		if ("astral".equals(k)) return level >= 50 || hasSpecificItem(player, ItemsCommonProxy.astralCompass);
-		if ("soulbound".equals(k)) return (props != null && props.hasRitual && level >= 50) || level >= 60;
-		if ("silver".equals(k)) return countAllKnownSilverSkills(player) >= 1;
-		if ("tornado".equals(k)) {
-			if (skills == null) return false;
-			SkillTreeEntry ste = SkillTreeManager.instance.getSkillTreeEntry(SkillManager.instance.getSkill("Tornado"));
-			return ste != null && skills.isEntryKnown(ste);
-		}
-		if ("vocal".equals(k)) return VocalResonance.isUnlocked(player);
-		if ("vocal_aura".equals(k)) {
-			VoiceVaultStorage vault = VoiceVaultStorage.For(player);
-			if (vault == null) return false;
-			for (int i = 0; i < VoiceVaultStorage.NUM_SLOTS; i++) {
-				if (vault.getStackInSlot(i) != null || !vault.getWord(i).isEmpty()) return true;
-			}
-			return false;
-		}
-		return false;
+		return player != null && Goals.done(step.key, player);
 	}
 
-	/** Live contextual detail text with real checklists for bosses, Silver skills, Tornado & Vocal Resonance! */
+	/** What the step asks, each part marked as it is now, and then how to do it. */
 	String detailBody(Step step, EntityPlayer player, SkillData skills) {
 		if (step == null) return "";
-		boolean pt = GrimoirePrefs.get().isPortuguese();
-		ExtendedProperties props = player != null ? ExtendedProperties.For(player) : null;
-		int level = props != null ? props.getMagicLevel() : 0;
-		String k = step.key;
-
-		if (k.startsWith("boss_")) {
-			boolean dead = isDone(step, player, skills);
-			String tag = dead
-					? (pt ? "\u2714 Derrotado (+2.000 Mana Máx ativos) — " : "\u2714 Defeated (+2,000 Max Mana active) — ")
-					: (pt ? "\u2716 Falta derrotar (+2.000 Mana Máx) — " : "\u2716 Not defeated yet (+2,000 Max Mana) — ");
-			return tag + step.hint();
-		}
-		if ("silver".equals(k)) {
-			int count = countAllKnownSilverSkills(player);
-			String tag = pt ? ("[" + count + "/16 Magias Prata] ") : ("[" + count + "/16 Silver Skills] ");
-			return tag + step.hint();
-		}
-		if ("tornado".equals(k)) {
-			boolean lvlOk = level >= SpellUnlockManager.GOLDEN_MIN_MAGIC_LEVEL;
-			boolean silverOk = SpellUnlockManager.countKnownSilverSkillsInTree(player, SkillTrees.Offense) >= 1;
-			boolean airOk = props != null && props.guardian3;
-			boolean boltOk = props != null && props.guardian7;
-			String chk = (lvlOk ? "\u2714" : "\u2716") + (pt ? "Nv.90 " : "Lv.90 ")
-					+ (silverOk ? "\u2714" : "\u2716") + (pt ? "Prata Ofensa " : "Offense Silver ")
-					+ (airOk ? "\u2714" : "\u2716") + (pt ? "Ar " : "Air ")
-					+ (boltOk ? "\u2714" : "\u2716") + (pt ? "Raio" : "Lightning");
-			return chk + " — " + step.hint();
-		}
-		if ("vocal".equals(k)) {
-			boolean lvlOk = level >= VocalResonance.REQUIRED_MAGIC_LEVEL;
-			boolean unlocked = VocalResonance.isUnlocked(player);
-			String chk = (lvlOk ? "\u2714" : "\u2716") + (pt ? "Nv.90 " : "Lv.90 ")
-					+ (unlocked ? "\u2714" : "\u2716") + (pt ? "Talento Desperto" : "Talent Unlocked");
-			return chk + " — " + step.hint();
-		}
-		return step.hint();
+		if (player == null) return step.hint();
+		StringBuilder text = new StringBuilder();
+		List<Goals.Need> needs = Goals.needs(step.key, player);
+		if (needs.size() == 1 && needs.get(0).met) return "\247a\u2714 " + need(needs.get(0)) + "\247r. " + step.hint();
+		int met = 0;
+		for (Goals.Need need : needs) if (need.met) met++;
+		// three lines are all there is: what is already done is only counted
+		if (met == needs.size()) return "\247a\u2714 " + need(needs.get(met - 1)) + "\247r. " + step.hint();
+		if (met > 0) text.append("\247a\u2714 ").append(met).append("/").append(needs.size()).append("\247r");
+		for (Goals.Need need : needs) if (!need.met) text.append(text.length() > 0 ? "  " : "").append("\247c\u2716 ").append(need(need)).append("\247r");
+		return text.append(". ").append(step.hint()).toString();
 	}
 
-	private static boolean isUnlocked(String id) {
-		CompendiumEntry e = ArcaneCompendium.instance.getEntry(id);
-		return e != null && !e.isLocked();
+	private static String need(Goals.Need need) {
+		Object[] args = need.args.clone();
+		for (int i = 0; i < args.length; i++) if (args[i] instanceof Goals.Name) args[i] = GrimoireLang.tr(((Goals.Name) args[i]).key);
+		return GrimoireLang.trFmt(need.key, args);
 	}
 
-	static int countAllKnownSilverSkills(EntityPlayer player) {
-		if (player == null) return 0;
-		return SpellUnlockManager.countKnownSilverSkillsInTree(player, SkillTrees.Offense)
-				+ SpellUnlockManager.countKnownSilverSkillsInTree(player, SkillTrees.Defense)
-				+ SpellUnlockManager.countKnownSilverSkillsInTree(player, SkillTrees.Utility);
+	/** The line at the top of the page: the step being followed, or what could be done today. */
+	String goalLine(EntityPlayer player) {
+		if (player == null) return "";
+		String goal = ProgressView.goal(), key = goal.isEmpty() ? suggestion(player) : goal;
+		if (key == null) return "";
+		int met = 0;
+		List<Goals.Need> needs = Goals.needs(key, player);
+		for (Goals.Need need : needs) if (need.met) met++;
+		String line = GrimoireLang.trFmt(goal.isEmpty() ? "am2.grimoire.goal.suggested" : "am2.grimoire.goal.followed", GrimoireLang.tr("am2.grimoire.j." + key + ".name"));
+		return needs.size() > 1 ? line + " (" + met + "/" + needs.size() + ")" : line;
+	}
+
+	private String suggested;
+	private long suggestedAt = -1;
+
+	private String suggestion(EntityPlayer player) {
+		long now = Minecraft.getSystemTime();
+		if (suggestedAt < 0 || now - suggestedAt > 1000L) {
+			suggestedAt = now;
+			suggested = Goals.suggest(player);
+		}
+		return suggested;
+	}
+
+	/** Opens the page on the step that matters now. */
+	void selectGoal(EntityPlayer player) {
+		String goal = ProgressView.goal(), key = goal.isEmpty() ? suggestion(player) : goal;
+		if (key != null) for (Track track : tracks) for (Step step : track.steps) if (step.key.equals(key)) selected = step;
+	}
+
+	/** How far down the selected step is, so the page can open there. */
+	int offsetOf(Step step) {
+		int total = 0;
+		for (Track track : tracks) {
+			for (Step other : track.steps) if (other == step) return total;
+			total += track.height() + TRACK_GAP;
+		}
+		return 0;
+	}
+
+	private static int perRow(Track track) {
+		return track.twoRows ? (track.steps.length + 1) / 2 : track.steps.length;
 	}
 
 	private int nextStepIndex(Track track, EntityPlayer player, SkillData skills) {
@@ -283,14 +240,14 @@ final class GrimoireJourney {
 	private float nodeX(Track track, int i, int x, int w) {
 		float padX = 24f;
 		float span = Math.max(20f, w - padX * 2f);
-		int perRow = track.twoRows ? 5 : track.steps.length;
+		int perRow = perRow(track);
 		int col = i % perRow;
 		return x + padX + (perRow <= 1 ? span * 0.5f : span * col / (float) (perRow - 1));
 	}
 
 	private float nodeY(Track track, int i, float ry) {
 		if (!track.twoRows) return ry + 29f;
-		int row = i / 5;
+		int row = i / perRow(track);
 		return ry + (row == 0 ? 29f : 63f);
 	}
 
@@ -317,6 +274,7 @@ final class GrimoireJourney {
 		Step hovered = stepAt(mouseX, mouseY, x, y, w, h, scroll);
 		List<String> tip = null;
 		float curY = y + 1 - scroll;
+		String goal = ProgressView.goal();
 
 		for (int t = 0; t < tracks.length; t++) {
 			Track track = tracks[t];
@@ -334,7 +292,7 @@ final class GrimoireJourney {
 
 				String title = GrimoireLang.tr(track.titleKey);
 				String prog;
-				if (track.twoRows) {
+				if (t == BOSSES) {
 					int manaBonus = doneCount * 2000;
 					prog = doneCount + "/10 (+" + (manaBonus / 1000) + "k / +20k Mana)";
 				} else {
@@ -342,18 +300,16 @@ final class GrimoireJourney {
 				}
 				font.drawStringWithShadow(title, x + 8, (int) curY + 4, track.color);
 				int pw = font.getStringWidth(prog);
-				font.drawString(prog, x + w - 8 - pw, (int) curY + 4, doneCount == track.steps.length ? CYAN : (track.twoRows && doneCount > 0 ? GOLD : MUTED));
+				font.drawString(prog, x + w - 8 - pw, (int) curY + 4, doneCount == track.steps.length ? CYAN : (t == BOSSES && doneCount > 0 ? GOLD : MUTED));
 
 				// Draw connecting lines within each row
-				int perRow = track.twoRows ? 5 : track.steps.length;
+				int perRow = perRow(track);
 				for (int i = 1; i < track.steps.length; i++) {
 					if (i % perRow == 0) continue; // don't draw diagonal slash between row 1 & row 2
 					float x0 = nodeX(track, i - 1, x, w);
 					float x1 = nodeX(track, i, x, w);
 					float cy = nodeY(track, i, curY);
-					boolean lit = track.twoRows
-							? (isDone(track.steps[i - 1], player, skills) && isDone(track.steps[i], player, skills))
-							: (i <= nextIdx);
+					boolean lit = isDone(track.steps[i - 1], player, skills) && (isDone(track.steps[i], player, skills) || !track.twoRows && i == nextIdx);
 					GrimoireDraw.line(x0 + 10, cy, x1 - 10, cy, lit ? 1.8f : 1.1f,
 							lit ? track.color : BORDER, lit ? 0.78f : 0.48f, lit);
 					if (lit && effects) {
@@ -371,7 +327,8 @@ final class GrimoireJourney {
 					float cx = nodeX(track, i, x, w);
 					float cy = nodeY(track, i, curY);
 					boolean done = isDone(step, player, skills);
-					boolean isNext = (i == nextIdx);
+					// a lone step can be done before the one at its left: gold is what matters now
+					boolean isNext = goal.isEmpty() ? step.key.equals(suggestion(player)) : step.key.equals(goal);
 					boolean isSel = (step == selected);
 					boolean isOver = (step == hovered);
 					int nodeCol = done ? CYAN : isNext ? GOLD : track.color;
@@ -463,6 +420,8 @@ final class GrimoireJourney {
 			if ("astral".equals(k)) return new ItemStack(ItemsCommonProxy.astralCompass);
 			if ("soulbound".equals(k)) return new ItemStack(ItemsCommonProxy.itemOre, 1, ItemsCommonProxy.itemOre.META_CHIMERITE);
 			if ("silver".equals(k)) return new ItemStack(ItemsCommonProxy.essence, 1, ItemsCommonProxy.essence.META_PURE);
+			if ("fusion".equals(k)) return new ItemStack(net.minecraft.init.Blocks.emerald_block);
+			if ("orathion".equals(k)) return new ItemStack(net.minecraft.init.Items.ender_eye);
 			if ("vocal_aura".equals(k)) return new ItemStack(BlocksCommonProxy.vocalAura);
 			CompendiumEntry entry = ArcaneCompendium.instance.getEntry(step.entryId);
 			if (entry != null) return entry.getRepresentItemStack(step.entryId, -1);
@@ -490,20 +449,5 @@ final class GrimoireJourney {
 		GL11.glEnable(GL11.GL_ALPHA_TEST);
 		GL11.glColor4f(1, 1, 1, 1);
 		GL11.glPopMatrix();
-	}
-
-	private static boolean hasItem(EntityPlayer player, Class<?> cls) {
-		for (ItemStack s : player.inventory.mainInventory) {
-			if (s != null && s.getItem() != null && cls.isInstance(s.getItem())) return true;
-		}
-		return false;
-	}
-
-	private static boolean hasSpecificItem(EntityPlayer player, Item item) {
-		if (item == null) return false;
-		for (ItemStack s : player.inventory.mainInventory) {
-			if (s != null && s.getItem() == item) return true;
-		}
-		return false;
 	}
 }

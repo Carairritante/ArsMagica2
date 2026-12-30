@@ -62,6 +62,9 @@ public class AMPacketProcessorServer{
 			case AMPacketIDs.ARCHMAGE_DOMAIN:
 				am2.armor.archmage.ArchmagePower.open(player);
 				break;
+			case AMPacketIDs.MAGE_PROGRESS:
+				if (remaining.length <= 64) am2.progression.MageProgress.follow(player, new AMDataReader(remaining, false).getString());
+				break;
 			case AMPacketIDs.SLASH_DRAW:
 				am2.spell.slash.SlashCasting.draw(player, new AMDataReader(remaining, false));
 				break;

@@ -121,6 +121,7 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 	}
 
 	private MoveGate moveGate;
+	final FightRoll roll = new FightRoll();
 
 	/** Only used on newly created summons, before their first AI tick. */
 	public final void coordinateSummon(MoveGate gate){
@@ -242,6 +243,7 @@ public abstract class AM2Boss extends EntityMob implements IArsMagicaBoss, IEnti
 
 		if (super.attackEntityFrom(par1DamageSource, par2)){
 			this.hurtResistantTime = 40;
+			if (!worldObj.isRemote) GuardianCredit.wounded(this, par1DamageSource);
 			return true;
 		}
 		return false;

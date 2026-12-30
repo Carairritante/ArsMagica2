@@ -35,7 +35,7 @@ final class WaterEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossWaterGuardian.name"), StatCollector.translateToLocal("am2.guardian.water.title"), tint);
 			break;
 		case WaterShow.ENRAGE:
-			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, WaterRules.ENRAGE_BURST / 20.0D, WaterBody.GREEN));
+			EarthEffects.add(new WaterScenes.Deep(id, x, EarthShow.ground(world, x, y, z, 2, 5), z));
 			break;
 		case WaterShow.ENRAGED:
 			opened(x, y, z, near, WaterBody.GREEN, WaterMesh.ABYSS, 1.2D);
@@ -62,6 +62,9 @@ final class WaterEffects {
 				if (s instanceof WaterScenes.Flood) ((WaterScenes.Flood)s).end((int)v[0] == WaterShow.FLOOD_ICE);
 				if (s instanceof WaterScenes.Geyser) s.life = Math.min(s.life, s.age());
 			}
+			break;
+		case WaterShow.DRAWN:
+			EarthEffects.add(new WaterScenes.Drawn(id, x, y, z, (int)v[4], tones));
 			break;
 		case WaterShow.NEEDLE:
 			EarthEffects.add(new WaterScenes.Needle(new double[]{x, y, z}, new double[]{v[4], v[5], v[6]}, v[7], tones));

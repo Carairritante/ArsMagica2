@@ -145,6 +145,20 @@ final class LifeScenes {
 			if (tick > 60 && tick < LifeRules.RISE_OPEN) for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.inward(x, y + LifeRules.HEART, z, 6, 0.4D, 0.06D, i % 2 == 0 ? LifeDraw.LEAF : LifeDraw.PALE);
 		}
 
+		/** Where the light falls the ground flowers, from the middle outwards. */
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double gone = GuardianShapes.smooth((tick() - LifeRules.RISE_OPEN) / 16.0D);
+			if (gone >= 1) return;
+			t.startDrawingQuads();
+			for (int i = 0; i < 24; i++){
+				double when = 0.7D + i * 0.13D, a = i * 2.39996D, r = 1.1D + 0.95D * Math.sqrt(i), k = age() - when;
+				if (k <= 0) continue;
+				flower(t, new double[]{x + Math.cos(a) * r - cam[0], y + 0.04D - cam[1], z + Math.sin(a) * r - cam[2]}, (0.34D + 0.26D * h(11, i, 1)) * GuardianShapes.overshoot(k / 0.35D) * (1 - gone), GuardianShapes.smooth(k), a, 6, LifeDraw.PALE, i % 4 == 0 ? LifeDraw.LEAF : tint, 1);
+			}
+			t.draw();
+		}
+
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double tick = tick(), f = fade(), in = GuardianShapes.clamp(tick / 14.0D);
@@ -173,6 +187,60 @@ final class LifeScenes {
 		@Override
 		double dark(){
 			return 0.8D * fade();
+		}
+	}
+
+	/** Half its life gone: petals fly in and shut around it, and the light inside breaks out through more and more cracks. */
+	static final class Egg extends EarthScenes.Scene {
+		private final int boss;
+
+		Egg(int boss, double x, double y, double z){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tint = LifeDraw.ROSE;
+			life = LifeRules.ENRAGE_BURST / 20.0D;
+		}
+
+		@Override
+		void tick(World world){
+			if (age() > 0.4D && !doing(boss, BossActions.ENRAGING)) life = 0;
+			for (int i = GuardianBits.many(4 + (int)(5 * age())); i > 0; i--) GuardianBits.inward(x, y + LifeRules.HEART, z, 6.5D, 0.45D, 0.06D, i % 3 == 0 ? LifeDraw.GOLD : tint);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double k = age() / life;
+			t.startDrawingQuads();
+			for (int i = 0; i < 46; i++){
+				double in = GuardianShapes.clamp((k - 0.008D * i) / 0.55D), r = GuardianShapes.lerp(9, 1.95D, GuardianShapes.easeOut(in)), a = i * 2.39996D + 7 * in + age() * 1.5D, up = Math.acos(1 - 2 * (i + 0.5D) / 46);
+				if (in <= 0) continue;
+				double[] out = {Math.cos(a) * Math.sin(up), Math.cos(up), Math.sin(a) * Math.sin(up)}, side = {-Math.sin(a), 0, Math.cos(a)}, way = GuardianShapes.unit(GuardianShapes.cross(out, side));
+				double size = Math.min(1, in * 5);
+				LifeDraw.petal(t, new double[]{x + out[0] * r - cam[0], y + LifeRules.HEART + 0.6D + out[1] * r * 1.15D - cam[1], z + out[2] * r - cam[2]}, way, side, 1.45D * size, 0.56D * size, LifeDraw.PALE, tint, 1, -0.4D, out);
+			}
+			t.draw();
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = age() / life, cx = x - cam[0], cy = y + LifeRules.HEART + 0.6D - cam[1], cz = z - cam[2];
+			LifeDraw.glow(t, new double[]{cx, y + 0.06D - cam[1], cz}, X, Z, 5.0D * GuardianShapes.overshoot(age() / 0.5D), age() * (0.6D + 2 * k), tint, 0.95D);
+			t.startDrawingQuads();
+			for (int i = 0; i < 26; i++){
+				double when = 0.35D + 0.6D * i / 26;
+				if (k < when) continue;
+				double a = 6.28D * h(21, i, 1) + age() * 0.4D, b = 1.2D * (h(21, i, 2) - 0.35D), out = 3.5D + 5.0D * GuardianShapes.easeOut((k - when) / 0.12D);
+				double[] d = {Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)};
+				GuardianDraw.beam(t, new double[]{cx + d[0] * 1.4D, cy + d[1] * 1.4D, cz + d[2] * 1.4D}, new double[]{cx + d[0] * out, cy + d[1] * out, cz + d[2] * out}, 0.05D, 0.42D, i % 3 == 0 ? LifeDraw.GOLD : tint, 0.45D, 0.75D);
+			}
+			t.draw();
+		}
+
+		@Override
+		double dark(){
+			return 0.7D * GuardianShapes.smooth(age() / 0.8D);
 		}
 	}
 
@@ -284,7 +352,7 @@ final class LifeScenes {
 				for (double[] p : pulses) if ((int)p[0] == id) for (int i = 0; i < 7; i++){
 					double k = GuardianShapes.easeIn((GuardianDraw.now() - p[1]) / 0.28D) - i * 0.045D;
 					if (k < 0 || k > 1) continue;
-					double[] q = {GuardianShapes.lerp(a[0], c[0], k), GuardianShapes.lerp(a[1], c[1], k), GuardianShapes.lerp(a[2], c[2], k)}, d = GuardianShapes.unit(new double[]{c[0] - a[0], c[1] - a[1], c[2] - a[2]});
+					double[] q = LifeDraw.on(a, c, k, GuardianDraw.now(), 0.05D), d = GuardianShapes.unit(new double[]{c[0] - a[0], c[1] - a[1], c[2] - a[2]});
 					GuardianDraw.colour(t, GuardianDraw.WHITE, 1, 0.9D - i * 0.12D);
 					double w = 0.24D - i * 0.026D;
 					GuardianDraw.line(t, new double[]{q[0] - d[0] * w * 2, q[1] - d[1] * w * 2, q[2] - d[2] * w * 2}, new double[]{q[0] + d[0] * w * 2, q[1] + d[1] * w * 2, q[2] + d[2] * w * 2}, w * 0.4D, w);
@@ -552,6 +620,22 @@ final class LifeScenes {
 			life = 0.55D;
 		}
 
+		/** Two wings of light as long as its reach, which come from behind it and meet in front. */
+		@Override
+		void marks(Tessellator t, double[] cam){
+			double run = GuardianShapes.easeOut(age() / 0.2D), left = 1 - GuardianShapes.smooth((age() - 0.22D) / 0.33D), cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
+			if (left <= 0.02D) return;
+			t.startDrawingQuads();
+			for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 15; i++){
+				// the feathers of the tip arrive first, the others follow
+				double u = i / 14.0D, a = yaw + Math.PI / 2 + s * (0.10D + (1 - run) * 2.6D + (1 - u) * (0.35D + 1.1D * run)), low = 0.55D + 2.3D * Math.sin(Math.PI * (0.25D + 0.6D * u));
+				double c = Math.cos(a), d = Math.sin(a), drop = -0.16D;
+				double[] way = GuardianShapes.unit(new double[]{c, drop, d}), side = GuardianShapes.unit(new double[]{-d * 0.35D, 1, c * 0.35D});
+				LifeDraw.feather(t, new double[]{cx + c * 1.5D, cy + low + 0.5D, cz + d * 1.5D}, way, side, (LifeRules.CLAP_REACH - 1.5D) * (0.72D + 0.28D * u) * (0.35D + 0.65D * left), 0.46D * Math.sqrt(left), LifeDraw.PALE, tint, 1);
+			}
+			t.draw();
+		}
+
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			double k = age() / life, left = 1 - k, r = LifeRules.CLAP_REACH * (0.55D + 0.45D * GuardianShapes.easeOut(k * 2)), cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
@@ -662,7 +746,7 @@ final class LifeScenes {
 	static final class Tie extends EarthScenes.Scene {
 		final int boss;
 		private final int victim;
-		private double ended = -1;
+		private double ended = -1, drunk = -9;
 		private double[] a, b;
 
 		Tie(int boss, int victim, double x, double y, double z){
@@ -678,6 +762,12 @@ final class LifeScenes {
 		@Override
 		boolean warns(){
 			return true;
+		}
+
+		/** It took a gulp: a knot runs from them to it. */
+		void drink(){
+			drunk = age();
+			if (b != null) for (int i = GuardianBits.many(12); i > 0; i--) GuardianBits.streak(b[0], b[1], b[2], GuardianBits.jitter(5), 1 + GuardianBits.jitter(4), GuardianBits.jitter(5), 0.4D, 0.05D, tint);
 		}
 
 		void end(){
@@ -712,7 +802,14 @@ final class LifeScenes {
 			if (out >= 1) for (int i = 0; i < 6; i++){
 				double k = 1 - (age() * 0.9D + i / 6.0D) % 1.0D;
 				GuardianDraw.colour(t, tint, 0.65D, Math.sin(Math.PI * k));
-				LifeDraw.heart(t, view, new double[]{GuardianShapes.lerp(p[0], q[0], k), GuardianShapes.lerp(p[1], q[1], k) - 0.10D * Math.sin(Math.PI * k), GuardianShapes.lerp(p[2], q[2], k)}, 0.19D, 0.035D);
+				LifeDraw.heart(t, view, LifeDraw.on(p, q, k, now, 0.12D), 0.19D, 0.035D);
+			}
+			double gulp = (age() - drunk) / 0.32D;
+			if (gulp >= 0 && gulp < 1) for (int i = 0; i < 8; i++){
+				double k = 1 - gulp + i * 0.03D, l = k + 0.03D, w = 0.26D * (1 - i / 8.0D);
+				if (l > 1) break;
+				GuardianDraw.colour(t, tint, 0.7D, 0.95D - 0.1D * i);
+				GuardianDraw.line(t, LifeDraw.on(p, q, k, now, 0.12D), LifeDraw.on(p, q, l, now, 0.12D), w, w * 0.8D);
 			}
 			t.draw();
 			// how far one has to run
@@ -726,6 +823,93 @@ final class LifeScenes {
 		@Override
 		double dark(){
 			return ended < 0 ? 0.35D : 0;
+		}
+	}
+
+	// ---------------------------------------------------------------- its heart, open or fed
+
+	/** While it is down: its heart beats in the open, petals fall from it, and a ring around it runs out with the time there is. */
+	static final class Open extends EarthScenes.Scene {
+		private final int boss;
+
+		Open(int boss){
+			this.boss = boss;
+			tint = LifeDraw.LEAF;
+			life = LifeRules.STAGGER_END / 20.0D + 0.2D;
+		}
+
+		private double left(EntityLifeGuardian b){
+			return 1 - GuardianShapes.clamp((b.getTicksInCurrentAction() + ArcaneEffects.partial) / LifeRules.STAGGER_END);
+		}
+
+		@Override
+		void tick(World world){
+			EntityLifeGuardian b = boss(boss);
+			if (b == null || !doing(boss, BossActions.STAGGERED)){
+				life = 0;
+				return;
+			}
+			x = b.posX;
+			y = b.posY;
+			z = b.posZ;
+			if (random() < 0.35D) EarthEffects.add(new Petals(x, y + LifeRules.HEART, z, 0.8D, 2, 1.6D, 1.0D, 2.0D, LifeBody.tint(b), false));
+			for (int i = GuardianBits.many(2); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(1), y + LifeRules.HEART, z + GuardianBits.jitter(1), GuardianBits.jitter(1), 1.6D, GuardianBits.jitter(1), 1.0D, 0.06D, tint);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			EntityLifeGuardian b = boss(boss);
+			if (b == null || !doing(boss, BossActions.STAGGERED)) return;
+			double[] m = rel(heart(b), cam);
+			double left = left(b), in = GuardianShapes.overshoot(age() / 0.3D), beat = Math.exp(-6 * (age() * 2.2D % 1.0D));
+			m[1] -= 0.6D;
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, tint, 0.6D, 0.95D);
+			LifeDraw.heart(t, view, m, (1.15D + 0.22D * beat) * in, 0.07D);
+			GuardianDraw.colour(t, tint, 0, 0.7D * beat);
+			LifeDraw.heart(t, view, m, 1.3D + 1.1D * (age() * 2.2D % 1.0D), 0.05D);
+			int n = 60;
+			for (int i = 0; i < n; i++){
+				boolean on = i < n * left;
+				double a = Math.PI / 2 - Math.PI * 2 * i / n, c = Math.PI / 2 - Math.PI * 2 * (i + 0.72D) / n, r = 2.25D * in;
+				GuardianDraw.colour(t, tint, on ? 0.5D : 0, on ? 0.95D : 0.18D);
+				GuardianDraw.line(t, spot(m, view, Math.cos(a) * r, Math.sin(a) * r), spot(m, view, Math.cos(c) * r, Math.sin(c) * r), 0.055D, 0.055D);
+			}
+			t.draw();
+		}
+	}
+
+	private static double[] spot(double[] m, double[][] view, double a, double b){
+		return new double[]{m[0] + view[0][0] * a + view[1][0] * b, m[1] + view[0][1] * a + view[1][1] * b, m[2] + view[0][2] * a + view[1][2] * b};
+	}
+
+	/** Called while it is drawn, down. */
+	static void open(EntityLifeGuardian b){
+		for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof Open && ((Open)s).boss == b.getEntityId() && s.life > 0) return;
+		EarthEffects.add(new Open(b.getEntityId()));
+	}
+
+	/** Its own element went in: a heart closes on it. */
+	static final class Fed extends EarthScenes.Scene {
+		private final int boss;
+
+		Fed(int boss, double x, double y, double z){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tint = LifeDraw.LEAF;
+			life = 0.5D;
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			EntityLifeGuardian b = boss(boss);
+			double k = age() / life;
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, tint, 0.4D, Math.sin(Math.PI * GuardianShapes.clamp(k)));
+			LifeDraw.heart(t, view, rel(b == null ? new double[]{x, y + LifeRules.HEART, z} : heart(b), cam), GuardianShapes.lerp(2.6D, 0.6D, GuardianShapes.easeIn(k)), 0.08D);
+			t.draw();
 		}
 	}
 
@@ -785,16 +969,20 @@ final class LifeScenes {
 
 	/** One feather: its mark, its fall, and the moment it stands in the ground. */
 	static final class Feather extends EarthScenes.Scene {
-		private final double wait, turn = random() * 6;
+		private final double wait, turn = random() * 6, big, drop;
+		private final boolean spear;
 		private boolean landed;
 
-		Feather(double x, double y, double z, double wait, float[] tint){
+		Feather(double x, double y, double z, double wait, boolean spear, float[] tint){
 			this.x = x;
 			this.y = y;
 			this.z = z;
 			this.wait = wait;
 			this.tint = tint;
-			life = wait + 0.7D;
+			this.spear = spear;
+			big = spear ? 3.2D : 1;
+			drop = spear ? 0.42D : 0.28D;
+			life = wait + (spear ? 1.5D : 0.7D);
 		}
 
 		@Override
@@ -804,8 +992,20 @@ final class LifeScenes {
 
 		@Override
 		void tick(World world){
-			if (landed || age() < wait) return;
+			if (landed || age() < wait){
+				if (spear && !landed) for (int i = GuardianBits.many(5); i > 0; i--) GuardianBits.inward(x, y + 0.6D, z, LifeRules.SPEAR_RADIUS + 1.5D, 0.45D, 0.06D, i % 2 == 0 ? LifeDraw.PALE : tint);
+				return;
+			}
 			landed = true;
+			if (spear){
+				EarthEffects.add(new EarthScenes.Blow(x, y, z, 1.15D, tint));
+				EarthEffects.add(new EarthScenes.Shout(x, y + 1, z, tint, 1.0D));
+				EarthEffects.add(new Petals(x, y + 1, z, 1.2D, 46, 12, 7, 3.4D, tint, true));
+				EarthEffects.add(new Petals(x, y + 1, z, 1.2D, 40, 9, 8, 3.8D, tint, false));
+				EarthEffects.add(new ArcaneScenes.Shards(x, y + 1, z, 1.2D, 50, 11, 0.36D, 1.1D, tint));
+				GuardianScreen.hit(x, y + 1, z, EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 28), tint);
+				return;
+			}
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.24D, tint));
 			for (int i = GuardianBits.many(9); i > 0; i--) GuardianBits.streak(x, y + 0.4D, z, GuardianBits.jitter(7), 3 + 4 * random(), GuardianBits.jitter(7), 0.5D, 0.05D, i % 2 == 0 ? LifeDraw.PALE : tint);
 			GuardianScreen.hit(x, y, z, 0.18D * EarthEffects.felt(Minecraft.getMinecraft(), x, y, z, 12), tint);
@@ -813,28 +1013,35 @@ final class LifeScenes {
 
 		@Override
 		void marks(Tessellator t, double[] cam){
-			double since = age() - wait, high = since >= 0 ? 0 : 13.0D * GuardianShapes.easeOut(-since / 0.28D);
-			if (since < -0.28D) return;
-			double gone = GuardianShapes.smooth((since - 0.35D) / 0.35D);
-			double[] root = {x - cam[0], y + high + 3.2D - cam[1], z - cam[2]};
+			double since = age() - wait, high = since >= 0 ? 0 : 13.0D * GuardianShapes.easeOut(-since / drop), stay = spear ? 0.9D : 0.35D;
+			if (since < -drop) return;
+			double gone = GuardianShapes.smooth((since - stay) / 0.35D);
+			double[] root = {x - cam[0], y + high + 3.2D * big - cam[1], z - cam[2]};
 			t.startDrawingQuads();
 			for (int i = 0; i < 2; i++){
 				double a = turn + i * Math.PI / 2;
-				LifeDraw.feather(t, root, new double[]{0, -1, 0}, new double[]{Math.cos(a), 0, Math.sin(a)}, 3.3D, 0.42D * (1 - gone), LifeDraw.PALE, tint, 1);
+				if (spear){
+					if (gone < 0.98D) LifeDraw.plume(t, root, new double[]{0, -1, 0}, new double[]{Math.cos(a), 0, Math.sin(a)}, 3.3D * big, 1.5D * (1 - gone), LifeDraw.PALE, tint);
+				}else LifeDraw.feather(t, root, new double[]{0, -1, 0}, new double[]{Math.cos(a), 0, Math.sin(a)}, 3.3D * big, 0.42D * big * (1 - gone), LifeDraw.PALE, tint, 1);
 			}
 			t.draw();
 		}
 
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
-			double k = age() / wait, r = LifeRules.FEATHER_RADIUS, cx = x - cam[0], cy = y + 0.05D - cam[1], cz = z - cam[2];
+			double k = age() / wait, r = spear ? LifeRules.SPEAR_RADIUS : LifeRules.FEATHER_RADIUS, cx = x - cam[0], cy = y + 0.05D - cam[1], cz = z - cam[2];
 			if (k < 1){
 				GuardianDraw.ring(t, cx, cy, cz, r * 0.93D, r, GuardianDraw.DANGER, 0.25D, 0.95D, 0.95D);
 				GuardianDraw.ring(t, cx, cy, cz, 0, r * k, GuardianDraw.DANGER, 0, 0.12D, 0.4D);
 				t.startDrawingQuads();
 				GuardianDraw.colour(t, tint, 0.3D, 0.45D * k);
-				GuardianDraw.line(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 13, cz}, 0.03D, 0.01D);
+				GuardianDraw.line(t, new double[]{cx, cy, cz}, new double[]{cx, cy + 13, cz}, spear ? 0.25D * k : 0.03D, 0.01D);
 				t.draw();
+				if (spear) LifeDraw.glow(t, new double[]{cx, cy + 0.01D, cz}, X, Z, r * 0.92D * GuardianShapes.overshoot(age() / 0.35D), age() * 0.8D, tint, 0.9D);
+			}else if (spear){
+				double left = 1 - GuardianShapes.smooth((age() - wait) / 1.3D);
+				LifeDraw.glow(t, new double[]{cx, cy + 0.01D, cz}, X, Z, r * (1 + 0.5D * GuardianShapes.easeOut((age() - wait) / 0.5D)), turn, tint, left);
+				GuardianDraw.wall(t, cx, cy, cz, r, r + 0.8D, 2.4D, tint, 0.2D, 0.5D * left, frame());
 			}
 		}
 	}
@@ -911,7 +1118,7 @@ final class LifeScenes {
 				fallen = true;
 				EarthEffects.add(new EarthScenes.Blow(x, y, z, 0.6D, LifeDraw.PALE));
 				EarthEffects.add(new Petals(x, y + 1.5D, z, 1, 26, 6, 4, 3, tint, false));
-				GuardianBits.burst(world, x, y, z, 0.55D, tint);
+				EarthEffects.add(new Petals(x, y + 1, z, 1, 22, 8, 5, 3.4D, LifeDraw.ROSE, false));
 				GuardianScreen.hit(x, y + 1, z, 0.42D, tint);
 			}
 			if (!burst && tick >= LifeRules.DIE_BURST){

@@ -148,6 +148,7 @@ public class EntityLifeGuardian extends AM2Boss implements IArenaBoss{
 		if (element == SpellElement.HOLY){
 			// its own element feeds it
 			heal(3.0F);
+			getMoves().feed();
 			return false;
 		}
 		boolean open = currentAction == BossActions.STAGGERED || getMoves().heartBare();

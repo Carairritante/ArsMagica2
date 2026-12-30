@@ -156,11 +156,11 @@ public class Tornado implements ISpellComponent{
 
 	public static float getTierMinRadius(int tier){
 		switch (tier){
-		case 1: return 6.0f;
-		case 2: return 9.5f;
-		case 3: return 14.5f;
-		case 4: return 22.0f;
-		default: return 32.0f;
+		case 1: return 8.0f;
+		case 2: return 14.0f;
+		case 3: return 25.0f;
+		case 4: return 44.0f;
+		default: return 75.0f;
 		}
 	}
 
@@ -350,7 +350,7 @@ public class Tornado implements ISpellComponent{
 		// Searching later stages here lets an unexecuted component modify this cast.
 		int stage = 0;
 		int[] modCounts = inspectTierModifiers(stack, stage);
-		int fujitaTier = computeFujitaTier(modCounts[0], modCounts[1], modCounts[2], modCounts[3]);
+		int fujitaTier = am2.progression.GoldenStage.tornado(caster, computeFujitaTier(modCounts[0], modCounts[1], modCounts[2], modCounts[3]));
 
 		double modifiedRadius = SpellUtils.instance.getModifiedDouble_Add(7.0D, stack, caster, target, world, stage, SpellModifiers.RADIUS);
 		double modifiedDamage = SpellUtils.instance.getModifiedDouble_Mul(7.0D, stack, caster, target, world, stage, SpellModifiers.DAMAGE);
@@ -372,10 +372,11 @@ public class Tornado implements ISpellComponent{
 				: baseHardness;
 		byte element = detectElementalSynergy(stack, stage);
 
+		double merge = TornadoShape.mergeRange(radius);
 		@SuppressWarnings("unchecked")
 		List<EntitySpellEffect> existing = world.getEntitiesWithinAABB(
 				EntitySpellEffect.class,
-				AxisAlignedBB.getBoundingBox(x - 14.0, y - 14.0, z - 14.0, x + 14.0, y + 14.0, z + 14.0)
+				AxisAlignedBB.getBoundingBox(x - merge, y - merge, z - merge, x + merge, y + merge, z + merge)
 		);
 		for (EntitySpellEffect fx : existing){
 			if (!fx.isDead && fx.isTornado() && canRefreshTornado(fx, caster)){

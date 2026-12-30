@@ -100,6 +100,9 @@ public class CommonProxy{
 
 		MinecraftForge.EVENT_BUS.register(new AMEventHandler());
 		MinecraftForge.EVENT_BUS.register(new am2.spell.SpellImmunity.Handler());
+		am2.progression.ProgressEvents progress = new am2.progression.ProgressEvents();
+		MinecraftForge.EVENT_BUS.register(progress);
+		FMLCommonHandler.instance().bus().register(progress);
 		MinecraftForge.EVENT_BUS.register(new am2.bosses.earth.EarthAnswers());
 		am2.bosses.magic.ArenaGround.Events arenaGround = new am2.bosses.magic.ArenaGround.Events();
 		MinecraftForge.EVENT_BUS.register(arenaGround);

@@ -217,9 +217,6 @@ public class SkillTreeManager implements ISkillTreeManager{
 		ISkillTreeEntry arsenalSkill = SkillManager.instance.getSkill("Arsenal");
 		RegisterPart(arsenalSkill, 120, 90, SkillTrees.Offense, SkillPointTypes.SILVER);
 		markGoldenSkill(arsenalSkill);
-		ISkillTreeEntry colossusSkill = SkillManager.instance.getSkill("ColossusHand");
-		RegisterPart(colossusSkill, 120, 90, SkillTrees.Utility, SkillPointTypes.SILVER);
-		markGoldenSkill(colossusSkill);
 		ISkillTreeEntry worldSlashSkill = SkillManager.instance.getSkill("WorldSlash");
 		RegisterPart(worldSlashSkill, 120, 135, SkillTrees.Offense, SkillPointTypes.SILVER);
 		markGoldenSkill(worldSlashSkill);
@@ -363,6 +360,10 @@ public class SkillTreeManager implements ISkillTreeManager{
 		RegisterPart(SkillManager.instance.getSkill("ArcaneHand"), 75, 225, SkillTrees.Utility, SkillPointTypes.SILVER);
 		// Arcane Passage (Silver, discovered): the switch for walking and flying through blocks
 		RegisterPart(SkillManager.instance.getSkill("Passage"), 75, 270, SkillTrees.Utility, SkillPointTypes.SILVER);
+		// Golden Spell of this tree. It must be here: registered with the others, the clear() of this tree took it away and nobody could learn it.
+		ISkillTreeEntry colossusSkill = SkillManager.instance.getSkill("ColossusHand");
+		RegisterPart(colossusSkill, 120, 90, SkillTrees.Utility, SkillPointTypes.SILVER);
+		markGoldenSkill(colossusSkill);
 
 		//talent tree
 		RegisterPart(SkillManager.instance.getSkill("ManaRegenI"), 275, 75, SkillTrees.Talents, SkillPointTypes.BLUE);

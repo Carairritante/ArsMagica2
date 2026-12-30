@@ -63,6 +63,9 @@ public final class NatureMoves {
 	private double base;
 	private int slices;
 	private double spinX, spinZ;
+	/** Whom he follows with his eyes, where that was a tick ago, and how fast it goes. The game itself keeps no such thing of a player on the server. */
+	private EntityLivingBase watched;
+	private double wasX, wasZ, goesX, goesZ;
 
 	public NatureMoves(EntityNatureGuardian boss){
 		this.boss = boss;
@@ -121,6 +124,7 @@ public final class NatureMoves {
 		blossoms();
 		ground();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
+		watch(target != null ? target : boss.getAttackTarget());
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
 		case RISING: rising(tick); break;
@@ -141,11 +145,33 @@ public final class NatureMoves {
 		if (length > 0 && tick >= length + recover) boss.finish();
 	}
 
+	private void watch(EntityLivingBase e){
+		if (e == null || e != watched){
+			goesX = goesZ = 0;
+		}else{
+			double dx = e.posX - wasX, dz = e.posZ - wasZ;
+			// further than anybody runs: it was moved
+			if (dx * dx + dz * dz > 2.25D) dx = dz = 0;
+			goesX += (dx - goesX) * 0.35D;
+			goesZ += (dz - goesZ) * 0.35D;
+		}
+		watched = e;
+		if (e == null) return;
+		wasX = e.posX;
+		wasZ = e.posZ;
+	}
+
 	/** Staggered: what he was doing stops. What already left his hand does not. */
 	public void stop(){
 		if (boss.getCurrentAction() == BossActions.SPINNING) show(NatureShow.SPIN_END, boss.posX, boss.posY, boss.posZ);
-		if (boss.getCurrentAction() == BossActions.JUDGEMENT) show(NatureShow.HARVEST_BREAK, boss.posX, boss.posY, boss.posZ);
-		if (boss.getCurrentAction() == BossActions.ROCK_RAIN && tree != null) show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 1);
+		if (boss.getCurrentAction() == BossActions.JUDGEMENT){
+			show(NatureShow.HARVEST_BREAK, boss.posX, boss.posY, boss.posZ);
+			sound("shatter", 4.0F, 1.25F);
+		}
+		if (boss.getCurrentAction() == BossActions.ROCK_RAIN && tree != null){
+			show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 1);
+			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.treefall", 8.0F, 1.0F);
+		}
 		if (boss.getCurrentAction() == BossActions.RUNE_CUT){
 			show(NatureShow.REAP_END, boss.posX, boss.posY, boss.posZ);
 			disarmed = 0;
@@ -181,11 +207,12 @@ public final class NatureMoves {
 		if (tick == 1){
 			clear();
 			show(NatureShow.ENRAGE, boss.posX, boss.posY, boss.posZ, boss.isWinter() ? 1 : 0);
-			sound("gather", 4.0F, 1.0F);
+			sound(boss.isWinter() ? "freeze" : "turn", 5.0F, 1.0F);
 		}
 		if (tick == NatureRules.ENRAGE_BURST){
 			show(NatureShow.ENRAGED, boss.posX, boss.posY, boss.posZ, boss.isWinter() ? 1 : 0);
-			sound("open", 5.0F, 0.75F);
+			if (boss.isWinter()) sound("winter", 7.0F, 1.0F);
+			else sound("open", 5.0F, 0.85F);
 			for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, 9.0D, 4.0D)) push(e, boss.posX, boss.posZ, 1.3D, 0.5D);
 			boss.growShield();
 			bloomWait = 0;
@@ -202,6 +229,8 @@ public final class NatureMoves {
 		boolean free = tick < at[0] - 3 || tick > at[0] && tick < at[1] - 3 || tick > at[1] && tick < at[2] - NatureRules.CRESCENT_WARN;
 		if (free) face(target, 16);
 		for (int i = 0; i < 3; i++){
+			int seen = i == 0 ? 2 : at[i] - (i == 1 ? 11 : NatureRules.CRESCENT_WARN);
+			if (tick == seen) show(NatureShow.SWEEP_WARN, boss.posX, boss.posY, boss.posZ, at[i] - seen, i);
 			if (tick == at[i] - 4) step(i == 2 ? 0.25D : 0.55D);
 			if (i == 2 && tick == at[i] - NatureRules.CRESCENT_WARN){
 				double[] look = look();
@@ -266,7 +295,7 @@ public final class NatureMoves {
 			for (int i = 0; i < (boss.isEnraged() ? 2 : 1); i++){
 				Scythe s = new Scythe();
 				s.from = hand();
-				s.to = new double[]{target.posX, target.boundingBox.minY + 1.1D, target.posZ};
+				s.to = new double[]{target.posX + goesX * 10, target.boundingBox.minY + 1.1D, target.posZ + goesZ * 10};
 				s.at = s.from;
 				s.side = i == 0 ? boss.ticksExisted % 2 * 2 - 1 : -scythes.get(scythes.size() - 1).side;
 				s.tick = -10;
@@ -404,7 +433,7 @@ public final class NatureMoves {
 		if (since < 0 || since % NatureRules.ROOTS_EVERY != 0 || since / NatureRules.ROOTS_EVERY >= count || target == null) return;
 		int i = since / NatureRules.ROOTS_EVERY;
 		double lead = i % 3 == 0 ? 0 : i % 3 == 1 ? 12 : 5, a = boss.getRNG().nextDouble() * Math.PI * 2.0D, off = i % 3 == 2 ? 3.2D : 0;
-		root(target.posX + (target.posX - target.lastTickPosX) * lead + Math.cos(a) * off, target.posY, target.posZ + (target.posZ - target.lastTickPosZ) * lead + Math.sin(a) * off);
+		root(target.posX + goesX * lead + Math.cos(a) * off, target.posY, target.posZ + goesZ * lead + Math.sin(a) * off);
 	}
 
 	private void root(double x, double y, double z){
@@ -432,12 +461,17 @@ public final class NatureMoves {
 	private void burrow(int tick){
 		if (tick < NatureRules.BURROW_IN) face(target, 20);
 		if (tick == 2) sound("ground", 3.0F, 0.85F);
-		if (tick == NatureRules.BURROW_IN) boss.hide(true);
+		if (tick == 3) show(NatureShow.SINK, boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ);
+		if (tick == NatureRules.BURROW_IN){
+			boss.hide(true);
+			sound("root", 3.0F, 0.8F);
+		}
 		if (tick == NatureRules.BURROW_AIM){
-			out = target == null ? new double[]{boss.posX, boss.posY, boss.posZ} : place(target.posX + (target.posX - target.lastTickPosX) * 6, target.posY, target.posZ + (target.posZ - target.lastTickPosZ) * 6);
+			out = target == null ? new double[]{boss.posX, boss.posY, boss.posZ} : place(target.posX + goesX * 7, target.posY, target.posZ + goesZ * 7);
 			int left = NatureRules.BURROW_OUT - tick;
 			show(NatureShow.BURROW, boss.posX, ground(boss.posX, boss.posY, boss.posZ), boss.posZ, out[0], out[1], out[2], left);
 			show(NatureShow.ROOTS, out[0], out[1], out[2], NatureRules.BURROW_RADIUS, left, 1);
+			boss.worldObj.playSoundEffect(out[0], out[1], out[2], "arsmagica2:guardian.nature.burrow", 3.0F, 1.0F);
 		}
 		// there a little before he is seen, so that nobody sees him slide
 		if (tick == NatureRules.BURROW_OUT - 5 && out != null) boss.setPositionAndUpdate(out[0], out[1], out[2]);
@@ -465,7 +499,7 @@ public final class NatureMoves {
 	// ---------------------------------------------------------------- the garden
 
 	private void bloom(int tick){
-		if (tick == 2) sound("gather", 3.0F, 1.3F);
+		if (tick == 2) sound("grow", 4.0F, 1.25F);
 		if (tick != NatureRules.BLOOM_SOW) return;
 		show(NatureShow.BLOOM, boss.posX, boss.posY, boss.posZ);
 		sound("bloom", 4.0F, 1.0F);
@@ -506,7 +540,7 @@ public final class NatureMoves {
 		if (tick < NatureRules.HARVEST_AIM) face(target, 14);
 		if (tick == 1){
 			show(NatureShow.HARVEST, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 5.0F, 0.8F);
+			sound("gather", 5.0F, 0.96F);
 		}
 		if (tick == NatureRules.HARVEST_AIM){
 			way = look();
@@ -542,7 +576,7 @@ public final class NatureMoves {
 			tree = new double[]{x, ground(x, boss.posY, z), z};
 			base = Math.toDegrees(Math.atan2(look[0], look[1]));
 			show(NatureShow.TREE, tree[0], tree[1], tree[2], base, look[0], look[1]);
-			sound("rise", 6.0F, 0.7F);
+			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.treerise", 7.0F, 1.0F);
 		}
 		if (tree == null) return;
 		for (int i = 0; i < 3; i++){
@@ -550,10 +584,10 @@ public final class NatureMoves {
 				int at = target == null ? 0 : NatureRules.slice(target.posX - tree[0], target.posZ - tree[2], base);
 				slices = NatureRules.slices(i, at + (boss.getRNG().nextBoolean() ? 1 : 7));
 				show(NatureShow.SLAM, tree[0], tree[1], tree[2], slices, NatureRules.SLAM_WARN[i]);
-				sound("ground", 5.0F, 0.7F);
+				boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.lift", 6.0F, 28.0F / NatureRules.SLAM_WARN[i]);
 			}
 			if (tick != NatureRules.SLAMS[i]) continue;
-			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.root", 8.0F, 0.5F);
+			boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.slam", 8.0F, 1.05F - 0.08F * i);
 			for (int j = 0; j < 8; j++) if ((slices >> j & 1) != 0){
 				double a = Math.toRadians(base + j * NatureRules.SLICE);
 				trench(tree[0], tree[2], Math.sin(a), Math.cos(a), 6.5D, 1.9D);
@@ -563,7 +597,9 @@ public final class NatureMoves {
 				if ((slices >> NatureRules.slice(dx, dz, base) & 1) != 0 && cut(e, 16)) push(e, tree[0], tree[2], 0.7D, 0.8D);
 			}
 		}
-		if (tick == NatureRules.TREE_END - 1) show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 0);
+		if (tick != NatureRules.TREE_END - 1) return;
+		show(NatureShow.TREE_END, tree[0], tree[1], tree[2], 0);
+		boss.worldObj.playSoundEffect(tree[0], tree[1], tree[2], "arsmagica2:guardian.nature.ground", 6.0F, 0.6F);
 	}
 
 	/** The scythe grows until it reaches from one side of the field to the other, and he turns. */
@@ -579,10 +615,9 @@ public final class NatureMoves {
 			boss.arm(false);
 			disarmed = NatureRules.REAP_END - 8 - tick;
 		}
-		if (tick == NatureRules.REAP_FIRST || tick == NatureRules.REAP_SECOND) sound("harvest", 7.0F, tick == NatureRules.REAP_FIRST ? 0.75F : 0.9F);
+		if (tick == NatureRules.REAP_FIRST || tick == NatureRules.REAP_SECOND) sound("reap", 7.0F, tick == NatureRules.REAP_FIRST ? 1.0F : (float)NatureRules.REAP_LAP / NatureRules.REAP_LAP2);
 		double from = NatureRules.reap(tick - 1), to = NatureRules.reap(tick);
 		if (from == to || tick == NatureRules.REAP_SECOND) return;
-		if (tick % 6 == 0) sound("whirl", 4.0F, 0.6F);
 		mow(from, to);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, NatureRules.REAP_FAR, 5.0D)){
 			double dx = e.posX - boss.posX, dz = e.posZ - boss.posZ;

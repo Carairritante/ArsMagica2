@@ -46,8 +46,8 @@ public class TornadoSpellTest {
 		assertEquals(5, fx.getTornadoTier());
 
 		EntitySpellEffect clamped = new EntitySpellEffect(null);
-		clamped.setTornado(null, null, 0.0, 64.0, 0.0, 99.0f, 100, 4.0f, 0, 0, 2.2f, 0.0, 1.0);
-		assertEquals(40.0f, clamped.getRadius(), 0.001f);
+		clamped.setTornado(null, null, 0.0, 64.0, 0.0, 199.0f, 100, 4.0f, 0, 0, 2.2f, 0.0, 1.0);
+		assertEquals(TornadoShape.WIDEST, clamped.getRadius(), 0.001f);
 		assertEquals(Tornado.ELEMENT_AIR, clamped.getTornadoElement());
 		assertEquals(1, clamped.getTornadoTier());
 	}
@@ -73,7 +73,7 @@ public class TornadoSpellTest {
 		assertEquals(5, Tornado.computeFujitaTier(2, 0, 1, 1));
 
 		assertEquals(8.5f, Tornado.getTierBaseHardness(5), 0.001f);
-		assertEquals(32.0f, Tornado.getTierMinRadius(5), 0.001f);
+		assertEquals(75.0f, Tornado.getTierMinRadius(5), 0.001f);
 		assertTrue(TornadoVFX.evalFunnelRadius(0.0, 32.0) >= 15.0);
 		assertTrue(Tornado.getTierBaseHardness(5) > Tornado.getTierBaseHardness(3));
 		assertTrue(Tornado.getTierMinRadius(5) > Tornado.getTierMinRadius(1));
@@ -172,11 +172,11 @@ public class TornadoSpellTest {
 
 	@Test
 	public void goldenSpellEndgameUnlockGateEnforcesAllRequirements() {
-		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(65, 2, true));
-		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(89, 2, true));
-		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(90, 0, true));
-		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(90, 2, false));
-		assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(90, 1, true));
+		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(45, 2, true));
+		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(59, 2, true));
+		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 0, true));
+		assertFalse(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 2, false));
+		assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(60, 1, true));
 		assertTrue(am2.spell.SpellUnlockManager.meetsGoldenEndgameRequirements(99, 5, true));
 	}
 
