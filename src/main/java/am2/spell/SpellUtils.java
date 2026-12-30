@@ -852,14 +852,20 @@ public class SpellUtils implements ISpellUtils{
 		scrollStack.stackTagCompound.setIntArray(Modifier_Prefix + nextStage, modifierarray);
 	}
 
+	// ForcedAffinity is stored as an ordinal. Unknown values must not abort a render pass.
+	private static Affinity forcedAffinity(ItemStack stack){
+		int ordinal = stack.stackTagCompound.getInteger(ForcedAffinity);
+		Affinity[] values = Affinity.values();
+		return ordinal >= 0 && ordinal < values.length ? values[ordinal] : Affinity.NONE;
+	}
+
 	public Affinity mainAffinityFor(ItemStack stack){
 
-		if (!stack.hasTagCompound())
+		if (stack == null || !stack.hasTagCompound())
 			return Affinity.NONE;
 
 		if (stack.stackTagCompound.hasKey(ForcedAffinity)){
-			int aff = stack.stackTagCompound.getInteger(ForcedAffinity);
-			return Affinity.values()[aff];
+			return forcedAffinity(stack);
 		}
 
 		HashMap<Integer, Integer> affinityFrequency = new HashMap<Integer, Integer>();
@@ -925,10 +931,10 @@ public class SpellUtils implements ISpellUtils{
 		HashMap<Affinity, Integer> affinityFrequency = new HashMap<Affinity, Integer>();
 		HashMap<Affinity, Float> affinities = new HashMap<Affinity, Float>();
 		float totalAffinityEntries = 0;
+		if (stack == null || !stack.hasTagCompound()) return affinities;
 
 		if (stack.stackTagCompound.hasKey(ForcedAffinity)){
-			int aff = stack.stackTagCompound.getInteger(ForcedAffinity);
-			affinities.put(Affinity.values()[aff], 100f);
+			affinities.put(forcedAffinity(stack), 100f);
 			return affinities;
 		}
 
