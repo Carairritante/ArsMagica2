@@ -407,6 +407,19 @@ public final class BoltClient {
 
 	// ---- what carries the spell ---------------------------------------------------------------------------------
 
+	private static void expireEffects(List<BoltEffect> effects, double now){
+		if (!effects.isEmpty()) effects.removeIf(e -> now - e.born >= e.life());
+	}
+
+	static void tickEffects(List<BoltEffect> effects, World world, double now){
+		for (int i = 0; i < effects.size(); i++){
+			BoltEffect e = effects.get(i);
+			e.tick(world, now - e.born);
+		}
+		// Release finished strikes even when the world is not being rendered.
+		expireEffects(effects, now);
+	}
+
 	public static void onClientTick(Minecraft mc){
 		if (mc.theWorld != world){
 			clearAll();
@@ -414,7 +427,7 @@ public final class BoltClient {
 		}
 		if (world == null || mc.isGamePaused()) return;
 		double now = now();
-		for (int i = 0; i < EFFECTS.size(); i++) EFFECTS.get(i).tick(world, now - EFFECTS.get(i).born);
+		tickEffects(EFFECTS, world, now);
 		HOLDERS.clear();
 		if (AMCore.config.NoGFX()){
 			EFFECTS.clear();
@@ -730,11 +743,7 @@ public final class BoltClient {
 		Entity view = mc.renderViewEntity;
 		double x = between(view.lastTickPosX, view.posX), y = between(view.lastTickPosY, view.posY), z = between(view.lastTickPosZ, view.posZ), now = now();
 		FRAME.begin(x, y, z, now, AMCore.config.LowGFX());
-		boolean photo = PortalPhoto.capturing();
-		if (!photo) for (Iterator<BoltEffect> it = EFFECTS.iterator(); it.hasNext(); ){
-			BoltEffect e = it.next();
-			if (now - e.born >= e.life()) it.remove();
-		}
+		if (!PortalPhoto.capturing()) expireEffects(EFFECTS, now);
 		// the newest first, since what comes late loses detail when there is too much
 		for (int i = EFFECTS.size() - 1; i >= 0; i--){
 			BoltEffect e = EFFECTS.get(i);

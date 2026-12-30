@@ -402,9 +402,13 @@ public class ParticleManagerClient extends ParticleManagerServer{
 		}
 	}
 
+	static String auraType(String[] types, int index){
+		return types != null && index >= 0 && index < types.length ? types[index] : null;
+	}
+
 	@Override
 	public void spawnAuraParticles(EntityLivingBase ent){
-		if (!ent.worldObj.isRemote) return;
+		if (!(ent instanceof EntityPlayer) || ent.worldObj == null || !ent.worldObj.isRemote) return;
 
 		int particleIndex = 15;
 		int particleBehaviour = 0;
@@ -428,6 +432,7 @@ public class ParticleManagerClient extends ParticleManagerServer{
 			particleSpeed = AMCore.config.getAuraSpeed() / 10;
 		}else{
 			ExtendedProperties entProperties = ExtendedProperties.For(ent);
+			if (entProperties == null) return;
 			particleIndex        = entProperties.getAuraIndex();
 			particleBehaviour    = entProperties.getAuraBehaviour();
 			particleScale        = entProperties.getAuraScale() / 10;
@@ -439,13 +444,16 @@ public class ParticleManagerClient extends ParticleManagerServer{
 			particleSpeed        = entProperties.getAuraSpeed() / 10;
 		}
 
+		String particleName = auraType(AMParticle.particleTypes, particleIndex);
+		if (particleName == null) return;
 		if (particleIndex == 31) //fix radiant particle's scaling issues...
 			particleScale /= 10;
 
-		if (ent.worldObj.isRemote && ent instanceof EntityPlayer && AMCore.proxy.playerTracker.hasAA((EntityPlayer)ent)){
+		if (AMCore.proxy.playerTracker.hasAA((EntityPlayer)ent)){
 			if (Minecraft.getMinecraft().thePlayer != ent || Minecraft.getMinecraft().gameSettings.thirdPersonView > 0){
-				if (AMParticle.particleTypes[particleIndex].startsWith("lightning_bolts")){
-					int type = Integer.parseInt(new String(new char[]{AMParticle.particleTypes[particleIndex].charAt(AMParticle.particleTypes[particleIndex].length() - 1)}));
+				if (particleName.startsWith("lightning_bolts")){
+					int type = Character.digit(particleName.charAt(particleName.length() - 1), 10);
+					if (type < 0) return;
 					if (ent.worldObj.rand.nextInt(100) < 90){
 						BoltFromPointToPoint(ent.worldObj,
 								ent.posX + (ent.worldObj.rand.nextFloat() - 0.5f),
@@ -468,7 +476,7 @@ public class ParticleManagerClient extends ParticleManagerServer{
 				}else{
 					int offset = 0;
 					for (int i = 0; i < particleQuantity; ++i){
-						AMParticle effect = spawn(ent.worldObj, AMParticle.particleTypes[particleIndex],
+						AMParticle effect = spawn(ent.worldObj, particleName,
 								ent.posX + (ent.worldObj.rand.nextFloat() - 0.5f),
 								ent.posY + ent.getEyeHeight() - 0.5f + offset - (ent.worldObj.rand.nextFloat() * 0.5),
 								ent.posZ + (ent.worldObj.rand.nextFloat() - 0.5f));

@@ -296,10 +296,11 @@ public class AMParticle extends EntityFX{
 		if (doVelocityUpdates)
 			this.moveEntity(this.motionX, this.motionY, this.motionZ);
 
-		List<ParticleController> remove = new ArrayList<ParticleController>();
+		List<ParticleController> remove = null;
 
 		for (ParticleController pmc : controllers){
 			if (pmc.getFinished()){
+				if (remove == null) remove = new ArrayList<ParticleController>();
 				remove.add(pmc);
 				continue;
 			}
@@ -309,8 +310,10 @@ public class AMParticle extends EntityFX{
 			}
 		}
 
-		for (ParticleController pmc : remove){
-			controllers.remove(pmc);
+		if (remove != null){
+			for (ParticleController pmc : remove){
+				controllers.remove(pmc);
+			}
 		}
 
 		if ((particleAge++ > particleMaxAge && !this.ignoreMaxAge) || (!ignoreNoControllers && controllers.size() == 0)){

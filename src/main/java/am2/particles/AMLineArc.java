@@ -148,15 +148,20 @@ public class AMLineArc extends EntityFX{
 		}
 	}
 
+	// A triangle strip needs at least two vertex pairs. Keep the original rounding
+	// for drawable arcs and reject a loop bound that would overflow the int counter.
+	static float arcLength(float dist, int fxQuality, double distance) {
+		if (!Float.isFinite(dist)) return 0;
+		float length = Math.round(dist) * (fxQuality / 2.0F);
+		double steps = length * distance;
+		return length > 0 && steps >= 1 && steps < Integer.MAX_VALUE ? length : 0;
+	}
+
 	public void drawArcingLine(double srcX, double srcY, double srcZ, double dstX, double dstY, double dstZ, float partialTicks, float speed, double distance) {
 
-		GL11.glPushMatrix();
-
-		Minecraft.getMinecraft().renderEngine.bindTexture(rl);
-
-		int fxQuality = AMCore.config.getGFXLevel() * 8;
-
 		EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+		if (player == null || !Float.isFinite(speed) || !Float.isFinite(width)) return;
+		int fxQuality = AMCore.config.getGFXLevel() * 8;
 		double interpolatedX = player.prevPosX + (player.posX - player.prevPosX) * partialTicks;
 		double interpolatedY = player.prevPosY + (player.posY - player.prevPosY) * partialTicks;
 		double interpolatedZ = player.prevPosZ + (player.posZ - player.prevPosZ) * partialTicks;
@@ -170,41 +175,46 @@ public class AMLineArc extends EntityFX{
 		float time = System.nanoTime() / 10000000L;
 
 		float dist = MathHelper.sqrt_double(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
-		float blocks = Math.round(dist);
-		float length = blocks * (fxQuality / 2.0F);
+		float length = arcLength(dist, fxQuality, distance);
+		if (length == 0) return;
 
 		float vMin = 0.0F;
 		float VMax = 1.0F;
 
-		GL11.glTranslated(-interpolatedX + dstX, -interpolatedY + dstY, -interpolatedZ + dstZ);
+		GL11.glPushMatrix();
+		try {
+			Minecraft.getMinecraft().renderEngine.bindTexture(rl);
+			GL11.glTranslated(-interpolatedX + dstX, -interpolatedY + dstY, -interpolatedZ + dstZ);
 
-		tessellator.startDrawing(GL11.GL_TRIANGLE_STRIP);
+			tessellator.startDrawing(GL11.GL_TRIANGLE_STRIP);
 
-		double wGain = (width * 3) / (length * distance);
-		float curWidth = width * 3;
+			double wGain = (width * 3) / (length * distance);
+			float curWidth = width * 3;
 
-		for (int i = 0; i <= length * distance; i++) {
-			float lengthFactor = i / length;
-			float f3 = 1.0F - Math.abs(i - length / 2.0F) / (length / 2.0F);
+			for (int i = 0; i <= length * distance; i++) {
+				float lengthFactor = i / length;
+				float f3 = 1.0F - Math.abs(i - length / 2.0F) / (length / 2.0F);
 
-			//ZXY
-			double dx = deltaX + MathHelper.sin((float)((srcX % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 4.0D)) * 0.5F * f3;
-			double dy = deltaY + MathHelper.sin((float)((srcY % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 3.0D)) * 0.5F * f3;
-			double dz = deltaZ + MathHelper.sin((float)((srcZ % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 2.0D)) * 0.5F * f3;
+				//ZXY
+				double dx = deltaX + MathHelper.sin((float)((srcX % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 4.0D)) * 0.5F * f3;
+				double dy = deltaY + MathHelper.sin((float)((srcY % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 3.0D)) * 0.5F * f3;
+				double dz = deltaZ + MathHelper.sin((float)((srcZ % 16.0D + dist * (1.0F - lengthFactor) * fxQuality / 2.0F - time % 32767.0F / 5.0F) / 2.0D)) * 0.5F * f3;
 
-			tessellator.setColorRGBA_F(this.particleRed, this.particleGreen, this.particleBlue, this.particleAlpha);
+				tessellator.setColorRGBA_F(this.particleRed, this.particleGreen, this.particleBlue, this.particleAlpha);
 
-			float u = (1.0F - lengthFactor) * dist - time * speed;
+				float u = (1.0F - lengthFactor) * dist - time * speed;
 
-			tessellator.addVertexWithUV(dx * lengthFactor - curWidth, dy * lengthFactor, dz * lengthFactor, u, 1.0f);
-			tessellator.addVertexWithUV(dx * lengthFactor + curWidth, dy * lengthFactor, dz * lengthFactor, u, 0.0f);
+				tessellator.addVertexWithUV(dx * lengthFactor - curWidth, dy * lengthFactor, dz * lengthFactor, u, 1.0f);
+				tessellator.addVertexWithUV(dx * lengthFactor + curWidth, dy * lengthFactor, dz * lengthFactor, u, 0.0f);
 
-			curWidth -= wGain;
+				curWidth -= wGain;
+			}
+			tessellator.draw();
+
+			forwardFactor = (forwardFactor + 0.01f) % 1.0f;
+		} finally {
+			GL11.glPopMatrix();
 		}
-		tessellator.draw();
-
-		forwardFactor = (forwardFactor + 0.01f) % 1.0f;
-		GL11.glPopMatrix();
 	}
 
 }

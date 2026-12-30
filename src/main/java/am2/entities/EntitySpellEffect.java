@@ -128,15 +128,19 @@ public class EntitySpellEffect extends Entity{
 		this.dataWatcher.updateObject(WATCHER_TICKS_TO_EXIST, ticks);
 	}
 
+	// A render query can precede the first metadata update. Never promote the watcher's
+	// placeholder to the actual casting stack, or keep it after the server replaces it.
+	private ItemStack visualStack(){
+		return spellStack != null ? spellStack : dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
+	}
+
 	public int getTicksToExist(){
 		int dw = this.dataWatcher.getWatchableObjectInt(WATCHER_TICKS_TO_EXIST);
 		if (dw > 0) return dw;
-		if (this.spellStack == null){
-			this.spellStack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
-		}
-		if (this.spellStack != null){
+		ItemStack stack = visualStack();
+		if (stack != null){
 			try{
-				int calcDuration = SpellUtils.instance.getModifiedInt_Mul(100, this.spellStack, this.dummycaster, null, worldObj, 0, SpellModifiers.DURATION);
+				int calcDuration = SpellUtils.instance.getModifiedInt_Mul(100, stack, this.dummycaster, null, worldObj, 0, SpellModifiers.DURATION);
 				if (calcDuration > 0) return calcDuration;
 			}catch (Throwable ignored){}
 		}
@@ -148,11 +152,9 @@ public class EntitySpellEffect extends Entity{
 	}
 
 	public Affinity getZoneAffinity(){
-		if (spellStack == null){
-			spellStack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
-		}
-		if (spellStack != null){
-			return SpellUtils.instance.mainAffinityFor(spellStack);
+		ItemStack stack = visualStack();
+		if (stack != null){
+			return SpellUtils.instance.mainAffinityFor(stack);
 		}
 		return Affinity.NONE;
 	}
@@ -161,15 +163,13 @@ public class EntitySpellEffect extends Entity{
 		if (this.explicitColor != -1){
 			return this.explicitColor;
 		}
-		if (spellStack == null){
-			spellStack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
-		}
-		if (spellStack != null && SpellUtils.instance.modifierIsPresent(SpellModifiers.COLOR, spellStack, 0)){
-			ISpellModifier[] mods = SpellUtils.instance.getModifiersForStage(spellStack, 0);
+		ItemStack stack = visualStack();
+		if (stack != null && SpellUtils.instance.modifierIsPresent(SpellModifiers.COLOR, stack, 0)){
+			ISpellModifier[] mods = SpellUtils.instance.getModifiersForStage(stack, 0);
 			int ordinalCount = 0;
 			for (ISpellModifier mod : mods){
 				if (mod instanceof Colour){
-					byte[] meta = SpellUtils.instance.getModifierMetadataFromStack(spellStack, mod, 0, ordinalCount++);
+					byte[] meta = SpellUtils.instance.getModifierMetadataFromStack(stack, mod, 0, ordinalCount++);
 					return (int)mod.getModifier(SpellModifiers.COLOR, null, null, null, meta);
 				}
 			}
@@ -287,11 +287,11 @@ public class EntitySpellEffect extends Entity{
 
 		this.moveEntity(0, this.dataWatcher.getWatchableObjectInt(WATCHER_GRAVITY) / 100.0f, 0);
 
+		// The observer only rotates and moves the zone. Pulses and their caster belong to the server.
+		if (worldObj.isRemote) return;
 		ticksToEffect--;
 		if (spellStack == null){
-			if (!worldObj.isRemote){
-				this.setDead();
-			}
+			this.setDead();
 			return;
 		}
 		if (dummycaster == null){
@@ -300,21 +300,19 @@ public class EntitySpellEffect extends Entity{
 		if (ticksToEffect <= 0){
 			ticksToEffect = maxTicksToEffect;
 			float radius = this.dataWatcher.getWatchableObjectFloat(WATCHER_RADIUS);
-			if (!worldObj.isRemote){
-				List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
-				for (Entity e : possibleTargets){
-					if (e instanceof EntityDragonPart && ((EntityDragonPart)e).entityDragonObj instanceof EntityLivingBase)
-						e = (EntityLivingBase)((EntityDragonPart)e).entityDragonObj;
+			List<Entity> possibleTargets = am2.spell.SpellImmunity.filter(worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(posX - radius, posY - 1, posZ - radius, posX + radius, posY + 3, posZ + radius)));
+			for (Entity e : possibleTargets){
+				if (e instanceof EntityDragonPart && ((EntityDragonPart)e).entityDragonObj instanceof EntityLivingBase)
+					e = (EntityLivingBase)((EntityDragonPart)e).entityDragonObj;
 
-					if (e instanceof EntityLivingBase)
-						SpellHelper.instance.applyStageToEntity(spellStack, dummycaster, worldObj, e, 0, false);
-				}
-				if (this.dataWatcher.getWatchableObjectInt(WATCHER_GRAVITY) < 0 && !firstApply)
-					SpellHelper.instance.applyStackStage(spellStack, dummycaster, null, posX, posY - 1, posZ, 0, worldObj, false, false, this.ticksExisted);
-				else
-					SpellHelper.instance.applyStackStage(spellStack, dummycaster, null, posX, posY, posZ, 0, worldObj, false, false, this.ticksExisted);
-				firstApply = false;
+				if (e instanceof EntityLivingBase)
+					SpellHelper.instance.applyStageToEntity(spellStack, dummycaster, worldObj, e, 0, false);
 			}
+			if (this.dataWatcher.getWatchableObjectInt(WATCHER_GRAVITY) < 0 && !firstApply)
+				SpellHelper.instance.applyStackStage(spellStack, dummycaster, null, posX, posY - 1, posZ, 0, worldObj, false, false, this.ticksExisted);
+			else
+				SpellHelper.instance.applyStackStage(spellStack, dummycaster, null, posX, posY, posZ, 0, worldObj, false, false, this.ticksExisted);
+			firstApply = false;
 		}
 	}
 
@@ -616,6 +614,7 @@ public class EntitySpellEffect extends Entity{
 		double dz = Math.sin(Math.toRadians(this.rotationYaw + 90));
 
 		this.moveEntity(dx * moveSpeed, 0, dz * moveSpeed);
+		if (worldObj.isRemote) return;
 
 		double dxH = Math.cos(Math.toRadians(this.rotationYaw));
 		double dzH = Math.sin(Math.toRadians(this.rotationYaw));
@@ -629,7 +628,7 @@ public class EntitySpellEffect extends Entity{
 			dummycaster = DummyEntityPlayer.fromEntityLiving(new EntityDummyCaster(worldObj));
 		}
 
-		if (!worldObj.isRemote && doPulse){
+		if (doPulse){
 			AMVector3[] vecs = getAllBlockLocationsBetween(a, b);
 			SpellDropConsolidator.beginBatch(worldObj, this.posX + dx, this.posY + 0.5D, this.posZ + dz, false);
 			try {
@@ -731,6 +730,7 @@ public class EntitySpellEffect extends Entity{
 
 	/** -1 until it is known. */
 	private int strikeCarrier = -1;
+	private ItemStack strikeStack;
 
 	/** Whether it calls lightning from the sky. */
 	public boolean carriesStrike(){
@@ -743,10 +743,11 @@ public class EntitySpellEffect extends Entity{
 	}
 
 	private int lightning(){
-		if (strikeCarrier < 0){
-			ItemStack stack = this.dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
-			if (stack == null) return 0;
+		ItemStack stack = dataWatcher.getWatchableObjectItemStack(WATCHER_STACK);
+		if (stack == null || !stack.hasTagCompound()) return 0;
+		if (strikeCarrier < 0 || stack != strikeStack){
 			strikeCarrier = (am2.spell.components.StrikeForm.carriedBy(stack) ? 1 : 0) | (am2.spell.components.StrikeForm.arcs(stack) ? 2 : 0);
+			strikeStack = stack;
 		}
 		return strikeCarrier;
 	}
