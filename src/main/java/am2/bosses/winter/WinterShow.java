@@ -10,7 +10,7 @@ public final class WinterShow {
 
 	/** x, y, z */
 	public static final int RISE = 0, NAME = 1, ENRAGE = 2, ENRAGED = 3, DEATH = 4, FREED = 5, THAW = 6, SHOCK = 7, FROZEN_OVER = 8;
-	/** x, y, z, power */
+	/** x, y, z, power, how much of it reaches the picture */
 	public static final int IMPACT = 9;
 	/** x, y, z, direction x, z: a road of ice */
 	public static final int SPIKES = 10;
@@ -55,6 +55,9 @@ public final class WinterShow {
 	public static final int MOON_ENDS = 30;
 	/** x, y, z, radius, ticks, which hand: a fist of the titan */
 	public static final int TITAN_FIST = 31;
+
+	/** x, y, z, ticks, radius of what it will strike before it or 0: cold gathers in its hands */
+	public static final int HANDS = 32;
 
 	private WinterShow(){}
 

@@ -413,7 +413,7 @@ public class EntityNatureGuardian extends AM2Boss implements IArenaBoss{
 
 	@Override
 	protected String getLivingSound(){
-		return "arsmagica2:mob.natureguardian.idle";
+		return isWinter() ? "arsmagica2:mob.natureguardian.winter" : "arsmagica2:mob.natureguardian.idle";
 	}
 
 	@Override
