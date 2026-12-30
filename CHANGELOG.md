@@ -1,5 +1,13 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 30/12/2026 (sons mais compactados)
+
+- **O JAR perde cerca de 2,4 MB, só nos sons**: eles passam de 16,1 para 13,7 MB. Nenhum som saiu e nenhum mudou de duração, de lugar ou de volume.
+- Metade da redução vem de guardar os mesmos sons de um jeito mais econômico, sem perda nenhuma. A outra metade vem de 388 sons dos Guardiões, do Orathion, do Arquimago e dos cortes, gerados de novo a partir das gravações com um pouco menos de qualidade. Os que pioravam na medição ficaram na qualidade de antes.
+- **Ficaram como estavam** a música do Orathion, os sons das asas e o do Escudo de Mana.
+- `tools/pack_ogg.py` compacta sons novos sem perda; `tools/guardians/compact.txt` guarda a qualidade escolhida para cada som, e as receitas dos sons leem esse arquivo.
+- Validação: os 614 arquivos foram decodificados com o JOrbis, a biblioteca de som do Minecraft 1.7.10, sem erro. Falta ouvir os sons em jogo.
+
 ## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
 
 - **Golpes que crescem com as fases**: o último golpe das Garras solta um corte de fogo na primeira fase, três em leque na segunda e cinco na terceira. A saída do Mergulho espalha um anel de fogo que se pula (dois na terceira fase, 9 de dano). O Sopro deixa o chão queimando por três segundos a partir da segunda fase.

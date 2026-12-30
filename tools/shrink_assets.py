@@ -9,6 +9,7 @@ Left out on purpose: bodies and effects of the bosses (some are added to the scr
 alpha 0 show), wings, shield, the cut, the arsenal and the Passagem Arcana.
 Models lose spaces and random ids; Blockbench still opens them. Sounds go to Vorbis quality 2.
 The sounds of the guardians are not touched here: tools/guardians/*_sounds.py writes them at their final quality.
+After a new sound run tools/pack_ogg.py as well: it takes some 8% more off with no loss.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,7 +20,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/arsmagica2'
 KEEP = ('textures/mobs/', 'textures/guardian/', 'textures/phase/', 'textures/slash/', 'textures/misc/arsenal/',
         'textures/misc/vfx/asas/', 'textures/items/spells/components/ManaShield', 'models/wings/',
-        'sounds/guardian/', 'sounds/flight/', 'sounds/spell/special/mana_shield')
+        'sounds/guardian/', 'sounds/orathion/score/', 'sounds/flight/', 'sounds/spell/special/mana_shield')
 CLOSE = 34          # dB
 WORTH = 1024        # bytes, and a tenth of the file
 UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
