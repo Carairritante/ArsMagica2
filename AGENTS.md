@@ -123,12 +123,11 @@ os repositórios deste projeto. Novas instruções explícitas do usuário preva
 - Dedicado: registrar o conjurador simulado no mundo e carregar os chunks; usar capacidade de burnout coerente com o nível. Distinguir erro de fixture, recusa de mana e bug real.
 - Autorizar antes de efeitos colaterais e remoção; eventos de spawn podem cancelar ou matar a entidade. Só remover o bloco após confirmar aceitação e vida.
 
-## Círculos verticais aprovados (20/11/2026)
+## Círculos de conjuração removidos (30/12/2026)
 
-- Substituir os desenhos antigos ao redor do conjurador pelos 16 modelos Mahou aprovados, preservando atlas e runas por variante. Não renderizar o manequim de referência dos modelos.
-- Afinidades comuns usam somente as camadas 1–2; camada colossal 3 exclusiva dos SuperTiers. Manter centro aberto e evitar discos/pilares sobre a visão em primeira pessoa.
-- Confirmação expressa do usuário: os efeitos atmosféricos dos SuperTiers continuam ativos. A substituição dos círculos não autoriza remover tempestades, céu elemental ou efeitos de queda.
-- Preparar geometria uma vez, limitar partículas por tick e preservar captura corporal anterior ao freecam. Não alterar regras, custo ou dano das magias por causa desta apresentação.
+- A pedido do usuário, nenhuma magia desenha mais os círculos de runas (modelos Mahou) ao redor do conjurador. Ele fará uma versão melhor no futuro; não recolocar sem pedido. Os arquivos antigos estão no histórico, antes desse commit.
+- Confirmação expressa do usuário (20/11/2026): os efeitos atmosféricos dos SuperTiers continuam ativos. A retirada dos círculos não autoriza remover tempestades, céu elemental ou efeitos de queda.
+- Limitar partículas por tick. Não alterar regras, custo ou dano das magias por causa desta apresentação.
 
 ## Progressão e páginas do Compêndio (20/11/2026)
 

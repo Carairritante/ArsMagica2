@@ -432,7 +432,6 @@ public class ClientTickHandler{
 	public void onRenderTick(TickEvent.RenderTickEvent event){
 		am2.client.vfx.CastingAnimationState.setPartialTicks(event.renderTickTime);
 		if (event.phase == TickEvent.Phase.START){
-			am2.client.vfx.CastingCircleVFX.captureBodyPositions(event.renderTickTime);
 			am2.client.vfx.CastingAtmosphereVFX.beginRender(event.renderTickTime);
 			renderTick_Start();
 		}else if (event.phase == TickEvent.Phase.END){

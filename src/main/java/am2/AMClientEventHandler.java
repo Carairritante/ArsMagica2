@@ -251,7 +251,6 @@ public class AMClientEventHandler{
 	public void onRenderWorldLast(RenderWorldLastEvent event){
 		am2.client.vfx.OrbitalStormVFX.renderAll(event.partialTicks);
 		am2.client.vfx.TornadoVFX.renderAll(event.partialTicks);
-		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingCircleVFX.renderAll(event.partialTicks);
 		if (!am2.client.portal.PortalPhoto.capturing()) am2.client.vfx.CastingAtmosphereVFX.renderAll(event.partialTicks);
 		am2.client.vfx.AnimeBeamVFX.renderAll(event.partialTicks);
 		am2.client.bolt.BoltClient.renderAll(event.partialTicks);

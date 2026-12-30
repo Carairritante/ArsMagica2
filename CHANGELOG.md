@@ -1,5 +1,11 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 30/12/2026 (círculos de runas saem da conjuração)
+
+- Nenhuma magia desenha mais os círculos de runas que se formavam ao redor do personagem enquanto ele canalizava, nem as faíscas que saíam deles. Vale para livro, pergaminho e cajado, na própria tela e na dos outros jogadores.
+- Saíram também os modelos e as imagens que só eles usavam.
+- Tempestades, céu e meteoros das magias Silver, e o visual próprio de cada magia, continuam iguais. Custo, dano e tempo de conjuração não mudam.
+
 ## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
 
 - **Golpes que crescem com as fases**: o último golpe das Garras solta um corte de fogo na primeira fase, três em leque na segunda e cinco na terceira. A saída do Mergulho espalha um anel de fogo que se pula (dois na terceira fase, 9 de dano). O Sopro deixa o chão queimando por três segundos a partir da segunda fase.
