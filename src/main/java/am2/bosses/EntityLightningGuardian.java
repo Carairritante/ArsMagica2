@@ -38,6 +38,7 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 	private BossArena arena;
 	private int dying, storm;
 	private double driftX, driftZ;
+	private boolean returned;
 
 	/** Client: where the body points, turned smoothly. */
 	public float bodyYaw, prevBodyYaw;
@@ -172,7 +173,7 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 		if (element == SpellElement.NONE && source.getEntity() == null) return super.attackEntityFrom(source, amount);
 		boolean open = currentAction == BossActions.STAGGERED;
 		boolean hurt = super.attackEntityFrom(source, amount);
-		if (!hurt || getHealth() <= 0 || open) return hurt;
+		if (!hurt || getHealth() <= 0 || open || returned) return hurt;
 		if (element != SpellElement.NONE && getMoves().struckBySpell(LightningRules.drains(element) > 2, element == SpellElement.WATER || element == SpellElement.FROST)) stagger();
 		else drain(LightningRules.drains(element));
 		return hurt;
@@ -182,10 +183,13 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 	public void struckByHisOwn(EntityLivingBase by, float damage){
 		if (by == null || untouchable()) return;
 		hurtResistantTime = 0;
+		// the drums answer once, below, and not twice
+		returned = true;
 		attackEntityFrom(DamageSources.causeEntityPhysicalDamage(by), 0.01F);
+		returned = false;
 		if (getHealth() <= 0) return;
 		setHealth(Math.max(1.0F, getHealth() - damage));
-		drain(4);
+		drain(5);
 	}
 
 	@Override
@@ -367,9 +371,10 @@ public class EntityLightningGuardian extends AM2Boss implements IArenaBoss{
 		return "arsmagica2:mob.lightningguardian.death";
 	}
 
+	/** He does not mumble over his own moves. */
 	@Override
 	protected String getLivingSound(){
-		return "arsmagica2:mob.lightningguardian.idle";
+		return currentAction != BossActions.IDLE ? null : "arsmagica2:mob.lightningguardian.idle";
 	}
 
 	@Override

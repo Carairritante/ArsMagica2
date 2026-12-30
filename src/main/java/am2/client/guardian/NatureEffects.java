@@ -56,6 +56,12 @@ final class NatureEffects {
 		case NatureShow.SWEEP:
 			EarthEffects.add(new NatureScenes.Sweep(x, y, z, v[3], (int)v[4], tint, leaves));
 			break;
+		case NatureShow.SWEEP_WARN:
+			EarthEffects.add(new NatureScenes.Fan(world, id, x, y, z, v[3] / 20.0D, v[4] > 1));
+			break;
+		case NatureShow.SINK:
+			EarthEffects.add(new NatureScenes.Sink(world, seed, x, y, z, tint, leaves));
+			break;
 		case NatureShow.CRESCENT:
 			EarthEffects.add(new NatureScenes.Crescent(world, x, y, z, v[3], v[4], v[5] / 20.0D, v[6], tint, leaves));
 			break;
@@ -88,7 +94,7 @@ final class NatureEffects {
 			EarthEffects.add(new NatureScenes.Roots(world, seed, x, y, z, v[3], v[4] / 20.0D, v[5] > 0, tint));
 			break;
 		case NatureShow.BURROW:
-			EarthEffects.add(new NatureScenes.Burrow(world, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6]));
+			EarthEffects.add(new NatureScenes.Burrow(world, new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, v[6], tint));
 			break;
 		case NatureShow.BLOOM:
 			EarthEffects.add(new NatureScenes.Garden(id, x, EarthShow.ground(world, x, y, z, 2, 4), z));

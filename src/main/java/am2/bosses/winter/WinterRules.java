@@ -42,6 +42,7 @@ public final class WinterRules {
 	/** The part of its life at which the blizzard, and then the heart of winter, wake. */
 	public static final float SECOND = 0.5F, THIRD = 0.3F;
 
+	public static final double SMASH_REACH = 4.0D;
 	/** The four roads of ice of its smash. */
 	public static final double SPIKES_LENGTH = 11.0D, SPIKES_SPEED = 0.75D, SPIKES_WIDTH = 0.95D;
 	/** Blocks a tick. */

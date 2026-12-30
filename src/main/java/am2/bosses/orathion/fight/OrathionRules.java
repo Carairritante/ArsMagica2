@@ -31,6 +31,15 @@ public final class OrathionRules {
 	public static final double FIST_RADIUS = 11D, WAVE_REACH = 30D, SWEEP_HALF = 12D, PLANET_RADIUS = 7.5D, GAZE_RADIUS = 3.2D, CUT_HALF = 2.6D, SHELTER_RADIUS = 7D, GRASP_RADIUS = 6D, PASSAGE_RADIUS = 9D;
 	/** Blocks a tick that the place he looks at moves: slower than a running player. */
 	public static final double GAZE_SPEED = .24D;
+	/** Ticks ahead of a running player that he aims. Always well short of the warning: turning round or stopping is enough. */
+	public static final double LEAD_FIST = 18D, LEAD_PLANET = 24D, LEAD_CUT = 16D;
+	private static final double LEAD_MOST = 9D;
+
+	/** How far ahead of someone who moves by this much each tick, never more than LEAD_MOST blocks. */
+	static double[] lead(double dx, double dz, double ticks) {
+		double far = Math.sqrt(dx * dx + dz * dz) * ticks, k = far > LEAD_MOST ? LEAD_MOST / far : 1D;
+		return new double[]{dx * ticks * k, dz * ticks * k};
+	}
 	/** And his Tornado: a running player leaves it behind, a walking one does not. */
 	public static final double STORM_SPEED = .24D;
 	/** Blows on the rune that breaks a Law, and that scatter his Tornado or open his hand. */

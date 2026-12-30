@@ -29,7 +29,7 @@ final class LifeEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossLifeGuardian.name"), StatCollector.translateToLocal("am2.guardian.life.title"), LifeDraw.GOLD);
 			break;
 		case LifeShow.ENRAGE:
-			EarthEffects.add(new EarthScenes.Gathering(id, x, y - 0.7D, z, LifeRules.ENRAGE_BURST / 20.0D, LifeDraw.ROSE));
+			EarthEffects.add(new LifeScenes.Egg(id, x, EarthShow.ground(world, x, y, z, 2, 5), z));
 			break;
 		case LifeShow.ENRAGED:
 			hatched(x, y, z, near, LifeDraw.ROSE, 1.1D);
@@ -107,7 +107,14 @@ final class LifeEffects {
 			EarthEffects.add(new LifeScenes.Sky(id, x, y, z, tint));
 			break;
 		case LifeShow.FEATHER:
-			EarthEffects.add(new LifeScenes.Feather(x, y, z, v[4] / 20.0D, tint));
+			EarthEffects.add(new LifeScenes.Feather(x, y, z, v[4] / 20.0D, v.length > 5 && v[5] > 0, tint));
+			break;
+		case LifeShow.FED:
+			for (int i = GuardianBits.many(16); i > 0; i--) GuardianBits.inward(x, high, z, 2.6D, 0.4D, 0.07D, i % 3 == 0 ? LifeDraw.PALE : LifeDraw.LEAF);
+			EarthEffects.add(new LifeScenes.Fed(id, x, y, z));
+			break;
+		case LifeShow.DRINK:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof LifeScenes.Tie && ((LifeScenes.Tie)s).boss == id) ((LifeScenes.Tie)s).drink();
 			break;
 		case LifeShow.RETURNED: {
 			double[] to = boss == null ? new double[]{x, y + 2, z} : new double[]{boss.posX, boss.posY + LifeRules.HEART, boss.posZ};

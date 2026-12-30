@@ -52,7 +52,7 @@ final class LightningPose {
 		// the arm goes back as each lance is aimed, and throws as each one lands
 		String back = "y 4 cx -10 cy -38 hx -4 aR -156 0 -22 fR -46 aL -72 0 18 fL -20 s 10", thrown = "y 2 cx 16 cy 30 hx -8 aR -86 0 10 fR -4 aL 22 0 40 fL -50 w 1.1 s 20";
 		key(k, 6, 'o', back);
-		int first = LightningRules.STRIKE_FIRST + LightningRules.STRIKE_WARN;
+		int first = LightningRules.STRIKE_FIRST + LightningRules.STRIKE_WARN - LightningRules.STRIKE_FLIGHT;
 		key(k, first - 2, 's', back);
 		for (int i = 0; i < 6; i++){
 			key(k, first + i * LightningRules.STRIKE_EVERY, 'i', thrown);

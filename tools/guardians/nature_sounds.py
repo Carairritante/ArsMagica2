@@ -72,6 +72,41 @@ sound(G + 'dying', [
     S('rise/breath', -1, 0, cut=[.1, 1.5], ends=5.75), S('explosion/huge', -3, 1, 5.8, cut=[0, 2.6], fade_out=1.6), S('tree/fall', -4, 0, 5.8, cut=[.05, 2.8], fade_out=1), S('step/leaves', -2, -1, 5.9, scatter=dict(rate=20, rate_to=4, dur=3, pitch=6, gain=8)), S('pad/strings', -5, -4, 5.9, fade_in=.3, fade_out=1.5), S('chirp/robin', -4, -9, 7.6, events=dict(count=2, gap=.9), fade_out=.3), S('forest/morning', 0, -4, 6.8, cut=[0, 3.1], fade_in=.8, fade_out=1.4)],
       lufs=-7, seconds=10.0, space='hall')
 
+# what is under the ground comes nearer for .8 s, and is there
+sound(G + 'burrow', [
+    S('rumble/quake', 1, 0, 0, dur=.85, fade_in=.5, fade_out=.03), S('break/rock', -5, -1, .02, events=dict(count=6, gap=.15, faster=.9, softer=-1.2)), S('twigs/snap', -4, -4, 0, scatter=dict(rate=8, rate_to=22, dur=.75, pitch=5, gain=6)), S('rise/air', -4, -4, ends=.84)],
+      lufs=-9.5, seconds=.85, fade=.03)
+# autumn comes at 1.85 s, and `open` is what is heard then
+sound(G + 'turn', [
+    S('floor/creak', -7, -9, .05, cut=CREAK, events=dict(count=4, gap=.48, faster=.85, softer=-1)), S('cow/moo', -13, -13, 0, cut=[1.3, 2.0], fade_in=.2, fade_out=.3, lowpass=2600), S('wind/trees', 1, -10, 0, cut=[3.4, 5.3], fade_in=1.4, fade_out=.04), S('rise/breath', -1, 0, cut=[0, 1.5], ends=1.86), S('step/leaves', -2, -13, 0, scatter=dict(rate=6, rate_to=34, dur=1.75, pitch=5, gain=8)), S('explosion/near', -2, 3, reverse=True, cut=[0, 1.1], fade_in=.8, ends=1.865), S('whoosh/heavy', -4, 2, reverse=True, ends=1.865)],
+      lufs=-8.5, seconds=1.87, fade=.03)
+# and winter, by `winter`: the frost runs over the wood faster and faster
+sound(G + 'freeze', [
+    S('ice/crack', -4, -9, 0, cut=[.1, .9], fade_out=.15, events=dict(count=7, gap=.4, faster=.78, softer=-1)), S('wind/window', 0, -9, 0, cut=[.6, 2.5], fade_in=1.4, fade_out=.04), S('floor/creak', -10, -11, .1, cut=CREAK, events=dict(count=3, gap=.6)), S('cow/moo', -14, -13, 0, cut=[1.3, 2.0], fade_in=.2, fade_out=.3, lowpass=2400), S('rise/breath', 1, -1, cut=[0, 1.5], ends=1.86), S('explosion/near', -3, 3, reverse=True, cut=[0, 1.1], fade_in=.8, ends=1.865), S('ice/crack', -3, 3, reverse=True, cut=[.1, 1.0], fade_in=.5, ends=1.865)],
+      lufs=-8.5, seconds=1.87, fade=.03)
+sound(G + 'winter', [
+    S('explosion/huge', -3, 0, 0, cut=[0, 3], fade_out=1.8), S('ice/crack', -8, 0, 0, cut=[.1, 1.2], fade_out=.5), S('glass/break', -9, -2, .02), S('cow/moo', -13, -1, .1, cut=[1.2, 2.4], fade_in=.1, fade_out=1.4, lowpass=2600), S('bear/growl', -10, -2, .08, cut=[2.8, 4.2], fade_out=1), S('wind/gale', -2, -3, .3, fade_in=.8, fade_out=2.5), S('note/church_bell', -8, -8, .05, fade_out=2), S('ice/crack', -2, -8, .9, cut=[.1, .8], fade_out=.2, events=dict(count=4, gap=.7, softer=1.5, loose=.4)), sub(85, 26, 1.8, -3)],
+      lufs=-7, seconds=5.4, space='cathedral', over=.4)
+# wood as thick as a tower grows out of the ground in 1.9 s, and stands
+sound(G + 'treerise', [
+    S('rumble/quake', -2, 0, 0, dur=2.3, fade_in=.1, fade_out=.5), S('break/rock', -9, 0, 0, events=dict(count=6, gap=.33, loose=.4)), S('floor/creak', -11, 0, .1, cut=CREAK, events=dict(count=6, gap=.42, faster=.92)), S('swing/creak', -12, -2, .1, cut=[0, 1.4], fade_out=.3), S('tree/fall', -7, -3, reverse=True, cut=[.05, 1.0], fade_in=.8, ends=1.9), S('explosion/near', -7, 0, 1.9), S('hit/wood', -10, 0, 1.9), S('ice/crack', -5, -4, 1.95, cut=[.1, 1.0], fade_out=.3), S('wind/window', -3, -6, .3, cut=[.6, 4.0], fade_in=.8, fade_out=1), sub(70, 30, 1.0, -4, 1.9)],
+      lufs=-7.5, seconds=3.8, space='hall', over=.4)
+# the roots rear up and come down at 1.4 s, on `slam`
+sound(G + 'lift', [
+    S('floor/creak', -9, -11, 0, cut=CREAK, events=dict(count=4, gap=.36, faster=.92)), S('leather/grab', -8, -11, 0, events=dict(count=4, gap=.3)), S('break/rock', -7, -11, 0, events=dict(count=3, gap=.25, softer=2)), S('explosion/near', -4, 3, reverse=True, cut=[0, .8], fade_in=.6, ends=1.415), S('whoosh/heavy', -5, 2, ends=1.415, reverse=True, fade_in=.3), S('rise/air', -7, -2, ends=1.41)],
+      lufs=-9, seconds=1.42, fade=.03, space='hall')
+sound(G + 'slam', *[[
+    S('explosion/huge', -2 - s, 0, 0, cut=[0, 2.4], fade_out=1.4), S('hit/wood', -11, 0, 0), S('tree/fall', -7 + s, -1, 0, cut=[1.0, 2.6], fade_out=.8), S('break/rock', -7, -2, .04, seed=s, events=dict(count=4, gap=.16, softer=2, loose=.5)), S('ice/crack', -3 - s, -2, .06, seed=s, cut=[.1, 1.0], fade_out=.3), S('heavy_drop/floor', -6, 0, 0), sub(90, 28, 1.1, -2)] for s in (0, 1)],
+    lufs=-7, seconds=2.9, space='hall', over=.45)
+# it is cut: it cracks, leans, and is down at 1.25 s
+sound(G + 'treefall', [
+    S('break/crate', -6, 0, 0), S('twigs/snap', -9, -1, .05, seed=1), S('floor/creak', -11, -1, .15, cut=CREAK, events=dict(count=3, gap=.36, faster=.9)), S('tree/fall', -3, 0, .1, cut=[.05, 1.6], fade_out=.4), S('whoosh/low', -5, -3, .3, fade_out=.3), S('explosion/huge', -3, 1, 1.25, cut=[0, 2.6], fade_out=1.6), S('heavy_drop/floor', -8, 0, 1.25), S('tree/fall', -6, -1, 1.25, cut=[1.0, 2.8], fade_out=1), S('glass/break', -6, -5, 1.28), S('break/crate', -8, -3, 1.4, seed=1, events=dict(count=3, gap=.25, softer=2)), sub(85, 26, 1.4, -2, 1.25)],
+      lufs=-7, seconds=4.4, space='hall', over=.4)
+# eighteen blocks of steel go around once, in 1.5 s
+sound(G + 'reap', [
+    S('sword/draw', -8, 0, 0, cut=[.1, .9], fade_out=.4), S('whoosh_big/jet', -7, 0, 0, cut=[.2, 1.5], fade_out=.5), S('whoosh/heavy', -9, 0, .2, events=dict(count=3, gap=.42)), S('whoosh/pipe', -10, -2, .1, events=dict(count=3, gap=.45)), S('sword/swing', -10, -1, 0, seed=1), S('wind/gale', 1, -5, 0, cut=[0, 1.6], fade_in=.3, fade_out=.5), S('break/rock', -4, -7, .1, events=dict(count=7, gap=.2, loose=.5)), S('clash/sword', -11, -5, 1.5, fade_out=.5), sub(75, 40, 1.4, -6)],
+      lufs=-8, seconds=2.4, space='hall')
+
 sound(M + 'idle',
       [S('cow/moo', -14, 0, 0, cut=[1.4, 2.1], fade_in=.3, fade_out=.8, lowpass=2400), S('floor/creak', -8, -3, .2, cut=CREAK), S('step/leaves', -2, -8, .1, scatter=dict(rate=6, dur=1.4, pitch=5, gain=8))],
       [S('bear/growl', -10, 0, 0, cut=[2.8, 3.8], fade_in=.3, fade_out=.8), S('swing/creak', -5, -4, 0, cut=SWAY), S('wind/trees', 0, -7, 0, cut=[5, 7], fade_in=.3, fade_out=1)],
@@ -88,5 +123,9 @@ sound(M + 'death', [
 sound(M + 'whirlloop', [
     S('whoosh/heavy', -1, 0, 0, cut=[.05, .7], events=dict(count=8, gap=.4137)), S('whoosh/pipe', -6, -3, .2, events=dict(count=7, gap=.4137)), S('wind/trees', 1, -5, 0, cut=[5, 8.5], fade_in=.05, fade_out=.05)],
       lufs=-11, seconds=3.31, fade=.03)
+sound(M + 'winter',
+      [S('cow/moo', -16, 0, 0, cut=[1.4, 2.1], fade_in=.3, fade_out=.8, lowpass=2200), S('wind/window', -2, -3, 0, cut=[.6, 3.0], fade_in=.6, fade_out=1), S('ice/crack', -4, -7, .5, cut=[.1, .7], fade_out=.2, events=dict(count=2, gap=.8))],
+      [S('bear/growl', -12, 0, 0, cut=[2.8, 3.8], fade_in=.3, fade_out=.8), S('floor/creak', -10, -4, .2, cut=CREAK), S('wind/window', -4, -3, 0, cut=[1, 3.4], fade_in=.6, fade_out=1)],
+      lufs=-12, seconds=2.8, space='hall')
 
 main()

@@ -53,7 +53,7 @@ public final class OrathionSounds {
 	public static void slam() {
 		if (hitDelay > 0) return;
 		hitDelay = 4;
-		scene("impact.fist", .48F, 1F);
+		scene("impact.fist", .28F, 1F);
 	}
 
 	private OrathionSounds(){
