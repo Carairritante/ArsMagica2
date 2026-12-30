@@ -56,7 +56,12 @@ public final class AirMoves {
 	private final Map<Integer, Integer> carried = new HashMap<Integer, Integer>();
 	private EntityLivingBase target;
 	private int spinWait = 80, diveWait = 100, eyeWait, number;
-	private double[] line, mark, storm;
+	private double[] line, mark, storm, aim;
+	/** Where the target was, and its pace: a player on the server never says how fast he goes. */
+	private double[] seen;
+	private final double[] pace = new double[2];
+	private int seenId;
+	private final List<Integer> swept = new ArrayList<Integer>();
 	private double eyeSeed;
 
 	public AirMoves(EntityAirGuardian boss){
@@ -76,7 +81,8 @@ public final class AirMoves {
 	/** Begins a move against someone. */
 	public void begin(BossActions action, EntityLivingBase against){
 		target = against;
-		line = mark = null;
+		line = mark = aim = null;
+		swept.clear();
 		boss.drift(0, 0);
 		boss.setCurrentAction(action);
 		switch (action){
@@ -100,6 +106,7 @@ public final class AirMoves {
 		cuts();
 		carry();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
+		watch();
 		int tick = boss.getTicksInCurrentAction();
 		switch (action){
 		case RISING: rising(tick); break;
@@ -115,6 +122,16 @@ public final class AirMoves {
 		if (boss.getCurrentAction() != action) return;
 		int length = AirRules.length(action, boss.isEnraged());
 		if (length > 0 && tick >= length) boss.finish();
+	}
+
+	private void watch(){
+		if (target == null || seen == null || seenId != target.getEntityId()) pace[0] = pace[1] = 0;
+		else {
+			pace[0] = AirRules.pace(pace[0], target.posX - seen[0]);
+			pace[1] = AirRules.pace(pace[1], target.posZ - seen[1]);
+		}
+		seen = target == null ? null : new double[]{target.posX, target.posZ};
+		seenId = target == null ? 0 : target.getEntityId();
 	}
 
 	/** Dead, or gone, or changed: nothing of his stays in the air. */
@@ -223,6 +240,7 @@ public final class AirMoves {
 		if (last != null && last - w.left < 20) return;
 		w.met.put(e.getEntityId(), w.left);
 		if (!attack(e, 4)) return;
+		show(AirShow.STRUCK, e.posX, e.boundingBox.minY, e.posZ);
 		if (e instanceof EntityPlayer && boss.getRNG().nextInt(100) < 10) undress((EntityPlayer)e);
 		fling(e, Math.cos(w.angle) * 0.2D, 0.8D, Math.sin(w.angle) * 0.2D);
 		boss.worldObj.playSoundEffect(e.posX, e.posY, e.posZ, "arsmagica2:guardian.air.gust", 1.6F, 1.2F);
@@ -277,13 +295,18 @@ public final class AirMoves {
 		int since = tick - AirRules.BLADE_FIRST, i = since / AirRules.BLADE_EVERY;
 		if (since < 0 || since % AirRules.BLADE_EVERY != 0 || i >= AirRules.blades(boss.isEnraged()) || target == null) return;
 		boolean lies = AirRules.lies(i);
-		double lead = i % 4 == 2 ? 8 : 0, tx = target.posX + (target.posX - target.lastTickPosX) * lead, tz = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
+		double lead = AirRules.lead(i, Math.sqrt(boss.getDistanceSq(target.posX, boss.posY, target.posZ))), tx = target.posX + pace[0] * lead, tz = target.posZ + pace[1] * lead;
 		double floor = ground(target.posX, target.boundingBox.minY, target.posZ), feet = target.boundingBox.minY - floor > 2.5D ? target.boundingBox.minY : floor, up = lies ? AirRules.BLADE_LOW : 1.6D;
 		double from = Math.abs(feet - boss.posY) < 1.5D ? feet + up : boss.posY + 1.5D;
 		double dx = tx - boss.posX, dy = feet + up - from, dz = tz - boss.posZ, l = Math.max(0.1D, Math.sqrt(dx * dx + dy * dy + dz * dz));
+		blade(boss.posX, from, boss.posZ, new double[]{dx / l, dy / l, dz / l}, lies);
+		sound("blade", 2.4F, 0.95F + 0.07F * i);
+	}
+
+	private void blade(double x, double y, double z, double[] d, boolean lies){
 		Blade b = new Blade();
-		b.d = new double[]{dx / l, dy / l, dz / l};
-		b.at = new double[]{boss.posX + b.d[0] * 1.5D, from, boss.posZ + b.d[2] * 1.5D};
+		b.d = d;
+		b.at = new double[]{x + b.d[0] * 1.5D, y, z + b.d[2] * 1.5D};
 		double flat = Math.max(0.01D, Math.hypot(b.d[0], b.d[2]));
 		b.side = lies ? new double[]{-b.d[2] / flat, 0, b.d[0] / flat} : new double[]{0, 1, 0};
 		double[] to = {b.at[0] + b.d[0] * AirRules.BLADE_REACH, b.at[1] + b.d[1] * AirRules.BLADE_REACH, b.at[2] + b.d[2] * AirRules.BLADE_REACH};
@@ -291,7 +314,6 @@ public final class AirMoves {
 		b.length = block == null || block.hitVec == null ? AirRules.BLADE_REACH : Math.max(0.5D, block.hitVec.distanceTo(vec(b.at)));
 		blades.add(b);
 		show(AirShow.BLADE, b.at[0], b.at[1], b.at[2], b.d[0], b.d[1], b.d[2], b.length, lies ? 1 : 0);
-		sound("blade", 2.4F, 0.95F + 0.07F * i);
 	}
 
 	private void blades(){
@@ -339,7 +361,7 @@ public final class AirMoves {
 			while (length < most && within(boss.posX + dx * (length + 1), boss.posZ + dz * (length + 1)) && free(boss.posX + dx * (length + 1), boss.posY, boss.posZ + dz * (length + 1))) length += 0.5D;
 			line = new double[]{boss.posX, boss.posY, boss.posZ, dx, dz, length};
 			boss.turnTo(boss.posX + dx * 5, boss.posZ + dz * 5, 360);
-			show(AirShow.STEP, line[0], line[1], line[2], dx, dz, length, AirRules.STEP_GO - AirRules.STEP_SHOW);
+			show(AirShow.STEP, line[0], line[1], line[2], dx, dz, length, AirRules.STEP_GO - AirRules.STEP_SHOW, i == AirRules.steps(boss.isEnraged()) - 1 ? 1 : 0);
 			sound("draw", 2.0F, 1.0F + 0.08F * i);
 		}
 		if (t == AirRules.STEP_GO && line != null){
@@ -365,7 +387,10 @@ public final class AirMoves {
 			double mx = c.x + c.dx * c.length / 2, mz = c.z + c.dz * c.length / 2;
 			boss.worldObj.playSoundEffect(mx, c.y, mz, "arsmagica2:guardian.air.cut", 3.0F, 1.0F);
 			for (EntityLivingBase e : near(mx, c.y + 1, mz, c.length / 2 + 2, 3.5D))
-				if (AirRules.off(e.posX, e.posZ, c.x, c.z, c.dx, c.dz, c.length) < AirRules.STEP_WIDTH + e.width / 2 && attack(e, 9)) fling(e, c.dx * 0.3D, 0.45D, c.dz * 0.3D);
+				if (AirRules.off(e.posX, e.posZ, c.x, c.z, c.dx, c.dz, c.length) < AirRules.STEP_WIDTH + e.width / 2 && attack(e, 9)){
+					fling(e, c.dx * 0.3D, 0.45D, c.dz * 0.3D);
+					show(AirShow.STRUCK, e.posX, e.boundingBox.minY, e.posZ);
+				}
 		}
 	}
 
@@ -383,6 +408,8 @@ public final class AirMoves {
 			}
 			for (Whirl w : new ArrayList<Whirl>(whirls)) if (Math.hypot(w.x - boss.posX, w.z - boss.posZ) < 5) end(w);
 		}
+		// the last breath before it bursts
+		if (tick == AirRules.SPIN_BURST - 16) sound("draw", 5.0F, 0.6F);
 		if (tick == AirRules.SPIN_BURST){
 			show(AirShow.SPIN_END, boss.posX, boss.posY, boss.posZ, 1);
 			sound("burst", 5.0F, 1.0F);
@@ -405,7 +432,7 @@ public final class AirMoves {
 		if (tick >= AirRules.DIVE_UP && tick <= AirRules.DIVE_LOCK){
 			double x = target == null ? boss.posX : target.posX, z = target == null ? boss.posZ : target.posZ, y = target == null ? boss.floor() : ground(x, target.posY, z);
 			if (mark == null) mark = new double[]{x, y, z};
-			// it runs after him, a little slower than a sprint
+			// it runs after him, faster than a sprint: one has to leave it once it stops
 			double dx = x - mark[0], dz = z - mark[2], d = Math.hypot(dx, dz), k = d < 0.01D ? 0 : Math.min(1, 0.45D / d);
 			if (within(mark[0] + dx * k, mark[2] + dz * k)){
 				mark[0] += dx * k;
@@ -428,6 +455,15 @@ public final class AirMoves {
 			boss.worldObj.playSoundAtEntity(boss, "arsmagica2:guardian.earth.impact", 4.0F, 1.2F);
 			sound("burst", 4.0F, 1.2F);
 			for (EntityLivingBase e : near(mark[0], mark[1] + 1, mark[2], AirRules.DIVE_RADIUS, 3.5D)) if (attack(e, 12)) push(e, mark[0], mark[2], 0.9D, 0.8D);
+			show(AirShow.WAVE, mark[0], mark[1], mark[2]);
+			sound("gust", 4.0F, 0.85F);
+		}
+		if (tick >= AirRules.DIVE_LAND) for (EntityLivingBase e : near(mark[0], mark[1] + 1, mark[2], AirRules.WAVE_REACH + 1, 3.5D)){
+			if (swept.contains(e.getEntityId()) || !AirRules.swept(tick - AirRules.DIVE_LAND, Math.hypot(e.posX - mark[0], e.posZ - mark[2]), e.boundingBox.minY - mark[1])) continue;
+			swept.add(e.getEntityId());
+			if (!attack(e, 6)) continue;
+			push(e, mark[0], mark[2], 0.5D, 0.45D);
+			show(AirShow.STRUCK, e.posX, e.boundingBox.minY, e.posZ);
 		}
 	}
 
@@ -453,6 +489,32 @@ public final class AirMoves {
 			move(e, (-dz - dx * 0.25D) / d * k, 0, (dx - dz * 0.25D) / d * k);
 			if (tick % AirRules.EYE_EVERY == 0) attack(e, 3);
 		}
+		stormBlades(tick);
+	}
+
+	/** From under him, along the ground, to whoever hides in the eye. */
+	private void stormBlades(int tick){
+		int i = AirRules.stormBlade(tick + AirRules.EYE_AIM);
+		if (i >= 0 && target != null){
+			double floor = ground(target.posX, target.boundingBox.minY, target.posZ), dx = target.posX - storm[0], dz = target.posZ - storm[2], l = Math.hypot(dx, dz);
+			// the eye walks, and so does who is in it: the line is where both are going to be
+			double ahead = AirRules.EYE_AIM + Math.min(14.0D, l / AirRules.BLADE_SPEED);
+			dx += pace[0] * ahead;
+			dz += pace[1] * ahead;
+			l = Math.hypot(dx, dz);
+			// who stands right under him is not where the eye is
+			aim = l < 2.5D ? null : new double[]{storm[0], floor, storm[2], dx / l, dz / l};
+			if (aim != null){
+				show(AirShow.AIM, aim[0], aim[1], aim[2], aim[3], aim[4], AirRules.EYE_REACH, AirRules.EYE_AIM, AirRules.lies(i) ? 1 : 0);
+				boss.worldObj.playSoundEffect(target.posX, target.posY, target.posZ, "arsmagica2:guardian.air.draw", 2.4F, 0.62F);
+			}
+		}
+		i = AirRules.stormBlade(tick);
+		if (i < 0 || aim == null) return;
+		boolean lies = AirRules.lies(i);
+		blade(aim[0], aim[1] + (lies ? AirRules.BLADE_LOW : 1.6D), aim[2], new double[]{aim[3], 0, aim[4]}, lies);
+		sound("blade", 4.0F, 0.85F);
+		aim = null;
 	}
 
 	/** Attract pulls him down out of his storm. */

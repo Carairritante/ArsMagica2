@@ -46,8 +46,8 @@ final class GuardianScreen {
 
 	/** A blow at a point of the world. Strength 0..1.2; below 0.5 it only shakes and draws a few lines. */
 	static void hit(double x, double y, double z, double howStrong, float[] colour){
-		// all the Guardians at once would flash the screen without rest
-		if (OrathionEffects.crowded()) howStrong = Math.min(howStrong, 0.45D);
+		// so much lands in the fight against Orathion that it would flash the screen without rest
+		howStrong = OrathionEffects.bearable(howStrong);
 		if (howStrong <= 0.03D) return;
 		FlightClient.shake(Math.min(0.9D, 0.12D + 0.65D * howStrong));
 		if (!allowed() || howStrong < 0.15D) return;
@@ -62,6 +62,8 @@ final class GuardianScreen {
 	}
 
 	static void name(String who, String what, float[] colour){
+		// in that fight the floor has to be seen: the name goes under his bar
+		if (OrathionEffects.banner(who, what, colour)) return;
 		name = who;
 		title = what;
 		nameTint = colour;

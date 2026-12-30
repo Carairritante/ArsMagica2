@@ -8,6 +8,7 @@ import am2.bosses.water.WaterRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
@@ -71,11 +72,11 @@ final class WaterScenes {
 
 	// ---------------------------------------------------------------- splashes
 
-	/** Water thrown out of a point: a crown that rises and falls over, and drops that go on by themselves. */
+	/** Water thrown out of a point: one sheet that stands up as a crown, tears into fingers and falls over, and the drops they let go. */
 	static final class Splash extends Wet {
 		private final double power;
 		private final long seed = GuardianBits.RANDOM.nextLong();
-		private final int tongues, drops;
+		private final int fingers, drops;
 
 		Splash(double x, double y, double z, double power, float[][] tones){
 			this.x = x;
@@ -84,31 +85,59 @@ final class WaterScenes {
 			this.power = power;
 			tones(tones);
 			life = 0.65D + 0.45D * power;
-			tongues = power < 0.3D ? 0 : AMCore.config.LowGFX() ? 7 : 9 + (int)(5 * Math.min(1.4D, power));
-			drops = GuardianBits.many((int)(7 + 24 * power));
+			fingers = power < 0.3D ? 0 : AMCore.config.LowGFX() ? 7 : 9 + (int)(4 * Math.min(1.4D, power));
+			drops = GuardianBits.many((int)(8 + 34 * power));
 		}
 
 		@Override
 		void pour(WaterMesh m, double[] cam){
-			double k = age() / life, out = GuardianShapes.easeOut(k * 1.3D), up = Math.sin(Math.PI * Math.pow(GuardianShapes.clamp(k), 0.6D)), cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
-			for (int i = 0; i < tongues; i++){
-				double a = Math.PI * 2 * (i + 0.6D * h(seed, i, 0)) / tongues, tall = (1.2D + 3.4D * power) * (0.6D + 0.6D * h(seed, i, 1)) * up, r = (0.5D + 1.3D * power) * (0.45D + out), lean = (0.7D + 2.2D * power) * out * (0.6D + 0.6D * h(seed, i, 2)), w = (0.16D + 0.26D * power) * (1 - 0.7D * k);
-				if (tall < 0.05D) continue;
-				double[][] c = new double[6][];
-				double[] rs = {w * 1.1D, w, w * 0.75D, w * 0.55D, w * 0.42D, 0};
-				for (int j = 0; j < 6; j++){
-					double q = j / 5.0D, d = r + lean * q * q;
-					// the tip hooks over and falls
-					c[j] = new double[]{cx + Math.cos(a) * d, cy - 0.1D + tall * (q * 1.35D - 0.45D * q * q * q), cz + Math.sin(a) * d};
-				}
-				m.tube(null, c, rs, 6, 1, WaterMesh.WATER, i);
-				m.drop(c[5][0], c[5][1], c[5][2], new double[]{0, 1, 0}, w * 0.6D, 0, WaterMesh.FOAM);
-			}
+			double k = age() / life, cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
+			if (fingers > 0) crown(m, cx, cy, cz, k);
 			for (int i = 0; i < drops; i++){
-				double a = h(seed, i, 3) * Math.PI * 2, v = (2.5D + 6.5D * power) * (0.3D + 0.7D * h(seed, i, 4)), vy = (3.5D + 6.5D * power) * (0.3D + 0.8D * h(seed, i, 5)), t = age(), g = 16.0D, size = (0.05D + 0.11D * power) * (0.5D + h(seed, i, 6)) * (1 - k * k);
+				double a = h(seed, i, 3) * Math.PI * 2, v = (2.5D + 6.5D * power) * (0.3D + 0.7D * h(seed, i, 4)), vy = (3.5D + 6.5D * power) * (0.3D + 0.8D * h(seed, i, 5)), t = age(), g = 16.0D, size = (0.045D + 0.10D * power) * (0.4D + h(seed, i, 6)) * (1 - k * k);
 				double py = vy * t - g * t * t / 2 + 0.4D * power;
 				if (py < -0.3D && power >= 0.3D) continue;
 				m.drop(cx + Math.cos(a) * v * t, cy + py, cz + Math.sin(a) * v * t, GuardianShapes.unit(new double[]{Math.cos(a) * v, vy - g * t, Math.sin(a) * v}), size, 1.1D, i % 4 == 0 ? WaterMesh.FOAM : WaterMesh.WATER);
+			}
+		}
+
+		private void crown(WaterMesh m, double cx, double cy, double cz, double k){
+			double out = GuardianShapes.easeOut(k * 1.4D), up = Math.sin(Math.PI * Math.pow(GuardianShapes.clamp(k * 1.02D), 0.55D));
+			if (up < 0.03D) return;
+			// a low wall that leans out, and falls before its fingers do
+			double tall = (0.95D + 2.3D * power) * up, foot = (0.40D + 1.15D * power) * (0.55D + 0.75D * out), lean = (0.30D + 1.0D * power) * out, wall = tall * (0.50D - 0.34D * GuardianShapes.smooth((k - 0.2D) / 0.6D)), thick = (0.09D + 0.12D * power) * (1 - 0.7D * k);
+			int rows = 6, sides = fingers * (AMCore.config.LowGFX() ? 3 : 6);
+			double[][][] rings = new double[rows * 2][sides][];
+			double[][] rim = new double[sides + 1][];
+			double[] w = new double[sides + 1];
+			for (int j = 0; j < sides; j++){
+				double a = Math.PI * 2 * j / sides, high = wall * (0.90D + 0.16D * Math.cos(a * fingers) + 0.07D * Math.sin(a * 3 + (seed & 7))), s = Math.sin(a), c = Math.cos(a);
+				for (int i = 0; i < rows; i++){
+					double q = i / (rows - 1.0D), d = foot + lean * q * q * 0.8D, over = high * Math.sin(Math.PI / 2 * q), t = thick * (1 - 0.7D * q);
+					rings[i][j] = new double[]{cx + s * (d + t), cy - 0.12D + over, cz + c * (d + t)};
+					rings[rows * 2 - 1 - i][j] = new double[]{cx + s * (d - t), cy - 0.12D + over, cz + c * (d - t)};
+					if (i == rows - 1) rim[j] = new double[]{cx + s * d, cy - 0.12D + over, cz + c * d};
+				}
+				w[j] = thick * 0.62D;
+			}
+			rim[sides] = rim[0].clone();
+			w[sides] = w[0];
+			m.loft(rings, WaterMesh.WATER, seed & 7);
+			m.tube(null, rim, w, 6, 1, WaterMesh.FOAM, 0);
+			// fingers that swing up from it, bend over, and end in a bead that lets go
+			for (int i = 0; i < fingers; i++){
+				double own = 0.55D + 0.6D * h(seed, i, 1), a = (i + 0.5D * (h(seed, i, 0) - 0.5D)) * Math.PI * 2 / fingers, s = Math.sin(a), c = Math.cos(a), top = tall * own, reach = lean * (0.9D + 0.7D * own), bend = GuardianShapes.smooth((k - 0.15D) / 0.7D), r = (0.06D + 0.105D * power) * (0.75D + 0.5D * h(seed, i, 2)) * (1 - k * k * k);
+				int n = 9;
+				double[][] p = new double[n][];
+				double[] rs = new double[n];
+				for (int j = 0; j < n; j++){
+					double q = j / (n - 1.0D), d = foot + lean * 0.35D + reach * q * (0.75D + 0.25D * q), high = wall * 0.55D + Math.max(0.15D * tall, top - wall * 0.55D) * (Math.sin(q * (1.45D + 0.75D * bend)) - 0.10D * bend * q);
+					p[j] = new double[]{cx + s * d, cy - 0.12D + high, cz + c * d};
+					rs[j] = r * (j == n - 1 ? 0 : j == n - 2 ? 0.85D : j == n - 3 ? 0.72D : 1.55D - 1.15D * q);
+				}
+				m.tube(null, p, rs, 7, 1, i % 3 == 0 ? WaterMesh.FOAM : WaterMesh.WATER, 0);
+				double since = Math.max(0, k - 0.22D - 0.2D * h(seed, i, 7)) * life, v = (1.5D + 3.5D * power) * since;
+				if (since > 0) m.drop(p[n - 1][0] + s * v, p[n - 1][1] + 2.5D * power * since - 4.0D * since * since, p[n - 1][2] + c * v, GuardianShapes.unit(new double[]{s, 0.8D - 3 * since, c}), r * 1.25D * (1 - k * k), 0.9D, WaterMesh.WATER);
 			}
 		}
 
@@ -135,18 +164,33 @@ final class WaterScenes {
 		}
 	}
 
+	/** A tube that bends smoothly through a few points. */
+	private static void rope(WaterMesh m, double[] at, double[][] p, double[] r, int sides, double flat, int material){
+		int each = AMCore.config.LowGFX() ? 2 : 4, n = (p.length - 1) * each + 1;
+		double[][] c = new double[n][3];
+		double[] w = new double[n];
+		for (int i = 0; i < n; i++){
+			int k = Math.min(p.length - 2, i / each);
+			double f = i / (double)each - k, f2 = f * f, f3 = f2 * f;
+			double[] a = p[Math.max(0, k - 1)], b = p[k], d = p[k + 1], e = p[Math.min(p.length - 1, k + 2)];
+			for (int j = 0; j < 3; j++) c[i][j] = 0.5D * (2 * b[j] + (d[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * f2 + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * f3);
+			w[i] = GuardianShapes.lerp(r[k], r[k + 1], f);
+		}
+		m.tube(at, c, w, sides, flat, material, 0);
+	}
+
 	/** A rope of water that winds around a line going up. */
 	private static void helix(WaterMesh m, double cx, double cy, double cz, double from, double to, double foot, double top, double turns, double at, double width, int material){
 		if (to - from < 0.05D) return;
-		int n = 20;
+		int n = AMCore.config.LowGFX() ? 14 : 12 + (int)(22 * Math.min(2, turns));
 		double[][] c = new double[n + 1][];
 		double[] r = new double[n + 1];
 		for (int i = 0; i <= n; i++){
 			double k = i / (double)n, y = GuardianShapes.lerp(from, to, k), w = GuardianShapes.lerp(foot, top, k), a = at + k * turns * Math.PI * 2;
 			c[i] = new double[]{cx + Math.cos(a) * w, cy + y, cz + Math.sin(a) * w};
-			r[i] = i == 0 || i == n ? 0 : width * Math.sin(Math.PI * Math.pow(k, 0.8D)) * (0.8D + 0.2D * Math.sin(i * 1.7D - at * 3));
+			r[i] = i == 0 || i == n ? 0 : width * Math.sin(Math.PI * Math.pow(k, 0.8D)) * (0.8D + 0.2D * Math.sin(k * 34 - at * 3));
 		}
-		m.tube(null, c, r, 6, 1, material, at * 0.1D);
+		m.tube(null, c, r, 8, 1, material, at * 0.1D);
 	}
 
 	// ---------------------------------------------------------------- appearing
@@ -233,7 +277,167 @@ final class WaterScenes {
 		}
 	}
 
+	/** Below half of its life: the deep comes up out of the ground and climbs into it. */
+	static final class Deep extends Wet {
+		private final int boss;
+
+		Deep(int boss, double x, double y, double z){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tones(WaterMesh.ABYSS);
+			life = WaterRules.ENRAGE_BURST / 20.0D;
+			ink = 0.045D;
+		}
+
+		@Override
+		void tick(World world){
+			EntityWaterGuardian b = boss(boss);
+			if (b == null || b.getHealth() <= 0) life = 0;
+			backwards(x, y, z, 8, 6, tint);
+			for (int i = GuardianBits.many(8); i > 0; i--) GuardianBits.inward(x, y + 1.8D, z, 7, 0.4D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+		}
+
+		@Override
+		void pour(WaterMesh m, double[] cam){
+			double k = GuardianShapes.clamp(age() / (WaterRules.ENRAGE_BURST / 20.0D)), up = GuardianShapes.smooth(k * 1.5D), shut = GuardianShapes.easeIn(k), cx = x - cam[0], cy = y - cam[1], cz = z - cam[2];
+			// tentacles out of the pool, that bend over it as it takes them in
+			for (int i = 0; i < 7; i++){
+				double a = Math.PI * 2 * i / 7 + age() * 0.9D, foot = 3.6D - 1.6D * shut, tall = (2.6D + 1.4D * h(23, i, 1)) * up;
+				double[][] c = new double[12][];
+				double[] r = new double[12];
+				for (int j = 0; j < 12; j++){
+					double q = j / 11.0D, turn = a + q * (0.5D + 1.3D * shut) + 0.12D * Math.sin(age() * 7 - j * 0.6D + i), d = foot * (1 - q * q * (0.25D + 0.6D * shut));
+					c[j] = new double[]{cx + Math.cos(turn) * d, cy - 0.1D + tall * Math.sin(q * 2.0D), cz + Math.sin(turn) * d};
+					r[j] = j == 11 ? 0 : (0.36D - 0.27D * q) * up;
+				}
+				m.tube(null, c, r, 9, 1, WaterMesh.WATER, i);
+			}
+			for (int i = 0; i < 2; i++) helix(m, cx, cy, cz, 0, 4.2D * up, 2.4D - 1.2D * shut, 1.0D, 1.5D, age() * 8 + i * Math.PI, 0.17D * up, WaterMesh.FOAM);
+		}
+
+		private double wide(){
+			return 5.2D * GuardianShapes.easeOut(age() * 2.2D);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			// the pool itself, black in the middle
+			double r = wide(), cx = x - cam[0], cy = y + 0.045D - cam[1], cz = z - cam[2];
+			GuardianDraw.ring(t, cx, cy, cz, 0, r * 0.7D, WaterMesh.ABYSS[4], 0, 0.95D, 0.90D);
+			GuardianDraw.ring(t, cx, cy, cz, r * 0.7D, r, WaterMesh.ABYSS[1], 0, 0.90D, 0.55D);
+			super.marks(t, cam);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double r = wide(), cx = x - cam[0], cy = y + 0.07D - cam[1], cz = z - cam[2];
+			GuardianDraw.ring(t, cx, cy, cz, r * 0.95D, r, tint, 0.6D, 0.1D, 0.9D);
+			ripple(t, cx, cy, cz, r, 1.7D, tint, 0.8D, true);
+		}
+
+		@Override
+		double dark(){
+			return 0.95D * GuardianShapes.clamp(age() * 2.5D);
+		}
+	}
+
 	// ---------------------------------------------------------------- needles
+
+	/** The drops that wait behind it in a ring: each is drawn out into a needle, shines, and goes. */
+	static final class Drawn extends Wet {
+		private final int boss, count;
+		private double fades = -1;
+
+		Drawn(int boss, double x, double y, double z, int count, float[][] tones){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.count = count;
+			tones(tones);
+			life = (WaterRules.fires(count - 1) + 4) / 20.0D;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private double tick(){
+			return age() * 20;
+		}
+
+		private double grown(int i){
+			double t = tick();
+			return t >= WaterRules.fires(i) ? 0 : GuardianShapes.overshoot((t - WaterRules.NEEDLE_OPEN - i * 0.9D) / 7.0D) * (fades < 0 ? 1 : 1 - GuardianShapes.clamp((age() - fades) / 0.12D));
+		}
+
+		/** The place of one, and where it points. */
+		private double[][] at(int i, double[] cam){
+			EntityWaterGuardian b = boss(boss);
+			double[] me = b == null ? new double[]{x, y, z} : WaterScenes.at(b);
+			double yaw = b == null ? 0 : b.prevRotationYaw + MathHelper.wrapAngleTo180_float(b.rotationYaw - b.prevRotationYaw) * ArcaneEffects.partial;
+			double[] p = WaterRules.drop(i, count, me[0], me[1], me[2], yaw);
+			double a = Math.toRadians(yaw), back = 0.55D * GuardianShapes.smooth((tick() - WaterRules.fires(i) + 6) / 5.0D);
+			double[] d = GuardianShapes.unit(new double[]{-Math.sin(a), -0.12D, Math.cos(a)});
+			return new double[][]{{p[0] - d[0] * back - cam[0], p[1] - cam[1], p[2] - d[2] * back - cam[2]}, d};
+		}
+
+		@Override
+		void tick(World world){
+			EntityWaterGuardian b = boss(boss);
+			if (fades < 0 && age() > 0.25D && (b == null || b.getHealth() <= 0 || b.getCurrentAction() != BossActions.VOLLEY)){
+				fades = age();
+				life = Math.min(life, fades + 0.12D);
+			}
+			if (fades >= 0 || tick() > WaterRules.NEEDLE_FIRST) return;
+			for (int i = 0; i < count; i++) if (GuardianBits.many(3) == 3 || i % 3 == 0){
+				double[] p = at(i, new double[]{0, 0, 0})[0];
+				GuardianBits.inward(p[0], p[1], p[2], 1.3D, 0.25D, 0.035D, i % 2 == 0 ? GuardianDraw.WHITE : tint);
+			}
+		}
+
+		@Override
+		void pour(WaterMesh m, double[] cam){
+			for (int i = 0; i < count; i++){
+				double k = grown(i);
+				if (k < 0.05D) continue;
+				double[][] p = at(i, cam);
+				double drawn = GuardianShapes.smooth((tick() - WaterRules.fires(i) + 11) / 9.0D);
+				m.drop(p[0][0], p[0][1] + 0.05D * Math.sin(age() * 6 + i), p[0][2], p[1], (0.33D - 0.10D * drawn) * k, 0.6D + 3.2D * drawn, WaterMesh.WATER);
+			}
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < count; i++){
+				double k = grown(i);
+				if (k < 0.05D) continue;
+				double[][] p = at(i, cam);
+				double[] u = GuardianShapes.unit(GuardianShapes.cross(p[1], new double[]{0, 1, 0})), v = GuardianShapes.cross(u, p[1]);
+				t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+				for (int j = 0; j <= 20; j++) for (int e = 0; e < 2; e++){
+					double a = Math.PI * 2 * j / 20, w = 0.42D * k * (e == 0 ? 0.80D : 1), c = Math.cos(a) * w, s = Math.sin(a) * w;
+					GuardianDraw.colour(t, tint, 0.5D, e == 0 ? 0 : 0.8D * Math.min(1, k));
+					t.addVertex(p[0][0] + u[0] * c + v[0] * s, p[0][1] + u[1] * c + v[1] * s, p[0][2] + u[2] * c + v[2] * s);
+				}
+				t.draw();
+			}
+		}
+
+		@Override
+		void stars(Tessellator t, double[] cam, double[][] view){
+			for (int i = 0; i < count; i++){
+				double k = (tick() - WaterRules.fires(i) + 4) / 4.0D;
+				if (k <= 0 || k >= 1 || fades >= 0) continue;
+				double[] p = at(i, cam)[0];
+				GuardianDraw.colour(t, tint, 0.8D, 0.95D);
+				GuardianDraw.sprite(t, view, p[0], p[1], p[2], 0.75D * Math.sin(Math.PI * k), k);
+			}
+		}
+	}
 
 	/** A needle of water: long, thin, with a ring of air where it left. */
 	static final class Needle extends Wet {
@@ -275,7 +479,7 @@ final class WaterScenes {
 			if (age() >= end) return;
 			double gone = age() / fly * length;
 			double[] p = {from[0] + d[0] * gone - cam[0], from[1] + d[1] * gone - cam[1], from[2] + d[2] * gone - cam[2]};
-			m.drop(p[0], p[1], p[2], d, 0.17D, 7.5D * GuardianShapes.clamp(gone / 2 + 0.2D), WaterMesh.WATER);
+			m.drop(p[0], p[1], p[2], d, 0.20D, 7.5D * GuardianShapes.clamp(gone / 2 + 0.2D), WaterMesh.WATER);
 			double a = age() * 22;
 			double[] u = GuardianShapes.unit(GuardianShapes.cross(d, new double[]{0.1D, 1, 0.2D})), v = GuardianShapes.cross(d, u);
 			for (int i = 0; i < 2; i++){
@@ -361,7 +565,7 @@ final class WaterScenes {
 		void pour(WaterMesh m, double[] cam){
 			double g = gone(), grow = GuardianShapes.overshoot(age() / 0.16D), left = g >= reach ? 1 - (age() - (reach - 0.8D) / WaterRules.CUT_SPEED / 20) / 0.2D : 1;
 			if (left <= 0) return;
-			int n = 14;
+			int n = 28;
 			double[][][] rings = new double[n + 1][6][];
 			double[][] edge = new double[n + 1][];
 			double[] r = new double[n + 1];
@@ -521,15 +725,29 @@ final class WaterScenes {
 			}
 			double tall = (3.0D + 2.1D * radius) * GuardianShapes.easeOut(since / 0.16D) * (1 - GuardianShapes.easeIn((k - 0.35D) / 0.65D)), wide = radius * 0.62D * (1 - 0.75D * GuardianShapes.smooth(k));
 			if (tall < 0.05D) return;
-			int n = 9;
+			int n = 16;
 			double[][] c = new double[n][];
 			double[] r = new double[n];
 			for (int i = 0; i < n; i++){
-				double q = i / (n - 1.0D);
-				c[i] = new double[]{cx, cy - 0.1D + tall * q, cz};
-				r[i] = i == n - 1 ? 0 : wide * (1.15D - 0.5D * Math.sin(Math.PI * Math.min(1, q * 1.15D)) + 0.12D * Math.sin(i * 2 - since * 30));
+				double q = i / (n - 1.0D), cap = GuardianShapes.clamp((1 - q) / 0.22D);
+				// a wide foot, a waist, and a round head
+				c[i] = new double[]{cx, cy - 0.1D + tall * q * (1.25D - 0.25D * q), cz};
+				r[i] = i == n - 1 ? 0 : wide * (0.72D + 0.55D * Math.exp(-q * 6) + 0.26D * GuardianShapes.smooth((q - 0.45D) / 0.4D)) * Math.sqrt(cap * (2 - cap)) * (1 + 0.05D * Math.sin(q * 16 - since * 30));
 			}
-			m.tube(null, c, r, 14, 1, WaterMesh.WATER, 0);
+			m.tube(null, c, r, 18, 1, WaterMesh.WATER, 0);
+			// from the head it falls back all around, in ropes that thin out
+			int ropes = AMCore.config.LowGFX() ? 7 : 12;
+			for (int i = 0; i < ropes; i++){
+				double a = Math.PI * 2 * (i + h(17, i, 1) * 0.5D) / ropes, d = wide * (1.55D + 0.6D * h(17, i, 2) + 1.6D * k), top = tall * (0.90D + 0.08D * h(17, i, 3)), len = Math.min(tall * 0.8D, (0.9D + 1.5D * h(17, i, 4)) * (0.5D + 1.5D * k) * radius * 0.6D), s = Math.sin(a), q = Math.cos(a), w = wide * 0.17D * GuardianShapes.clamp(0.4D + since * 5) * (1 - 0.4D * k);
+				double[][] p = new double[8][];
+				double[] rs = new double[8];
+				for (int j = 0; j < 8; j++){
+					double e = j / 7.0D, f = wide * 0.35D + (d - wide * 0.35D) * Math.sin(Math.PI / 2 * e);
+					p[j] = new double[]{cx + s * f, cy + top + 0.30D * wide * Math.sin(Math.PI * Math.min(1, e * 1.6D)) - len * e * e * e, cz + q * f};
+					rs[j] = j == 0 || j == 7 ? 0 : w * (j == 6 ? 0.8D : 1.1D - 0.5D * e);
+				}
+				m.tube(null, p, rs, 9, 1, i % 2 == 0 ? WaterMesh.FOAM : WaterMesh.WATER, 0);
+			}
 			for (int i = 0; i < 2; i++) helix(m, cx, cy, cz, 0, tall * 0.95D, wide * 1.3D, wide * 1.25D, 1.4D, i * Math.PI + since * 14, 0.17D * (1 - k), WaterMesh.FOAM);
 		}
 
@@ -599,16 +817,25 @@ final class WaterScenes {
 			double k = strength(), cx = me[0] - cam[0], cy = me[1] - cam[1], cz = me[2] - cam[2], a = age() * 13;
 			if (k < 0.03D) return;
 			for (int i = 0; i < 5; i++) helix(m, cx, cy, cz, 0.05D + 0.15D * i, (1.7D + 0.75D * i) * k, 1.2D + 0.15D * i, (2.9D + 0.28D * (i % 3)) * k, 0.85D, a * (1 + 0.08D * i) + i * 1.256D, 0.26D * k, i % 2 == 1 ? WaterMesh.FOAM : WaterMesh.WATER);
+			// a bowl of water that turns around it, open above
+			int rows = 6, sides = AMCore.config.LowGFX() ? 16 : 30;
+			double[][][] rings = new double[rows * 2][sides][];
+			for (int i = 0; i < rows; i++) for (int j = 0; j < sides; j++){
+				double q = i / (rows - 1.0D), e = Math.PI * 2 * j / sides, turn = e * 3 + a + q * 3, w = (1.0D + 1.75D * q * q + 0.09D * Math.sin(turn)) * k, high = (0.05D + 1.15D * q + 0.16D * q * Math.sin(turn)) * k, thick = 0.14D * (1 - q * 0.6D) * k;
+				rings[i][j] = new double[]{cx + Math.sin(e) * (w + thick), cy + high, cz + Math.cos(e) * (w + thick)};
+				rings[rows * 2 - 1 - i][j] = new double[]{cx + Math.sin(e) * (w - thick), cy + high, cz + Math.cos(e) * (w - thick)};
+			}
+			m.loft(rings, WaterMesh.WATER, a * 0.5D);
 			// arms of the pool on the ground
 			for (int i = 0; i < 4; i++){
-				double[][] c = new double[10][];
-				double[] r = new double[10];
-				for (int j = 0; j < 10; j++){
-					double q = j / 9.0D, w = 1.4D + (WaterRules.SPIN_PULL * 0.75D - 1.4D) * q * k, e = a * 0.45D + i * Math.PI / 2 - q * 2.6D;
+				double[][] c = new double[26][];
+				double[] r = new double[26];
+				for (int j = 0; j < 26; j++){
+					double q = j / 25.0D, w = 1.4D + (WaterRules.SPIN_PULL * 0.75D - 1.4D) * q * k, e = a * 0.45D + i * Math.PI / 2 - q * 2.6D;
 					c[j] = new double[]{cx + Math.cos(e) * w, cy + 0.10D, cz + Math.sin(e) * w};
-					r[j] = j == 9 ? 0 : 0.24D * (1 - q * 0.8D) * k;
+					r[j] = j == 25 ? 0 : 0.24D * (1 - q * 0.8D) * k;
 				}
-				m.tube(null, c, r, 5, 1, i % 2 == 0 ? WaterMesh.WATER : WaterMesh.FOAM, 0);
+				m.tube(null, c, r, 7, 1, i % 2 == 0 ? WaterMesh.WATER : WaterMesh.FOAM, 0);
 			}
 		}
 
@@ -734,7 +961,7 @@ final class WaterScenes {
 				double[] d = WaterRules.bullet(seed, arms, i);
 				double g = 1 + (tick - d[0]) * WaterRules.CHAOS_SPEED;
 				if (gone[i] || g < 1 || ends[i] > 0 && g > ends[i]) continue;
-				m.drop(x + d[1] * g - cam[0], y + WaterRules.CHAOS_HIGH + 0.10D * Math.sin(g * 2 + i) - cam[1], z + d[2] * g - cam[2], new double[]{d[1], 0, d[2]}, 0.30D * GuardianShapes.overshoot((g - 0.6D) / 1.6D), 1.3D, i % (arms * 2) < arms ? WaterMesh.WATER : WaterMesh.FOAM);
+				m.drop(x + d[1] * g - cam[0], y + WaterRules.CHAOS_HIGH + 0.10D * Math.sin(g * 2 + i) - cam[1], z + d[2] * g - cam[2], new double[]{d[1], 0, d[2]}, 0.33D * GuardianShapes.overshoot((g - 0.6D) / 1.6D), 2.6D, i % (arms * 2) < arms ? WaterMesh.WATER : WaterMesh.FOAM);
 			}
 		}
 
@@ -744,6 +971,16 @@ final class WaterScenes {
 			if (a <= 0) return;
 			GuardianDraw.wall(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 1.6D, 2.2D, 3.2D, WaterBody.CORAL, 0.1D, 0.45D * a, frame());
 			ripple(t, x - cam[0], y + 0.06D - cam[1], z - cam[2], 6, 1.8D, tint, 0.7D * a, false);
+			// where each of them came through
+			t.startDrawingQuads();
+			for (int i = 0; i < ends.length; i++){
+				double[] d = WaterRules.bullet(seed, arms, i);
+				double g = 1 + (tick - d[0]) * WaterRules.CHAOS_SPEED;
+				if (gone[i] || g < 1.4D || ends[i] > 0 && g > ends[i]) continue;
+				double from = Math.max(1, g - 3.6D), h = y + WaterRules.CHAOS_HIGH - cam[1];
+				GuardianDraw.beam(t, new double[]{x + d[1] * (g - 0.3D) - cam[0], h, z + d[2] * (g - 0.3D) - cam[2]}, new double[]{x + d[1] * from - cam[0], h, z + d[2] * from - cam[2]}, 0.20D, 0.02D, tint, 0.35D, 0.55D);
+			}
+			t.draw();
 		}
 
 		@Override
@@ -802,6 +1039,15 @@ final class WaterScenes {
 			return GuardianShapes.overshoot((froze >= 0 ? froze : age()) / wait) * (1 - GuardianShapes.smooth((front() - WaterRules.WAVE_REACH + 5) / 6.0D));
 		}
 
+		/** It rounds down to the ground at both of its ends. */
+		private double end(double s, double[] part){
+			return 0.10D + 0.90D * Math.sqrt(GuardianShapes.clamp(Math.min(s - part[0], part[1] - s) / 1.5D));
+		}
+
+		private double lift(double s, double end){
+			return end * (1 + 0.10D * Math.sin(s * 1.1D + now() * 7) + 0.07D * Math.sin(s * 2.7D - now() * 5));
+		}
+
 		private double[] at(double along, double across, double high, double[] cam){
 			return new double[]{x + dx * along - dz * across - cam[0], y + high - cam[1], z + dz * along + dx * across - cam[2]};
 		}
@@ -839,18 +1085,20 @@ final class WaterScenes {
 			for (double[] part : parts){
 				double wide = part[1] - part[0];
 				if (wide < 0.6D) continue;
-				int n = Math.max(3, (int)(wide / 0.85D)), sides = BACK.length;
+				int n = Math.max(4, (int)(wide / (AMCore.config.LowGFX() ? 0.8D : 0.42D))), sides = BACK.length;
 				double[][][] rings = new double[n + 1][sides][];
 				for (int i = 0; i <= n; i++){
-					double s = part[0] + wide * i / n, end = Math.min(1, Math.min(i, n - i) * 0.45D + 0.12D), lift = k * end * (1 + 0.10D * Math.sin(s * 1.1D + now() * 7));
+					double s = part[0] + wide * i / n, end = end(s, part), lift = k * lift(s, end);
 					for (int j = 0; j < sides; j++) rings[i][sides - 1 - j] = at(f + BACK[j][0] * (0.55D + 0.45D * end) + 0.25D * Math.sin(s * 0.8D + now() * 4) * BACK[j][1] / 3, s, BACK[j][1] * lift, cam);
 				}
 				m.loft(rings, WaterMesh.WATER, 0);
-				// the claws
-				for (int i = 1; i < n; i++) for (int q = 0; q < 2; q++){
-					double s = part[0] + wide * (i + 0.5D * q - 0.25D) / n, end = Math.min(1, Math.min(i, n - i) * 0.45D + 0.12D), lift = k * end * (1 + 0.10D * Math.sin(s * 1.1D + now() * 7)), len = 0.55D + 0.55D * h(11, (int)(s * 7), 1), w = 0.17D * (0.7D + 0.6D * h(11, (int)(s * 7), 2));
-					double reach = f + 1.15D * (0.55D + 0.45D * end), curl = 0.12D * Math.sin(now() * 9 + s * 3);
-					m.tube(null, new double[][]{at(reach - 0.45D, s, 2.88D * lift, cam), at(reach + 0.15D, s, 2.78D * lift, cam), at(reach + 0.55D * len + 0.1D, s + curl, (2.62D - 0.35D * len) * lift, cam), at(reach + 0.35D * len + 0.1D, s + curl * 2, (2.4D - 0.95D * len) * lift, cam)}, new double[]{w, w, w * 0.65D, 0}, 5, 1, WaterMesh.FOAM, 0);
+				// the claws: hands of foam that reach over
+				int claws = Math.max(2, (int)(wide / 0.62D));
+				for (int i = 0; i < claws; i++) for (int q = 0; q < 3; q++){
+					double s = part[0] + wide * (i + 0.5D) / claws, own = h(11, (int)Math.floor(s * 7), 1), end = end(s, part), lift = k * lift(s, end);
+					if (end < 0.35D) continue;
+					double len = (0.55D + 0.75D * own) * (1 - 0.22D * Math.abs(q - 1)), w = 0.15D * (0.7D + 0.6D * own), spread = (q - 1) * 0.17D, curl = 0.10D * Math.sin(now() * 9 + s * 3 + q), reach = f + 1.10D * (0.55D + 0.45D * end);
+					m.tube(null, new double[][]{at(reach - 0.55D, s + spread * 0.3D, 2.82D * lift, cam), at(reach + 0.05D, s + spread, 2.92D * lift, cam), at(reach + 0.55D * len + 0.15D, s + spread * 2 + curl, (2.82D - 0.22D * len) * lift, cam), at(reach + 0.80D * len + 0.15D, s + spread * 2.7D + curl * 1.5D, (2.62D - 0.62D * len) * lift, cam), at(reach + 0.62D * len + 0.15D, s + spread * 3 + curl * 2, (2.45D - 1.02D * len) * lift, cam)}, new double[]{w * 0.6D, w * 1.15D, w * 0.95D, w * 0.55D, 0}, 6, 1, WaterMesh.FOAM, 0);
 				}
 				double[][] c = new double[n + 1][];
 				double[] r = new double[n + 1];
@@ -896,6 +1144,8 @@ final class WaterScenes {
 		private double end = -1, stood;
 		private boolean ice, broke;
 		private float[][] tones;
+		/** Who looks, from its middle: around their eyes it is calm, or its waves would go through them. */
+		private double lookX, lookZ;
 
 		Flood(int boss, double x, double y, double z, double radius, double lasts, float[][] tones){
 			this.boss = boss;
@@ -942,6 +1192,9 @@ final class WaterScenes {
 				life = Math.min(life, age());
 			}
 			if (ice) return;
+			// whoever looks from under it sees blue
+			Entity me = Minecraft.getMinecraft().thePlayer;
+			if (Math.hypot(me.posX - x, me.posZ - z) < radius && me.posY < y + high() + 0.05D) GuardianScreen.darken(0.9D, tint);
 			for (int i = GuardianBits.many(3); i > 0; i--){
 				double a = random() * Math.PI * 2, r = radius * Math.sqrt(random());
 				GuardianBits.mote(x + Math.cos(a) * r, y + 0.2D, z + Math.sin(a) * r, 0, 0.9D, 0, 1.2D, 0.05D, i == 1 ? GuardianDraw.WHITE : tint);
@@ -952,6 +1205,8 @@ final class WaterScenes {
 		void marks(Tessellator t, double[] cam){
 			double high = high();
 			if (high < 0.03D) return;
+			lookX = cam[0] - x;
+			lookZ = cam[2] - z;
 			int rings = AMCore.config.LowGFX() ? 12 : 22, sides = AMCore.config.LowGFX() ? 32 : 64;
 			double time = ice ? 0 : age(), grow = GuardianShapes.easeOut(age() / 0.9D);
 			float[][] of = ice ? WaterBody.mix(tones, WaterMesh.ICE, (age() - end) / 0.25D) : tones;
@@ -977,8 +1232,8 @@ final class WaterScenes {
 			for (int k = 0; k < (AMCore.config.LowGFX() ? 7 : 13); k++){
 				double turn = time * (k % 2 == 0 ? 0.16D : -0.11D), from = h(21, k, 1) * 6;
 				double[] last = null;
-				for (int j = 0; j <= 72; j++){
-					double a = Math.PI * 2 * j / 72, q = a * (2 + k % 3) + from, r = radius * grow * ((k + 0.7D) / 13.5D) + 0.55D * Math.sin(q * 2 + time * 1.4D) + 0.3D * Math.sin(q * 5 - time * 2);
+				for (int j = 0; j <= 200; j++){
+					double a = Math.PI * 2 * j / 200, q = a * (2 + k % 3) + from, r = radius * grow * ((k + 0.7D) / 13.5D) + 0.45D * Math.sin(q * 2 + time * 1.4D) + 0.16D * Math.sin(q * 4 - time * 2);
 					double wide = Math.max(0, Math.sin(q + time * 0.5D) + 0.25D) * (ice ? 0.05D : 0.11D), b = a + turn;
 					double[] p = {Math.cos(b), Math.sin(b), Math.min(r, radius), wide, y + shore(Math.min(r, radius), radius * grow) * (high + lift(b, Math.min(r, radius), time)) + 0.07D - cam[1]};
 					if (last != null && (wide > 0 || last[3] > 0) && r > 0.4D){
@@ -1002,7 +1257,7 @@ final class WaterScenes {
 		private double lift(double a, double r, double time){
 			if (ice) return 0.10D * h(5, (int)(r * 2), (int)(a * 10));
 			double px = Math.cos(a) * r, pz = Math.sin(a) * r;
-			return 0.11D * Math.sin(px * 0.9D + time * 2.1D + 0.8D * Math.sin(pz * 0.5D)) + 0.09D * Math.sin(pz * 1.1D - time * 1.7D + Math.sin(px * 0.6D));
+			return GuardianShapes.smooth(Math.hypot(px - lookX, pz - lookZ) / 5.0D) * (0.11D * Math.sin(px * 0.9D + time * 2.1D + 0.8D * Math.sin(pz * 0.5D)) + 0.09D * Math.sin(pz * 1.1D - time * 1.7D + Math.sin(px * 0.6D)));
 		}
 
 		private void skin(Tessellator t, double[] p, float[][] of){
@@ -1051,6 +1306,12 @@ final class WaterScenes {
 		}
 
 		void at(double[] v){
+			EntityWaterGuardian b = path.isEmpty() ? boss(boss) : null;
+			// it leaves with its neck still in the hands that called it
+			if (b != null) for (int i = 0; i < 9; i++){
+				double q = i / 9.0D, bow = 1.3D * Math.sin(Math.PI * q);
+				path.add(new double[]{GuardianShapes.lerp(b.posX, v[1], q) - v[4] * bow, GuardianShapes.lerp(b.posY + 2.4D, v[2], q), GuardianShapes.lerp(b.posZ, v[3], q) - v[6] * bow});
+			}
 			path.add(new double[]{v[1], v[2], v[3]});
 			way = new double[]{v[4], v[5], v[6]};
 			if (path.size() > 26) path.remove(0);
@@ -1091,6 +1352,14 @@ final class WaterScenes {
 				EntityWaterGuardian b = boss(boss);
 				double[] me = b == null ? new double[]{x, y, z} : WaterScenes.at(b);
 				for (int i = 0; i < 3; i++) helix(m, me[0] - cam[0], me[1] - cam[1], me[2] - cam[2], 2.6D, 3.2D + (2.0D + 0.5D * i) * k, 2.0D * k, 0.6D * k, 1.2D, age() * 9 + i * 2.09D, 0.34D * k, i == 2 ? WaterMesh.FOAM : WaterMesh.WATER);
+				// and its head comes up out of that, looking where it will go
+				double born = GuardianShapes.overshoot((age() * 20 - WaterRules.DRAGON_FLY * 0.45D) / 9.0D) * thick;
+				if (born < 0.05D || b == null) return;
+				double yaw = Math.toRadians(b.rotationYaw);
+				way = new double[]{-Math.sin(yaw), 0.12D * Math.sin(age() * 5), Math.cos(yaw)};
+				double[] top = {me[0] - cam[0] + way[0] * 1.2D, me[1] - cam[1] + 5.0D, me[2] - cam[2] + way[2] * 1.2D};
+				m.tube(null, new double[][]{{me[0] - cam[0] - way[0] * 0.4D, me[1] - cam[1] + 2.9D, me[2] - cam[2] - way[2] * 0.4D}, {me[0] - cam[0] - way[0] * 0.9D, me[1] - cam[1] + 3.7D, me[2] - cam[2] - way[2] * 0.9D}, {me[0] - cam[0] - way[0] * 0.5D, me[1] - cam[1] + 4.7D, me[2] - cam[2] - way[2] * 0.5D}, {top[0], top[1], top[2]}}, new double[]{0, 0.6D * born, 0.85D * born, 0.95D * born}, 12, 1, WaterMesh.WATER, 0);
+				head(m, top, HEAD * born);
 				return;
 			}
 			int n = path.size();
@@ -1099,23 +1368,43 @@ final class WaterScenes {
 			double[][] c = new double[n][];
 			for (int i = 0; i < n; i++){
 				double[] a = path.get(Math.max(0, i - 1)), b = path.get(i);
-				double back = (n - 1 - i), s = 0.38D * Math.min(1, back / 5) * Math.sin(back * 0.75D - age() * 9);
+				double back = (n - 1 - i), s = 0.62D * Math.min(1, back / 6) * Math.sin(back * 0.62D - age() * 9);
 				c[i] = new double[]{GuardianShapes.lerp(a[0], b[0], part) - cam[0] + s * way[2], GuardianShapes.lerp(a[1], b[1], part) - cam[1] + 0.6D * s, GuardianShapes.lerp(a[2], b[2], part) - cam[2] - s * way[0]};
 			}
 			double[] r = new double[n];
 			for (int i = 0; i < n; i++){
 				double q = (n - 1.0D - i) / 25.0D;
-				r[i] = i == 0 ? 0 : 0.78D * thick * (1 - 0.85D * q) * (0.92D + 0.08D * Math.sin(i * 1.9D + age() * 12));
+				r[i] = i == 0 ? 0 : 1.0D * thick * (1 - 0.88D * q * q) * (0.92D + 0.08D * Math.sin(i * 1.9D + age() * 12));
 			}
-			if (n > 2) m.tube(null, c, r, 10, 1, WaterMesh.WATER, 0);
+			if (n > 2) m.tube(null, c, r, 14, 1, WaterMesh.WATER, 0);
+			// a pale belly, which is what whoever stands under it sees
+			if (n > 6){
+				double[][] under = new double[n - 1][];
+				double[] rs = new double[n - 1];
+				for (int i = 0; i < n - 1; i++){
+					under[i] = new double[]{c[i][0], c[i][1] - r[i] * 0.34D, c[i][2]};
+					rs[i] = i == 0 ? 0 : r[i] * 0.76D;
+				}
+				m.tube(null, under, rs, 10, 0.9D, WaterMesh.FOAM, 0);
+			}
 			// a mane along its back
 			for (int i = 3; i < n - 1; i += 2){
 				double[] p = c[i], q = c[i - 1], d = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
 				double s = r[i];
-				m.tube(null, new double[][]{{p[0], p[1] + s * 0.7D, p[2]}, {p[0] + d[0] * 0.35D, p[1] + s * 1.35D, p[2] + d[2] * 0.35D}, {p[0] + d[0] * 1.0D, p[1] + s * 1.75D, p[2] + d[2] * 1.0D}}, new double[]{s * 0.42D, s * 0.28D, 0}, 5, 0.6D, WaterMesh.FOAM, 0);
+				m.tube(null, new double[][]{{p[0], p[1] + s * 0.7D, p[2]}, {p[0] + d[0] * 0.45D, p[1] + s * 1.45D, p[2] + d[2] * 0.45D}, {p[0] + d[0] * 1.3D, p[1] + s * 1.85D, p[2] + d[2] * 1.3D}}, new double[]{s * 0.42D, s * 0.28D, 0}, 5, 0.6D, WaterMesh.FOAM, 0);
 			}
-			head(m, c[n - 1], thick);
+			// its two short arms, that paddle
+			if (n > 9) for (int s = -1; s <= 1; s += 2){
+				double[] p = c[n - 6], l = GuardianShapes.unit(GuardianShapes.cross(new double[]{0, 1, 0}, way));
+				double swing = 0.4D * Math.sin(age() * 9 + s), w = r[n - 6];
+				double[] elbow = {p[0] + l[0] * s * w * 1.7D, p[1] - w * 0.9D, p[2] + l[2] * s * w * 1.7D}, hand = {elbow[0] + way[0] * (0.7D + swing), elbow[1] - 0.45D, elbow[2] + way[2] * (0.7D + swing)};
+				m.tube(null, new double[][]{{p[0] + l[0] * s * w * 0.6D, p[1] - w * 0.4D, p[2] + l[2] * s * w * 0.6D}, elbow, hand}, new double[]{0.26D * thick, 0.20D * thick, 0.12D * thick}, 7, 1, WaterMesh.WATER, 0);
+				for (int i = -1; i <= 1; i++) m.tube(null, new double[][]{hand, {hand[0] + way[0] * 0.3D + l[0] * i * 0.22D, hand[1] + 0.05D, hand[2] + way[2] * 0.3D + l[2] * i * 0.22D}, {hand[0] + way[0] * 0.55D + l[0] * i * 0.30D, hand[1] - 0.25D, hand[2] + way[2] * 0.55D + l[2] * i * 0.30D}}, new double[]{0.10D * thick, 0.09D * thick, 0}, 5, 1, WaterMesh.FOAM, 0);
+			}
+			head(m, c[n - 1], HEAD * thick);
 		}
+
+		private static final double HEAD = 1.45D;
 
 		private double[] frame(double[] p, double size){
 			double[] f = GuardianShapes.unit(way), s = GuardianShapes.unit(GuardianShapes.cross(new double[]{0, 1, 0}, f)), u = GuardianShapes.cross(f, s);
@@ -1124,16 +1413,31 @@ final class WaterScenes {
 
 		private void head(WaterMesh m, double[] p, double size){
 			double[] at = frame(p, size);
-			double open = 0.30D + 0.14D * Math.sin(age() * 8);
-			// skull and snout, jaw, horns, whiskers and teeth
-			m.tube(at, new double[][]{{0, 0, -0.7D}, {0, 0.12D, -0.25D}, {0, 0.22D, 0.25D}, {0, 0.16D, 0.8D}, {0, 0.20D, 1.4D}, {0, 0.16D, 1.72D}}, new double[]{0, 0.72D, 0.80D, 0.52D, 0.42D, 0}, 10, 1.05D, WaterMesh.WATER, 0);
-			m.tube(at, new double[][]{{0, -0.30D, -0.1D}, {0, -0.42D - open * 0.3D, 0.45D}, {0, -0.40D - open * 0.9D, 1.0D}, {0, -0.32D - open * 1.3D, 1.42D}}, new double[]{0.1D, 0.38D, 0.27D, 0}, 8, 1.1D, WaterMesh.WATER, 0);
+			double o = 0.36D + 0.16D * Math.sin(age() * 8);
+			// a long snout over an open jaw, with pale lips
+			rope(m, at, new double[][]{{0, 0.05D, -0.9D}, {0, 0.15D, -0.4D}, {0, 0.30D, 0.05D}, {0, 0.26D, 0.45D}, {0, 0.18D, 0.95D}, {0, 0.19D, 1.5D}, {0, 0.15D, 1.85D}, {0, 0.10D, 1.98D}}, new double[]{0.55D, 0.64D, 0.60D, 0.45D, 0.33D, 0.33D, 0.24D, 0}, 12, 1.2D, WaterMesh.WATER);
+			rope(m, at, new double[][]{{0, -0.10D, -0.4D}, {0, -0.36D - 0.2D * o, 0.25D}, {0, -0.40D - 0.7D * o, 0.9D}, {0, -0.32D - 1.1D * o, 1.5D}, {0, -0.24D - 1.2D * o, 1.68D}}, new double[]{0.30D, 0.30D, 0.21D, 0.15D, 0}, 10, 1.25D, WaterMesh.WATER);
+			rope(m, at, new double[][]{{0, -0.36D - 1.1D * o, 1.42D}, {0, -0.68D - 1.0D * o, 1.28D}, {0, -0.98D - 0.8D * o, 0.80D}, {0, -0.98D - 0.7D * o, 0.35D}}, new double[]{0.09D, 0.16D, 0.10D, 0}, 6, 0.8D, WaterMesh.FOAM);
+			// a mane that streams back from its cheeks
+			for (int i = 0; i < 11; i++){
+				double a = Math.PI * (i / 10.0D * 1.5D - 0.25D), sx = Math.cos(a), sy = Math.sin(a), wag = 0.14D * Math.sin(age() * 11 + i * 1.7D), len = 1.0D + 0.55D * (i % 2);
+				rope(m, at, new double[][]{{sx * 0.45D, sy * 0.45D + 0.1D, -0.25D}, {sx * 0.88D, sy * 0.88D + 0.1D, -0.55D}, {sx * (1.05D + wag), sy * (1.05D + wag) + 0.1D, -0.55D - 0.65D * len}, {sx * (0.85D + 2 * wag), sy * (0.9D + wag) + 0.2D, -0.55D - 1.4D * len}}, new double[]{0.16D, 0.21D, 0.13D, 0}, 6, 0.8D, i % 2 == 0 ? WaterMesh.FOAM : WaterMesh.WATER);
+			}
 			for (int s = -1; s <= 1; s += 2){
-				m.tube(at, new double[][]{{s * 0.36D, 0.72D, -0.05D}, {s * 0.62D, 1.15D, -0.55D}, {s * 0.72D, 1.35D, -1.25D}, {s * 0.60D, 1.75D, -1.85D}}, new double[]{0.17D, 0.14D, 0.09D, 0}, 6, 1, WaterMesh.FOAM, 0);
-				m.tube(at, new double[][]{{s * 0.68D, 0.25D, -0.15D}, {s * 1.15D, 0.45D, -0.65D}, {s * 1.45D, 0.40D, -1.35D}}, new double[]{0.24D, 0.19D, 0}, 6, 0.4D, WaterMesh.WATER, 0);
+				rope(m, at, new double[][]{{0, 0.02D, 1.96D}, {s * 0.30D, -0.02D, 1.72D}, {s * 0.36D, -0.08D, 1.05D}, {s * 0.50D, -0.16D, 0.45D}, {s * 0.66D, 0.02D, -0.1D}}, new double[]{0.05D, 0.075D, 0.075D, 0.08D, 0}, 6, 1, WaterMesh.FOAM);
+				rope(m, at, new double[][]{{s * 0.08D, 0.46D, 1.62D}, {s * 0.20D, 0.58D, 1.50D}, {s * 0.24D, 0.48D, 1.25D}}, new double[]{0, 0.075D, 0}, 6, 1, WaterMesh.FOAM);
+				// the brow, which frowns
+				rope(m, at, new double[][]{{s * 0.16D, 0.46D, 1.05D}, {s * 0.42D, 0.64D, 0.72D}, {s * 0.68D, 0.80D, 0.25D}, {s * 0.86D, 1.05D, -0.40D}}, new double[]{0, 0.12D, 0.13D, 0}, 7, 1, WaterMesh.FOAM);
+				// horns with a branch each
+				rope(m, at, new double[][]{{s * 0.28D, 0.72D, 0}, {s * 0.46D, 1.25D, -0.45D}, {s * 0.66D, 1.50D, -1.15D}, {s * 0.56D, 1.95D, -1.75D}}, new double[]{0.15D, 0.13D, 0.085D, 0}, 7, 1, WaterMesh.FOAM);
+				rope(m, at, new double[][]{{s * 0.52D, 1.35D, -0.65D}, {s * 0.78D, 1.70D, -0.70D}, {s * 0.84D, 2.05D, -0.98D}}, new double[]{0.09D, 0.075D, 0}, 6, 1, WaterMesh.FOAM);
 				double w = 0.35D * Math.sin(age() * 6 + s);
-				m.tube(at, new double[][]{{s * 0.30D, 0.10D, 1.35D}, {s * 0.95D, 0.30D + w * 0.4D, 1.25D}, {s * 1.5D, 0.1D + w, 0.4D}, {s * 1.8D, 0.35D - w, -0.7D}}, new double[]{0.07D, 0.06D, 0.045D, 0}, 5, 1, WaterMesh.FOAM, 0);
-				for (int i = 0; i < 3; i++) m.tube(at, new double[][]{{s * (0.30D - 0.05D * i), -0.10D, 0.75D + 0.32D * i}, {s * (0.28D - 0.05D * i), -0.42D, 0.80D + 0.32D * i}}, new double[]{0.075D, 0}, 4, 1, WaterMesh.FOAM, 0);
+				rope(m, at, new double[][]{{s * 0.26D, 0.14D, 1.75D}, {s * 0.85D, 0.30D + w * 0.4D, 1.70D}, {s * 1.45D, 0.05D + w, 0.9D}, {s * 1.55D, 0.30D - w, -0.3D}, {s * 1.9D, 0.1D + w, -1.3D}}, new double[]{0.07D, 0.065D, 0.05D, 0.035D, 0}, 5, 1, WaterMesh.FOAM);
+				for (int i = 0; i < 4; i++){
+					double z = 1.72D - 0.33D * i, x = s * (0.24D + 0.045D * i), long_ = i == 0 ? 0.48D : 0.27D;
+					rope(m, at, new double[][]{{x, -0.02D, z}, {x, -0.04D - long_ * 0.6D, z}, {x * 0.95D, -0.04D - long_, z - 0.10D}}, new double[]{0.085D, 0.06D, 0}, 5, 1, WaterMesh.FOAM);
+				}
+				rope(m, at, new double[][]{{s * 0.15D, -0.20D - 1.05D * o, 1.42D}, {s * 0.17D, 0.05D - 1.05D * o, 1.42D}, {s * 0.16D, 0.20D - 1.05D * o, 1.36D}}, new double[]{0.075D, 0.055D, 0}, 5, 1, WaterMesh.FOAM);
 			}
 		}
 
@@ -1142,12 +1446,14 @@ final class WaterScenes {
 			if (path.isEmpty() || over) return;
 			double part = GuardianShapes.clamp((age() - heard) / 0.05D);
 			double[] a = path.get(Math.max(0, path.size() - 2)), b = path.get(path.size() - 1);
-			double[] at = frame(new double[]{GuardianShapes.lerp(a[0], b[0], part) - cam[0], GuardianShapes.lerp(a[1], b[1], part) - cam[1], GuardianShapes.lerp(a[2], b[2], part) - cam[2]}, 1);
+			double[] at = frame(new double[]{GuardianShapes.lerp(a[0], b[0], part) - cam[0], GuardianShapes.lerp(a[1], b[1], part) - cam[1], GuardianShapes.lerp(a[2], b[2], part) - cam[2]}, HEAD);
 			t.startDrawingQuads();
 			for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 2; i++){
 				GuardianDraw.colour(t, WaterBody.CORAL, i == 0 ? 0 : 0.6D, i == 0 ? 0.7D : 1);
-				double w = i == 0 ? 0.20D : 0.09D;
-				GuardianDraw.line(t, GuardianShapes.apply(at, s * 0.52D, 0.50D, 0.72D), GuardianShapes.apply(at, s * 0.76D, 0.68D, 0.12D), w * 0.4D, w);
+				double w = i == 0 ? 0.30D : 0.15D;
+				double[] front = GuardianShapes.apply(at, s * 0.40D, 0.36D, 0.92D), middle = GuardianShapes.apply(at, s * 0.60D, 0.46D, 0.55D), back = GuardianShapes.apply(at, s * 0.72D, 0.60D, 0.14D);
+				GuardianDraw.line(t, front, middle, 0.02D, w);
+				GuardianDraw.line(t, middle, back, w, 0.01D);
 			}
 			t.draw();
 		}

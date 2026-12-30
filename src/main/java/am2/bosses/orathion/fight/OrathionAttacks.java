@@ -80,19 +80,21 @@ final class OrathionAttacks {
 			if (age == 0) f.boss.setPose(OrathionPose.FIST, 14);
 			if (age % 26 == 0 && places.size() < count) {
 				EntityPlayerMP p = f.anyone();
-				double[] at = f.onDisc(x(f, p), z(p), 8D);
+				// the first where they stand, the others where they are running to
+				double[] at = places.isEmpty() ? f.onDisc(x(f, p), z(p), 8D) : f.ahead(p, OrathionRules.LEAD_FIST, 8D);
 				places.add(at);
 				met.add(new HashSet<UUID>());
 				OrathionShow.at(f.world, 0, OrathionShow.AIM, at[0], FLOOR, at[1], OrathionRules.FIST_RADIUS, WARN);
 				f.limb(this, EntityOrathionLimb.Kind.FIST, at[0], FLOOR, at[1], WARN, STAY);
+				f.sound("fight.fist_fall", at[0], at[1], 1F);
 			}
 			for (int i = 0; i < places.size(); i++) {
 				double[] at = places.get(i);
 				int since = age - i * 26 - WARN;
 				if (since == 0) {
 					f.hurtCircle(at[0], at[1], OrathionRules.FIST_RADIUS, 16D, OrathionRules.FIST);
-					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.6D, OrathionRules.WAVE_REACH);
-					f.sound("planet_hit", at[0], at[1], 1.15F);
+					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.6D, OrathionRules.WAVE_REACH, 12D);
+					f.sound("fight.fist_hit", at[0], at[1], .95F + .1F * f.random.nextFloat());
 				}
 				if (since <= 0) continue;
 				for (EntityPlayerMP p : f.standing()) {
@@ -129,12 +131,12 @@ final class OrathionAttacks {
 				met.clear();
 				dir = -dir;
 				f.boss.setPose(OrathionPose.REACH, 18);
-				OrathionShow.at(f.world, 0, OrathionShow.LINE, f.cx, FLOOR, z, 1, 0, 46D, OrathionRules.SWEEP_HALF, WARN);
+				OrathionShow.at(f.world, 0, OrathionShow.LINE, f.cx, FLOOR, z, 1, 0, 46D, OrathionRules.SWEEP_HALF, WARN, PASS - 8);
 				hand = f.limb(this, EntityOrathionLimb.Kind.SWEEP, f.cx - dir * OrathionStrike.SWEEP_EDGE,
 						FLOOR, z, WARN - OrathionStrike.SWEEP_LEAD, PASS + OrathionStrike.SWEEP_LEAD);
 				f.sound("arm", 1F);
 			}
-			if (step == WARN) f.sound("hand_reach", 1F);
+			if (step == WARN - 4) f.sound("fight.sweep", 1F);
 			if (step < WARN || hand == null) return;
 			double at = f.cx + dir * (-OrathionStrike.SWEEP_EDGE + 2 * OrathionStrike.SWEEP_EDGE * (step - WARN) / PASS);
 			hand.setPosition(at, FLOOR, z);
@@ -168,7 +170,9 @@ final class OrathionAttacks {
 				if (width == 1) {
 					EntityPlayerMP p = f.anyone();
 					double r = places.size() % 2 == 0 ? 2D : 8D + 12D * f.random.nextDouble(), a = f.random.nextDouble() * Math.PI * 2;
-					warn(f.onDisc(x(f, p) + Math.cos(a) * r, z(p) + Math.sin(a) * r, 3D));
+					// every fourth falls where they are running to
+					if (places.size() % 4 == 2) warn(f.ahead(p, OrathionRules.LEAD_PLANET, 3D));
+					else warn(f.onDisc(x(f, p) + Math.cos(a) * r, z(p) + Math.sin(a) * r, 3D));
 					next += GAP;
 				} else {
 					// Consume one time slot per planet. Never add projectiles or shorten the warning.
@@ -190,8 +194,8 @@ final class OrathionAttacks {
 			for (int i = 0; i < places.size(); i++) if (age == impacts.get(i)) {
 				double[] at = places.get(i);
 				f.hurtCircle(at[0], at[1], OrathionRules.PLANET_RADIUS, 11D, OrathionRules.PLANET);
-				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.1D, 0);
-				f.sound("guardian.earth.impact", at[0], at[1], .7F + .2F * f.random.nextFloat());
+				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.1D, 0, 6.5D);
+				f.sound("fight.planet_land", at[0], at[1], .9F + .2F * f.random.nextFloat());
 			}
 			if (age > count * GAP + FALL) over = true;
 		}
@@ -200,6 +204,8 @@ final class OrathionAttacks {
 			places.add(at);
 			impacts.add(age + FALL);
 			OrathionShow.at(f.world, 0, OrathionShow.PLANET, at[0], FLOOR, at[1], OrathionRules.PLANET_RADIUS, FALL, 1 + f.random.nextInt(6));
+			// one voice for every two of them, or they are only noise
+			if (places.size() % 2 == 1) f.sound("fight.planet_fall", at[0], at[1], .92F + .16F * f.random.nextFloat());
 		}
 	}
 
@@ -222,7 +228,7 @@ final class OrathionAttacks {
 				f.boss.setPose(OrathionPose.POINT, 16);
 			}
 			f.boss.setGaze(Vec3.createVectorHelper(x, FLOOR, z));
-			if (age == WARN) f.sound("push", 1.2F);
+			if (age == 2) f.sound("fight.gaze_charge", 1F);
 			if (age > WARN) {
 				EntityPlayerMP p = f.nearest(x, z);
 				if (p != null) {
@@ -239,6 +245,7 @@ final class OrathionAttacks {
 		@Override
 		void stop() {
 			over = true;
+			if (age > WARN) f.sound("fight.gaze_end", x, z, 1F);
 			f.boss.setGaze(null);
 		}
 	}
@@ -387,7 +394,8 @@ final class OrathionAttacks {
 				EntityPlayerMP p = f.anyone();
 				// from him outwards, each one crossing the last
 				double a = lines.isEmpty() ? .5D * Math.PI + (f.random.nextDouble() - .5D) * .7D : Math.atan2(lines.get(lines.size() - 1)[3], lines.get(lines.size() - 1)[2]) + 1.1D + f.random.nextDouble();
-				double[] line = {x(f, p), z(p), Math.cos(a), Math.sin(a)};
+				double[] on = lines.isEmpty() ? new double[]{x(f, p), z(p)} : f.ahead(p, OrathionRules.LEAD_CUT, 1D);
+				double[] line = {on[0], on[1], Math.cos(a), Math.sin(a)};
 				lines.add(line);
 				f.boss.setPose(lines.size() % 2 == 1 ? OrathionPose.CAST : OrathionPose.POINT, 12);
 				OrathionShow.at(f.world, 0, OrathionShow.LINE, line[0], FLOOR, line[1], line[2], line[3], 96D, OrathionRules.CUT_HALF, WARN);
@@ -493,7 +501,7 @@ final class OrathionAttacks {
 			for (int k = 0; k < ArsenalRules.WAVES; k++) if (age == CHARGE + ArsenalRules.waveTick(k)) strike(OrathionRules.SWORDS, 100D);
 			if (age == IMPACT) {
 				strike(OrathionRules.GIANT, GIANT);
-				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, f.cx, FLOOR, FROM_Z + AIM, 2.6D, 0);
+				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, f.cx, FLOOR, FROM_Z + AIM, 2.6D, 0, 26D);
 			}
 			if (age == IMPACT + 24) {
 				over = true;
@@ -585,7 +593,7 @@ final class OrathionAttacks {
 			if (age == locked + lock) {
 				double dx = prey.posX - at[0], dz = prey.posZ - at[1];
 				held = !f.isFallen(prey) && !prey.capabilities.disableDamage && dx * dx + dz * dz < OrathionRules.GRASP_RADIUS * OrathionRules.GRASP_RADIUS && prey.posY < FLOOR + 16D;
-				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0);
+				OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], .9D, 0, 8D);
 				f.sound("hand_grab", at[0], at[1], 1F);
 				rescue = OrathionRules.GRASP_BLOWS + OrathionRules.volley(f.standing().size()) - 1;
 				if (held) hand.capture(prey.getEntityId(), OrathionRitual.isVictor(prey));
@@ -611,6 +619,7 @@ final class OrathionAttacks {
 				if (held) {
 					f.hurt(prey, OrathionRules.GRASP);
 					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR + 5D, at[1], 1.2D, 0);
+					f.sound("fight.crush", at[0], at[1], 1F);
 					OrathionFight.push(prey, 0, -.4D, .6D);
 				}
 				over = true;
@@ -665,7 +674,7 @@ final class OrathionAttacks {
 					places.add(at);
 					OrathionShow.at(f.world, 0, OrathionShow.AIM, at[0], FLOOR, at[1], OrathionRules.PASSAGE_RADIUS, LOCK);
 					f.limb(this, EntityOrathionLimb.Kind.RISE, at[0], FLOOR, at[1], LOCK, STAY);
-					f.sound("guardian.ender.tear", at[0], at[1], .7F);
+					f.sound("fight.passage_open", at[0], at[1], 1F);
 				}
 				if (since == HUNT + LOCK) {
 					double[] at = places.get(i);
@@ -676,8 +685,8 @@ final class OrathionAttacks {
 							OrathionFight.push(p, dx * .08D, 1.5D, dz * .08D);
 						}
 					}
-					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.4D, 0);
-					f.sound("rift_close", at[0], at[1], .8F);
+					OrathionShow.at(f.world, 0, OrathionShow.IMPACT, at[0], FLOOR, at[1], 1.4D, 0, 11D);
+					f.sound("fight.passage_burst", at[0], at[1], .95F + .1F * f.random.nextFloat());
 				}
 			}
 			if (age >= (count - 1) * GAP + HUNT + LOCK + STAY) {
@@ -721,7 +730,7 @@ final class OrathionAttacks {
 			if (age == LAST) {
 				OrathionShow.at(f.world, 0, OrathionShow.STOP_END, f.cx, FLOOR + 12D, -6D, 0);
 				for (EntityPlayerMP p : f.standing()) f.hurt(p, OrathionRules.FULL_STOP);
-				f.sound("planet_hit", .7F);
+				f.sound("fight.stop_burst", 1F);
 				finish();
 			}
 		}
@@ -732,7 +741,7 @@ final class OrathionAttacks {
 			limb.signal((int)OrathionRules.STOP_NEEDS, closed);
 			if (closed >= OrathionRules.STOP_NEEDS && !over) {
 				OrathionShow.at(f.world, 0, OrathionShow.STOP_END, f.cx, FLOOR + 12D, -6D, 1);
-				f.sound("unravel", 1F);
+				f.sound("fight.stop_shut", 1F);
 				finish();
 				f.answered();
 			}
@@ -768,7 +777,7 @@ final class OrathionAttacks {
 			if (age == 0) {
 				f.boss.setPose(OrathionPose.EXHAUSTED, 20);
 				f.openCounter(this, LAST);
-				f.sound("fall", 1F);
+				f.sound("fight.answered", 1F);
 			}
 			if (age >= LAST) over = true;
 		}
@@ -807,7 +816,6 @@ final class OrathionAttacks {
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			if (++blows >= OrathionRules.LAW_BLOWS && !over) {
 				OrathionShow.at(f.world, 0, OrathionShow.BREAK, limb.posX, limb.posY + 2D, limb.posZ, 4D);
-				f.sound("shield_crack", limb.posX, limb.posZ, .8F);
 				stop();
 				f.answered();
 			}

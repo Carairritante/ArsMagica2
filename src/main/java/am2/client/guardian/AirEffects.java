@@ -60,6 +60,7 @@ final class AirEffects {
 			EarthEffects.add(new ArcaneScenes.Shards(x, y + 2.4D, z, 1.0D, 60, 10, 0.36D, 1.2D, tint));
 			EarthEffects.add(new EarthScenes.Shout(x, y + 2.4D, z, tint, 0.8D));
 			GuardianScreen.hit(x, y + 2.4D, z, 0.85D * near, tint);
+			EarthEffects.add(new AirScenes.Dizzy(id, x, y, z));
 			break;
 		case AirShow.WHIRL: {
 			for (EarthScenes.Scene s : EarthEffects.showing())
@@ -81,7 +82,7 @@ final class AirEffects {
 			EarthEffects.add(new EarthScenes.Shout(x, y, z, tint, 0.18D));
 			break;
 		case AirShow.STEP:
-			EarthEffects.add(new AirScenes.Step(x, EarthShow.ground(world, x, y, z, 1, 3), z, v[3], v[4], v[5], v[6], tint));
+			EarthEffects.add(new AirScenes.Step(x, EarthShow.ground(world, x, y, z, 1, 3), z, v[3], v[4], v[5], v[6], v.length < 8 || v[7] > 0, tint));
 			break;
 		case AirShow.SPIN_END:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof AirScenes.Spin) ((AirScenes.Spin)s).end();
@@ -89,6 +90,7 @@ final class AirEffects {
 			EarthEffects.add(new AirScenes.Gale(x, y, z, 9, tint));
 			EarthEffects.add(new EarthScenes.Blow(x, y - 0.3D, z, 0.75D, tint));
 			EarthEffects.add(new AirScenes.Column(x, y, z, 14, 0.9D, tint));
+			EarthEffects.add(new AirScenes.Feathers(x, y + 2, z, 26, 9, 9, 0.55D, 3.4D, tint));
 			GuardianScreen.hit(x, y + 1.5D, z, 0.95D * near, tint);
 			break;
 		case AirShow.SOAR:
@@ -117,6 +119,17 @@ final class AirEffects {
 			break;
 		case AirShow.UPDRAFT:
 			EarthEffects.add(new AirScenes.Column(x, y - 4, z, 20, 1.6D, tint));
+			break;
+		case AirShow.WAVE:
+			EarthEffects.add(new AirScenes.Wave(x, y, z, AirRules.WAVE_REACH, tint));
+			break;
+		case AirShow.AIM:
+			EarthEffects.add(new AirScenes.Aim(x, y, z, v[3], v[4], v[5], v[6] / 20.0D, v[7] > 0));
+			break;
+		case AirShow.STRUCK:
+			EarthEffects.add(new ArcaneScenes.Shards(x, y + 1, z, 0.3D, 22, 9, 0.24D, 0.6D, tint));
+			EarthEffects.add(new EarthScenes.Shout(x, y + 1, z, tint, 0.3D));
+			EarthEffects.add(new AirScenes.Gale(x, y, z, 2, tint));
 			break;
 		case AirShow.GONE:
 			EarthEffects.add(new AirScenes.Column(x, y, z, 8, 1.2D, tint));
