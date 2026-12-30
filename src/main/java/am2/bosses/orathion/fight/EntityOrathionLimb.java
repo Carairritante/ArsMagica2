@@ -155,7 +155,8 @@ public class EntityOrathionLimb extends EntityLiving implements IEntityAdditiona
 			case RISE:
 				return OrathionStrike.passage(t, leave);
 			case SWEEP:
-				return new double[]{0, 6D + 30D * leave, -17D, 90D, 90D, .15D};
+				// down from above the edge, across, and up again before the other pass begins
+				return new double[]{0, 6D + 34D * (1D - OrathionRules.smooth((t + 16D) / 9D)) + 60D * OrathionRules.smooth((t - stay) / 14D), -17D, 90D, 90D, .15D};
 			default: {
 				// palm up on the ground, spent
 				double down = 1D - OrathionRules.smooth(age / Math.max(1, warn));

@@ -64,6 +64,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 			double a = Math.PI * (who.length == 1 ? .5D : .25D + .5D * i / (who.length - 1));
 			raise(who[i], Math.cos(a) * 24D, -Math.sin(a) * 24D, OrathionRules.echoLife(TIER[who[i]]));
 		}
+		fight.sound("fight.echo_call", 1F);
 	}
 
 	/** All ten in a ring around the players. */
@@ -230,6 +231,7 @@ final class OrathionEchoes implements AM2Boss.MoveGate {
 		support.remove(echo);
 		regroup = true;
 		dissolve(echo);
+		fight.sound("fight.echo_gone", echo.posX, echo.posZ, 1F);
 		fight.lose(OrathionRules.ECHO_PRICE);
 	}
 
