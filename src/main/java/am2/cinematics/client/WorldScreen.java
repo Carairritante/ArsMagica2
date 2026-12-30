@@ -11,13 +11,15 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 
-/** Uma única folha sob o planeta. O reforço dourado acompanha a mesma superfície. */
+/** Uma única folha sob o planeta. O reforço dourado acompanha a mesma superfície e as placas que restam nela. */
 final class WorldScreen {
     private static final int ROWS = 64, COLUMNS = 144;
     final PlanetWard surface = new PlanetWard();
     private final FloatBuffer sixteen = BufferUtils.createFloatBuffer(16);
     private int program, mesh;
     private boolean failed;
+    /** As placas que faltam na tela principal, e quem está embaixo dela: o reforço não tapa os buracos. */
+    private double worn, standX, standZ;
 
     double height(double wide, double x, double z) {
         return surface.height(wide, x, z);
@@ -47,6 +49,12 @@ final class WorldScreen {
 
     void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim, boolean gold,
             WardStress stress, boolean solo, double held, double released) {
+        if (!gold) {
+            // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
+            worn = Math.max(stress.worn, held > 0 ? 0 : (hurt - .45) * 2);
+            standX = stress.standX;
+            standZ = stress.standZ;
+        }
         if (open <= 0 || alpha <= .01) return;
         double lower = gold ? PlanetWard.GOLD_GAP : 0;
         double x = at[0] + surface.x(), y = at[1] + PlanetWard.RIM - lower, z = at[2] + surface.z();
@@ -75,9 +83,7 @@ final class WorldScreen {
             set("uLook", alpha, heat, hurt, gold ? 1 : 0);
             boolean holding = stress != null && stress.hold >= 0;
             set("uHold", holding ? stress.holdX : 0, holding ? stress.holdZ : 0, holding ? reached(stress, wide) : -1, holding ? 1 - FriendSpells.ramp(stress.hold, .8, 1) : 0);
-            // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
-            set("uWorn", stress == null ? 1e6 : stress.standX, stress == null ? 1e6 : stress.standZ,
-                    Math.max(stress == null ? 0 : stress.worn, (hurt - .45) * (held > 0 ? 0 : 2)), 0);
+            set("uWorn", standX, standZ, worn, 0);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 8, 0L);
