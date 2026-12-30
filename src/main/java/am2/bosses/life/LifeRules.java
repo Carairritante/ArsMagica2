@@ -48,6 +48,9 @@ public final class LifeRules {
 	/** Feathers: they hang in the sky and fall in waves, each FEATHER_WARN ticks after its mark. */
 	public static final int FEATHER_FIRST = 34, FEATHER_EVERY = 14, FEATHER_WAVES = 6, FEATHER_WARN = 24, FEATHER_WAIT = 700;
 	public static final double FEATHER_RADIUS = 1.9D, FEATHER_FIELD = 14.0D;
+	/** The last feather is as big as a tower and falls on whoever it fights, SPEAR_WARN ticks after its mark. */
+	public static final int SPEAR_AT = FEATHER_FIRST + FEATHER_EVERY * FEATHER_WAVES + 4, SPEAR_WARN = 36;
+	public static final double SPEAR_RADIUS = 4.2D;
 
 	/** How high its heart is over its feet. */
 	public static final double HEART = 2.5D;
@@ -69,7 +72,7 @@ public final class LifeRules {
 		case SHIELD_BASH: return CLAP_END;
 		case LONG_CASTING: return RENEW_END;
 		case BEAM: return TIE_END;
-		case JUDGEMENT: return FEATHER_FIRST + FEATHER_EVERY * FEATHER_WAVES + 20;
+		case JUDGEMENT: return SPEAR_AT + SPEAR_WARN + 16;
 		default: return -1;
 		}
 	}
@@ -135,6 +138,19 @@ public final class LifeRules {
 		case EARTH: return 2;
 		default: return 1;
 		}
+	}
+
+	/** The note of each beat of its rebirth, in semitones, up a scale without half steps. */
+	public static int note(int beat){
+		int[] scale = {0, 2, 4, 7, 9};
+		return -9 + 12 * (beat / scale.length) + scale[beat % scale.length];
+	}
+
+	/** Where someone was and how far they went each tick, x, z, x, z, after another tick. A leap of a teleport is not a step. */
+	public static double[] step(double[] before, double x, double z){
+		double dx = x - before[0], dz = z - before[1];
+		if (dx * dx + dz * dz > 4.0D) dx = dz = 0;
+		return new double[]{x, z, before[2] * 0.6D + dx * 0.4D, before[3] * 0.6D + dz * 0.4D};
 	}
 
 	// ---------------------------------------------------------------- places

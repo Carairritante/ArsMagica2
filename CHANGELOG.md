@@ -10,6 +10,69 @@
 - **Sons**: aviso antes do estouro do Furacão, das lâminas da tempestade e do anel de vento, com as gravações que ele já tinha. O som do mergulho agora termina junto com a queda.
 - Vida, orbes e o dano dos golpes antigos não mudam.
 
+## CR-47 — 29/12/2026 (Armadura do Arquimago: efeitos e sons novos)
+
+- **Domínio do Arquimago**: a noite agora sobe do chão e se fecha em uma cúpula de estrelas, com quatro constelações, uma para cada pedra, que brilham quando ela golpeia. No fim o céu quebra como vidro. De fora, a cúpula fica quase transparente. Se o mago morre, o Domínio dele se fecha.
+- **Golpes do Domínio**: cada pedra tem o seu. O fogo cai e explode, cristais saem do chão, a água sobe em espiral e o fim abre um buraco negro.
+- **Magia Suprema**: as quatro luzes são puxadas para o mago e estouram em uma coluna com quatro fitas coloridas. Enquanto dura, as fitas correm em volta dele e as pedras deixam rastro.
+- **Pedras**: cada magia lança uma luz da mão até a pedra, que se acende. Vestir a última peça abre um círculo no chão, e um golpe recebido acende um escudo do lado de onde veio.
+- **16 sons próprios** (`archmage.*`, 365 KB), feitos de gravações CC0 por `tools/guardians/archmage_sounds.py`. Antes a armadura usava os sons dos Guardiões. Cada pedra é uma nota, e a Magia Suprema é o acorde inteiro.
+- Em primeira pessoa os clarões são mais fracos. Os números da armadura não mudam. Os golpes de terra do Domínio não mostram mais, junto, o efeito e o som do soco da armadura da Terra.
+
+## CR-47 — 29/12/2026 (Guardião da Vida: revisão)
+
+- **Mira corrigida**: as sementes e as penas agora caem à frente de quem anda. No servidor a velocidade do jogador era lida sempre como zero, então bastava andar para nunca ser atingido.
+- **Penas do Serafim** terminam com uma pena do tamanho de uma torre, que cai sobre quem ele enfrenta (14 de dano, círculo de 4,2 blocos, 1,8 segundo de aviso).
+- **Visual**: asas de luz se fecham no Abraço, o coração fica exposto enquanto ele está atordoado, com um anel que mostra o tempo que resta, flores abrem na chegada, um casulo de pétalas envolve a segunda fase e pétalas caem na morte. Os corações correm presos ao Fio do Destino e as asas não atravessam mais o chão.
+- **Sons**: chamado dos filhos, batida das asas, gole do fio, notas que sobem a cada pulso da cura e queda da pena gigante. O som do golpe das sementes e da invocação sai na hora, sem atraso.
+- Magia sagrada continua curando o Guardião, e agora isso aparece e tem som.
+
+## CR-47 — 29/12/2026 (Revisão da luta contra o Orathion)
+
+- **Golpes com peso**: punhos, planetas, Mão do Colosso, Passagem e a espada gigante do Arsenal empurram o ar, levantam poeira e lançam pedaços do chão. O braço que desce arrasta o ar atrás dele.
+- **Varredura**: a palma desce, raspa o disco com faíscas e deixa cinco sulcos quentes. A faixa vermelha agora fica até a mão passar; antes sumia antes do golpe.
+- **Passagem Arcana**: o disco se rasga em um buraco com luz e rachaduras, e a mão sai de dentro dele.
+- **Ponto Final** nasce maior, com um redemoinho de luz em volta e blocos da arena sendo puxados (só na imagem, o chão não quebra).
+- **Leis**: cada uma carimba um selo próprio na frente dele, que fica fraco enquanto a Lei vale e some quando a runa quebra.
+- **Tela mais limpa**: nomes de ataques e de Guardiões aparecem pequenos embaixo da barra dele, sem tapar o chão. O clarão que inverte a tela tem 4 segundos de descanso, e os cortes em série escurecem bem menos.
+- **Mira**: do segundo punho em diante, nos cortes seguintes e em um a cada quatro planetas, ele mira para onde o jogador está correndo (no máximo 9 blocos à frente). O aviso no chão continua com o mesmo tempo e dá para sair mudando de direção. Dano igual.
+- **24 sons próprios da luta**, feitos com gravações de domínio público: antes ela reaproveitava os sons das cenas. Receitas em `tools/guardians/orathion_fight_sounds.py`.
+
+## CR-47 — 29/12/2026 (Guardião da Natureza revisado)
+
+- **Mira que antecipa**: as raízes, a Foice Bumerangue e a saída de baixo da terra miram para onde o jogador está correndo. Antes a conta dava sempre zero. O dano não mudou.
+- **Avisos no chão** também nas ceifadas: um arco vermelho mostra o alcance antes de cada corte.
+- **Inverno**: a Árvore do Fim do Mundo é branca, com neve e pingentes de gelo, e as raízes deixam espinhos de gelo; a Foice dos Mil Invernos deixa um corte azul alto; na Última Colheita, a lua cai sobre as faixas marcadas.
+- **Outros efeitos**: o escudo pega fogo de verdade, e mais quanto menos falta para quebrar; o redemoinho ficou mais alto; no outono as folhas ficam no chão da arena.
+- **Sons novos** para a virada de cada estação, a árvore que nasce, golpeia e cai, a foice gigante, a passagem por baixo da terra e a voz dele no inverno.
+
+## CR-47 — 29/12/2026 (Revisão do Guardião do Relâmpago)
+
+- **Mira corrigida**: as lanças e o Passo Relâmpago deviam antecipar para onde o jogador corre, mas o servidor sempre lia velocidade zero e acertava só onde ele estava. Agora uma em cada duas antecipa de verdade.
+- **Preparo visível**: a lança aparece na mão dele antes de voar, o Pulso Sináptico junta uma esfera violeta, as runas são desenhadas no ar e o Para-raios marca quem vai ser pego.
+- **Runas ligadas**: uma que dispara acende as outras, uma a uma, com aviso (6 de dano cada; a pisada continua com 10). Na segunda fase o Pulso Sináptico vem duas vezes seguidas. O dano dos outros golpes não mudou.
+- **Efeitos**: rastro queimando no Passo Relâmpago, gaiola de corrente no Para-raios, lança do Juízo maior e fora da nuvem, tambores que estouram no lugar certo, fumaça e faíscas enquanto está em curto. A tela pisca menos nos golpes em sequência.
+- **Sons**: a Descarga Estática e os outros preparos agora terminam junto com o golpe. Cinco sons novos: fôlego entre as descargas, corrente do Para-raios, arremesso, desenho das runas e estalos do curto. A voz dele não passa mais por cima dos golpes, e Refletir não toca o tambor duas vezes.
+- Testado em um jogo pequeno, com um jogador, em vídeo, e nos testes automáticos. Não testado: servidor dedicado, dois jogadores, o pacote completo, placa de vídeo real, e ninguém ouviu os sons de ouvido.
+
+## CR-47 — 29/12/2026 (Revisão do Guardião da Água)
+
+- **Água nova**: tons lisos em vez de manchas quadradas. O respingo vira uma coroa que se abre em dedos e gotas, o gêiser jorra e cai em volta como uma fonte, e o redemoinho tem corpo.
+- **Avisos mais claros**: as gotas das agulhas se formam atrás dele, esticam e brilham antes de sair. A segunda fase tem cena própria, com um poço escuro e tentáculos, no lugar das pedras da Terra.
+- **Dragão das Profundezas** refeito e maior: focinho, dentes, chifres, juba, bigodes, barriga clara e patas. Ele nasce das mãos do Guardião. O dano e o alcance não mudam.
+- **Clones falsos** agora também lançam as Lâminas da Maré Lunar junto com ele (4 de dano cada; a dele continua 8).
+- **Mira corrigida**: as agulhas alternadas e os gêiseres da inundação deviam mirar onde o jogador vai estar, mas sempre miravam onde ele estava. Agora correr em linha reta não basta.
+- **Seis sons novos**, no tempo de cada golpe: preparar as agulhas, separar os clones, chamar os golpes grandes, a risada de quem enganou você, o corpo do dragão e a correnteza da inundação, que antes ficava muda depois de 6 segundos.
+- A superfície da inundação não atravessa mais a visão do jogador.
+
+## CR-47 — 29/12/2026 (Revisão do Guardião do Inverno)
+
+- **Mira**: os punhos, os Punhos do Titã e a Chuva de Estalactites agora miram para onde o jogador está correndo. Quem só corre em linha reta é pego; mudar de direção escapa. O dano não mudou.
+- **Sons próprios** para o que antes reaproveitava outros sons mais graves: as duas transformações, Era Glacial, Queda da Lua (formar, cair e quebrar), Punhos do Titã, Chuva de Estalactites, o golpe de braços e a corrente do punho. Quebrar a Lua ou o Zero Absoluto corta o som deles na hora, e a voz do Guardião não fala mais por cima dos golpes.
+- **Efeitos novos**: frio juntando nas mãos e rastro de luz antes dos golpes, círculo de aviso no golpe de braços, blocos de gelo e coluna de luz na terceira fase, portal no céu para cada punho gigante, sombra e onda de neve na queda da Lua. Amolecido, ele solta vapor e pinga.
+- Menos clarões seguidos: na Era Glacial e nos Punhos do Titã só alguns impactos piscam a tela.
+- Testado no cliente de teste (golpes, respostas mágicas, terreno voltando). Não testado: servidor dedicado, segundo jogador, pacote completo e os sons ouvidos por alguém.
+
 ## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
 
 - **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
@@ -261,7 +324,6 @@
 - Uma chama ao lado da barra rápida mostra o calor; a brasa embaixo dela, e a joia da testa, apagam enquanto a fênix descansa. Com o elmo a visão dentro da lava é mais clara e o fogo não cobre a tela.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano com e sem elmo, lava, resposta, força por calor, sopro frio, quente e azul, lobo domado, morte com renascimento e a segunda morte dentro do intervalo, desenho no corpo, no inventário, na mão e no chão. Testes novos para as regras e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
-
 
 ## CR-47 — 25/12/2026 (Armadura da Terra em estilo anime)
 
@@ -883,7 +945,6 @@
   validadas em18/11, sem perder o Tornado e seus efeitos visuais.
 - Nome CR44 preservado; identificar esta compilação pelo SHA-256 da entrega.
 
-
 ### True Soulbound anti-dupe contra mobs ladrões — CR44 — 2026-11-18
 
 - `TrueSoulboundHandler`: adicionada purga genérica (cacheada por classe) de itens
@@ -917,7 +978,6 @@
   jogadores simulados, criação/remoção de manequins, pedidos repetidos, recuperação
   após os intervalos e buscas pela fila com cobrança exata de mana.
 - Nome CR44 mantido. Índice de 8.192 locais e demais mods não alterados.
-
 
 ### Apresentação dos instrumentos — CR44 — 2026-11-17
 
@@ -1096,7 +1156,6 @@
 - Todas as 1.660 imagens PNG da CR26 recebida foram preservadas byte a byte.
 - Nova regressão descartável de VFX com oito conjuradores e cinco arquétipos,
   mantendo os testes do livro e do servidor. Nenhuma alteração no Playground.
-
 
 ## 1.6.11-LE-CR26 — 2026-11-09 — local, não publicada
 

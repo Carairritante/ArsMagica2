@@ -33,6 +33,8 @@ public final class ArchmageBody extends ModelBiped {
 	/** Of each piece: the phoenix, the earth, the tide, the end. */
 	static final float[][] TINTS = {{1.00F, 0.40F, 0.10F}, {0.36F, 1.00F, 0.44F}, {0.22F, 0.66F, 1.00F}, {0.78F, 0.32F, 1.00F}};
 	static final float[] STARLIGHT = {1.00F, 0.86F, 0.52F};
+	/** Where the stone of each piece floats behind the shoulders, in degrees from his left. */
+	static final double[] FAN = {58, 122, 14, 166};
 	/** Of each piece, helmet first: the bones that follow a limb. The other bones hang from them. */
 	private static final String[][] LIMBS = {{"head"}, {"body", "armL", "armR"}, {"waist", "legL", "legR"}, {"bootL", "bootR"}};
 	private static final ResourceLocation SKIN = new ResourceLocation("arsmagica2", "textures/guardian/archmage_armor.png"),
@@ -143,7 +145,7 @@ public final class ArchmageBody extends ModelBiped {
 			for (int i = 0; i < count; i++){
 				GuardianModel.Box box = model.boxes.get(i);
 				if (at[i] == null || box.material < GuardianModel.CRYSTAL) continue;
-				double on = lit(box, state, time, supreme), white = 0.10D + 0.30D * supreme;
+				double on = lit(box, state, time, supreme), white = 0.10D + 0.30D * supreme + 0.6D * state.flare(Math.max(0, box.plate) & 3);
 				float[] c = TINTS[Math.max(0, box.plate)];
 				GuardianModel.sides(t, at[i], box, 0, true, on * (c[0] + (1 - c[0]) * white), on * (c[1] + (1 - c[1]) * white), on * (c[2] + (1 - c[2]) * white), 1);
 			}
@@ -256,7 +258,7 @@ public final class ArchmageBody extends ModelBiped {
 
 	/** Where the stone of a piece floats: a fan behind the shoulders, or a wheel that turns while his magic is supreme. */
 	private static double[] stone(int which, double time, double supreme, boolean full){
-		double a = Math.toRadians(new double[]{58, 122, 14, 166}[which]), wheel = time * 0.16D + which * Math.PI / 2, r = 13.5D + 1.0D * supreme;
+		double a = Math.toRadians(FAN[which]), wheel = time * 0.16D + which * Math.PI / 2, r = 13.5D + 1.0D * supreme;
 		// the whole set turns as a wheel; a single stone only rises and sinks
 		double x = GuardianShapes.lerp(Math.cos(a), Math.cos(wheel), supreme) * r, y = GuardianShapes.lerp(Math.sin(a) * 0.95D, Math.sin(wheel), supreme) * r;
 		double[] m = GuardianShapes.at(x, 21.5D + y + 0.8D * Math.sin(time * 0.08D + which * 1.7D), -9.5D - (full ? 0 : 0.5D));
@@ -269,7 +271,8 @@ public final class ArchmageBody extends ModelBiped {
 	private static double lit(GuardianModel.Box box, ArchmageAura.State state, double time, double supreme){
 		boolean floats = model.bones.get(box.bone).parent < 0 && box.bone >= model.bone("orb0");
 		double beat = 0.88D + 0.12D * Math.sin(time * 0.14D + Math.max(0, box.plate));
-		return floats && !state.lit(box.plate) && supreme <= 0 ? 0.62D * beat : beat;
+		// a lit one is far brighter than one that waits
+		return floats && !state.lit(box.plate) && supreme <= 0 ? 0.50D * beat : beat;
 	}
 
 	/** Light around the stones, the circle behind his back, and flames in four colours while his magic is supreme. */
@@ -316,31 +319,53 @@ public final class ArchmageBody extends ModelBiped {
 			double most = Math.max(box.hx, Math.max(box.hy, box.hz));
 			// the wings at the ankles and the soles have no star
 			if (box.hy > 2.0D && box.hx < 0.5D || box.hy < 0.3D) continue;
-			double on = lit(box, state, time, supreme), size = (box.hx == 1.0D && box.hy == 1.4D ? 5.5D : 2.4D + 1.2D * most) * (0.75D + 0.35D * on + 0.35D * supreme);
+			double on = lit(box, state, time, supreme), size = (box.hx == 1.0D && box.hy == 1.4D ? 5.5D : 2.4D + 1.2D * most) * (0.75D + 0.35D * on + 0.35D * supreme + 0.8D * state.flare(box.plate & 3));
 			double[] p = {at[i][3] - eye[0], at[i][7] - eye[1], at[i][11] - eye[2]}, n = GuardianShapes.unit(p);
 			GuardianDraw.colour(t, TINTS[box.plate], 0.15D, 0.8D * on * on);
 			GuardianDraw.sprite(t, view, p[0] - n[0] * 1.6D, p[1] - n[1] * 1.6D, p[2] - n[2] * 1.6D, size, 0);
 		}
 		t.draw();
+		if (supreme > 0) wheel(t, eye, time, supreme);
 		if (supreme > 0 && slot == 1) flames(t, eye, view, supreme);
 	}
 
-	/** Tongues of flame all around him, one colour of each stone, twelve drawings a second. */
+	/** What the stone of this piece leaves behind as it turns. */
+	private void wheel(Tessellator t, double[] eye, double time, double supreme){
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		double[][] s = new double[13][];
+		double r = 13.5D + supreme;
+		for (int i = 0; i < s.length; i++){
+			double back = i / (s.length - 1.0D), a = time * 0.16D + slot * Math.PI / 2 - 1.35D * back;
+			s[i] = new double[]{Math.cos(a) * r - eye[0], 21.5D + Math.sin(a) * r - eye[1], -9.5D - eye[2], 2.3D * (1 - back), 1 - back};
+		}
+		t.startDrawingQuads();
+		ArchmageLight.ribbon(t, s, TINTS[slot], 0.1D, 0.8D * supreme);
+		for (double[] p : s) p[3] *= 0.35D;
+		ArchmageLight.ribbon(t, s, TINTS[slot], 0.8D, 0.9D * supreme);
+		t.draw();
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	/** Tongues of flame all around him, one colour of each stone, that climb and go out at their tips. */
 	private static void flames(Tessellator t, double[] eye, double[][] view, double supreme){
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
-		long frame = (long)Math.floor(GuardianDraw.now() * 12.0D);
-		double[] up = {0, 1, 0}, right = GuardianShapes.unit(new double[]{view[0][0], 0, view[0][2]}), away = GuardianShapes.unit(new double[]{-eye[0], 0, -eye[2]});
-		int n = AMCore.config.LowGFX() ? 9 : 17;
-		for (int layer = 0; layer < 2; layer++){
-			t.startDrawingQuads();
-			for (int i = 0; i < n; i++){
-				double k = i / (n - 1.0D) * 2 - 1, r1 = GuardianShapes.hash(frame, i, layer), side = k * 13, foot = 1 + 17 * Math.sqrt(Math.max(0, 1 - k * k)) * GuardianShapes.hash(9, i, 1);
-				double tall = (12 + 15 * r1) * (1.15D - 0.5D * Math.abs(k)) * (layer == 0 ? 1.0D : 0.6D) * supreme;
-				GuardianDraw.colour(t, TINTS[(i + (int)(frame / 6)) & 3], layer == 0 ? 0 : 0.55D, (layer == 0 ? 0.34D : 0.40D) * supreme);
-				GuardianDraw.flame(t, new double[]{right[0] * side + away[0] * 5 - eye[0], foot - eye[1], right[2] * side + away[2] * 5 - eye[2]}, right, up, layer == 0 ? 3.2D : 1.7D, tall, (GuardianShapes.hash(frame / 2, i, layer + 5) - 0.5D) * 8 + k * 4);
-			}
-			t.draw();
+		double now = GuardianDraw.now();
+		double[] right = GuardianShapes.unit(new double[]{view[0][0], 0, view[0][2]}), away = GuardianShapes.unit(new double[]{-eye[0], 0, -eye[2]});
+		int n = AMCore.config.LowGFX() ? 9 : 19;
+		t.startDrawingQuads();
+		for (int i = 0; i < n; i++){
+			// each has its own short life, and is another flame in the next
+			double beat = now * (1.5D + 0.7D * GuardianShapes.hash(7, i, 1)) + GuardianShapes.hash(7, i, 2), k = beat - Math.floor(beat);
+			long turn = (long)Math.floor(beat);
+			double side = (i / (n - 1.0D) * 2 - 1) * 16 + 2 * GuardianShapes.hash(turn, i, 3), far = Math.min(1, Math.abs(side) / 18);
+			double foot = 12 * (1 - far) * GuardianShapes.hash(turn, i, 4) + 9 * k, tall = (26 + 18 * GuardianShapes.hash(turn, i, 5)) * (1.15D - 0.45D * far) * GuardianShapes.easeOut(k * 2.5D) * (1 - 0.45D * k) * supreme;
+			double on = Math.sin(Math.PI * k) * supreme, bend = 5 * Math.sin(now * 5 + i * 1.9D) + side * 0.12D;
+			double[] at = {right[0] * side + away[0] * 3 - eye[0], foot - eye[1], right[2] * side + away[2] * 3 - eye[2]};
+			float[] tint = TINTS[(int)(turn + i) & 3];
+			ArchmageLight.flame(t, at, right, 5.0D, tall, bend, tint, 0, 0.85D * on);
+			ArchmageLight.flame(t, at, right, 2.0D, tall * 0.7D, bend * 0.5D, tint, 0.5D, 0.75D * on);
 		}
+		t.draw();
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 

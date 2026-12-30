@@ -30,7 +30,10 @@ public class SoundListTest {
 
 	/** The game plays two channels from everywhere at once: what his body and his place do must have one, what the scenes and the loops play two. */
 	@Test public void orathionIsHeardFromWhereHeIs() throws Exception {
-		Set<String> placed = new TreeSet<String>(Arrays.asList("idle", "hurt", "helm", "arm", "cast", "point", "fist", "planet", "fall", "arena", "far"));
+		Set<String> placed = new TreeSet<String>(Arrays.asList("idle", "hurt", "helm", "arm", "cast", "point", "fist", "planet", "fall", "arena", "far",
+				// what his hands do on the disc in the fight; its spells and Laws are heard from everywhere
+				"fight/crush", "fight/echo_gone", "fight/fallen", "fight/fist_fall", "fight/fist_hit", "fight/gaze_end", "fight/passage_burst", "fight/passage_open",
+				"fight/planet_fall", "fight/planet_land", "fight/risen", "fight/sweep"));
 		File folder = new File(ROOT, "sounds/orathion");
 		Set<String> clips = new TreeSet<String>();
 		collect(folder, "", clips);
@@ -41,6 +44,25 @@ public class SoundListTest {
 			String name = clip.replaceAll("\\d$", "");
 			// 28 bytes of the first ogg page, then 1, "vorbis", four bytes of version and the channels
 			assertEquals(name, placed.contains(name) ? 1 : 2, head[39]);
+		}
+	}
+
+	/** What the Archmage's armour plays by name is there, and it is heard from where he stands. */
+	@Test public void theArchmageHasHisSounds() throws Exception {
+		Set<String> played = new TreeSet<String>(), clips = new TreeSet<String>();
+		for (String place : new String[]{"armor/archmage/ArchmagePower", "client/guardian/ArchmageAura"}){
+			String code = new String(java.nio.file.Files.readAllBytes(new File("src/main/java/am2/" + place + ".java").toPath()), "UTF-8");
+			java.util.regex.Matcher name = java.util.regex.Pattern.compile("archmage\\.(\\w+)\"").matcher(code);
+			while (name.find()) if (!name.group(1).equals("stone")) played.add(name.group(1));
+		}
+		played.addAll(Arrays.asList("stone1", "stone2", "stone3", "fire", "earth", "tide", "end"));
+		File folder = new File(ROOT, "sounds/archmage");
+		collect(folder, "", clips);
+		assertEquals(clips, played);
+		for (String clip : clips){
+			byte[] head = new byte[64];
+			try (FileInputStream in = new FileInputStream(new File(folder, clip + ".ogg"))){ assertEquals(64, in.read(head)); }
+			assertEquals(clip, 1, head[39]);
 		}
 	}
 

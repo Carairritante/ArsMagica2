@@ -10,11 +10,11 @@ public final class OrathionShow {
 	public static final int FIRST = -100, LAST = -80;
 	/** x, y, z, radius, ticks: get out of here */
 	public static final int AIM = -100;
-	/** x, y, z, power, how far the ring runs (0 for none) */
+	/** x, y, z, power, how far the ring runs (0 for none), how far its weight is seen (0 for none) */
 	public static final int IMPACT = -99;
 	/** x, y, z where it lands, radius, ticks, kind */
 	public static final int PLANET = -98;
-	/** x, y, z of the middle, direction x, z, half length, half width, ticks */
+	/** x, y, z of the middle, direction x, z, half length, half width, ticks, ticks that it stays after them */
 	public static final int LINE = -97;
 	/** x, y, z where he is looking, 0 while it only warns; sent again and again */
 	public static final int GAZE = -96;

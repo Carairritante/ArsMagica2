@@ -28,7 +28,7 @@ public final class LifeShow {
 	public static final int TIE = 14;
 	/** x, y, z: it let go */
 	public static final int TIE_END = 16;
-	/** x, y, z, ticks */
+	/** x, y, z, ticks, 1 when it is the great one */
 	public static final int FEATHER = 18;
 	/** x, y, z, how much of a blow it was worth */
 	public static final int WOUND = 19;
@@ -36,6 +36,10 @@ public final class LifeShow {
 	public static final int CALL = 20;
 	/** x, y, z: a seed came back */
 	public static final int RETURNED = 21;
+	/** x, y, z: its own element fed it */
+	public static final int FED = 22;
+	/** x, y, z, id of whoever it drinks from */
+	public static final int DRINK = 23;
 
 	private LifeShow(){}
 

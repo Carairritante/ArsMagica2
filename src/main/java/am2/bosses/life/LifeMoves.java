@@ -28,9 +28,11 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The Life Guardian's moves on the server: who is hurt, when and where. The times are in LifeRules. */
@@ -39,7 +41,7 @@ public final class LifeMoves {
 	private static final class Falling {
 		double x, y, z;
 		int left;
-		boolean seed;
+		boolean seed, spear;
 	}
 
 	private static final class Beat {
@@ -59,6 +61,9 @@ public final class LifeMoves {
 	private final List<Beat> beats = new ArrayList<Beat>();
 	private final List<Soul> souls = new ArrayList<Soul>();
 	private EntityLivingBase target, tied;
+	/** Where each player was, x and z, and how far they go in a tick. */
+	private final Map<Integer, double[]> steps = new HashMap<Integer, double[]>();
+	private int fed;
 	private int summonWait, renewWait = 100, tieWait = 60, featherWait, cut, cutAgain, passed, wounds;
 	private double[] sky;
 	private double turn;
@@ -103,6 +108,8 @@ public final class LifeMoves {
 		if (featherWait > 0) featherWait--;
 		if (cutAgain > 0) cutAgain--;
 		if (passed > 0) passed--;
+		if (fed > 0) fed--;
+		steps();
 		if (cut > 0 && --cut == 0 || boss.ticksExisted % 20 == 0) threads();
 		children();
 		souls();
@@ -125,6 +132,30 @@ public final class LifeMoves {
 		}
 		int length = LifeRules.length(boss.getCurrentAction(), boss.isEnraged());
 		if (length > 0 && tick >= length) boss.finish();
+	}
+
+	/** The server moves players when it hears from them, not in its own ticks, so it has to be measured where they go. */
+	private void steps(){
+		for (Object o : boss.worldObj.playerEntities){
+			EntityPlayer e = (EntityPlayer)o;
+			if (boss.getDistanceSqToEntity(e) > 48 * 48){
+				steps.remove(e.getEntityId());
+				continue;
+			}
+			double[] s = steps.get(e.getEntityId());
+			if (s == null) steps.put(e.getEntityId(), new double[]{e.posX, e.posZ, 0, 0});
+			else {
+				double[] next = LifeRules.step(s, e.posX, e.posZ);
+				System.arraycopy(next, 0, s, 0, 4);
+			}
+		}
+	}
+
+	/** Where someone will be some ticks from now, x and z, if they go on as they are. */
+	private double[] ahead(EntityLivingBase e, double ticks){
+		double[] s = e instanceof EntityPlayer ? steps.get(e.getEntityId()) : null;
+		double x = s == null ? e.posX - e.lastTickPosX : s[2], z = s == null ? e.posZ - e.lastTickPosZ : s[3];
+		return new double[]{e.posX + x * ticks, e.posZ + z * ticks};
 	}
 
 	private boolean there(EntityLivingBase e){
@@ -164,7 +195,8 @@ public final class LifeMoves {
 			falling.clear();
 			beats.clear();
 			show(LifeShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
-			sound("gather", 4.0F, 1.0F);
+			// what swells in it ends when it hatches
+			sound("gather", 4.0F, 1.18F);
 		}
 		if (tick == LifeRules.ENRAGE_BURST){
 			show(LifeShow.ENRAGED, boss.posX, boss.posY, boss.posZ);
@@ -177,7 +209,7 @@ public final class LifeMoves {
 	// ---------------------------------------------------------------- its children, and the threads that tie them to it
 
 	private void summon(int tick){
-		if (tick == 2) sound("gather", 2.5F, 1.5F);
+		if (tick == 2) sound("call", 3.0F, 1.0F);
 		if (tick != LifeRules.SUMMON_AT) return;
 		sound("summon", 4.0F, 1.0F);
 		int count = LifeRules.children(boss.isEnraged());
@@ -265,6 +297,14 @@ public final class LifeMoves {
 		return cut <= 0 && !children.isEmpty();
 	}
 
+	/** Its own element heals it, and it lets one see that. */
+	public void feed(){
+		if (fed > 0) return;
+		fed = 8;
+		show(LifeShow.FED, boss.posX, boss.posY, boss.posZ);
+		sound("grow", 2.5F, 1.3F);
+	}
+
 	/** A blow that one of its children takes for it, as strong as it was. */
 	public void pass(DamageSource source, float amount){
 		if (source.getEntity() instanceof EntityLivingBase) for (EntityLiving e : children) e.setAttackTarget((EntityLivingBase)source.getEntity());
@@ -325,10 +365,11 @@ public final class LifeMoves {
 		if (since < 0 || since % LifeRules.SEED_EVERY != 0 || since / LifeRules.SEED_EVERY >= LifeRules.seeds(boss.isEnraged()) || target == null) return;
 		int i = since / LifeRules.SEED_EVERY;
 		// one where it stands, one where it is going, one anywhere near
-		double lead = i % 3 == 1 ? LifeRules.SEED_FLY * 0.8D : 0, off = i % 3 == 2 ? 3.5D : 0, a = boss.getRNG().nextDouble() * Math.PI * 2.0D;
+		double[] to = ahead(target, i % 3 == 1 ? LifeRules.SEED_FLY * 0.8D : 0);
+		double off = i % 3 == 2 ? 3.5D : 0, a = boss.getRNG().nextDouble() * Math.PI * 2.0D;
 		Falling f = new Falling();
-		f.x = target.posX + (target.posX - target.lastTickPosX) * lead + Math.cos(a) * off;
-		f.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead + Math.sin(a) * off;
+		f.x = to[0] + Math.cos(a) * off;
+		f.z = to[1] + Math.sin(a) * off;
 		f.y = ground(f.x, target.posY, f.z);
 		f.left = LifeRules.SEED_FLY;
 		f.seed = true;
@@ -345,25 +386,33 @@ public final class LifeMoves {
 			show(LifeShow.FEATHERS, sky[0], sky[1], sky[2]);
 			sound("gather", 4.0F, 0.85F);
 		}
+		if (tick == LifeRules.SPEAR_AT && target != null){
+			double[] to = ahead(target, 8);
+			Falling f = feather(to[0], target.posY, to[1], LifeRules.SPEAR_WARN, true);
+			// what falls in it strikes when the feather does
+			boss.worldObj.playSoundEffect(f.x, f.y, f.z, "arsmagica2:guardian.life.plunge", 5.0F, 1.0F);
+		}
 		int since = tick - LifeRules.FEATHER_FIRST;
 		if (sky == null || since < 0 || since % LifeRules.FEATHER_EVERY != 0 || since / LifeRules.FEATHER_EVERY >= LifeRules.FEATHER_WAVES) return;
 		int wave = since / LifeRules.FEATHER_EVERY;
 		sound("feather", 3.0F, 0.9F + 0.04F * wave);
-		for (double[] p : LifeRules.wave(wave, turn)) feather(sky[0] + p[0], sky[1], sky[2] + p[1]);
+		for (double[] p : LifeRules.wave(wave, turn)) feather(sky[0] + p[0], sky[1], sky[2] + p[1], LifeRules.FEATHER_WARN, false);
 		for (EntityLivingBase e : near(sky[0], sky[1], sky[2], BossArena.RADIUS, 12.0D)) if (e instanceof EntityPlayer && !((EntityPlayer)e).capabilities.isCreativeMode){
-			double lead = wave % 2 == 0 ? 0 : 12;
-			feather(e.posX + (e.posX - e.lastTickPosX) * lead, e.posY, e.posZ + (e.posZ - e.lastTickPosZ) * lead);
+			double[] to = ahead(e, wave % 2 == 0 ? 0 : 12);
+			feather(to[0], e.posY, to[1], LifeRules.FEATHER_WARN, false);
 		}
 	}
 
-	private void feather(double x, double y, double z){
+	private Falling feather(double x, double y, double z, int warn, boolean spear){
 		Falling f = new Falling();
 		f.x = x;
 		f.z = z;
 		f.y = ground(x, y, z);
-		f.left = LifeRules.FEATHER_WARN;
+		f.left = warn;
+		f.spear = spear;
 		falling.add(f);
-		show(LifeShow.FEATHER, f.x, f.y, f.z, LifeRules.FEATHER_WARN);
+		show(LifeShow.FEATHER, f.x, f.y, f.z, warn, spear ? 1 : 0);
+		return f;
 	}
 
 	private void falling(){
@@ -372,9 +421,11 @@ public final class LifeMoves {
 			Falling f = it.next();
 			if (--f.left > 0) continue;
 			it.remove();
-			if (f.seed || sounds++ < 3) boss.worldObj.playSoundEffect(f.x, f.y, f.z, "arsmagica2:guardian.life." + (f.seed ? "bloom" : "strike"), 2.0F, 0.9F + 0.2F * boss.getRNG().nextFloat());
-			for (EntityLivingBase e : near(f.x, f.y, f.z, f.seed ? LifeRules.SEED_RADIUS : LifeRules.FEATHER_RADIUS, 3.5D)){
-				if (!f.seed){
+			if (f.seed || !f.spear && sounds++ < 3) boss.worldObj.playSoundEffect(f.x, f.y, f.z, "arsmagica2:guardian.life." + (f.seed ? "bloom" : "strike"), 2.0F, 0.9F + 0.2F * boss.getRNG().nextFloat());
+			for (EntityLivingBase e : near(f.x, f.y, f.z, f.seed ? LifeRules.SEED_RADIUS : f.spear ? LifeRules.SPEAR_RADIUS : LifeRules.FEATHER_RADIUS, f.spear ? 6.0D : 3.5D)){
+				if (f.spear){
+					if (attack(e, 14)) push(e, f.x, f.z, 1.2D, 0.7D);
+				}else if (!f.seed){
 					if (attack(e, 10)) push(e, f.x, f.z, 0.3D, 0.35D);
 				}else if (e.isPotionActive(BuffList.spellReflect.id)){
 					// a seed sent back finds its heart, whoever is tied to it
@@ -430,7 +481,7 @@ public final class LifeMoves {
 		if (tick == 2) sound("sweep", 2.5F, 0.8F);
 		if (tick != LifeRules.CLAP_AT) return;
 		show(LifeShow.CLAP, boss.posX, boss.posY, boss.posZ);
-		sound("sweep", 4.0F, 1.1F);
+		sound("clap", 4.0F, 1.0F);
 		for (EntityLivingBase e : near(boss.posX, boss.posY, boss.posZ, LifeRules.CLAP_REACH, 5.0D)) if (attack(e, 7)) push(e, boss.posX, boss.posZ, 1.7D, 0.75D);
 	}
 
@@ -442,8 +493,15 @@ public final class LifeMoves {
 			sound("renew", 4.0F, 1.0F);
 		}
 		int since = tick - LifeRules.RENEW_FROM;
-		if (since >= 0 && tick <= LifeRules.RENEW_TO && since % LifeRules.RENEW_EVERY == 0) boss.heal(LifeRules.RENEW_HEAL);
-		if (tick == LifeRules.RENEW_TO) show(LifeShow.RENEW_END, boss.posX, boss.posY, boss.posZ, 0);
+		if (since >= 0 && tick <= LifeRules.RENEW_TO && since % LifeRules.RENEW_EVERY == 0){
+			boss.heal(LifeRules.RENEW_HEAL);
+			// each beat a note higher: one hears how far it is, and it falls silent when it is stopped
+			sound("grow", 3.5F, (float)Math.pow(2, LifeRules.note(since / LifeRules.RENEW_EVERY) / 12.0D));
+		}
+		if (tick == LifeRules.RENEW_TO){
+			show(LifeShow.RENEW_END, boss.posX, boss.posY, boss.posZ, 0);
+			sound("reborn", 4.0F, 1.0F);
+		}
 	}
 
 	/** Its heart is out in the open: no thread keeps a blow from it. */
@@ -459,6 +517,7 @@ public final class LifeMoves {
 			show(LifeShow.WOUND, boss.posX, boss.posY, boss.posZ, wounds);
 			if (wounds < LifeRules.RENEW_BREAK) return;
 			show(LifeShow.RENEW_END, boss.posX, boss.posY, boss.posZ, 1);
+			sound("snap", 4.0F, 0.85F);
 			boss.stagger();
 		}else if (tied != null && ++wounds >= LifeRules.TIE_BREAK){
 			show(LifeShow.CUT, boss.posX, boss.posY, boss.posZ);
@@ -490,6 +549,8 @@ public final class LifeMoves {
 		}
 		if ((tick - LifeRules.TIE_AT) % LifeRules.TIE_EVERY == LifeRules.TIE_EVERY - 1 && tied.attackEntityFrom(DamageSources.causeEntityMagicDamage(boss), 3)){
 			boss.heal(3);
+			show(LifeShow.DRINK, boss.posX, boss.posY, boss.posZ, tied.getEntityId());
+			boss.worldObj.playSoundAtEntity(tied, "arsmagica2:guardian.life.drink", 1.6F, 0.94F + 0.12F * boss.getRNG().nextFloat());
 			// a blow throws one back, and that would break the thread by itself: this one pulls
 			double dx = boss.posX - tied.posX, dz = boss.posZ - tied.posZ, length = Math.max(1.0D, Math.hypot(dx, dz));
 			tied.motionX = dx / length * 0.18D;
@@ -506,7 +567,8 @@ public final class LifeMoves {
 	private void release(){
 		tied = null;
 		show(LifeShow.TIE_END, boss.posX, boss.posY, boss.posZ);
-		sound("snap", 2.5F, 1.3F);
+		// what cuts it has a sound of its own
+		if (boss.getCurrentAction() != BossActions.STAGGERED) sound("snap", 2.5F, 1.3F);
 	}
 
 	// ---------------------------------------------------------------- helpers

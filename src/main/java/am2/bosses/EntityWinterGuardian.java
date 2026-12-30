@@ -421,6 +421,8 @@ public class EntityWinterGuardian extends AM2Boss implements IArenaBoss{
 
 	@Override
 	protected String getLivingSound(){
+		// its moves have voices of their own, and the changes of its phases must not be talked over
+		if (currentAction != BossActions.IDLE || getHealth() <= 0) return null;
 		return "arsmagica2:mob.winterguardian.idle";
 	}
 
