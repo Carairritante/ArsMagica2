@@ -1,5 +1,12 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 30/12/2026 (conjuração sem círculos de runas nem chuva das Silver)
+
+- Nenhuma magia desenha mais os círculos de runas que se formavam ao redor do personagem enquanto ele canalizava, nem as faíscas que saíam deles.
+- Canalizar uma magia Silver não muda mais o céu nem derruba nada: saem a chuva de fogo, a nevasca, os meteoros, os raios, as nuvens e os sons que vinham com eles. Vale também para o Lightning Strike com três Lunar.
+- A magia lançada continua igual, com os próprios efeitos. Custo, dano e tempo de conjuração não mudam.
+- Vale para livro, pergaminho e cajado, na própria tela e na dos outros jogadores. Saíram os modelos, as imagens e o código que só isso usava.
+
 ## CR-47 — 30/12/2026 (Lightning Strike cai do céu; o raio por forma passa para o Lightning Damage)
 
 - **Lightning Strike** agora é sempre raio caindo do céu, e a forma só diz onde e como ele cai: onde o projétil (que voa como um raio com galhos) ou o beam acerta, em cada alvo da corrente, em cima da runa. A Zona, a Parede e a Onda têm uma nuvem de tempestade em cima, de onde os raios continuam caindo, e uma Área grande junta a sua por um instante. Quanto maior o raio da magia, como com vários Lunar, maior a tempestade. A nuvem fica bem no alto (uns 35 a 45 blocos) e lançamentos seguidos empilham: cada um tem a sua, em alturas diferentes, com todos os raios. Debaixo de teto baixo não há nuvem e os raios saem do teto. Os raios finos entre as descargas são só visuais.

@@ -45,15 +45,6 @@ Uma saída de sucesso indica que as verificações estruturais passaram. Não eq
 a um teste de desempenho ou a uma validação completa dentro do jogo. Veja o
 [registro de validação](../../docs/VALIDACAO-CR2.md).
 
-
-A regressão gráfica também verifica as onze paletas, a abertura do container da
-Mesa de Inscrição e o menu de teclas com categorias de tradução igual.
-`run_vfx_safety_probe.py --freecam-jar <jar>` acrescenta o ensaio opcional com
-Zergatul Freecam 2.3.1; `--playground-jar <jar>` troca apenas o addon na cópia
-descartável. Não execute o teste numa instância original. A classe de diagnóstico
-nunca deve ser incluída no JAR distribuído. A regressão dedicada também abre o
-container da Mesa de Inscrição sem bibliotecas gráficas.
-
 ## CR43 — Bússola Astral e AnimationAPI
 
 `VerifyAnimationInheritanceJar.java` impede métodos de IA herdados sem o

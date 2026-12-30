@@ -88,7 +88,7 @@ public class SpellScrollRenderer implements IItemRenderer{
 			scrollStack = ((ItemSpellBook)item.getItem()).GetActiveItemStack(item);
 		}
 
-		Affinity affinity = scrollStack != null ? am2.client.vfx.CastingCircleVFX.safeAffinity(scrollStack) : Affinity.NONE;
+		Affinity affinity = scrollStack != null ? safeAffinity(scrollStack) : Affinity.NONE;
 
 		if (item.getItem() instanceof ItemSpellBook){
 			renderSpellBook(type, item, scrollStack, affinity, data);
@@ -106,6 +106,25 @@ public class SpellScrollRenderer implements IItemRenderer{
 
 	public void renderEffect(Affinity affinity, boolean includeArm, Object... data){
 		renderEffectInternal(affinity, includeArm, false, data);
+	}
+
+	/** A malformed spell must never take down rendering. */
+	private static boolean safeDefinition(ItemStack spell) {
+		if (spell == null || !spell.hasTagCompound()) return false;
+		int stages = SpellUtils.instance.numStages(spell), groups = SpellUtils.instance.numShapeGroups(spell);
+		if (stages < 0 || stages > 64 || groups < 0 || groups > 32) return false;
+		for (int i = 0; i < stages; i++) {
+			if (spell.stackTagCompound.getIntArray("SpellModifierIDs_" + i).length > 256
+					|| spell.stackTagCompound.getIntArray("SpellComponentIDs_" + i).length > 256) return false;
+		}
+		for (int i = 0; i < groups; i++) if (SpellUtils.instance.getShapeGroupParts(spell, i).length > 256) return false;
+		return true;
+	}
+
+	private static Affinity safeAffinity(ItemStack spell) {
+		if (!safeDefinition(spell)) return Affinity.NONE;
+		try { return SpellUtils.instance.mainAffinityFor(spell); }
+		catch (RuntimeException invalidAffinity) { return Affinity.NONE; }
 	}
 
 	private void renderEffectInternal(Affinity affinity, boolean includeArm, boolean isBeamSpell, Object... data){
