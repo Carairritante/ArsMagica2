@@ -17,9 +17,13 @@ import numpy as np
 from scipy.signal import butter, sosfilt, sosfiltfilt
 from earshot import recipe
 from earshot.synth import master
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from pack_ogg import packed
 
 RATE = 48000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/arsmagica2/sounds')
+# name, quality, rate of the sounds that were measured to lose nothing one would hear in less; the others stay at 1 and 44100
+COMPACT = {l[0]: l[1:] for l in map(str.split, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'compact.txt')))}
 
 
 def S(sound, pitch=0, gain=0, at=0, **more):
@@ -100,8 +104,9 @@ def loud(x, lufs):
 
 
 def encode(x, path):
+    quality, rate = COMPACT.get(os.path.relpath(path, OUT)[:-4].replace(os.sep, '/'), ('1', '44100'))
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', str(x.shape[1]), '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-                    '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '1', path], input=x.astype('<f4').tobytes(), check=True)
+                    '-ar', rate, '-c:a', 'libvorbis', '-q:a', quality, path], input=x.astype('<f4').tobytes(), check=True)
 
 
 def around(x, loop):
@@ -141,6 +146,8 @@ def build(name, layers, lufs, seconds, space='room', over=.35, seed=0, fade=.35,
         if top <= .99: break
         x = x * .95 / top
         encode(x, path)
+    small = packed(open(path, 'rb').read())
+    open(path, 'wb').write(small)
     print(name, '%.2f s' % (len(x) / RATE), *meta['checks']['warnings'])
 
 
