@@ -123,4 +123,30 @@ public class LifeRulesTest {
 		assertEquals(2, LifeRules.harm(SpellElement.DARK));
 		for (SpellElement e : SpellElement.values()) assertTrue(LifeRules.harm(e) <= LifeRules.RENEW_BREAK);
 	}
+
+	@Test
+	public void theGreatFeatherComesAfterTheOthersAndCanBeOutrun(){
+		int last = LifeRules.FEATHER_FIRST + LifeRules.FEATHER_EVERY * (LifeRules.FEATHER_WAVES - 1);
+		assertTrue(LifeRules.SPEAR_AT > last);
+		assertTrue("walking is enough", LifeRules.SPEAR_RADIUS / LifeRules.SPEAR_WARN < 0.2D);
+		assertTrue(LifeRules.length(BossActions.JUDGEMENT, true) > LifeRules.SPEAR_AT + LifeRules.SPEAR_WARN);
+	}
+
+	@Test
+	public void aimFollowsAWalkButNotATeleport(){
+		double[] s = {0, 0, 0, 0};
+		for (int i = 1; i <= 20; i++) s = LifeRules.step(s, i * 0.2D, 0);
+		assertEquals(0.2D, s[2], 1.0E-3);
+		assertEquals(0, s[3], 0);
+		s = LifeRules.step(s, 500, 500);
+		assertTrue(Math.abs(s[2]) < 0.2D && s[3] == 0);
+		for (int i = 0; i < 20; i++) s = LifeRules.step(s, 500, 500);
+		assertEquals(0, s[2], 1.0E-3);
+	}
+
+	@Test
+	public void theRebirthSingsUpwards(){
+		assertEquals(-9, LifeRules.note(0));
+		for (int i = 1; i < 12; i++) assertTrue(LifeRules.note(i) > LifeRules.note(i - 1));
+	}
 }

@@ -90,6 +90,8 @@ public final class OrathionFight {
 	private final OrathionEchoes echoes = new OrathionEchoes(this);
 	private final List<Attack> attacks = new ArrayList<Attack>();
 	private final Map<UUID, Fallen> fallen = new HashMap<UUID, Fallen>();
+	/** Place in the last tick and smoothed step of each player: x, z, dx, dz. */
+	private final Map<UUID, double[]> strides = new HashMap<UUID, double[]>();
 	private final Map<UUID, Integer> hinted = new HashMap<UUID, Integer>();
 	private final Map<UUID, Integer> struckAt = new HashMap<UUID, Integer>();
 	private OrathionTactics tactics;
@@ -179,6 +181,7 @@ public final class OrathionFight {
 		if (time % 40 == 0) countMages();
 		if (time % 40 == 1) clearStrays();
 		tickFallen(here);
+		watchSteps(here);
 		List<EntityPlayerMP> ready = standing();
 		if (ready.isEmpty()) {
 			if (lostIn < 0) lostIn = 50;
@@ -354,7 +357,7 @@ public final class OrathionFight {
 			calm = 200;
 			boss.setPose(OrathionPose.CAST, 20);
 			OrathionShow.at(world, 0, OrathionShow.NAME, cx, OrathionRealm.FLOOR_Y, 0, OrathionAttacks.ALL_TEN);
-			sound("presence", 1F);
+			sound("fight.all_ten", 1F);
 			echoes.dismiss();
 			echoes.callAll();
 			return;
@@ -535,7 +538,7 @@ public final class OrathionFight {
 		this.law = law;
 		lawElement = element;
 		OrathionShow.at(world, 0, OrathionShow.LAW, cx, OrathionRealm.FLOOR_Y, 0, law.ordinal(), element.ordinal());
-		sound("phrase", 1F);
+		sound("fight.law" + law.ordinal(), 1F);
 	}
 
 	void endLaw() {
@@ -730,7 +733,7 @@ public final class OrathionFight {
 		if (fallen.containsKey(p.getUniqueID())) return;
 		fallen.put(p.getUniqueID(), new Fallen());
 		if (p.ridingEntity != null) p.mountEntity(null);
-		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.unravel", 2F, 1F);
+		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.fight.fallen", 3F, 1F);
 		OrathionShow.at(world, p.getEntityId(), OrathionShow.BREAK, p.posX, p.posY + 1D, p.posZ, 1D);
 		boolean friends = !standing().isEmpty();
 		p.addChatMessage(new net.minecraft.util.ChatComponentTranslation(friends ? "am2.orathion.fallen" : "am2.orathion.fallen.alone"));
@@ -742,7 +745,7 @@ public final class OrathionFight {
 		p.removePotionEffect(Potion.jump.id);
 		p.setHealth(Math.max(p.getHealth(), p.getMaxHealth() * share));
 		OrathionShow.at(world, p.getEntityId(), OrathionShow.BREAK, p.posX, p.posY + 1D, p.posZ, 1D);
-		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.gift", 2F, 1F);
+		world.playSoundEffect(p.posX, p.posY, p.posZ, "arsmagica2:orathion.fight.risen", 3F, 1F);
 	}
 
 	private void tickFallen(List<EntityPlayerMP> here) {
@@ -770,6 +773,34 @@ public final class OrathionFight {
 
 	void sound(String name, double x, double z, float pitch) {
 		world.playSoundEffect(x, OrathionRealm.FLOOR_Y + 1, z, (name.indexOf('.') < 0 ? "arsmagica2:orathion." : "arsmagica2:") + name, 5F, pitch);
+	}
+
+	/**
+	 * Where a player will be if they go on as in the last ticks, never further than the disc nor than a dash.
+	 * Measured here, because the server keeps no speed of the players: they move themselves.
+	 */
+	double[] ahead(EntityPlayerMP p, double ticks, double margin) {
+		if (p == null) return onDisc(cx, 0, margin);
+		double[] s = strides.get(p.getUniqueID());
+		if (s == null) return onDisc(p.posX, p.posZ, margin);
+		double[] step = OrathionRules.lead(s[2], s[3], ticks);
+		return onDisc(p.posX + step[0], p.posZ + step[1], margin);
+	}
+
+	private void watchSteps(List<EntityPlayerMP> here) {
+		for (EntityPlayerMP p : here) {
+			double[] s = strides.get(p.getUniqueID());
+			if (s == null) strides.put(p.getUniqueID(), new double[]{p.posX, p.posZ, 0, 0});
+			else {
+				double dx = p.posX - s[0], dz = p.posZ - s[1];
+				// a step through the void is not a direction
+				if (dx * dx + dz * dz > 9D) dx = dz = 0;
+				s[2] += (dx - s[2]) * .25D;
+				s[3] += (dz - s[3]) * .25D;
+				s[0] = p.posX;
+				s[1] = p.posZ;
+			}
+		}
 	}
 
 	/** A place pulled back to the disc, this far from its edge. */

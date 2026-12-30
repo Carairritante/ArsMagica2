@@ -140,8 +140,11 @@ public class EarthArmorPower {
 		double yaw = Math.toRadians(player.rotationYaw), dx = -Math.sin(yaw), dz = Math.cos(yaw);
 		// the first two keep it near for the third, unless one runs into it
 		push(target, dx, dz, meteor ? 2.6D : player.isSprinting() ? 2.0D : 0.35D, meteor ? 0.6D : player.isSprinting() ? 0.4D : 0.1D);
-		show(player, meteor ? EarthShow.ARMOR_METEOR : EarthShow.ARMOR_PUNCH, target.posX, target.posY, target.posZ, dx, dz, blow);
-		player.worldObj.playSoundAtEntity(target, meteor ? "arsmagica2:guardian.earth.impact" : "arsmagica2:spell.cast.earth", meteor ? 0.9F : 0.5F, meteor ? 1.15F : 0.9F + 0.15F * blow);
+		// the domain of the Archmage strikes through here too, with pictures and sounds of its own
+		if (!am2.armor.archmage.ArchmagePower.striking()){
+			show(player, meteor ? EarthShow.ARMOR_METEOR : EarthShow.ARMOR_PUNCH, target.posX, target.posY, target.posZ, dx, dz, blow);
+			player.worldObj.playSoundAtEntity(target, meteor ? "arsmagica2:guardian.earth.impact" : "arsmagica2:spell.cast.earth", meteor ? 0.9F : 0.5F, meteor ? 1.15F : 0.9F + 0.15F * blow);
+		}
 		if (meteor) wave(player, target, target.posX, target.posY, target.posZ, EarthArmorRules.METEOR_RADIUS, EarthArmorRules.METEOR_WAVE * (rage ? EarthArmorRules.RAGE_BLOWS : 1.0F), 1.1D, 0.45D);
 	}
 

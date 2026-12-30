@@ -54,6 +54,8 @@ final class AirScenes {
 		double foot, top, tall, twist = 1.3D, speed = 1.6D, wide = 0.5D;
 		int bands = 5;
 		long seed;
+		/** Closer to the camera than this nothing of it is drawn, and its near side fades for whoever looks from outside. 0: it never does. */
+		double clear;
 
 		Funnel(double foot, double top, double tall){
 			this.foot = foot;
@@ -72,12 +74,19 @@ final class AirScenes {
 					double k = i / (double)n, up = from + (to - from) * k, sway = 0.12D * tall * up * up;
 					double r = foot + (top - foot) * Math.pow(up, 1.5D) + push, a = spin + k * twist * Math.PI * 2, w = thick * (0.35D + up) * Math.sin(Math.PI * k) * share;
 					double cx = x + sway * Math.sin(age * 2.3D + up * 2), cz = z + sway * Math.cos(age * 1.9D + up * 2), py = y + tall * up;
-					GuardianDraw.colour(t, tint, white, alpha);
+					GuardianDraw.colour(t, tint, white, clear <= 0 ? alpha : alpha * seen(x, z, cx + Math.cos(a) * r, py, cz + Math.sin(a) * r, r));
 					t.addVertex(cx + Math.cos(a) * r, py - w, cz + Math.sin(a) * r);
 					t.addVertex(cx + Math.cos(a) * (r + w * 0.5D), py + w, cz + Math.sin(a) * (r + w * 0.5D));
 				}
 				t.draw();
 			}
+		}
+
+		private double seen(double mx, double mz, double px, double py, double pz, double r){
+			double far = GuardianShapes.smooth((Math.sqrt(px * px + py * py + pz * pz) - clear) / clear), out = Math.hypot(mx, mz);
+			if (out <= r) return far;
+			double front = ((px - mx) * -mx + (pz - mz) * -mz) / (out * r);
+			return far * (1 - 0.88D * GuardianShapes.smooth((out - r) / 3) * GuardianShapes.smooth((front + 0.25D) / 0.5D));
 		}
 
 		/** Its edge in ink and its bands: for the pass without a texture. */
@@ -345,6 +354,7 @@ final class AirScenes {
 			life = 0.8D;
 			funnel.bands = 7;
 			funnel.wide = 0.6D;
+			funnel.clear = 4;
 			for (int i = GuardianBits.many((int)(6 + reach * 3)); i > 0; i--){
 				double a = random() * Math.PI * 2, v = reach * (1.2D + 1.4D * random());
 				puff(x + Math.cos(a), y + 0.4D, z + Math.sin(a), Math.cos(a) * v, 0.5D + random(), Math.sin(a) * v, 0.9D, 0.5D + 0.06D * reach, AirBody.CLOUD);
@@ -519,6 +529,7 @@ final class AirScenes {
 			double g = gone();
 			crescent(t, point(g + 0.12D, cam), d, side, size() * 1.07D, 1.5D, 1.15D, INK, 0, 0.92D);
 			crescent(t, point(g, cam), d, side, size(), 1.4D, 0.9D, AirBody.CLOUD, 0.3D, 0.95D);
+			if (lies) furrow(t, cam, g, INK, 0, 0.45D, 1.0D);
 		}
 
 		@Override
@@ -526,6 +537,32 @@ final class AirScenes {
 			double g = gone();
 			for (int i = 1; i <= 4; i++) if (g > i * 1.1D) crescent(t, point(g - i * 1.1D, cam), d, side, size() * (1 - 0.07D * i), 1.4D, 0.8D, tint, 0, 0.42D - 0.09D * i);
 			crescent(t, point(g + 0.1D, cam), d, side, size() * 1.1D, 1.4D, 0.30D, tint, 0.5D, 0.95D);
+			if (!lies) return;
+			furrow(t, cam, g, tint, 0.2D, 0.55D, 1.0D);
+			for (int s = -1; s <= 1; s += 2){
+				double[] p = point(g - 1.4D, cam);
+				p[0] += side[0] * s * size();
+				p[2] += side[2] * s * size();
+				t.startDrawingQuads();
+				GuardianDraw.colour(t, tint, 0.7D, 0.9D);
+				GuardianDraw.line(t, p, new double[]{p[0] - d[0] * Math.min(4, g), p[1], p[2] - d[2] * Math.min(4, g)}, 0.13D, 0);
+				t.draw();
+			}
+		}
+
+		/** What a lying blade leaves on the ground: as wide as itself, so that it is seen from far. */
+		private void furrow(Tessellator t, double[] cam, double g, float[] tint, double white, double alpha, double wide){
+			if (Math.abs(d[1]) > 0.02D) return;
+			double[] a = point(g - 0.6D, cam), b = point(Math.max(0, g - 7), cam);
+			double w = size() * wide, down = AirRules.BLADE_LOW - 0.05D;
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, tint, white, alpha);
+			t.addVertex(a[0] - side[0] * w, a[1] - down, a[2] - side[2] * w);
+			t.addVertex(a[0] + side[0] * w, a[1] - down, a[2] + side[2] * w);
+			GuardianDraw.colour(t, tint, white, 0);
+			t.addVertex(b[0] + side[0] * w, b[1] - down, b[2] + side[2] * w);
+			t.addVertex(b[0] - side[0] * w, b[1] - down, b[2] - side[2] * w);
+			t.draw();
 		}
 	}
 
@@ -534,9 +571,11 @@ final class AirScenes {
 	/** A line on the ground, and then he is at the other end of it, and what was between is cut. */
 	static final class Step extends EarthScenes.Scene {
 		private final double dx, dz, length, go, cut;
+		private final boolean last;
 		private boolean gone, done;
 
-		Step(double x, double y, double z, double dx, double dz, double length, double wait, float[] tint){
+		Step(double x, double y, double z, double dx, double dz, double length, double wait, boolean last, float[] tint){
+			this.last = last;
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -567,7 +606,8 @@ final class AirScenes {
 			if (done || age() < cut) return;
 			done = true;
 			double mx = x + dx * length / 2, mz = z + dz * length / 2;
-			GuardianScreen.hit(mx, y + 1.4D, mz, 0.6D * EarthEffects.felt(Minecraft.getMinecraft(), mx, y, mz, 36), tint);
+			// three of them in a row would hide the fight behind their own flash: only the last one has it
+			GuardianScreen.hit(mx, y + 1.4D, mz, (last ? 0.5D : 0.14D) * EarthEffects.felt(Minecraft.getMinecraft(), mx, y, mz, 36), tint);
 			for (int i = GuardianBits.many(34); i > 0; i--){
 				double g = length * random(), s = random() < 0.5D ? 1 : -1;
 				GuardianBits.streak(x + dx * g, y + 1.3D, z + dz * g, -dz * s * (5 + 9 * random()), GuardianBits.jitter(7), dx * s * (5 + 9 * random()), 0.4D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
@@ -724,6 +764,13 @@ final class AirScenes {
 			// what will burst, and how soon
 			GuardianDraw.ring(t, cx, cy + 0.06D, cz, r * 0.95D, r, GuardianDraw.DANGER, 0.35D, 0.95D * a, 0.95D * a);
 			GuardianDraw.ring(t, cx, cy + 0.05D, cz, 0, r * k, GuardianDraw.DANGER, 0, 0.10D * a, 0.42D * a);
+			// its last breath: it beats, faster and faster
+			double end = GuardianShapes.clamp((age() * 20 - AirRules.SPIN_BURST + 16) / 16.0D);
+			if (end > 0 && end < 1){
+				double beat = 0.5D + 0.5D * Math.sin(end * end * 26);
+				GuardianDraw.ring(t, cx, cy + 0.08D, cz, 0, r, GuardianDraw.DANGER, 0.5D * beat, 0.1D * a, (0.25D + 0.5D * beat) * a);
+				GuardianDraw.ring(t, cx, cy + 0.09D, cz, r * (1.9D - 0.9D * end) * 0.95D, r * (1.9D - 0.9D * end), GuardianDraw.WHITE, 1, 0, 0.95D * a);
+			}
 			for (int i = 0; i < 3; i++){
 				double p = (age() * 0.9D + i / 3.0D) % 1.0D, q = AirRules.SPIN_REACH * (1 - p) + r * p;
 				GuardianDraw.ring(t, cx, cy + 0.07D, cz, q * 0.95D, q, tint, 0.3D, 0, 0.6D * a * Math.sin(Math.PI * p));
@@ -779,6 +826,7 @@ final class AirScenes {
 	static final class Dive extends EarthScenes.Scene {
 		final int boss;
 		private double fx, fz, told, locked = -1;
+		private final Funnel trail = new Funnel(0.9D, 3.2D, 13);
 
 		Dive(int boss, double x, double y, double z, float[] tint){
 			this.boss = boss;
@@ -788,6 +836,9 @@ final class AirScenes {
 			this.tint = tint;
 			told = GuardianDraw.now();
 			life = 0.6D;
+			trail.bands = 6;
+			trail.speed = 3.0D;
+			trail.wide = 0.5D;
 		}
 
 		void at(double x, double y, double z, boolean lock){
@@ -798,7 +849,7 @@ final class AirScenes {
 			this.y = y;
 			this.z = z;
 			told = GuardianDraw.now();
-			life = age() + 0.8D;
+			life = age() + (lock ? 1.4D : 0.8D);
 			if (lock && locked < 0) locked = age();
 		}
 
@@ -824,7 +875,7 @@ final class AirScenes {
 		@Override
 		void tick(World world){
 			if (locked < 0) return;
-			double high = y + 30 * (1 - Math.pow(fall(), 2));
+			double high = y + 22 * (1 - Math.pow(fall(), 2));
 			for (int i = GuardianBits.many(8); i > 0; i--) GuardianBits.streak(x + GuardianBits.jitter(0.8D), high + 2 * random(), z + GuardianBits.jitter(0.8D), GuardianBits.jitter(5), 6 + 6 * random(), GuardianBits.jitter(5), 0.4D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
 		}
 
@@ -832,6 +883,11 @@ final class AirScenes {
 		void marks(Tessellator t, double[] cam){
 			double[] p = place();
 			GuardianDraw.ring(t, p[0] - cam[0], y + 0.03D - cam[1], p[1] - cam[2], 0, AirRules.DIVE_RADIUS, INK, 0, 0.45D, 0.30D);
+			if (locked < 0) return;
+			double k = fall(), cx = p[0] - cam[0], high = y + 22 * (1 - k * k) - cam[1], cz = p[1] - cam[2];
+			trail.solid(t, cx, high + 2, cz, age(), AirBody.CLOUD, 0.9D);
+			falcon(t, cx, high, cz, 1.35D, INK, 0, 0.9D);
+			falcon(t, cx, high, cz, 1.0D, GuardianDraw.mix(AirBody.CLOUD, tint, 0.35D), 0, 0.95D);
 		}
 
 		@Override
@@ -853,23 +909,225 @@ final class AirScenes {
 			}
 			t.draw();
 			if (locked < 0) return;
-			double high = cy + 30 * (1 - k * k);
-			double[][] layers = {{1.5D, 0, 0.55D}, {0.9D, 0.4D, 0.9D}, {0.4D, 1, 1}};
+			double high = cy + 22 * (1 - k * k);
+			// the air that it breaks
+			for (int i = 0; i < 3; i++){
+				double q = (k * 3 + i / 3.0D) % 1.0D;
+				GuardianDraw.ring(t, cx, high + 1 + 7 * q, cz, (0.8D + 3.2D * q) * 0.86D, 0.8D + 3.2D * q, tint, 0.4D, 0, 0.9D * (1 - q));
+			}
+			trail.shine(t, cx, high + 2, cz, age(), tint, 1);
+			falcon(t, cx, high, cz, 0.5D, tint, 0.55D, 0.55D);
+			double[][] layers = {{0.8D, 0, 0.4D}, {0.35D, 0.8D, 0.9D}};
 			t.startDrawingQuads();
 			for (double[] l : layers){
 				GuardianDraw.colour(t, tint, l[1], l[2]);
 				GuardianDraw.line(t, new double[]{cx, high + 2.4D, cz}, new double[]{cx, high - 0.6D, cz}, l[0], 0);
 				GuardianDraw.line(t, new double[]{cx, high + 2.4D, cz}, new double[]{cx, high + 15, cz}, l[0], 0);
 			}
-			// its wings, folded back
-			GuardianDraw.colour(t, tint, 0.6D, 0.9D);
-			for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) GuardianDraw.line(t, new double[]{cx, high + 1.6D, cz}, new double[]{cx + view[0][0] * s * (1.6D + 0.9D * i), high + 4.6D - 0.5D * i, cz + view[0][2] * s * (1.6D + 0.9D * i)}, 0.28D, 0);
 			t.draw();
+		}
+
+		/** A falcon of wind with its beak down, turned to whoever looks. grow makes it wider for the ink around it, or thinner for the light in it. */
+		private void falcon(Tessellator t, double cx, double high, double cz, double grow, float[] tint, double white, double alpha){
+			double far = Math.max(0.1D, Math.hypot(cx, cz)), rx = -cz / far, rz = cx / far, wide = 1.25D - 0.45D * fall();
+			t.startDrawing(GL11.GL_TRIANGLES);
+			for (int s = -1; s <= 1; s += 2){
+				// from the shoulder, five feathers, each one shorter and more upright
+				for (int i = 0; i < 5; i++){
+					double a = 0.42D + 0.27D * i, l = (5.6D - 0.55D * i) * (0.75D + 0.25D * grow), w = 0.62D * grow, bx = (0.45D + 0.1D * i) * s, by = 1.0D + 0.28D * i;
+					double ux = Math.cos(a) * s * wide, uy = Math.sin(a), tx = bx + ux * l, ty = by + uy * l + 0.8D;
+					GuardianDraw.colour(t, tint, white, alpha);
+					point(t, cx, high, cz, rx, rz, bx - uy * s * w, by + Math.abs(ux) * w);
+					point(t, cx, high, cz, rx, rz, bx + uy * s * w, by - Math.abs(ux) * w);
+					GuardianDraw.colour(t, tint, white, alpha * 0.55D);
+					point(t, cx, high, cz, rx, rz, tx, ty);
+				}
+				// half of the body, and half of the tail
+				GuardianDraw.colour(t, tint, white, alpha);
+				point(t, cx, high, cz, rx, rz, 0, -0.9D - 0.4D * grow);
+				point(t, cx, high, cz, rx, rz, s * (0.35D + 0.55D * grow), 1.1D);
+				point(t, cx, high, cz, rx, rz, 0, 4.2D);
+				point(t, cx, high, cz, rx, rz, 0, 2.6D);
+				point(t, cx, high, cz, rx, rz, s * 0.95D * grow, 5.4D);
+				point(t, cx, high, cz, rx, rz, 0, 4.9D);
+			}
+			t.draw();
+		}
+
+		private static void point(Tessellator t, double cx, double high, double cz, double rx, double rz, double side, double up){
+			t.addVertex(cx + rx * side, high + up, cz + rz * side);
 		}
 
 		@Override
 		double dark(){
 			return 0.35D;
+		}
+	}
+
+	/** Wind that runs along the ground from where he fell. As high as one jumps. */
+	static final class Wave extends EarthScenes.Scene {
+		private final double reach;
+
+		Wave(double x, double y, double z, double reach, float[] tint){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.reach = reach;
+			this.tint = tint;
+			life = (reach - AirRules.WAVE_FROM) / AirRules.WAVE_SPEED / 20.0D;
+		}
+
+		private double radius(){
+			return AirRules.WAVE_FROM + age() * 20 * AirRules.WAVE_SPEED;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		@Override
+		void tick(World world){
+			double r = radius();
+			for (int i = GuardianBits.many(16); i > 0; i--){
+				double a = random() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+				if (i % 2 == 0) puff(x + c * r, y + 0.25D, z + s * r, c * 7 - s * 3, 1.4D, s * 7 + c * 3, 0.55D, 0.5D, AirBody.CLOUD);
+				else GuardianBits.streak(x + c * r, y + 0.3D, z + s * r, c * 9 - s * 5, 2 + 3 * random(), s * 9 + c * 5, 0.35D, 0.06D, i % 3 == 0 ? GuardianDraw.WHITE : tint);
+			}
+		}
+
+		/** A crest that leans ahead, broken in tongues of wind. */
+		private void crest(Tessellator t, double[] cam, double grow, float[] tint, double white, double foot, double top){
+			double r = radius(), cx = x - cam[0], cy = y + 0.04D - cam[1], cz = z - cam[2];
+			int n = 96;
+			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
+			for (int i = 0; i <= n; i++){
+				double a = Math.PI * 2 * i / n, saw = (i % 6) / 6.0D, high = (0.45D + 0.65D * saw * saw + 0.12D * Math.sin(a * 7 + age() * 20)) * grow, turn = a + age() * 1.6D;
+				double c = Math.cos(turn), s = Math.sin(turn);
+				GuardianDraw.colour(t, tint, white, foot);
+				t.addVertex(cx + c * (r - 0.35D * grow), cy, cz + s * (r - 0.35D * grow));
+				GuardianDraw.colour(t, tint, white, top);
+				t.addVertex(cx + c * (r + 0.55D * saw), cy + high, cz + s * (r + 0.55D * saw));
+			}
+			t.draw();
+		}
+
+		private double shown(){
+			return GuardianShapes.clamp((life - age()) / 0.15D);
+		}
+
+		@Override
+		void marks(Tessellator t, double[] cam){
+			crest(t, cam, 1.22D, INK, 0, 0.75D * shown(), 0.85D * shown());
+			crest(t, cam, 1.0D, AirBody.CLOUD, 0.1D, 0.9D * shown(), 0.85D * shown());
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double r = radius(), cx = x - cam[0], cy = y + 0.05D - cam[1], cz = z - cam[2], a = shown();
+			crest(t, cam, 1.05D, tint, 0.2D, 0.1D * a, 0.65D * a);
+			GuardianDraw.ring(t, cx, cy, cz, Math.max(0, r - 2.6D), r, tint, 0.1D, 0, 0.6D * a);
+			GuardianDraw.ring(t, cx, cy + 0.01D, cz, r - 0.12D, r + 0.06D, GuardianDraw.WHITE, 1, 0.9D * a, 0.9D * a);
+		}
+	}
+
+	/** The way that a blade of the storm is going to take: thin to step aside, wide to jump. */
+	static final class Aim extends EarthScenes.Scene {
+		private final double dx, dz, length;
+		private final boolean lies;
+
+		Aim(double x, double y, double z, double dx, double dz, double length, double life, boolean lies){
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.dx = dx;
+			this.dz = dz;
+			this.length = length;
+			this.life = life;
+			this.lies = lies;
+			tint = GuardianDraw.DANGER;
+		}
+
+		@Override
+		boolean warns(){
+			return true;
+		}
+
+		private void strip(Tessellator t, double[] cam, double half, double off, double to, double up){
+			double sx = -dz, sz = dx, ax = x + sx * off - cam[0], az = z + sz * off - cam[2], cy = y + up - cam[1];
+			t.addVertex(ax - sx * half, cy, az - sz * half);
+			t.addVertex(ax + sx * half, cy, az + sz * half);
+			t.addVertex(ax + dx * to + sx * half, cy, az + dz * to + sz * half);
+			t.addVertex(ax + dx * to - sx * half, cy, az + dz * to - sz * half);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double k = age() / life, to = length * GuardianShapes.easeOut(k * 3), half = lies ? AirRules.BLADE_HALF : 0.35D;
+			t.startDrawingQuads();
+			GuardianDraw.colour(t, tint, 0, 0.22D + 0.2D * k);
+			strip(t, cam, half, 0, to, 0.05D);
+			GuardianDraw.colour(t, tint, 0.5D, 0.9D);
+			strip(t, cam, 0.05D, half, to, 0.06D);
+			strip(t, cam, 0.05D, -half, to, 0.06D);
+			GuardianDraw.colour(t, GuardianDraw.WHITE, 1, 0.9D * k);
+			strip(t, cam, half * (1 - k), 0, to, 0.07D);
+			t.draw();
+		}
+	}
+
+	/** He fell: stars of wind go around his head for as long as he can be struck, and then his feathers come back to him. */
+	static final class Dizzy extends EarthScenes.Scene {
+		private final int boss;
+
+		Dizzy(int boss, double x, double y, double z){
+			this.boss = boss;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			tint = GuardianDraw.GOLD;
+			life = AirRules.STAGGER_END / 20.0D;
+		}
+
+		@Override
+		void tick(World world){
+			EntityAirGuardian b = AirScenes.boss(boss);
+			if (b == null || age() > 0.4D && b.getCurrentAction() != BossActions.STAGGERED){
+				life = age();
+				return;
+			}
+			x = b.posX;
+			y = b.posY;
+			z = b.posZ;
+			if (life - age() < 0.8D) for (int i = GuardianBits.many(7); i > 0; i--) GuardianBits.inward(x, y + 2.2D, z, 5, 0.4D, 0.07D, i % 3 == 0 ? GuardianDraw.WHITE : AirBody.SKY);
+			else if (GuardianBits.many(1) > 0) puff(x + GuardianBits.jitter(1.6D), y + 0.2D, z + GuardianBits.jitter(1.6D), GuardianBits.jitter(1.5D), 0.5D, GuardianBits.jitter(1.5D), 0.8D, 0.35D, AirBody.CLOUD);
+		}
+
+		private double shown(){
+			return GuardianShapes.clamp(age() * 4 - 1) * GuardianShapes.clamp((life - age()) * 4);
+		}
+
+		@Override
+		void lights(Tessellator t, double[] cam, double[][] view){
+			double a = shown(), cx = x - cam[0], cy = y + 3.1D - cam[1], cz = z - cam[2];
+			if (a <= 0.01D) return;
+			t.startDrawingQuads();
+			for (int i = 0; i < 5; i++){
+				double q = age() * 5 + i * Math.PI * 2 / 5, s = 0.46D + 0.07D * Math.sin(age() * 9 + i);
+				double[] p = {cx + Math.cos(q) * 1.6D, cy + 0.22D * Math.sin(q + 0.7D), cz + Math.sin(q) * 1.6D}, was = {cx + Math.cos(q - 0.9D) * 1.6D, cy + 0.22D * Math.sin(q - 0.2D), cz + Math.sin(q - 0.9D) * 1.6D};
+				GuardianDraw.colour(t, tint, 0.1D, 0.55D * a);
+				GuardianDraw.line(t, p, was, 0.10D, 0);
+				for (int j = 0; j < 4; j++){
+					double b = j * Math.PI / 2 + age() * 3, l = j % 2 == 0 ? s : s * 0.75D;
+					double[] tip = new double[3];
+					for (int c = 0; c < 3; c++) tip[c] = p[c] + (view[0][c] * Math.cos(b) + view[1][c] * Math.sin(b)) * l;
+					GuardianDraw.colour(t, tint, 0.75D, a);
+					GuardianDraw.line(t, p, tip, 0.15D, 0);
+				}
+			}
+			t.draw();
+			double beat = (age() * 1.4D) % 1.0D;
+			GuardianDraw.ring(t, cx, y + 0.06D - cam[1], cz, (1 + 2.2D * beat) * 0.93D, 1 + 2.2D * beat, tint, 0.3D, 0, 0.75D * a * (1 - beat));
 		}
 	}
 
@@ -891,6 +1149,7 @@ final class AirScenes {
 			this.tint = tint;
 			life = AirRules.EYE_END / 20.0D + 1;
 			wall.bands = 16;
+			wall.clear = wall2.clear = 5;
 			wall.wide = 1.3D;
 			wall.speed = 0.55D;
 			wall.twist = 0.6D;
@@ -900,6 +1159,7 @@ final class AirScenes {
 			wall2.twist = 0.5D;
 			wall2.seed = 3;
 			eye.bands = 5;
+			eye.clear = 2;
 			eye.speed = 0.35D;
 			eye.wide = 0.35D;
 			eye.seed = 8;
@@ -977,7 +1237,7 @@ final class AirScenes {
 			t.startDrawing(GL11.GL_TRIANGLE_STRIP);
 			for (int i = 0; i <= 40; i++){
 				double q = Math.PI * 2 * i / 40;
-				GuardianDraw.colour(t, AirBody.SKY, 0.4D, 0.17D * a);
+				GuardianDraw.colour(t, AirBody.SKY, 0.4D, 0.10D * a);
 				t.addVertex(ex + Math.cos(q) * r, cy, ez + Math.sin(q) * r);
 				GuardianDraw.colour(t, AirBody.SKY, 0.4D, 0.02D);
 				t.addVertex(ex + Math.cos(q) * r * 0.9D, cy + 12, ez + Math.sin(q) * r * 0.9D);

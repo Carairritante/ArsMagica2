@@ -918,6 +918,68 @@
 			"guardian/nature/whirl2"
 		]
 	},
+	"guardian.nature.burrow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/burrow"
+		]
+	},
+	"guardian.nature.turn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/turn"
+		]
+	},
+	"guardian.nature.freeze": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/freeze"
+		]
+	},
+	"guardian.nature.winter": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/winter"
+		]
+	},
+	"guardian.nature.treerise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/treerise"
+		]
+	},
+	"guardian.nature.lift": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/lift"
+		]
+	},
+	"guardian.nature.slam": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/slam1",
+			"guardian/nature/slam2"
+		]
+	},
+	"guardian.nature.treefall": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/treefall"
+		]
+	},
+	"guardian.nature.reap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/nature/reap"
+		]
+	},
+	"mob.natureguardian.winter": {
+		"category": "hostile",
+		"sounds": [
+			"mob/natureguardian/winter1",
+			"mob/natureguardian/winter2"
+		]
+	},
 	"guardian.nature.clang": {
 		"category": "hostile",
 		"sounds": [
@@ -1010,6 +1072,43 @@
 		"category": "hostile",
 		"sounds": [
 			"guardian/water/wave"
+		]
+	},
+	"guardian.water.draw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/draw"
+		]
+	},
+	"guardian.water.split": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/split"
+		]
+	},
+	"guardian.water.call": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/call"
+		]
+	},
+	"guardian.water.laugh": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/laugh"
+		]
+	},
+	"guardian.water.serpent": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/serpent1",
+			"guardian/water/serpent2"
+		]
+	},
+	"guardian.water.undertow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/undertow"
 		]
 	},
 	"guardian.water.burst": {
@@ -1759,6 +1858,36 @@
 			"guardian/lightning/static"
 		]
 	},
+	"guardian.lightning.surge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/surge"
+		]
+	},
+	"guardian.lightning.burn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/burn"
+		]
+	},
+	"guardian.lightning.throw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/throw"
+		]
+	},
+	"guardian.lightning.carve": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/carve"
+		]
+	},
+	"guardian.lightning.fizz": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/lightning/fizz"
+		]
+	},
 	"guardian.lightning.lift": {
 		"category": "hostile",
 		"sounds": [
@@ -1914,6 +2043,43 @@
 		"category": "hostile",
 		"sounds": [
 			"guardian/earth/dying"
+		]
+	},
+	"guardian.life.call": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/call"
+		]
+	},
+	"guardian.life.clap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/clap"
+		]
+	},
+	"guardian.life.drink": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/drink1",
+			"guardian/life/drink2"
+		]
+	},
+	"guardian.life.grow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/grow"
+		]
+	},
+	"guardian.life.reborn": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/reborn"
+		]
+	},
+	"guardian.life.plunge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/life/plunge"
 		]
 	},
 	"guardian.life.rise": {
@@ -2303,6 +2469,154 @@
 			"orathion/far4"
 		]
 	},
+	"orathion.fight.all_ten": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/all_ten"
+		]
+	},
+	"orathion.fight.answered": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/answered"
+		]
+	},
+	"orathion.fight.crush": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/crush"
+		]
+	},
+	"orathion.fight.echo_call": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/echo_call"
+		]
+	},
+	"orathion.fight.echo_gone": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/echo_gone"
+		]
+	},
+	"orathion.fight.fallen": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fallen"
+		]
+	},
+	"orathion.fight.fist_fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fist_fall"
+		]
+	},
+	"orathion.fight.fist_hit": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/fist_hit1",
+			"orathion/fight/fist_hit2"
+		]
+	},
+	"orathion.fight.gaze": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze"
+		]
+	},
+	"orathion.fight.gaze_charge": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze_charge"
+		]
+	},
+	"orathion.fight.gaze_end": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/gaze_end"
+		]
+	},
+	"orathion.fight.law1": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law1"
+		]
+	},
+	"orathion.fight.law2": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law2"
+		]
+	},
+	"orathion.fight.law3": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law3"
+		]
+	},
+	"orathion.fight.law_break": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/law_break"
+		]
+	},
+	"orathion.fight.passage_burst": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/passage_burst"
+		]
+	},
+	"orathion.fight.passage_open": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/passage_open"
+		]
+	},
+	"orathion.fight.planet_fall": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/planet_fall1",
+			"orathion/fight/planet_fall2"
+		]
+	},
+	"orathion.fight.planet_land": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/planet_land1",
+			"orathion/fight/planet_land2",
+			"orathion/fight/planet_land3"
+		]
+	},
+	"orathion.fight.risen": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/risen"
+		]
+	},
+	"orathion.fight.stop": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop"
+		]
+	},
+	"orathion.fight.stop_burst": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop_burst"
+		]
+	},
+	"orathion.fight.stop_shut": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/stop_shut"
+		]
+	},
+	"orathion.fight.sweep": {
+		"category": "hostile",
+		"sounds": [
+			"orathion/fight/sweep"
+		]
+	},
 	"orathion.void": {
 		"category": "ambient",
 		"sounds": [
@@ -2332,5 +2646,69 @@
 		"sounds": [
 			"orathion/hold"
 		]
+	},
+	"archmage.dress": {
+		"category": "player",
+		"sounds": ["archmage/dress"]
+	},
+	"archmage.stone1": {
+		"category": "player",
+		"sounds": ["archmage/stone1"]
+	},
+	"archmage.stone2": {
+		"category": "player",
+		"sounds": ["archmage/stone2"]
+	},
+	"archmage.stone3": {
+		"category": "player",
+		"sounds": ["archmage/stone3"]
+	},
+	"archmage.supreme": {
+		"category": "player",
+		"sounds": ["archmage/supreme"]
+	},
+	"archmage.supreme_hum": {
+		"category": "player",
+		"sounds": ["archmage/supreme_hum"]
+	},
+	"archmage.supreme_end": {
+		"category": "player",
+		"sounds": ["archmage/supreme_end"]
+	},
+	"archmage.domain": {
+		"category": "player",
+		"sounds": ["archmage/domain"]
+	},
+	"archmage.domain_hum": {
+		"category": "player",
+		"sounds": ["archmage/domain_hum"]
+	},
+	"archmage.domain_close": {
+		"category": "player",
+		"sounds": ["archmage/domain_close"]
+	},
+	"archmage.fire": {
+		"category": "player",
+		"sounds": ["archmage/fire"]
+	},
+	"archmage.earth": {
+		"category": "player",
+		"sounds": ["archmage/earth"]
+	},
+	"archmage.tide": {
+		"category": "player",
+		"sounds": ["archmage/tide"]
+	},
+	"archmage.end": {
+		"category": "player",
+		"sounds": ["archmage/end"]
+	},
+	"archmage.guard": {
+		"category": "player",
+		"sounds": ["archmage/guard"]
+	},
+	"archmage.ready": {
+		"category": "player",
+		"sounds": ["archmage/ready"]
 	}
 }

@@ -12,6 +12,9 @@ final class GuardianDraw {
 	/** The green of its crystals, the fire of its second phase, its gold, and danger. */
 	static final float[] JADE = {0.24F, 1.00F, 0.46F}, EMBER = {1.00F, 0.36F, 0.06F}, GOLD = {1.00F, 0.78F, 0.30F}, DANGER = {1.00F, 0.20F, 0.08F}, WHITE = {1, 1, 1};
 
+	/** How far the frame that is being drawn is between two ticks. EarthEffects sets it. */
+	static float partial = 1.0F;
+
 	private GuardianDraw(){}
 
 	private static ResourceLocation texture(String name){

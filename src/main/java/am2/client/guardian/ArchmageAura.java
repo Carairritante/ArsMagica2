@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 
@@ -19,10 +20,20 @@ final class ArchmageAura {
 		private int lit;
 		/** Moments of GuardianDraw.now(). */
 		private double from = -100, until = -100, domain = -100;
+		/** When each stone was lit, and when the domain became ready again. */
+		private final double[] flare = {-100, -100, -100, -100};
+		private double ready = -100;
+		private boolean waiting;
 
 		/** Whether a stone, 0 to 3, is lit. */
 		boolean lit(int stone){
 			return stone < lit;
+		}
+
+		/** Of a stone just lit, 1 falling to 0. */
+		double flare(int stone){
+			double k = (GuardianDraw.now() - flare[stone]) / 0.8D;
+			return k < 0 || k >= 1 ? 0 : (1 - k) * (1 - k);
 		}
 
 		/** How supreme his magic is, 0 not at all, 1 wholly. */
@@ -66,12 +77,33 @@ final class ArchmageAura {
 				s.until = now + v[5] / 20.0D;
 			}
 			s.domain = now + v[6] / 20.0D;
+			if (v[6] > 0) s.waiting = true;
 			break;
 		}
 		case ArchmageShow.SUPREME:
 			EarthEffects.add(new ArchmageScenes.Supreme(id, x, y, z));
-			for (int i = GuardianBits.many(60); i > 0; i--) GuardianBits.streak(x, y + 1.1D, z, GuardianBits.jitter(9), 1 + GuardianBits.jitter(7), GuardianBits.jitter(9), 0.55D, 0.06D, ArchmageBody.TINTS[i & 3]);
-			if (id == mc.thePlayer.getEntityId()) GuardianScreen.hit(x, y + 1, z, 0.35D, ArchmageBody.STARLIGHT);
+			EarthEffects.add(new ArchmageScenes.Aura(id, x, y, z));
+			for (int i = GuardianBits.many(36); i > 0; i--) GuardianBits.inward(x, y + 1.1D, z, 5.5D, ArchmageScenes.Supreme.BURST, 0.05D, ArchmageBody.TINTS[i & 3]);
+			break;
+		case ArchmageShow.EASE:
+			EarthEffects.add(new ArchmageScenes.Ease(id, x, y, z));
+			break;
+		case ArchmageShow.DRESS:
+			EarthEffects.add(new ArchmageScenes.Dress(id, x, y, z));
+			for (int i = GuardianBits.many(24); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(1.4D), y + 0.1D, z + GuardianBits.jitter(1.4D), 0, 2.2D, 0, 1.3D, 0.05D, i % 3 == 0 ? ArchmageBody.STARLIGHT : ArchmageBody.TINTS[i & 3]);
+			break;
+		case ArchmageShow.STONE: {
+			int stone = (int)v[4] & 3;
+			// it flares when the light gets there
+			make(id).flare[stone] = now + 0.28D;
+			EarthEffects.add(new ArchmageScenes.Stone(id, x, y, z, stone));
+			break;
+		}
+		case ArchmageShow.GUARD:
+			EarthEffects.add(new ArchmageScenes.Guard(id, seed, x, y, z, v[4], v[5]));
+			break;
+		case ArchmageShow.SHUT:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof ArchmageScenes.Domain && ((ArchmageScenes.Domain)s).at(x, z)) ((ArchmageScenes.Domain)s).shut();
 			break;
 		case ArchmageShow.DOMAIN:
 			EarthEffects.add(new ArchmageScenes.Domain(world, x, EarthShow.ground(world, x, y, z, 2, 4), z, v[4] / 20.0D));
@@ -79,12 +111,33 @@ final class ArchmageAura {
 			break;
 		case ArchmageShow.BLOW: {
 			int stone = (int)v[4] & 3;
-			EarthEffects.add(new ArchmageScenes.Blow(x, y, z, stone, Math.max(0.6D, Math.min(6, v[5]))));
-			for (int i = GuardianBits.many(14); i > 0; i--) GuardianBits.streak(x, y + v[5] / 2, z, GuardianBits.jitter(6), 2 + GuardianBits.jitter(5), GuardianBits.jitter(6), 0.45D, 0.05D, ArchmageBody.TINTS[stone]);
+			EarthEffects.add(new ArchmageScenes.Blow(seed, x, y, z, stone, Math.max(0.6D, Math.min(6, v[5]))));
 			break;
 		}
 		default:
 			break;
+		}
+	}
+
+	/** Each tick: starlight falls from the capes of those who move, and he is told when his domain is ready again. */
+	static void tick(Minecraft mc){
+		if (world != mc.theWorld) return;
+		State mine = STATES.get(mc.thePlayer.getEntityId());
+		double now = GuardianDraw.now();
+		if (mine != null && mine.waiting && now >= mine.domain){
+			mine.waiting = false;
+			if (ArchmageRules.full(mc.thePlayer)){
+				mine.ready = now;
+				mc.thePlayer.playSound("arsmagica2:archmage.ready", 0.5F, 1.0F);
+			}
+		}
+		for (Object o : world.playerEntities){
+			EntityPlayer p = (EntityPlayer)o;
+			if (p.isInvisible() || p == mc.renderViewEntity && mc.gameSettings.thirdPersonView == 0 || p.ticksExisted % 2 != 0) continue;
+			double dx = p.posX - p.lastTickPosX, dz = p.posZ - p.lastTickPosZ;
+			if (dx * dx + dz * dz < 0.004D || !ArchmageRules.full(p) || mc.thePlayer.getDistanceSqToEntity(p) > 1600) continue;
+			double yaw = Math.toRadians(p.renderYawOffset), aside = GuardianBits.jitter(0.45D);
+			if (GuardianBits.many(1) > 0) GuardianBits.mote(p.posX + Math.sin(yaw) * 0.6D + Math.cos(yaw) * aside, p.boundingBox.minY + 0.25D + 0.5D * GuardianBits.RANDOM.nextDouble(), p.posZ - Math.cos(yaw) * 0.6D + Math.sin(yaw) * aside, GuardianBits.jitter(0.2D), 0.3D, GuardianBits.jitter(0.2D), 1.1D, 0.035D, GuardianBits.RANDOM.nextInt(3) == 0 ? ArchmageBody.TINTS[GuardianBits.RANDOM.nextInt(4)] : ArchmageBody.STARLIGHT);
 		}
 	}
 
@@ -112,6 +165,16 @@ final class ArchmageAura {
 			if (on) GuardianDraw.colour(t, c, 0.25D + 0.4D * supreme, 1);
 			else t.setColorRGBA_F(c[0] * 0.35F, c[1] * 0.35F, c[2] * 0.35F, 0.9F);
 			diamond(t, cx, y, r);
+			double flare = Math.max(s.flare(i), 0.5D * supreme * Math.max(0, Math.sin(now * 5 - i * 1.57D)));
+			if (flare > 0){
+				GuardianDraw.colour(t, c, 0.7D, 0.9D * flare);
+				diamond(t, cx, y, r + 5.5D * (1 - flare));
+			}
+		}
+		double ready = 1 - (now - s.ready) / 0.9D;
+		if (ready > 0 && ready <= 1){
+			GuardianDraw.colour(t, ArchmageBody.STARLIGHT, 0.6D, 0.8D * ready);
+			rect(t, x - 5 - 5 * (1 - ready), y + 6 - 3 * (1 - ready), 40 + 10 * (1 - ready), 4 + 6 * (1 - ready));
 		}
 		bar(t, x - 4, y + 7, 38, 1 - Math.max(0, s.domain - now) * 20 / ArchmageRules.DOMAIN_AGAIN, ArchmageBody.STARLIGHT);
 		t.draw();

@@ -89,6 +89,50 @@ public class AirRulesTest {
 	}
 
 	@Test
+	public void theDiveCanBeLeftOnceItIsRed(){
+		// the mark is under the player when it stops; a sprint is 0.28 blocks a tick and half a player is 0.3
+		assertTrue(0.28D * (AirRules.DIVE_LAND - AirRules.DIVE_LOCK) > AirRules.DIVE_RADIUS + 0.3D);
+	}
+
+	@Test
+	public void theRingOfTheDiveIsJumpedOver(){
+		int took = (int)Math.ceil((AirRules.WAVE_REACH - AirRules.WAVE_FROM) / AirRules.WAVE_SPEED);
+		assertTrue(AirRules.DIVE_LAND + took < AirRules.DIVE_END);
+		for (double far = 4; far < 13; far += 0.37D){
+			int under = 0;
+			for (int t = 0; t <= took; t++){
+				if (AirRules.swept(t, far, 0)) under++;
+				assertFalse(AirRules.swept(t, far, 0.8D));
+			}
+			// a jump is higher than the ring for about eight ticks
+			assertTrue(far + ": " + under, under >= 1 && under <= 3);
+		}
+		assertFalse(AirRules.swept(took + 1, AirRules.WAVE_REACH + 1, 0));
+	}
+
+	@Test
+	public void theBladesOfTheStormAreAllShownAndThrownInsideOfIt(){
+		int blades = 0;
+		for (int t = 0; t <= AirRules.EYE_END; t++) if (AirRules.stormBlade(t) >= 0){
+			assertEquals(blades++, AirRules.stormBlade(t));
+			assertTrue(t - AirRules.EYE_AIM > AirRules.EYE_OPEN && t < AirRules.EYE_STOP);
+		}
+		assertEquals(AirRules.EYE_BLADES, blades);
+	}
+
+	@Test
+	public void everyOtherStandingBladeGoesAheadOfWhoRuns(){
+		assertEquals(0, AirRules.lead(0, 10), 0);
+		assertEquals(0, AirRules.lead(1, 10), 0);
+		assertEquals(10 / AirRules.BLADE_SPEED, AirRules.lead(2, 10), 1.0E-9D);
+		assertEquals(14, AirRules.lead(4, 90), 1.0E-9D);
+		double pace = 0;
+		for (int i = 0; i < 12; i++) pace = AirRules.pace(pace, 0.28D);
+		assertEquals(0.28D, pace, 0.01D);
+		assertEquals(0, AirRules.pace(pace, 20), 0);
+	}
+
+	@Test
 	public void aTurnTakesTheShortWay(){
 		assertEquals(Math.PI + 0.1D, AirRules.turn(Math.PI, -Math.PI + 0.5D, 0.1D), 1.0E-9D);
 		assertEquals(1.0D, AirRules.turn(0.9D, 1.0D, 0.5D), 1.0E-9D);
