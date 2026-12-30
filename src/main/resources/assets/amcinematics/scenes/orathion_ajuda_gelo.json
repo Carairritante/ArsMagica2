@@ -17,9 +17,9 @@
     {"t": 94, "tremor": 1}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.winter.gather"},
-    {"t": 16, "type": "sound", "name": "arsmagica2:guardian.water.chill"},
-    {"t": 38, "type": "sound", "name": "arsmagica2:guardian.winter.spikes"},
-    {"t": 56, "type": "sound", "name": "arsmagica2:guardian.water.freeze"}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.winter.gather", "volume": 0.45},
+    {"t": 16, "type": "sound", "name": "arsmagica2:guardian.water.chill", "volume": 0.45},
+    {"t": 38, "type": "sound", "name": "arsmagica2:guardian.winter.spikes", "volume": 0.45},
+    {"t": 56, "type": "sound", "name": "arsmagica2:guardian.water.freeze", "volume": 0.45}
   ]
 }

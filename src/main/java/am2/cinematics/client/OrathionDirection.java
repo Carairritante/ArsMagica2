@@ -36,7 +36,7 @@ final class OrathionDirection {
             double t = time - cue.t;
             if (cue.type != Scene.Type.SOUND || t < -12 || t > 22) continue;
             String name = cue.sound;
-            if (name.equals("arsmagica2:orathion.pull") || name.equals("arsmagica2:orathion.gather")) {
+            if (name.equals("arsmagica2:orathion.pull") || name.equals("arsmagica2:orathion.gather") || name.equals("arsmagica2:orathion.scene.grip")) {
                 // No corte, a carga e a puxada são um único gesto. Evitar reiniciar no meio dele.
                 if (name.endsWith(".gather") && !scene.second.isEmpty()) continue;
                 age = t + 10;

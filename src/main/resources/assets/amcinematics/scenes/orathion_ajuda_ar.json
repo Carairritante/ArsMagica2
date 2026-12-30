@@ -18,11 +18,11 @@
     {"t": 94, "tremor": 0.9, "ease": "inOut"}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.air.draw"},
-    {"t": 12, "type": "sound", "name": "arsmagica2:guardian.air.spin"},
-    {"t": 32, "type": "sound", "name": "arsmagica2:guardian.air.whirl"},
-    {"t": 46, "type": "sound", "name": "arsmagica2:guardian.air.blade"},
-    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.air.blade", "pitch": 1.12},
-    {"t": 70, "type": "sound", "name": "arsmagica2:guardian.air.cut"}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.air.draw", "volume": 0.45},
+    {"t": 12, "type": "sound", "name": "arsmagica2:guardian.air.spin", "volume": 0.45},
+    {"t": 32, "type": "sound", "name": "arsmagica2:guardian.air.whirl", "volume": 0.45},
+    {"t": 46, "type": "sound", "name": "arsmagica2:guardian.air.blade", "volume": 0.45},
+    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.air.blade", "volume": 0.45, "pitch": 1.12},
+    {"t": 70, "type": "sound", "name": "arsmagica2:guardian.air.cut", "volume": 0.45}
   ]
 }

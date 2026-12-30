@@ -17,9 +17,9 @@
     {"t": 94, "tremor": 1.1}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.water.gather"},
-    {"t": 16, "type": "sound", "name": "arsmagica2:guardian.water.rise"},
-    {"t": 40, "type": "sound", "name": "arsmagica2:guardian.water.geyser"},
-    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.water.melt"}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.water.gather", "volume": 0.45},
+    {"t": 16, "type": "sound", "name": "arsmagica2:guardian.water.rise", "volume": 0.45},
+    {"t": 40, "type": "sound", "name": "arsmagica2:guardian.water.geyser", "volume": 0.45},
+    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.water.melt", "volume": 0.45}
   ]
 }

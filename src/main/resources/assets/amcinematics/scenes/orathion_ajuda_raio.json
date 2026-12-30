@@ -17,10 +17,10 @@
     {"t": 94, "tremor": 2.4, "ease": "inOut"}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.lightning.static"},
-    {"t": 9, "type": "sound", "name": "arsmagica2:guardian.lightning.gather"},
-    {"t": 34, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt"},
-    {"t": 48, "type": "sound", "name": "arsmagica2:guardian.lightning.spear"},
-    {"t": 62, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt", "pitch": 1.12}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.lightning.static", "volume": 0.45},
+    {"t": 9, "type": "sound", "name": "arsmagica2:guardian.lightning.gather", "volume": 0.45},
+    {"t": 34, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt", "volume": 0.45},
+    {"t": 48, "type": "sound", "name": "arsmagica2:guardian.lightning.spear", "volume": 0.45},
+    {"t": 62, "type": "sound", "name": "arsmagica2:guardian.lightning.bolt", "volume": 0.45, "pitch": 1.12}
   ]
 }

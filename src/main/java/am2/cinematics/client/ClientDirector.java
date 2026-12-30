@@ -801,7 +801,10 @@ public final class ClientDirector {
     }
 
     private void play(Scene.Event e) {
-        if (e.sound.startsWith(FLIGHT)) {
+        if (e.volume >= 0) {
+            // Mixado no roteiro. O caminho comum do jogo toca a um quarto do volume.
+            OrathionSounds.scene(e.sound.startsWith(ORATHION) ? e.sound.substring(ORATHION.length()) : e.sound, (float) e.volume, (float) e.pitch);
+        } else if (e.sound.startsWith(FLIGHT)) {
             OrathionSounds.scene(e.sound, 1, (float) e.pitch);
         } else if (e.sound.startsWith(ORATHION)) {
             float volume = 1;

@@ -249,31 +249,33 @@
   ],
   "events": [
     {"t": 0, "type": "fade", "from": 1, "to": 0, "duration": 14, "color": "2A0D52"},
-    {"t": 3, "type": "sound", "name": "arsmagica2:orathion.rift_close", "pitch": 1.1},
+    {"t": 3, "type": "sound", "name": "arsmagica2:orathion.rift_close", "volume": 0.75, "pitch": 1.1},
     {"t": 10, "type": "shake", "duration": 60, "strength": 0.5},
-    {"t": 34, "type": "sound", "name": "arsmagica2:orathion.void_fall"},
+    {"t": 34, "type": "sound", "name": "arsmagica2:orathion.void_fall", "volume": 0.7},
     {"t": 70, "type": "runes", "duration": 22, "travel": 18, "count": 50, "color": "4DB8FF", "pos": [0, 9, -28], "spread": [1, 1, 1], "to": [0, 0.2, -28], "arc": 2.5, "scale": 0.3},
-    {"t": 78, "type": "sound", "name": "arsmagica2:orathion.arena_first"},
+    {"t": 78, "type": "sound", "name": "arsmagica2:orathion.arena_first", "volume": 0.85},
     {"t": 104, "type": "shake", "duration": 10, "strength": 1.8},
     {"t": 104, "type": "particles", "name": "cloud", "duration": 2, "count": 14, "pos": [0, 0.2, -28], "spread": [2, 0.1, 2], "velocitySpread": [0.3, 0.05, 0.3]},
     {"t": 104, "type": "impact", "duration": 12, "strength": 0.8, "stop": 2, "color": "BFEAFF", "pos": [0, 0.3, -28]},
     {"t": 128, "type": "runes", "duration": 18, "travel": 14, "count": 40, "color": "7FD4FF", "pos": [0, 0.2, -28], "spread": [5, 0.2, 5], "to": [0, 3.1, -27.9], "arc": 1.5, "scale": 0.28},
-    {"t": 130, "type": "sound", "name": "arsmagica2:orathion.shield_open", "pitch": 0.8},
-    {"t": 156, "type": "sound", "name": "arsmagica2:orathion.arena_raise"},
+    {"t": 130, "type": "sound", "name": "arsmagica2:orathion.shield_open", "volume": 0.45, "pitch": 0.8},
     {"t": 156, "type": "fade", "from": 0.5, "to": 0, "duration": 12, "color": "BFEAFF"},
     {"t": 156, "type": "shake", "duration": 58, "strength": 1.7},
+    {"t": 156, "type": "sound", "name": "arsmagica2:orathion.arena_raise", "volume": 0.95},
     {"t": 214, "type": "fade", "from": 0.8, "to": 0, "duration": 12, "color": "BFEAFF"},
     {"t": 214, "type": "shake", "duration": 10, "strength": 2},
-    {"t": 256, "type": "sound", "name": "arsmagica2:orathion.hand_reach", "pitch": 0.7},
+    {"t": 262, "type": "sound", "name": "arsmagica2:orathion.scene.assemble", "volume": 0.7},
     {"t": 292, "type": "shake", "duration": 74, "strength": 0.6},
-    {"t": 306, "type": "sound", "name": "arsmagica2:orathion.gather", "pitch": 0.8},
     {"t": 350, "type": "fade", "from": 0, "to": 0.42, "duration": 16, "color": "FFF0CC"},
-    {"t": 366, "type": "sound", "name": "arsmagica2:orathion.presence"},
     {"t": 366, "type": "impact", "duration": 16, "strength": 1, "stop": 3, "color": "FFE2B0", "pos": [0, 97, 100]},
+    {"t": 366, "type": "sound", "name": "arsmagica2:orathion.scene.formed", "volume": 0.85},
     {"t": 368, "type": "shake", "duration": 50, "strength": 2.2},
-    {"t": 370, "type": "fade", "from": 0.55, "to": 0, "duration": 16, "color": "FFE2B0"}
+    {"t": 370, "type": "fade", "from": 0.55, "to": 0, "duration": 16, "color": "FFE2B0"},
+    {"t": 408, "type": "sound", "name": "arsmagica2:orathion.presence", "volume": 0.7},
+    {"t": 486, "type": "sound", "name": "arsmagica2:orathion.idle", "volume": 0.5},
+    {"t": 546, "type": "sound", "name": "arsmagica2:orathion.fist", "volume": 0.6}
   ],
   "score": [
-    {"t": 0, "name": "score.arrival", "volume": 0.85}
+    {"t": 0, "name": "score.arrival", "volume": 0.75}
   ]
 }

@@ -23,9 +23,9 @@
     {"t": 94, "head": -44, "waist": -3, "right": [-174, -2, 4, -6], "left": [-164, 36, 0, -36], "rightLeg": [-26, 8, 26], "leftLeg": [18, 8, 14], "tremor": 1.0, "ease": "inOut"}
   ],
   "events": [
-    {"t": 2, "type": "sound", "name": "arsmagica2:orathion.ward_fracture", "pitch": 0.85},
-    {"t": 12, "type": "sound", "name": "arsmagica2:orathion.gather", "pitch": 1.1},
-    {"t": 30, "type": "sound", "name": "arsmagica2:orathion.shield_open", "pitch": 1.16},
-    {"t": 38, "type": "sound", "name": "arsmagica2:orathion.ward_pulse", "pitch": 1.1}
+    {"t": 2, "type": "sound", "name": "arsmagica2:orathion.ward_fracture", "volume": 0.35, "pitch": 0.85},
+    {"t": 12, "type": "sound", "name": "arsmagica2:orathion.gather", "volume": 0.35, "pitch": 1.1},
+    {"t": 30, "type": "sound", "name": "arsmagica2:orathion.shield_open", "volume": 0.35, "pitch": 1.16},
+    {"t": 38, "type": "sound", "name": "arsmagica2:orathion.ward_pulse", "volume": 0.35, "pitch": 1.1}
   ]
 }

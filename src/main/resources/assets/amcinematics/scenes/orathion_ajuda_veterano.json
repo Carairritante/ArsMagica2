@@ -14,6 +14,6 @@
     {"t": 94, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": -7, "chestRoll": 0, "headYaw": 0, "waist": -3, "head": -24, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23]}
   ],
   "events": [
-    {"t": 2, "type": "sound", "name": "arsmagica2:orathion.presence", "pitch": 1.3}
+    {"t": 2, "type": "sound", "name": "arsmagica2:orathion.presence", "volume": 0.35, "pitch": 1.3}
   ]
 }

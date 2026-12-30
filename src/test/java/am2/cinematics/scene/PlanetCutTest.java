@@ -101,8 +101,8 @@ public class PlanetCutTest {
         boolean shake = false, sound = false, rift = false, stop = false;
         for (Scene.Event e : cut.events) {
             shake |= e.t == release && e.type == Scene.Type.SHAKE;
-            sound |= e.t == release && e.sound.endsWith("slash.golden.world");
-            rift |= e.t == land && e.sound.endsWith("slash.golden.rift");
+            sound |= e.t == release && e.sound.endsWith("orathion.scene.fling");
+            rift |= e.t == land && e.sound.endsWith("slash.golden.world");
             stop |= e.t == land && e.type == Scene.Type.IMPACT;
         }
         assertTrue(shake && sound && rift && stop);

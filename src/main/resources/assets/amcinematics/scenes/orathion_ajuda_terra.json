@@ -21,10 +21,10 @@
     {"t": 94, "ease": "inOut"}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.earth.gather"},
-    {"t": 23, "type": "sound", "name": "arsmagica2:guardian.earth.impact"},
-    {"t": 28, "type": "sound", "name": "arsmagica2:guardian.earth.rise"},
-    {"t": 48, "type": "sound", "name": "arsmagica2:guardian.earth.crack"},
-    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.earth.crack", "pitch": 0.84}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.earth.gather", "volume": 0.45},
+    {"t": 23, "type": "sound", "name": "arsmagica2:guardian.earth.impact", "volume": 0.45},
+    {"t": 28, "type": "sound", "name": "arsmagica2:guardian.earth.rise", "volume": 0.45},
+    {"t": 48, "type": "sound", "name": "arsmagica2:guardian.earth.crack", "volume": 0.45},
+    {"t": 58, "type": "sound", "name": "arsmagica2:guardian.earth.crack", "volume": 0.45, "pitch": 0.84}
   ]
 }

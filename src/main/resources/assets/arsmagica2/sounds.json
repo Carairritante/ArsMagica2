@@ -2331,12 +2331,6 @@
 			"orathion/pull"
 		]
 	},
-	"orathion.planet_near": {
-		"category": "hostile",
-		"sounds": [
-			"orathion/planet_near"
-		]
-	},
 	"orathion.shield_open": {
 		"category": "hostile",
 		"sounds": [
@@ -2400,12 +2394,136 @@
 			"orathion/book_back"
 		]
 	},
+	"orathion.scene.assemble": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/assemble"
+		]
+	},
+	"orathion.scene.below": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/below"
+		]
+	},
+	"orathion.scene.brace": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/brace"
+		]
+	},
+	"orathion.scene.burst": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/burst"
+		]
+	},
+	"orathion.scene.draw": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/draw"
+		]
+	},
+	"orathion.scene.embers": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/embers"
+		]
+	},
+	"orathion.scene.falling": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/falling"
+		]
+	},
+	"orathion.scene.flee": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/flee"
+		]
+	},
+	"orathion.scene.fling": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/fling"
+		]
+	},
+	"orathion.scene.formed": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/formed"
+		]
+	},
+	"orathion.scene.grip": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/grip"
+		]
+	},
+	"orathion.scene.hush": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/hush"
+		]
+	},
+	"orathion.scene.mend": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/mend"
+		]
+	},
+	"orathion.scene.planet_cut": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/planet_cut1",
+			"orathion/scene/planet_cut2",
+			"orathion/scene/planet_cut3"
+		]
+	},
+	"orathion.scene.press": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/press"
+		]
+	},
+	"orathion.scene.raise": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/raise"
+		]
+	},
+	"orathion.scene.throw": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/throw"
+		]
+	},
+	"orathion.scene.watch": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/watch"
+		]
+	},
+	"orathion.scene.worlds": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/worlds"
+		]
+	},
+	"orathion.scene.wounded": {
+		"category": "master",
+		"sounds": [
+			"orathion/scene/wounded"
+		]
+	},
 	"orathion.idle": {
 		"category": "hostile",
 		"sounds": [
 			"orathion/idle1",
 			"orathion/idle2",
-			"orathion/idle3"
+			"orathion/idle3",
+			"orathion/idle4",
+			"orathion/idle5"
 		]
 	},
 	"orathion.hurt": {
@@ -2547,18 +2665,24 @@
 	"orathion.fight.law1": {
 		"category": "hostile",
 		"sounds": [
-			"orathion/fight/law1"
+			"orathion/fight/law1",
+			"orathion/fight/law2",
+			"orathion/fight/law3"
 		]
 	},
 	"orathion.fight.law2": {
 		"category": "hostile",
 		"sounds": [
-			"orathion/fight/law2"
+			"orathion/fight/law1",
+			"orathion/fight/law2",
+			"orathion/fight/law3"
 		]
 	},
 	"orathion.fight.law3": {
 		"category": "hostile",
 		"sounds": [
+			"orathion/fight/law1",
+			"orathion/fight/law2",
 			"orathion/fight/law3"
 		]
 	},

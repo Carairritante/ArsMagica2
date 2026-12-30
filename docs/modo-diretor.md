@@ -194,7 +194,7 @@ Compare **V** ligado e desligado, pause e volte quadro a quadro. Buscar um tick 
 
 Em `/orathion treino ajuda:veterano,mana,terra,raio`, confira o veterano parado, com as mãos nas costas, a ajuda dos outros e os cortes. Os pulsos periódicos são exclusivos do solo. Compare com e sem Angelica e registre o pico da saída sem normalizar. Confira também a passagem para o lançamento, a perda da disputa e o encerramento do som ao sair.
 
-Os efeitos ward_fracture e ward_surge usam tomadas originais geradas com Sound e pós-processamento digital. O ward_pulse combina uma camada curta da fissura com percussão sintetizada. Os três são Ogg Vorbis estéreo de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.
+Os efeitos ward_fracture, ward_surge e ward_pulse vêm de gravações CC0, montadas por `tools/guardians/orathion_sounds.py`. Os três são Ogg Vorbis estéreo de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.
 
 ## Etapa 9 · Esforço do mago no solo
 
@@ -281,6 +281,12 @@ Compare em dois clientes com entrada tardia, pausa em mundo solo e troca de dime
 Na chegada, confira o olhar silencioso. O jogo ignora a antiga frase de abertura também em cópias locais do roteiro original. As legendas reconhecidas acompanham o idioma do cliente e os textos personalizados continuam intactos. A dublagem experimental ficou fora desta compilação.
 
 Use `/orathion treino luta` e confira o símbolo de cada magia com `/orathion ataque 10` a `14` e `20`. Os efeitos de conjuração começam nos ticks 5, 35, 14, 12, 33 e 3 após o anúncio. O punho acende faíscas no contato. Observe o som de confirmação ao atingir o Tornado, a Mão e o Ponto Final. Compare os níveis de partículas e teste a troca de dimensão.
+
+## Sons e trilha das cenas
+
+Um evento `sound` aceita `volume`, de 0,05 a 1. Sem ele, os sons do Orathion tocam no volume cheio, ou a cerca de um terço em `orathion_planeta`, e os outros a um quarto. Os sons `orathion.scene.*` têm a duração do plano em que tocam: o comentário de cada um em `tools/guardians/orathion_scene_sounds.py` diz em que segundo cai cada golpe, então mude os dois juntos.
+
+A lista `score` diz qual música vale a partir de cada tick. O piano tem compassos de 80 ticks e a peça da chegada, de 96. `tools/guardians/orathion_music.py` diz em que tick cai cada compasso. Se uma cena mudar de tamanho, corte a música de novo.
 
 ## Luta automática
 

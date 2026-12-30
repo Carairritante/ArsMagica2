@@ -18,9 +18,9 @@
     {"t": 94}
   ],
   "events": [
-    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.nature.gather"},
-    {"t": 20, "type": "sound", "name": "arsmagica2:guardian.nature.root"},
-    {"t": 34, "type": "sound", "name": "arsmagica2:guardian.nature.grow"},
-    {"t": 56, "type": "sound", "name": "arsmagica2:guardian.nature.leaves"}
+    {"t": 1, "type": "sound", "name": "arsmagica2:guardian.nature.gather", "volume": 0.45},
+    {"t": 20, "type": "sound", "name": "arsmagica2:guardian.nature.root", "volume": 0.45},
+    {"t": 34, "type": "sound", "name": "arsmagica2:guardian.nature.grow", "volume": 0.45},
+    {"t": 56, "type": "sound", "name": "arsmagica2:guardian.nature.leaves", "volume": 0.45}
   ]
 }

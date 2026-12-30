@@ -137,6 +137,16 @@
 - **Douradas em etapas**: abrem no nível 60 com metade da força, passam a três quartos no 75 e ficam inteiras no 90 (Tornado até F2, F4 e F5). Os outros requisitos não mudam. O Arsenal dos Reis também cansa menos enquanto cresce, porque inteiro passava do limite de um mago do 60. Para voltar à regra antiga, só no 90: `Golden_In_Stages=false`.
 - **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
 
+## CR-47 — 30/12/2026 (Orathion: sons das cenas refeitos e trilha calma)
+
+- **Trilha calma**: um piano lento acompanha a voz, a queda do planeta, a disputa, o corte, o final e a derrota, e uma peça de estrelas acompanha a chegada. São "Nostalgic Piano" e "Shining Stars", de Rafael Krux, em domínio público (CC0), cortadas nos próprios compassos para que os acordes caiam nas viradas das cenas. Substitui a trilha sintetizada anterior e obedece ao volume de Música. Fontes e licença em `tools/guardians/music.md`.
+- **A queda do planeta tinha os efeitos a 34% do volume**, e os cortes do veterano saíam a 25%. Agora cada som das cenas tem o volume escolhido no roteiro.
+- **O corte soa quando o planeta se parte**. Antes o estrondo vinha 11 ticks adiantado, no lançamento, e os outros cinco cortes tocavam o som da fenda, não o de um golpe.
+- **20 efeitos novos**, um para cada plano que não tinha o seu (`orathion.scene.*`): a mana dos planetas se juntando e o corpo dele se montando, a mão que fecha no planeta, o arremesso, a fuga com os braços em chamas, o planeta passando pela câmera, o chão visto de baixo dele, a preparação, os dois mundos vistos do espaço, o escudo que abre, as mãos que empurram, o veterano que observa e junta a mana, os cortes, o silêncio, a explosão, as brasas, o planeta que sara e o Orathion ferido.
+- **O escudo e os avisos da luta** eram sintetizados. Os 11 sons (`ward_*` e `impact.*`) agora vêm de gravações, e cada magia dourada dá o seu aviso: vento, lâmina, armas, a mão que range, o rasgo e a respiração do Ponto Final.
+- O corpo do Orathion tem cinco sons de repouso em vez de três.
+- Para quem escreve cenas: eventos `sound` aceitam `volume`, de 0,05 a 1. Sem ele, tudo toca como antes.
+
 ## CR-47 — 30/12/2026 (o veterano corta o planeta do Orathion em pedaços)
 
 - **Os dois mundos de longe**: pouco antes do choque a câmera se afasta até caberem o planeta que cai e o mundo do jogador, quase se tocando, e mergulha até quem está de pé entre eles.
@@ -163,11 +173,11 @@
 - **O rosto de quem segura**: durante a sustentação e no empurrão final a câmera olha de cima, do lugar do planeta. De baixo, com a cabeça voltada para o alto, só se via o queixo.
 - **Um final com calma**: a mana dos planetas volta vista por cima do ombro de quem a devolveu, o último plano fica com o personagem e o planeta salvo, e a tela escurece. Depois dela há uma última cena curta, com o Orathion ferido e longe dali.
 - Toda cena que termina no escuro devolve a vista aos poucos, em vez de cortar para o jogo.
-- **Trilha original**, composta para cada cena: o Orathion tem um tema que nunca se resolve, e o jogador tem outro, que só toca inteiro quando o planeta é devolvido. Durante a disputa a música gira até o escudo vencer. Ela obedece ao volume de Música, e a música comum do jogo espera a cena acabar.
+- **Trilha própria em cada cena** (trocada no dia 30 por música calma, veja acima). Durante a disputa a música gira até o escudo vencer. Ela obedece ao volume de Música, e a música comum do jogo espera a cena acabar.
 - **O ar tem vida**: poeira na luz do pôr do sol, brasas que caem com o planeta e sobem na disputa, mana subindo na preparação.
 - **A derrota tem um fim à altura**: o escudo se apaga no rosto de quem segurava, e o planeta atinge o mundo que devia ser salvo, antes da voz.
 - **O planeta e o corte**: a preparação ganhou um plano no rosto e outro no estouro da mana, a devolução e a lâmina do veterano têm o quadro de impacto, e o amigo também recebe a luz do filme.
-- Para quem escreve cenas: `air`, `ember`, `mote` e `wind` no `look` dizem o que flutua no ar, e a lista `score` diz qual música vale a partir de cada tick. A trilha sai de `tools/guardians/orathion_score.py`.
+- Para quem escreve cenas: `air`, `ember`, `mote` e `wind` no `look` dizem o que flutua no ar, e a lista `score` diz qual música vale a partir de cada tick. A trilha sai de `tools/guardians/orathion_music.py`.
 - **A voz e a chegada, refilmadas**: o dia corre até o pôr do sol antes da primeira frase, e as falas ficam no rosto de quem ouve. Na outra dimensão há um momento de silêncio, a luz cresce no rosto do jogador, a explosão o empurra para trás e só então o corpo do Orathion se monta, visto do chão. As letras ficaram menores e mais baixas, o tremor deixou de zumbir e a dica de pular some depois de alguns segundos.
 - Para quem escreve cenas: o ator `night` com `meta` 1 chega ao pôr do sol na metade do caminho, seja qual for a hora do dia.
 - **Luz e lente de cinema** em todas as cenas do Orathion: o personagem recebe uma luz principal e um contorno na cor do lugar, o fundo sai de foco, o que corre borra e a câmera respira como se alguém a segurasse. Sem placa que copie a profundidade, ou com menos efeitos nas opções, a imagem continua como antes. No roteiro são os campos `cast`, `key`, `rim`, `blur`, `focus`, `motion`, `lens`, `hand` e `cut` do `look`.
