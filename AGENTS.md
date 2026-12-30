@@ -123,11 +123,12 @@ os repositórios deste projeto. Novas instruções explícitas do usuário preva
 - Dedicado: registrar o conjurador simulado no mundo e carregar os chunks; usar capacidade de burnout coerente com o nível. Distinguir erro de fixture, recusa de mana e bug real.
 - Autorizar antes de efeitos colaterais e remoção; eventos de spawn podem cancelar ou matar a entidade. Só remover o bloco após confirmar aceitação e vida.
 
-## Círculos de conjuração removidos (30/12/2026)
+## Efeitos de conjuração removidos (30/12/2026)
 
-- A pedido do usuário, nenhuma magia desenha mais os círculos de runas (modelos Mahou) ao redor do conjurador. Ele fará uma versão melhor no futuro; não recolocar sem pedido. Os arquivos antigos estão no histórico, antes desse commit.
-- Confirmação expressa do usuário (20/11/2026): os efeitos atmosféricos dos SuperTiers continuam ativos. A retirada dos círculos não autoriza remover tempestades, céu elemental ou efeitos de queda.
-- Limitar partículas por tick. Não alterar regras, custo ou dano das magias por causa desta apresentação.
+- A pedido do usuário, nenhuma magia desenha mais os círculos de runas (modelos Mahou) ao redor do conjurador. Ele fará uma versão melhor no futuro; não recolocar sem pedido.
+- No mesmo dia ele mandou tirar também a chuva de fogo e o resto da atmosfera das Silver durante a canalização (céu, nevasca, meteoros, raios, nuvens). Isso substitui a confirmação de 20/11/2026, que os mantinha.
+- A magia lançada não muda: Fire Rain, Blizzard, Falling Star, Storm e Tornado continuam com os próprios efeitos (`StormSkyVFX` cuida da nuvem da Storm e do céu do Tornado).
+- Os arquivos antigos estão no histórico, antes desses commits.
 
 ## Progressão e páginas do Compêndio (20/11/2026)
 

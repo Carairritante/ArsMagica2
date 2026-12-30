@@ -480,7 +480,7 @@ public class OrbitalStormVFX {
 		float alpha = Math.min(1.0f, time / 0.7f) * Math.min(1.0f, Math.max(0.0f, remain / 1.1f));
 		if (elapsed < 0.25f) alpha = Math.min(1.0f, time / 0.7f);
 		if (alpha <= 0.01f) return;
-		CastingAtmosphereVFX.renderActiveStormCanopy(
+		StormSkyVFX.renderActiveStormCanopy(
 				mc, t,
 				storm.centerX, Math.min(storm.centerY + 64.0, 240.0), storm.centerZ,
 				camX, camY, camZ,

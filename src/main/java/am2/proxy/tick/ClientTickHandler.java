@@ -368,7 +368,6 @@ public class ClientTickHandler{
 			if (Minecraft.getMinecraft().theWorld != null) {
 				spawnPowerPathVisuals();
 			}
-			am2.client.vfx.CastingAtmosphereVFX.onClientTick(Minecraft.getMinecraft());
 			am2.client.vfx.AnimeBeamVFX.onClientTick(Minecraft.getMinecraft());
 			am2.client.bolt.BoltClient.onClientTick(Minecraft.getMinecraft());
 		}
@@ -432,10 +431,10 @@ public class ClientTickHandler{
 	public void onRenderTick(TickEvent.RenderTickEvent event){
 		am2.client.vfx.CastingAnimationState.setPartialTicks(event.renderTickTime);
 		if (event.phase == TickEvent.Phase.START){
-			am2.client.vfx.CastingAtmosphereVFX.beginRender(event.renderTickTime);
+			am2.client.vfx.StormSkyVFX.beginRender();
 			renderTick_Start();
 		}else if (event.phase == TickEvent.Phase.END){
-			am2.client.vfx.CastingAtmosphereVFX.endRender();
+			am2.client.vfx.StormSkyVFX.endRender();
 			renderTick_End();
 		}
 	}
