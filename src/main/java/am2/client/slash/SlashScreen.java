@@ -112,8 +112,13 @@ public final class SlashScreen {
 		render(mc, resolution, landing ? line : null, age, golden, strength, tint, start, showBars ? (barsUntil - now) / BARS : 0);
 	}
 
-	/** A scripted World Slash uses scene time and never starts or clears a gameplay hit. */
-	public static void cinematic(Minecraft mc, ScaledResolution resolution, double age, double[] stroke){
+	/**
+	 * A scripted World Slash uses scene time and never starts or clears a gameplay hit.
+	 *
+	 * @param negative false for the cuts that follow another at once: the picture does not flash again
+	 */
+	public static void cinematic(Minecraft mc, ScaledResolution resolution, double age, double[] stroke, boolean negative){
+		if (!negative) age += DARK;
 		if (age < 0 || age > SlashShapes.SPLIT_END || !AMCore.config.slashImpactFrames()) return;
 		render(mc, resolution, stroke, age, true, 0.82D, VIOLET, 0, 0);
 	}

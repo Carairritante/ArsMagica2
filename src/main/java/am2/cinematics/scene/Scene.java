@@ -18,11 +18,12 @@ import java.util.Random;
  */
 public final class Scene {
     public static final Charset UTF8 = Charset.forName("UTF-8");
-    public static final int MAX_BYTES = 30000;
+    public static final int MAX_BYTES = 48000;
     public static final int MAX_DURATION = 20 * 180;
     public static final int MAX_ENTRIES = 256;
     public static final int MAX_TEXT = 128;
-    public static final double MAX_CAMERA_DISTANCE = 400.0;
+    /** De longe o bastante para caberem dois planetas no quadro. */
+    public static final double MAX_CAMERA_DISTANCE = 1400.0;
     /** Um ator pode ser um planeta: maior e mais longe do que a câmera vai. */
     public static final double MAX_ACTOR_DISTANCE = 1500.0, MAX_ACTOR_SCALE = 400.0;
     public static final double MAX_LOOK_DISTANCE = 400.0;
@@ -73,13 +74,13 @@ public final class Scene {
             return 3 * v * t * (v * a + t * b) + t * t * t;
         }
     }
-    public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING }
+    public enum Type { FADE, TITLE, SHAKE, SOUND, PARTICLES, RUNES, LIGHTNING, IMPACT }
     public enum ActorType { BOOK, CIRCLE, GLOW, ORB, VEINS, EYES, CHALK, CANDLES, ITEM, ROOTS, RING, NIGHT, WORLDVEINS, PILLAR, WAVE, RAIN,
-        /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, mana dos amigos e páginas. */
+        /** Orathion: rasgo no espaço, mão gigante, corpo, planeta, raios de mana, escudo, GIFT (só de roteiros antigos, não desenha nada) e páginas. */
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
         /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
         SKYRIFT, WINGS,
-        /** O Fim do Mundo do amigo veterano: a lâmina que sobe e a linha que dá a volta no planeta. */
+        /** O Corte do Mundo do amigo veterano: um plano que abre o espaço e parte o planeta; {@code meta} 1 sai da mão dele. */
         SLASH,
         /** O mundo do jogador, atrás dele: o que o Orathion quer destruir. */
         HOME,
@@ -106,18 +107,31 @@ public final class Scene {
         REACH, PULL, DRAIN, SLUMP, DEATH, PLANETS,
         /** colossus: para onde a cabeça olha, em graus. */
         GAZEX, GAZEY,
+        /**
+         * colossus com {@code grip}: as mãos da frente cercam uma cópia do planeta. Para onde ela fica, em graus,
+         * a partir do peito; dos lados para cima dela; quanto já foi puxada; e o aperto (-1 aberto, 1 cravado).
+         */
+        AIMX, AIMY, OVER, HAUL, SQUEEZE,
+        /** colossus: braços da frente e de trás dados em sacrifício (1 = já não existem), e o elmo que se quebra. */
+        OFFER, OFFERBACK, BARE,
+        /** planet: o ar em chamas embaixo dele enquanto cai; slash: o brilho da linha no planeta (0 a 1). */
+        HEAT,
         /** planet e ward: rachaduras. */
         CRACK,
         /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
         BLOCKS,
-        /** planet: quanto as duas metades já se afastaram, em blocos (0 = inteiro). */
+        /** slash: quanto os pedaços dos dois lados deste corte já se afastaram, em blocos (0 = inteiro). */
         SPLIT,
-        /** ward: a coluna de mana que sai das mãos de quem segura (0 a 1). */
+        /** planet: até onde a crosta estilhaçada já voou, em blocos (0 = nada explodiu). */
+        BURST,
+        /** ward: a coluna de mana que sai das mãos de quem segura; slash: a mana juntada na mão, antes do golpe (0 a 1). */
         BEAM,
-        /** hand: 0 aberta, 1 fechada; e giro em volta do antebraço, em graus. */
+        /** hand: 0 aberta, 1 fechada (no colossus, as mãos no planeta); e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
         /** hand: quanto a manga continua para trás do ombro, em blocos na escala 1. */
         ARM,
+        /** hand: quanto os dedos se fecham em volta do corpo do jogador até encostar nele (0 a 1). */
+        HOLD,
         /** wings: planando, recolhidas junto do corpo e quebradas (0 a 1). */
         GLIDE, FOLD, BROKEN,
         /** Céu da arena: 0 calmo, 1 em fúria. */
@@ -146,6 +160,8 @@ public final class Scene {
         public int color;
         public String text = "", subtitle = "", sound = "";
         public double y = 0.72, strength = 1, pitch = 1;
+        /** sound: a altura escolhida na mixagem da cena, de 0 a 1; negativo quando o roteiro não diz. */
+        public double volume = -1;
         public boolean glitch;
         /** title: letras de ouro no céu (as frases do Orathion) ou a letra estranha de quem fala no fim. */
         public Voice voice = Voice.NARRATOR;
@@ -158,6 +174,8 @@ public final class Scene {
         public final double[] target = new double[3];
         public int travel;
         public double arc, scale;
+        /** impact: por quantos ticks o golpe quase congela a cena; {@code pos} é o centro das linhas. */
+        public double stop;
     }
 
     /** Pausa para um minigame, usada só quando a cena é um ritual de verdade. */
@@ -297,10 +315,32 @@ public final class Scene {
     public final int sustain;
     /** Pausas declaradas pela cena; o ritual usa {@link #ritualGates()}. */
     public final List<Gate> gates;
+    /** Luz e cor da tela ao longo da cena (vazia = a imagem do jogo, sem tratamento). */
+    public final List<ScreenLook.Key> look;
+    /** A trilha: qual música vale a partir de cada tick. */
+    public final List<Cue> score;
+
+    public static final class Cue {
+        public int t;
+        public String name;
+        public double volume;
+        /** Volta ao começo quando acaba: para as pausas que duram o quanto o jogador aguentar. */
+        public boolean loop;
+    }
+
+    /** A música deste instante, ou nulo no silêncio. */
+    public Cue cue(int time) {
+        Cue now = null;
+        for (Cue c : score) if (c.t <= time) now = c;
+        return now == null || now.name.isEmpty() ? null : now;
+    }
 
     private Scene(int duration, double letterbox, boolean collide, boolean align, List<Key> keys,
             List<Event> events, List<Actor> actors, List<Pose.Key> pose, boolean hideGear, double[] stand,
-            String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival) {
+            String altar, List<Gate> gates, int sustain, List<Pose.Key> second, boolean groupArrival,
+            List<ScreenLook.Key> look, List<Cue> score) {
+        this.score = Collections.unmodifiableList(score);
+        this.look = Collections.unmodifiableList(look);
         this.groupArrival = groupArrival && stand != null && !pose.isEmpty();
         this.second = Collections.unmodifiableList(second);
         this.sustain = sustain;
@@ -447,7 +487,67 @@ public final class Scene {
         return new Scene(duration, letterbox, collide, bool(root, "align", false), keys, events, actors, pose,
                 bool(root, "hideGear", false), stand, altarName(root), parseGates(root, duration),
                 root.has("sustain") ? (int) number(root, "sustain", -1, 1, duration - 1) : -1,
-                parsePoses(root, "second", duration), bool(root, "groupArrival", false));
+                parsePoses(root, "second", duration), bool(root, "groupArrival", false),
+                parseLook(root, duration), parseScore(root, duration));
+    }
+
+    private static List<Cue> parseScore(JsonObject root, int duration) {
+        List<Cue> cues = new ArrayList<Cue>();
+        if (!root.has("score")) return cues;
+        int last = -1;
+        for (JsonElement element : array(root, "score")) {
+            JsonObject o = element.getAsJsonObject();
+            Cue c = new Cue();
+            c.t = (int) number(o, "t", -1, 0, duration);
+            if (c.t <= last) throw new IllegalArgumentException("score.t deve ser crescente (t=" + c.t + ")");
+            last = c.t;
+            c.name = string(o, "name", "");
+            c.volume = number(o, "volume", 1, 0, 1);
+            c.loop = bool(o, "loop", false);
+            cues.add(c);
+        }
+        return cues;
+    }
+
+    private static List<ScreenLook.Key> parseLook(JsonObject root, int duration) {
+        List<ScreenLook.Key> keys = new ArrayList<ScreenLook.Key>();
+        if (!root.has("look")) return keys;
+        ScreenLook.Key last = new ScreenLook.Key();
+        last.t = -1;
+        for (JsonElement element : array(root, "look")) {
+            JsonObject o = element.getAsJsonObject();
+            ScreenLook.Key k = new ScreenLook.Key();
+            k.copy(last);
+            k.t = (int) number(o, "t", -1, 0, duration);
+            if (k.t <= last.t) throw new IllegalArgumentException("look.t deve ser crescente (t=" + k.t + ")");
+            k.bloom = number(o, "bloom", last.bloom, 0, 2);
+            k.shafts = number(o, "shafts", last.shafts, 0, 2);
+            k.vignette = number(o, "vignette", last.vignette, 0, 1);
+            k.grade = number(o, "grade", last.grade, 0, 1);
+            if (o.has("shadow")) ScreenLook.rgb(colorField(o, "shadow", "000000"), k.shadow);
+            if (o.has("light")) ScreenLook.rgb(colorField(o, "light", "ffffff"), k.light);
+            if (o.has("sun")) vector(o, "sun", k.sun, MAX_LOOK_DISTANCE);
+            k.cast = number(o, "cast", last.cast, 0, 1);
+            k.blur = number(o, "blur", last.blur, 0, 3);
+            k.motion = number(o, "motion", last.motion, 0, 1);
+            k.lens = number(o, "lens", last.lens, 0, 1);
+            k.hand = number(o, "hand", last.hand, 0, 4);
+            k.air = number(o, "air", last.air, 0, 3);
+            k.ember = number(o, "ember", last.ember, 0, 1);
+            if (o.has("mote")) ScreenLook.rgb(colorField(o, "mote", "ffffff"), k.mote);
+            if (o.has("wind")) vector(o, "wind", k.wind, 1);
+            if (o.has("key")) ScreenLook.rgb(colorField(o, "key", "ffffff"), k.key);
+            if (o.has("rim")) ScreenLook.rgb(colorField(o, "rim", "ffffff"), k.rim);
+            // "focus": [] devolve o foco a quem atua.
+            if (o.has("focus")) {
+                k.focused = array(o, "focus").size() > 0;
+                if (k.focused) vector(o, "focus", k.focus, MAX_LOOK_DISTANCE);
+            }
+            k.cut = bool(o, "cut", false);
+            keys.add(k);
+            last = k;
+        }
+        return keys;
     }
 
     private static void removeLegacyGreeting(List<Event> events) {
@@ -715,20 +815,27 @@ public final class Scene {
             e.type = Type.SHAKE;
             e.duration = (int) number(o, "duration", -1, 1, duration);
             e.strength = number(o, "strength", 1, 0, 10);
+        } else if ("impact".equals(type)) {
+            e.type = Type.IMPACT;
+            e.duration = (int) number(o, "duration", 12, 1, duration);
+            e.strength = number(o, "strength", 1, 0, 1);
+            e.stop = number(o, "stop", 0, 0, 6);
+            e.color = color(o, "ffffff");
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
         } else if ("particles".equals(type)) {
             e.type = Type.PARTICLES;
             e.duration = (int) number(o, "duration", -1, 1, duration);
             e.particle = string(o, "name", "");
             if (!e.particle.matches("[A-Za-z0-9_]{1,32}")) throw new IllegalArgumentException("partícula inválida: " + e.particle);
             e.count = (int) number(o, "count", 1, 1, MAX_PARTICLES_PER_TICK);
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
             optionalVector(o, "spread", e.spread);
             optionalVector(o, "velocity", e.velocity);
             optionalVector(o, "velocitySpread", e.velocitySpread);
         } else if ("lightning".equals(type)) {
             e.type = Type.LIGHTNING;
             // Só a coluna importa: o raio cai na superfície.
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
         } else if ("runes".equals(type)) {
             e.type = Type.RUNES;
             e.duration = (int) number(o, "duration", -1, 1, duration);
@@ -737,7 +844,7 @@ public final class Scene {
             e.arc = number(o, "arc", 1, 0, 8);
             e.scale = number(o, "scale", 0.25, 0.01, 2);
             e.color = color(o, "ffffff");
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
             vector(o, "to", e.target, MAX_CAMERA_DISTANCE);
             optionalVector(o, "spread", e.spread);
         } else if ("sound".equals(type)) {
@@ -745,6 +852,7 @@ public final class Scene {
             e.sound = string(o, "name", "");
             if (!e.sound.matches("[a-z0-9_.:/-]{1,128}")) throw new IllegalArgumentException("nome de som inválido: " + e.sound);
             e.pitch = number(o, "pitch", 1, 0.5, 2);
+            if (o.has("volume")) e.volume = number(o, "volume", 1, 0.05, 1);
         } else {
             throw new IllegalArgumentException("tipo de evento desconhecido: " + type);
         }

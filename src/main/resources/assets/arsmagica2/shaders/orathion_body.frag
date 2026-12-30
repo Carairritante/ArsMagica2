@@ -1,7 +1,7 @@
 #version 120
 uniform sampler3D uNoise;    // r: soft clouds, g: finer clouds, b: another field
 uniform vec3 uEye;           // camera, in the body's space
-uniform float uTime, uDrain, uDeath, uAlpha, uBare, uMist, uDepthOnly;
+uniform float uTime, uDrain, uDeath, uAlpha, uBare, uMist, uDepthOnly, uSpirit, uLeft;   // uLeft: how much of an arm is left, from the shoulder
 varying vec3 vPos, vNormal, vRest;
 varying float vShade, vMat, vPart, vCloth;
 
@@ -47,6 +47,11 @@ void main() {
 		float k = field - gone * .85 + .02;
 		if (uDeath >= 1. || (uDeath > .35 && k < 0.)) discard;
 		crack += vec3(2.6, 1.4, .5) * smoothstep(.045, .0, k) * smoothstep(.3, .45, uDeath);
+	}
+	if (uMist < .5 && uLeft < 50.) {
+		float k = uLeft + 1.6 * (fine(r * 2.2) - .5) - r.y;
+		if (k < 0.) discard;
+		crack += vec3(3., 1.5, .5) * smoothstep(.55, .0, k) + (inside ? vec3(2.2, .8, .2) : vec3(0.));
 	}
 	if (alpha < .004) discard;
 	if (uDepthOnly > .5) { gl_FragColor = vec4(0.); return; }
@@ -108,5 +113,12 @@ void main() {
 	c += em * mix(1., a, .35) + crack;
 	c *= .86;
 	c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
+	if (uSpirit > .5) {   // a hand of mana: the same skin, seen as light, thin in the middle and bright at the edge
+		float rim = pow(1. - abs(dot(n, d)), 1.6), flow = smoothstep(.055, .0, abs(fbm(r * 2.6 + vec3(0., -uTime * .02, 0.)) - .5));
+		c = c * .40 + mix(vec3(.16, .05, .55), vec3(.34, .55, 1.0), rim) * (.16 + 1.0 * rim) + vec3(.55, .35, .80) * flow * .30;
+		float gold = uSpirit - 1.;   // the arms he gave up burn inside it
+		c = mix(c, vec3(1.0, .50, .14) * (.25 + 1.0 * rim) + vec3(1.0, .78, .40) * flow * .7, .85 * gold);
+		alpha *= clamp((.40 + .30 * gold) + .60 * rim + .3 * flow, 0., .95) * smoothstep(5.2, 6.6, r.y);
+	}
 	gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(.4545)), alpha);
 }

@@ -31,6 +31,11 @@ final class WorldRift {
 	 * @param depths how far along each of them the line lies
 	 */
 	WorldRift(double[] from, double[][] dirs, double[] depths, long seed){
+		this(from, dirs, depths, seed, 1.0D);
+	}
+
+	/** @param fat how many times wider than the player's spell */
+	WorldRift(double[] from, double[][] dirs, double[] depths, long seed, double fat){
 		n = AMCore.config.LowGFX() ? 40 : 96;
 		at = new double[n][];
 		deep = new double[n][];
@@ -49,7 +54,7 @@ final class WorldRift {
 			if (i > 0) sum += Math.sqrt(square(at[i], at[i - 1]));
 		}
 		length = sum;
-		double most = Math.max(0.07D, Math.min(0.62D, 0.0095D * angle(dirs) * middle));
+		double most = fat * Math.max(0.07D, Math.min(0.62D, 0.0095D * angle(dirs) * middle));
 		for (int i = 0; i < n; i++){
 			double[] a = deep[Math.max(0, i - 1)], b = deep[Math.min(n - 1, i + 1)];
 			across[i] = SlashShapes.unit(SlashShapes.cross(new double[]{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, deep[i]));

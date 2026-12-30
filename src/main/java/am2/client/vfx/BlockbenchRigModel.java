@@ -267,6 +267,75 @@ public final class BlockbenchRigModel {
 		}
 	}
 
+	/** How far the model has come apart while {@link #renderBroken} draws it; 0 is whole. */
+	private float broken;
+
+	/**
+	 * The model breaking into its own cubes, from the tips to the root: the outer ones leave in the first half, and
+	 * those near the middle hang on until the end. It depends on nothing but the arguments, so a scene may stop, jump or go back.
+	 * @param broken 0..1; at 1 nothing is left
+	 */
+	public void renderBroken(String animName, float animTimeSec, Map<String, BoneOverride> overrides, float broken) {
+		if (broken >= 1) return;
+		this.broken = Math.max(0, broken);
+		try {
+			render(animName, animTimeSec, overrides, 1, 1, 1, 1);
+		} finally {
+			this.broken = 0;
+		}
+	}
+
+	/** Share of the way one cube has flown, below 0 while it still holds. */
+	static float flown(float broken, float reach, int seed) {
+		float a = noise(seed), b = noise(seed + 71);
+		float leaves = reach + .16f * a > .5f ? .38f * (.6f * b + .4f * (1 - reach)) : .58f + .24f * b;
+		return (broken - leaves) / .17f;
+	}
+
+	/** Farthest cube from the middle of the model, sideways. */
+	private float span;
+
+	private float span() {
+		if (span == 0) {
+			span = 1e-3f;
+			for (BoneNode root : rootBones) widen(root);
+		}
+		return span;
+	}
+
+	private void widen(BoneNode node) {
+		for (CubeData cube : node.cubes) span = Math.max(span, Math.abs(cube.x0 + cube.x1) / 2);
+		for (BoneNode child : node.children) widen(child);
+	}
+
+	private static float noise(int n) {
+		n = (n ^ 61 ^ n >>> 16) * 9;
+		n = (n ^ n >>> 4) * 0x27d4eb2d;
+		return ((n ^ n >>> 15) & 0xFFFF) / 65536f;
+	}
+
+	private void drawBroken(BoneNode node, float r, float g, float b, float alpha, Minecraft mc, Tessellator tess, int[] boundTex) {
+		for (int i = 0; i < node.cubes.length; i++) {
+			CubeData cube = node.cubes[i];
+			int seed = node.lowerName.hashCode() * 31 + i * 977;
+			float gone = flown(broken, Math.abs(cube.x0 + cube.x1) / 2 / span(), seed);
+			if (gone >= 1) continue;
+			if (gone <= 0) {
+				drawCube(cube, r, g, b, alpha, mc, tess, boundTex);
+				continue;
+			}
+			float cx = (cube.x0 + cube.x1) / 2, cy = (cube.y0 + cube.y1) / 2, cz = (cube.z0 + cube.z1) / 2;
+			float far = 1.1f * gone * (2 - gone), size = 1 - gone * gone;
+			GL11.glPushMatrix();
+			GL11.glTranslatef(cx + far * (noise(seed + 1) * 2 - 1), cy + far * (noise(seed + 2) * 1.6f - .5f), cz + far * (noise(seed + 3) * 2 - 1));
+			GL11.glRotatef(420 * gone * (.4f + noise(seed + 4)), noise(seed + 5) - .5f, noise(seed + 6) - .5f, noise(seed + 7) - .4f);
+			GL11.glScalef(size, size, size);
+			GL11.glTranslatef(-cx, -cy, -cz);
+			drawCube(cube, r, g, b, alpha, mc, tess, boundTex);
+			GL11.glPopMatrix();
+		}
+	}
+
 	private void renderBoneRecursive(
 			BoneNode node,
 			AnimationClip clip,
@@ -337,7 +406,8 @@ public final class BlockbenchRigModel {
 
 		try {
 			if (node.translucent == translucentPass && node.cubes.length > 0) {
-				drawBaked(node, r, g, b, alpha, mc, tess, boundTex);
+				if (broken > 0) drawBroken(node, r, g, b, alpha, mc, tess, boundTex);
+				else drawBaked(node, r, g, b, alpha, mc, tess, boundTex);
 			}
 			for (int i = 0; i < node.children.length; i++) {
 				renderBoneRecursive(node.children[i], clip, animTime, overrides, translucentPass, node.emissive, r, g, b, alpha, mc, tess, boundTex);

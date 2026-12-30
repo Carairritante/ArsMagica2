@@ -41,11 +41,11 @@ public class OrathionEndingTest {
         for (String name : new String[] { "morte", "derrota" }) {
             Scene s = read(name);
             boolean win = name.equals("morte");
-            assertTrue(s.duration == (win ? 430 : 190) && s.sustain < 0 && s.gates.isEmpty());
+            assertTrue(s.duration == (win ? 560 : 282) && s.sustain < 0 && s.gates.isEmpty());
             boolean title = false;
             for (Scene.Event e : s.events) {
                 if (e.type != Scene.Type.TITLE) continue;
-                assertTrue(e.t == (win ? 328 : 90));
+                assertTrue(e.t == (win ? 328 : 182));
                 assertTrue(e.voice == (win ? Scene.Voice.UNKNOWN : Scene.Voice.ORATHION));
                 title = true;
             }
@@ -67,6 +67,45 @@ public class OrathionEndingTest {
                     visible(c, s.stand, rig.points[RigSample.HAND + RigSample.LEFT]);
                 }
             }
+        }
+    }
+
+    @Test public void heGivesHisArmsAndFleesBeforeTheShieldOpens() throws Exception {
+        Scene s = read("planeta");
+        Scene.ActorKey k = new Scene.ActorKey();
+        Scene.Actor thrower = actor(s, Scene.ActorType.COLOSSUS, 0);
+        assertTrue(thrower.sample(189, k) && k.get(Scene.Channel.OFFER) == 0);
+        assertTrue(thrower.sample(243, k) && k.get(Scene.Channel.OFFER) == 1);
+        assertTrue(thrower.sample(262, k) && k.get(Scene.Channel.OFFERBACK) == 1);
+        for (double t = 0; t <= 303; t += .5) assertTrue(thrower.sample(t, k) && k.get(Scene.Channel.DEATH) < .5);
+        assertTrue(actor(s, Scene.ActorType.SKYRIFT, 0).sample(290, k) && k.open > .5);
+        // Dali em diante só as mãos que ele deixou seguem no planeta.
+        for (double t = 303; t <= s.duration; t += .5) assertTrue(thrower.sample(t, k) && k.alpha == 0);
+        assertTrue(thrower.sample(s.sustain, k) && k.get(Scene.Channel.GRIP) == 1 && k.get(Scene.Channel.OFFER) == 1);
+        assertTrue(actor(s, Scene.ActorType.WARD, 2).keys.get(0).t > 303);
+        for (String name : new String[] { "corte", "derrota" }) {
+            Scene after = read(name);
+            for (double t = 0; t <= after.duration; t += .5) {
+                if (actor(after, Scene.ActorType.COLOSSUS, 0).sample(t, k)) assertEquals(0, k.alpha, 0);
+            }
+        }
+        for (Scene.Actor a : read("morte").actors) assertTrue(a.type != Scene.ActorType.SKYRIFT);
+    }
+
+    /** O fim é do jogador. Só depois da tela preta ele aparece, vivo, sem os braços que deu. */
+    @Test public void heIsSeenAgainOnlyAfterTheScreenGoesBlack() throws Exception {
+        Scene s = read("morte");
+        Scene.Actor him = actor(s, Scene.ActorType.COLOSSUS, 0);
+        Scene.ActorKey k = new Scene.ActorKey();
+        for (double t = 0; t < 446; t += .5) assertFalse(him.sample(t, k));
+        for (double t = 446; t <= s.duration; t += .5) {
+            assertTrue(him.sample(t, k));
+            assertTrue(k.get(Scene.Channel.OFFER) == 1 && k.get(Scene.Channel.OFFERBACK) == 1 && k.get(Scene.Channel.DEATH) < .5);
+        }
+        for (double t = 422; t < 448; t += .5) {
+            boolean black = false;
+            for (Scene.Event e : s.events) black |= e.type == Scene.Type.FADE && t >= e.t && t < e.t + e.duration && e.from == 1 && e.color == 0;
+            assertTrue("t=" + t, black);
         }
     }
 
@@ -97,7 +136,7 @@ public class OrathionEndingTest {
         Scene.Sample c = new Scene.Sample();
         assertTrue(book.sample(247, b));
         double[] contact = b.pos.clone(), palm = new double[3];
-        for (double t = s.duration; t >= 237; t -= .125) {
+        for (double t = 430; t >= 237; t -= .125) {
             assertTrue(book.sample(t, b));
             if (t <= 267) {
                 assertTrue(glow.sample(t, g));
@@ -124,13 +163,13 @@ public class OrathionEndingTest {
         Scene.ActorKey k = new Scene.ActorKey();
         Scene.Sample c = new Scene.Sample();
         sound(s, 18, "shield_crack");
-        sound(s, 44, "planet_hit");
+        sound(s, 80, "planet_hit");
         assertTrue(shield.sample(18, k) && k.get(Scene.Channel.CRACK) == 1);
-        assertTrue(shield.sample(36, k) && k.alpha == 0 && k.get(Scene.Channel.BEAM) == 0);
-        for (double t = 0; t < 44; t += .125) {
+        assertTrue(shield.sample(72, k) && k.alpha == 0 && k.get(Scene.Channel.BEAM) == 0);
+        for (double t = 0; t < 80; t += .125) {
             assertTrue(planet.sample(t, k) && k.pos[1] - k.scale - 13 > 0);
         }
-        for (double t = 44; t <= 47; t += .125) {
+        for (double t = 80; t <= 83; t += .125) {
             assertTrue(planet.sample(t, k));
             assertEquals(0, k.pos[1] - k.scale - 13, EPS);
             assertTrue(Math.hypot(k.pos[0], k.pos[2]) <= 45);
@@ -138,6 +177,6 @@ public class OrathionEndingTest {
             visible(c, ZERO, new double[] { k.pos[0], 0, k.pos[2] });
         }
         for (Scene.Event e : s.events)
-            if (e.type == Scene.Type.FADE) assertTrue(e.t >= 48);
+            if (e.type == Scene.Type.FADE) assertTrue(e.t >= 84);
     }
 }

@@ -18,6 +18,15 @@ final class OrathionDirection {
         f.planets = (float) k.get(Channel.PLANETS);
         f.gazeX = (float) k.get(Channel.GAZEX);
         f.gazeY = (float) (k.get(Channel.GAZEY) - 6 * wave);
+        f.grip = (float) k.get(Channel.GRIP);
+        f.aimX = (float) k.get(Channel.AIMX);
+        f.aimY = (float) (k.get(Channel.AIMY) - 7 * wave);
+        f.offer = (float) k.get(Channel.OFFER);
+        f.offerBack = (float) k.get(Channel.OFFERBACK);
+        f.bare = (float) k.get(Channel.BARE);
+        f.over = (float) k.get(Channel.OVER);
+        f.haul = (float) k.get(Channel.HAUL);
+        f.squeeze = (float) (k.get(Channel.SQUEEZE) + .3 * wave);
         f.alpha = (float) k.alpha;
         f.time = anim;
 
@@ -27,7 +36,7 @@ final class OrathionDirection {
             double t = time - cue.t;
             if (cue.type != Scene.Type.SOUND || t < -12 || t > 22) continue;
             String name = cue.sound;
-            if (name.equals("arsmagica2:orathion.pull") || name.equals("arsmagica2:orathion.gather")) {
+            if (name.equals("arsmagica2:orathion.pull") || name.equals("arsmagica2:orathion.gather") || name.equals("arsmagica2:orathion.scene.grip")) {
                 // No corte, a carga e a puxada são um único gesto. Evitar reiniciar no meio dele.
                 if (name.endsWith(".gather") && !scene.second.isEmpty()) continue;
                 age = t + 10;

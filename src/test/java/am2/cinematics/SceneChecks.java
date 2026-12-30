@@ -132,7 +132,7 @@ public final class SceneChecks {
         reject("{'duration':100}");
         reject(scene(""));
         reject(scene("{'t':5,'pos':[0,1,0],'look':[0,1,5]}"));
-        reject(scene("{'t':0,'pos':[500,1,0],'look':[0,1,5]}"));
+        reject(scene("{'t':0,'pos':[1500,1,0],'look':[0,1,5]}"));
         reject(scene("{'t':0,'pos':[NaN,1,0],'look':[0,1,5]}"));
         reject(scene("{'t':0,'pos':[0,1],'look':[0,1,5]}"));
         reject(scene("{'t':0,'pos':[0,1,0],'look':[0,1,5],'fov':999}"));

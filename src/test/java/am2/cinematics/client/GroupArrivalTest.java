@@ -18,31 +18,34 @@ public class GroupArrivalTest {
     @Test public void bothCallsPullWithBentLegsAndReleaseAtTheSameTime() throws Exception {
         Scene a = read("chamado"), b = read("voz");
         Pose.Key x = new Pose.Key(), y = new Pose.Key();
-        for (double t = 220; t <= 400; t += .5) {
+        for (double t = 284; t <= 464; t += .5) {
             Pose.sample(a.pose, t, x);
             Pose.sample(b.pose, t, y);
-            assertTrue(Pose.bends(x) && x.hidden == (t >= 400));
+            assertTrue(Pose.bends(x) && x.hidden == (t >= 464));
             assertEquals(0, x.kick, 0);
             assertArrayEquals(x.move, y.move, 1e-7);
             assertArrayEquals(x.right, y.right, 1e-7);
             assertArrayEquals(x.leftLeg, y.leftLeg, 1e-7);
         }
-        Pose.sample(a.pose, 354, x);
-        Pose.sample(a.pose, 366, y);
+        Pose.sample(a.pose, 418, x);
+        Pose.sample(a.pose, 430, y);
         assertTrue(y.lean - x.lean > 25 && y.right[0] - x.right[0] > 25);
     }
 
-    @Test public void captureKeepsTheFeetInsideTheLowerBarDuringTheCall() throws Exception {
+    @Test public void captureKeepsTheBodyInsideTheBarsDuringTheCall() throws Exception {
         Scene.Sample c = new Scene.Sample();
         Pose.Key k = new Pose.Key();
         RigSample r = new RigSample();
         for (String name : new String[]{"chamado", "voz"}) {
             Scene s = read(name);
-            for (double t = 236; t < 400; t += .25) {
+            for (double t = 300; t < 464; t += .25) {
                 s.sample(t, c);
                 Pose.sample(s.pose, t, k);
                 r.sample(k);
                 for (int i = 0; i < RigSample.CENTER; i++) {
+                    // Closed, the hand covers the legs: the frame then belongs to the trunk, the arms and the face.
+                    boolean leg = i >= RigSample.THIGH && i <= RigSample.FOOT || i >= RigSample.THIGH + RigSample.LEFT;
+                    if (leg && t >= 356 && t < 418) continue;
                     visible(c, s, r.points[i], 4./3, i == RigSample.NECK ? .53 : .15);
                 }
             }

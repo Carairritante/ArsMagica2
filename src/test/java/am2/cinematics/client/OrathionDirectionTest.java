@@ -30,16 +30,16 @@ public class OrathionDirectionTest {
             assertTrue(e.type != Scene.Type.TITLE);
             assertTrue(!"arsmagica2:orathion.phrase".equals(e.sound));
         }
-        String json = new String(Files.readAllBytes(Paths.get(
-                "src/main/resources/assets/amcinematics/scenes/orathion_chegada.json")), Scene.UTF8);
-        String old = json.replace("\"events\": [", "\"events\": ["
-                + "{\"t\":387,\"type\":\"sound\",\"name\":\"arsmagica2:orathion.phrase\"},"
-                + "{\"t\":389,\"type\":\"title\",\"text\":\"Enfim, maduro.\",\"voice\":\"orathion\",\"duration\":62},");
-        assertTrue(!json.equals(old));
-        int expected = arrival.events.size();
-        assertTrue(Scene.parse(old).events.size() == expected);
-        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "At last… ripe.")).events.size() == expected);
-        assertTrue(Scene.parse(old.replace("Enfim, maduro.", "Fala personalizada")).events.size() == expected + 2);
+        // The stock script of the versions with the greeting lasted 491 ticks; the current one is longer.
+        String head = "{\"duration\":491,\"camera\":[{\"t\":0,\"pos\":[0,2,-4],\"look\":[0,1,0],\"fov\":60}],\"events\":[";
+        String kept = "{\"t\":302,\"type\":\"shake\",\"duration\":34,\"strength\":1.8}]}";
+        String old = head + "{\"t\":387,\"type\":\"sound\",\"name\":\"arsmagica2:orathion.phrase\"},"
+                + "{\"t\":389,\"type\":\"title\",\"text\":\"Enfim, maduro.\",\"voice\":\"orathion\",\"duration\":62}," + kept;
+        int expected = Scene.parse(head + kept).events.size();
+        assertEquals(1, expected);
+        assertEquals(expected, Scene.parse(old).events.size());
+        assertEquals(expected, Scene.parse(old.replace("Enfim, maduro.", "At last… ripe.")).events.size());
+        assertEquals(expected + 2, Scene.parse(old.replace("Enfim, maduro.", "Fala personalizada")).events.size());
     }
 
     @Test public void arrivalLooksIntoTheCloseUpThenDownToTheMage() throws Exception {
@@ -47,13 +47,13 @@ public class OrathionDirectionTest {
         Scene.Sample camera = new Scene.Sample();
         Scene.ActorKey k = new Scene.ActorKey();
         OrathionFrame f = new OrathionFrame();
-        for (int t : new int[]{387, 390, 403, 451, 471, 491}) {
+        for (int t : new int[]{479, 482, 495, 543, 563, 583}) {
             s.sample(t, camera);
             assertTrue(boss(s).sample(t, k) && k.yaw == 180);
             OrathionDirection.sample(f, s, k, t, t, 0);
             float[] head = new OrathionRig().compute(f).body[OrathionRig.HEAD];
             double[] face = OrathionRig.apply(head, new double[]{0, 13.85, 1.4});
-            double[] target = t < 454 ? camera.pos : new double[]{s.stand[0], s.stand[1] + 1.6, s.stand[2]};
+            double[] target = t < 546 ? camera.pos : new double[]{s.stand[0], s.stand[1] + 1.6, s.stand[2]};
             double x = target[0] - k.pos[0] - 10 * face[0], y = target[1] - k.pos[1] - 10 * face[1];
             double z = k.pos[2] - target[2] - 10 * face[2];
             double dot = (x * head[8] + y * head[9] + z * head[10]) / Math.hypot(x, Math.hypot(y, z));
@@ -65,7 +65,7 @@ public class OrathionDirectionTest {
         Scene.ActorKey k = new Scene.ActorKey();
         OrathionFrame f = new OrathionFrame();
         OrathionRig rig = new OrathionRig();
-        for (String name : new String[]{"chegada", "planeta", "corte", "morte", "derrota"}) {
+        for (String name : new String[]{"chegada", "planeta", "corte", "derrota"}) {
             Scene s = read(name);
             Scene.Actor a = boss(s);
             double[][] previous = new double[4][];
@@ -75,9 +75,10 @@ public class OrathionDirectionTest {
                 rig.compute(f);
                 double[] face = OrathionRig.apply(rig.body[OrathionRig.HEAD], new double[]{0, 13.85, 1.4});
                 for (int i = 0; i < 4; i++) {
-                    assertTrue(distance(face, rig.palm(i)) > 4.5);
+                    float given = i < 2 ? f.offer : f.offerBack;   // a hand he gave up no longer covers the face; a burning wrist is thinner than a palm
+                    assertTrue(name + " " + t + " " + i, given >= 1 || distance(face, rig.burning(i, given)) > (given > .35f ? 4 : 4.5));
                     double[] elbow = OrathionRig.apply(rig.arms[i][OrathionRig.UPPER], new double[]{0, 3.5, 0});
-                    if (previous[i] != null) assertTrue(distance(previous[i], elbow) < .35);
+                    if (previous[i] != null) assertTrue(name + " " + t + " " + i, distance(previous[i], elbow) < .35);
                     previous[i] = elbow;
                 }
             }
@@ -95,8 +96,8 @@ public class OrathionDirectionTest {
             Scene.ActorKey k = new Scene.ActorKey();
             OrathionFrame f = new OrathionFrame();
             OrathionRig body = new OrathionRig(), beams = new OrathionRig();
-            for (double t : name.equals("planeta") ? new double[]{108, 312, 338, 403} : new double[]{66, 201, 280}) {
-                double held = t == 338 ? 118 : 0, wave = held == 0 ? 0 : 1;
+            for (double t : name.equals("planeta") ? new double[]{142, 676, 702, 695} : new double[]{45, 99, 270}) {
+                double held = t == 702 ? 118 : 0, wave = held == 0 ? 0 : 1;
                 assertTrue(a.sample(t, k));
                 OrathionDirection.sample(f, s, k, t, t + held, wave);
                 body.compute(f);

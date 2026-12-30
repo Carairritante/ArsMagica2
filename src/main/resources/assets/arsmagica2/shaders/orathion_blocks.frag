@@ -3,16 +3,16 @@ uniform sampler2D uAtlas;
 uniform vec3 uEye, uLight;
 uniform vec4 uLava;    // the corner of its picture and its size
 uniform vec4 uTouch;   // where the shield is, and how strong its light
-uniform vec4 uCut;     // the World Slash: what is under this plane belongs to the other half
+uniform vec4 uCuts[6]; // the World Slashes, and for each one its gap and the light of its line
+uniform vec2 uGaps[6];
+uniform float uBurst;
 uniform float uCracks, uAlpha, uTime, uCloud, uHome;   // uHome: the player's own world, bright and alive
 varying vec3 vPos, vNormal;
 varying vec2 vUv, vCorner;
 varying vec4 vColor;
-varying float vCrack, vNew, vLamp, vWater;
+varying float vCrack, vNew, vLamp, vWater, vEmber;
 
 void main() {
-	float past = dot(vPos, uCut.xyz) - uCut.w;
-	if (past < 0.) discard;
 	vec3 out3 = normalize(vPos), d = normalize(vPos - uEye);
 	float sun = max(dot(normalize(vNormal * .45 + out3), uLight), 0.);
 	if (uCloud > .5) {
@@ -46,6 +46,9 @@ void main() {
 	c = mix(c, c * vec3(1.12, 1.22, 1.16) + vec3(0., .015, .05), uHome);
 	c = mix(c, vec3(.42, .68, 1.) * (.55 + .5 * sun + .25 * uHome), clamp(rim * .75, 0., .8) * (1. - .7 * hot));
 	c += vec3(.55, .85, 1.) * vNew * 1.3;
-	c += vec3(1.5, 1.2, 2.2) * exp(-past * .35) * step(-.5, uCut.w);
+	for (int i = 0; i < 6; i++) c += vec3(1.5, 1.2, 2.2) * uGaps[i].y * exp(-abs(dot(vPos, uCuts[i].xyz) - uCuts[i].w) * .30);
+	// thrown out by the blast: white at first, then embers that go dark
+	float hotter = exp(-uBurst / 55.);
+	c = mix(c, c * .55 + vec3(1.5, .46 + .7 * hotter, .10 + 1.1 * hotter) * (.35 + .9 * vCrack), vEmber * (.35 + .65 * exp(-uBurst / 170.)));
 	gl_FragColor = vec4(c, uAlpha);
 }

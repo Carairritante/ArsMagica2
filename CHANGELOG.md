@@ -146,6 +146,78 @@
 - **Douradas em etapas**: abrem no nível 60 com metade da força, passam a três quartos no 75 e ficam inteiras no 90 (Tornado até F2, F4 e F5). Os outros requisitos não mudam. O Arsenal dos Reis também cansa menos enquanto cresce, porque inteiro passava do limite de um mago do 60. Para voltar à regra antiga, só no 90: `Golden_In_Stages=false`.
 - **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
 
+## CR-47 — 30/12/2026 (Orathion: sons das cenas refeitos e trilha calma)
+
+- **Trilha calma**: um piano lento acompanha a voz, a queda do planeta, a disputa, o corte, o final e a derrota, e uma peça de estrelas acompanha a chegada. São "Nostalgic Piano" e "Shining Stars", de Rafael Krux, em domínio público (CC0), cortadas nos próprios compassos para que os acordes caiam nas viradas das cenas. Substitui a trilha sintetizada anterior e obedece ao volume de Música. Fontes e licença em `tools/guardians/music.md`.
+- **A queda do planeta tinha os efeitos a 34% do volume**, e os cortes do veterano saíam a 25%. Agora cada som das cenas tem o volume escolhido no roteiro.
+- **O corte soa quando o planeta se parte**. Antes o estrondo vinha 11 ticks adiantado, no lançamento, e os outros cinco cortes tocavam o som da fenda, não o de um golpe.
+- **20 efeitos novos**, um para cada plano que não tinha o seu (`orathion.scene.*`): a mana dos planetas se juntando e o corpo dele se montando, a mão que fecha no planeta, o arremesso, a fuga com os braços em chamas, o planeta passando pela câmera, o chão visto de baixo dele, a preparação, os dois mundos vistos do espaço, o escudo que abre, as mãos que empurram, o veterano que observa e junta a mana, os cortes, o silêncio, a explosão, as brasas, o planeta que sara e o Orathion ferido.
+- **O escudo e os avisos da luta** eram sintetizados. Os 11 sons (`ward_*` e `impact.*`) agora vêm de gravações, e cada magia dourada dá o seu aviso: vento, lâmina, armas, a mão que range, o rasgo e a respiração do Ponto Final.
+- O corpo do Orathion tem cinco sons de repouso em vez de três.
+- Para quem escreve cenas: eventos `sound` aceitam `volume`, de 0,05 a 1. Sem ele, tudo toca como antes.
+
+## CR-47 — 30/12/2026 (o veterano corta o planeta do Orathion em pedaços)
+
+- **Os dois mundos de longe**: pouco antes do choque a câmera se afasta até caberem o planeta que cai e o mundo do jogador, quase se tocando, e mergulha até quem está de pé entre eles.
+- **O veterano só observa**: quem já venceu o Orathion fica de mãos nas costas durante a disputa. Ele não segura o escudo, não gasta mana e não entra na fila das ajudas, e a segunda tela dourada saiu. A disputa se ganha sem ele.
+- **Quando a coisa fica feia**: o planeta desce de novo e o escudo cede. Então ele puxa a mana do lugar para uma mão só e lança o corte, com a mesma fenda no céu do Corte do Mundo: o espaço se abre, a imagem vira tinta por um instante e o planeta se parte.
+- **Mais cinco cortes**, cada um mais rápido que o anterior, até o planeta ficar em pedaços soltos no céu, com o miolo aceso à mostra. Um silêncio, e tudo explode, visto de longe.
+- **O final acompanha**: depois da explosão, a cena de encerramento mostra os pedaços girando no lugar do planeta. Sem veterano, ele continua sendo devolvido inteiro.
+- A música da queda e a do corte foram refeitas para os tempos novos.
+- Para quem escreve cenas: cada ator `slash` é um plano que parte o planeta (`tilt`, `yaw`, `pos`, `split` e `heat`, até seis), `burst` no `planet` espalha a crosta, em blocos, e a câmera pode ficar a até 1.400 blocos da âncora. `orathion_planeta` tem 824 ticks, com a pausa do escudo no 702, e `orathion_corte` tem 512. `orathion_morte_pedacos` é a cena final depois do corte.
+
+## CR-47 — 29/12/2026 (o Orathion joga o planeta e foge)
+
+- **O sacrifício**: para jogar o planeta, ele entrega os quatro braços. Eles racham, queimam das mãos até o ombro e viram as mãos de mana que empurram o planeta.
+- **A fuga**: assim que joga, sem braços, com o corpo rachado e o elmo quebrado, ele rasga o céu e some por ele. Ele não morre mais, e a cena dele se desfazendo saiu.
+- **O planeta vem de cima**: ele ergue o planeta até o alto, e o mundo desce reto sobre a arena, em vez de vir das costas dele. Rebatido, volta para cima pelo mesmo caminho.
+- **A queda ganhou tempo**: são 13 segundos a mais entre a fuga e o escudo. O planeta cai em chamas, o jogador se vira e o vê, recua, olha para o próprio mundo e só então firma os pés e junta a mana no corpo para segurar.
+- **Cortes de câmera limpos**: em todas as cenas, o zoom do plano anterior sobrava por alguns quadros depois da troca. Agora a abertura vale na hora.
+- **O segundo jogador sustenta o escudo**: quem não tem magia própria contra o planeta não entrega mais mana a quem segura. Ele vê a tela quase se partir, ergue a mão e a escora com a própria força, no lugar em que está. Os outros continuam usando a magia deles: água, gelo, terra, natureza, ar, raio ou a segunda tela do veterano.
+- **O escudo se desgasta e não se refaz**: em grupo, a tela chega ao primeiro amigo já sem um terço dos hexágonos, e perde mais um pedaço a cada um que aparece. As placas se soltam, giram e caem em cacos sobre a arena, e nenhuma volta. A magia do amigo segura o que sobrou: as pedras escoram o planeta, a luz dele firma as placas que restam, a tela dourada do veterano reforça só essas mesmas placas, e quem segura respira por um instante. Quando todos chegaram, restam cerca de um quinto dos hexágonos. Sozinho, o jogador perde placas até reagir e devolve o planeta com a tela furada. Soltar o botão também custa placas. É só imagem: a conta da disputa não mudou, e em grupo ela espera três segundos e meio antes do primeiro amigo.
+- **Todos juntos**: depois do último amigo, a câmera mostra o grupo inteiro segurando o mundo.
+- **A queda por outros olhos**: o planeta cresce até encher a tela por cima da câmera, e ela se vira para a arena, minúscula lá embaixo. Na descida seguinte a câmera cai ao lado dele.
+- **O toque e a devolução** ganharam quadro de impacto, e o planeta devolvido vai embora visto do chão, por cima do jogador. `orathion_planeta` tem 18 ticks a mais no fim, e as cenas `orathion_ajuda_*` passaram de 84 para 94.
+- O aviso do botão some depois que o jogador já está segurando; fica só a barra.
+- **O rosto de quem segura**: durante a sustentação e no empurrão final a câmera olha de cima, do lugar do planeta. De baixo, com a cabeça voltada para o alto, só se via o queixo.
+- **Um final com calma**: a mana dos planetas volta vista por cima do ombro de quem a devolveu, o último plano fica com o personagem e o planeta salvo, e a tela escurece. Depois dela há uma última cena curta, com o Orathion ferido e longe dali.
+- Toda cena que termina no escuro devolve a vista aos poucos, em vez de cortar para o jogo.
+- **Trilha própria em cada cena** (trocada no dia 30 por música calma, veja acima). Durante a disputa a música gira até o escudo vencer. Ela obedece ao volume de Música, e a música comum do jogo espera a cena acabar.
+- **O ar tem vida**: poeira na luz do pôr do sol, brasas que caem com o planeta e sobem na disputa, mana subindo na preparação.
+- **A derrota tem um fim à altura**: o escudo se apaga no rosto de quem segurava, e o planeta atinge o mundo que devia ser salvo, antes da voz.
+- **O planeta e o corte**: a preparação ganhou um plano no rosto e outro no estouro da mana, a devolução e a lâmina do veterano têm o quadro de impacto, e o amigo também recebe a luz do filme.
+- Para quem escreve cenas: `air`, `ember`, `mote` e `wind` no `look` dizem o que flutua no ar, e a lista `score` diz qual música vale a partir de cada tick. A trilha sai de `tools/guardians/orathion_music.py`.
+- **A voz e a chegada, refilmadas**: o dia corre até o pôr do sol antes da primeira frase, e as falas ficam no rosto de quem ouve. Na outra dimensão há um momento de silêncio, a luz cresce no rosto do jogador, a explosão o empurra para trás e só então o corpo do Orathion se monta, visto do chão. As letras ficaram menores e mais baixas, o tremor deixou de zumbir e a dica de pular some depois de alguns segundos.
+- Para quem escreve cenas: o ator `night` com `meta` 1 chega ao pôr do sol na metade do caminho, seja qual for a hora do dia.
+- **Luz e lente de cinema** em todas as cenas do Orathion: o personagem recebe uma luz principal e um contorno na cor do lugar, o fundo sai de foco, o que corre borra e a câmera respira como se alguém a segurasse. Sem placa que copie a profundidade, ou com menos efeitos nas opções, a imagem continua como antes. No roteiro são os campos `cast`, `key`, `rim`, `blur`, `focus`, `motion`, `lens`, `hand` e `cut` do `look`.
+- **O planeta é o foco**: dali em diante só ficam o planeta, as mãos que ele deixou e quem segura. A câmera não para: abre das costas do mago para o mundo inteiro, voa rente ao escudo por baixo da crosta e gira em torno dele até o fim da disputa.
+- **Com um veterano**, quem dá o segundo empurrão são as mãos que ficaram, e as metades do planeta cortado também sobem e se perdem no céu.
+- **No fim**, o planeta salvo se cura e devolve a mana aos cinco mundos. A vitória vale o mesmo que antes, com o livro e tudo o que ela libera. Na derrota, o planeta cai como antes, e dele só se ouve a voz.
+- Para quem escreve cenas: o `colossus` aceita `offer` (braços da frente), `offerback` (braços de trás) e `bare` (elmo). Com `alpha` 0 e `grip`, restam só as mãos no planeta. Sem `colossus` na cena, os `strands` dos outros mundos saem do planeta 0. `orathion_planeta` ganhou 64 ticks: a pausa do escudo passou do 338 para o 402.
+
+## CR-47 — 29/12/2026 (o Orathion arranca o planeta com as mãos)
+
+- **Antes** ele só erguia os braços e o planeta vinha preso por feixes. **Agora** ele fecha as mãos numa cópia pequena do planeta, e mãos de mana do tamanho do mundo repetem o gesto no planeta de verdade: cravam os dedos na crosta, arrancam o planeta da órbita, erguem sobre a cabeça e jogam sobre o mundo do jogador.
+- **Queda com peso**: a crosta racha onde os dedos entram, solta brasas, e o ar pega fogo na barriga do planeta enquanto ele cai. No aperto e no arremesso há um quadro de impacto.
+- As mãos continuam no planeta durante a disputa do escudo, no segundo empurrão (corte do veterano) e na derrota.
+- As câmeras baixas da disputa saíram de baixo do mar de nuvens, que tapava o planeta e a tela.
+- Para quem escreve cenas: o `colossus` aceita `grip`, `aimx`, `aimy`, `over`, `haul` e `squeeze`; o `planet` aceita `heat`.
+
+## CR-47 — 29/12/2026 (a nova entrada do Orathion)
+
+- **Os planetas são da dimensão**: os onze já giram sobre a arena quando o jogador chega, com ou sem o Orathion, e não param entre a cena e a luta.
+- **Ele não sobe mais de baixo**: a mana de cada planeta corre para um ponto do céu, o ponto se fecha, e dele o Orathion se monta aos pedaços, primeiro a coroa, por fim o manto.
+- Para quem escreve cenas: `strands` com `meta` 9 puxa a mana de todos os planetas em órbita para a posição do ator.
+
+## CR-47 — 28/12/2026 (a captura e a chegada do Orathion, refeitas)
+
+- **A mão agarra de verdade**: cada dedo fecha junta por junta até encostar no corpo do jogador, o mindinho primeiro e o polegar por cima. A mão vai presa ao quadril dele, então os dois andam juntos do bote até o céu se fechar.
+- **As asas quebram e continuam quebradas**: em vez de sumir, elas se partem em pedaços, das pontas para a raiz. O que sobra continua nas costas durante o arrasto, cai com o jogador na arena e se desfaz no meio da queda.
+- **Impacto**: no aperto da mão e no pouso, a imagem quase para por um instante, vira tinta com linhas de força e volta num clarão. O som e o servidor seguem no tempo real.
+- **Luz e cor**: o que brilha transborda, raios saem do rasgo e cada cena tem a sua paleta e cantos escuros. Seguem a opção Partículas do jogo: em Mínimas, nada disso aparece; em Reduzidas, saem o brilho e os raios. `Slash_Impact_Frames` desliga o impacto, para quem é sensível a luz piscando.
+- **Câmera** mais perto e sem parar depois do aperto, em dois planos no lugar de três.
+- Para quem escreve cenas: a lista `look` (`bloom`, `shafts`, `vignette`, `grade`, `shadow`, `light`, `sun`), o evento `impact` (`stop`, `strength`, `pos`) e o canal `hold` da mão. O limite de uma cena passou de 30.000 para 48.000 bytes.
+
 ## CR-47 — 29/12/2026 (Elementais maiores e mais fortes)
 
 - Os quatro **elementais comuns** (Terra, Fogo, Água e Mana) ganharam corpo novo, largo e pesado, com cerca de 3,4 blocos de altura (eram 2). Os Guardiões não mudam.

@@ -15,16 +15,18 @@ final class EffortOverlay {
 
     private EffortOverlay() {}
 
-    static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder, int age) {
-        draw(mc, effort, mine, pressing, holder, age, false);
+    static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder, int age, int steady,
+                     boolean watching) {
+        // Quem já segura não precisa mais ler: fica só a barra. Ao soltar, o aviso volta na hora.
+        draw(mc, effort, mine, pressing && !watching, holder, age, false, watching, 1 - SoloEffort.ease(watching ? age : steady, watching ? 70 : 40, watching ? 90 : 56));
     }
 
     static void rehearsal(Minecraft mc, Effort.View effort, boolean pressing, int age) {
-        draw(mc, effort, true, pressing, "", age, true);
+        draw(mc, effort, true, pressing, "", age, true, false, 1);
     }
 
     private static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder,
-                             int age, boolean rehearsal) {
+                             int age, boolean rehearsal, boolean watching, double words) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
         mc.entityRenderer.setupOverlayRendering();
@@ -38,6 +40,7 @@ final class EffortOverlay {
                     : GameSettings.getKeyDisplayString(code);
             String text = mine ? I18n.format("amcinematics.orathion.segure", key)
                     : I18n.format("amcinematics.orathion.ajude", key, holder);
+            if (watching) text = I18n.format("amcinematics.orathion.observe");
             if (rehearsal) text = pressing ? "Ensaio • segurando" : "Ensaio • solto";
             // Pisca até a pessoa apertar.
             int alpha = pressing ? 0xFF : 0xD0 + (int) (0x2F * Math.abs(Math.sin(age * 0.16)));
@@ -46,12 +49,14 @@ final class EffortOverlay {
             float scale = Math.min(height >= 320 ? 1.35F : 1F, (width - 18F) / textWidth);
             int half = Math.max(BAR / 2, (int) Math.ceil(textWidth * scale / 2)) + 6;
             int left = (width - BAR) / 2, y = top + (int) Math.ceil(9 * scale) + 3;
-            Gui.drawRect(width / 2 - half, top - 3, width / 2 + half, y + 7, 0xC4080D1A);
+            if (words > 0) Gui.drawRect(width / 2 - half, top - 3, width / 2 + half, y + 7, (int) (0xC4 * words) << 24 | 0x080D1A);
             GL11.glPushMatrix();
             try {
                 GL11.glTranslatef(width * .5F, top, 0);
                 GL11.glScalef(scale, scale, 1);
-                mc.fontRenderer.drawStringWithShadow(text, -textWidth / 2, 0,
+                // Com alfa abaixo de 4 a fonte do jogo desenha tudo opaco.
+                alpha = (int) (alpha * words);
+                if (alpha > 4) mc.fontRenderer.drawStringWithShadow(text, -textWidth / 2, 0,
                         alpha << 24 | (pressing ? 0xD5F7FF : 0xFFFFFF));
             } finally {
                 GL11.glPopMatrix();

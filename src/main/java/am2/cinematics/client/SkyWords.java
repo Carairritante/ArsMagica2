@@ -26,8 +26,8 @@ final class SkyWords {
                     : e.subtitle.isEmpty() ? new String[] { e.text } : new String[] { e.text, e.subtitle };
             double shown = local * (orathion ? 0.9 : 0.55);
             for (int row = 0; row < rows.length; row++) {
-                float scale = orathion ? row == 0 ? 2.4F : 1.4F : 2.2F;
-                line(font, rows[row], shown, local, width, (int) (height * e.y) + row * 27, scale, alpha, orathion);
+                float scale = orathion ? row == 0 ? 1.7F : 1.1F : 2.2F;
+                line(font, rows[row], shown, local, width, (int) (height * e.y) + row * 19, scale, alpha, orathion);
                 shown -= rows[row].length();
             }
         } finally {

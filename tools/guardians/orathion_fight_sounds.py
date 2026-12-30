@@ -114,4 +114,35 @@ sound(O + 'risen', [
     S('heart/beat', -1, 1, 0, cut=[0, .75], events=dict(count=2, gap=.5, softer=2)), S('rise/breath', 2, 0, cut=[.5, 1.5], ends=.9), S('heal/glow', 0, -2, .2), *chord('note/harp', (-5, 0, 4, 7, 12), -3, .6, .07, cut=[0, 1.6], fade_out=1.3), S('magic/cast', 2, -2, .7, cut=[.1, 1.1]), S('bass_drum/orchestral', -2, -2, .9, cut=[0, 1], fade_out=.8)],
       lufs=-11.5, seconds=2.4, over=.2, **HALL)
 
+# ================================================================ the name of a spell: his seal closes on the air, and one second of what is about to come
+
+I = 'orathion/impact/'
+
+
+def seal(gain=0):
+    """The same for all six, so that it is known without looking: gold drawn, a bell cut short."""
+    return [S('sword/draw', -7, gain - 3, 0, cut=[.05, 1], fade_out=.4), S('note/tubular_bell', -10, gain, .12, cut=[0, 1.4], fade_out=1.1), S('boom/door', -10, gain, .12)]
+
+
+sound(I + 'storm', [*seal(), S('wind/gale', -3, 1, .1, cut=[1, 3.2], fade_in=.5, fade_out=1), S('thunder/roll', -3, 0, .3, cut=[0, 2], fade_out=1.2), S('cloth/flag', -4, -4, .3, seed=1, events=dict(count=3, gap=.4), pan=.4)],
+      lufs=-12, seconds=2.6, over=.35, fade=.9, **WIDE)
+sound(I + 'cut', [*seal(-2), S('sword/draw', 3, 1, .2, seed=1, cut=[.1, 1], fade_out=.6), S('swish/blade', -4, 1, .55), S('whip/crack', -4, -1, .6, cut=[.19, .5]), S('note/wine_glass', 2, -9, .2, cut=[0, 1.8], fade_in=.3, fade_out=1.2)],
+      lufs=-12, seconds=2.2, over=.2, fade=.8, **WIDE)
+sound(I + 'arsenal', [*seal(-2), S('sword/draw', 0, 0, .15, cut=[.05, .6], fade_out=.3, events=dict(count=7, gap=.17, faster=.92, loose=.3), pan=[-.7, .7]), S('chain/rattle', -5, -4, .3), S('anvil/strike', -5, -3, 1.3, cut=[0, .8], fade_out=.6)],
+      lufs=-12, seconds=2.4, over=.25, fade=.8, **WIDE)
+sound(I + 'grasp', [*seal(), S('gate/metal', -13, 0, .1, cut=[.56, 1.8], fade_in=.2, fade_out=.4), S('knuckles/crack', -11, 2, .5, cut=[0, .8], fade_out=.2), S('leather/grab', -11, 0, .9, events=dict(count=3, gap=.12)), S('explosion/near', -10, -2, 1.1)],
+      lufs=-12, seconds=2.6, over=.4, fade=.9, **WIDE)
+sound(I + 'passage', [*seal(-2), S('cloth/tear', -9, 1, .2, cut=[.36, 1.05], fade_out=.2), S('teleport/in', -7, 0, .5), S('wind/window', -6, -2, .3, cut=[1, 2.6], fade_in=.3, fade_out=.8), S('impact/suck', -5, 0, .4)],
+      lufs=-12, seconds=2.2, over=.3, fade=.8, **WIDE)
+sound(I + 'stop', [*seal(), S('gasp/breath', -14, 2, .2, reverse=True, lowpass=2600), S('impact/suck', -8, 1, .5), S('heart/beat', -8, 2, .9, cut=[0, .75]), S('swell/gong', -13, -4, .1, cut=[.6, 2.6], fade_in=.8, fade_out=1)],
+      lufs=-12, seconds=2.6, over=.45, fade=1, **WIDE)
+# they did something right: heard often, so small
+sound(I + 'chime', [
+    *chord('note/hand_bell', (2, 9), -1, 0, .06, cut=[0, 1.2], fade_out=1), S('note/crotales', -10, -10, .02, cut=[0, .8], fade_out=.6), S('shine/sweep', 2, -12, 0), S('page/turn', 3, -12, 0, cut=[0, .3], fade_out=.1)],
+      lufs=-22, seconds=1.3, over=.05, fade=.4, **WIDE)
+# what everybody hears of a fist, whoever it falls on
+sound(I + 'fist', [
+    S('explosion/huge', -9, 1, 0, cut=[0, 1.6], fade_out=1.2), S('boom/door', -10, 2, 0), S('break/rock', -10, 0, .03, events=dict(count=5, gap=.12, loose=.5, softer=-2)), S('gong/hit', -14, -6, 0, cut=[0, 1.4], fade_out=1.1), sub(88, 28, 1, 0)],
+      lufs=-10, seconds=2.0, over=.5, fade=.8, **WIDE)
+
 main()

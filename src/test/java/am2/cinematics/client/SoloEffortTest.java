@@ -71,7 +71,7 @@ public class SoloEffortTest {
         for (double danger : new double[]{0, .5, 1}) for (double grip : new double[]{1, .35}) {
             v.danger = danger;
             v.grip = grip;
-            for (double t = 92; t < 106; t += .25) {
+            for (double t = SoloEffort.FACE; t < SoloEffort.FACE_END; t += .25) {
                 v.body(s, s.sustain, s.sustain + t, k);
                 r.sample(k);
                 SoloEffort.closeUp(c, t, s.stand, r.points[RigSample.NECK], danger);
@@ -88,21 +88,21 @@ public class SoloEffortTest {
         Effort.View v = new Effort.View();
         RigSample r = new RigSample();
         Pose.Key k = new Pose.Key(), base = new Pose.Key();
-        for (double t = 356; t <= 372; t += .25) {
+        for (double t = 720; t <= 736; t += .25) {
             Pose.sample(s.pose, t, base);
             v.body(s, t, t + 160, k);
             soles(k, r);
-            if (t == 364) assertTrue(k.rootDrop > base.rootDrop + .6);
-            if (t == 367) assertTrue(k.left[Pose.ELBOW] < base.left[Pose.ELBOW] - 8);
-            if (t >= 369) {
+            if (t == 728) assertTrue(k.rootDrop > base.rootDrop + .6);
+            if (t == 731) assertTrue(k.left[Pose.ELBOW] < base.left[Pose.ELBOW] - 8);
+            if (t >= 733) {
                 assertArrayEquals(base.left, k.left, EPS);
                 assertEquals(base.waist, k.waist, EPS);
                 assertEquals(base.rootDrop, k.rootDrop, EPS);
             }
         }
         v.friends = java.util.Collections.singletonList(new Friends.Friend());
-        v.body(s, 364, 524, k);
-        Pose.sample(s.pose, 364, base);
+        v.body(s, 728, 888, k);
+        Pose.sample(s.pose, 728, base);
         assertEquals(base.rootDrop, k.rootDrop, EPS);
         assertArrayEquals(base.right, k.right, EPS);
     }

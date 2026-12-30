@@ -120,8 +120,15 @@ final class GroupArrival {
         Pose.Key look = key(watch, 212);
         look.head = -42;
         look.light = 0;
+        // A explosão de luz: protegem o rosto e só depois olham de novo.
+        Pose.Key shield = key(look, 375);
+        shield.waist = calm ? 8 : 20;
+        shield.head = 6;
+        shield.right[0] = calm ? -96 : -122;
+        shield.right[1] = -34;
+        shield.right[3] = -78;
         return Arrays.asList(enter, key(flight, 26), glide, brake, touch, down, key(down, 110),
-                rise, watch, brace, look, key(look, 467), key(REST, 489));
+                rise, watch, brace, look, key(look, 358), shield, key(shield, 390), key(look, 412), key(look, 559), key(REST, 581));
     }
 
     /** O portal se abre em leque. A altura volta a ser comum antes de tocar o disco. */

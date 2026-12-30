@@ -41,7 +41,8 @@ final class Friends {
         }
     }
 
-    final List<Friend> all = new ArrayList<Friend>();
+    /** Todos em cena, e só os que ajudam a segurar a tela. */
+    final List<Friend> all = new ArrayList<Friend>(), helpers = new ArrayList<Friend>();
     private final Map<FriendRole, Scene> acts = new EnumMap<FriendRole, Scene>(FriendRole.class);
     private World world;
 
@@ -65,6 +66,14 @@ final class Friends {
             if (friend.id < -1 && friend.body == null) friend.body = enter(friend, world, x, y, z, yaw);
             if (friend.body == null && friend.id >= 0) friend.body = world.getEntityByID(friend.id);
         }
+        helpers.clear();
+        for (Friend friend : all) if (friend.role.helps()) helpers.add(friend);
+    }
+
+    /** Quem já completou o ritual, ou nulo. */
+    Friend veteran() {
+        for (Friend friend : all) if (friend.id != -1 && !friend.role.helps()) return friend;
+        return null;
     }
 
     /** A posição real dos amigos continua no chão, fora do campo da câmera aérea. */
@@ -119,6 +128,7 @@ final class Friends {
     void clear() {
         for (Friend friend : all) dismiss(friend);
         all.clear();
+        helpers.clear();
     }
 
     /** @param sounds quem toca um som de cena, ou nulo */
@@ -166,10 +176,36 @@ final class Friends {
 
     /** De quem é a vez na câmera, ou nulo. */
     Friend onStage() {
-        for (Friend friend : all) {
+        for (Friend friend : helpers) {
             if (friend.age >= 0 && friend.age < FriendRole.ACT_TICKS && act(friend.role) != null) return friend;
         }
         return null;
+    }
+
+    /** De que lado de quem segura está o amigo que acabou de ajudar, e quanto isso ainda chama a atenção. */
+    double beside(float partial) {
+        Friend friend = onStage();
+        if (friend == null || !friend.giving) return 0;
+        double age = friend.at(partial);
+        return Math.signum(friend.mark[0]) * SoloEffort.ease(age, Effort.RELIEF, Effort.RELIEF + 7)
+                * (1 - SoloEffort.ease(age, FriendRole.ACT_TICKS - 8, FriendRole.ACT_TICKS));
+    }
+
+    /** Ticks desde que o último amigo terminou a cena dele, ou -1 se ainda falta alguém ou alguém está em cena. */
+    double together(float partial) {
+        double since = Double.MAX_VALUE;
+        for (Friend friend : helpers) {
+            if (friend.id == -1) continue;
+            if (friend.age < FriendRole.ACT_TICKS) return -1;
+            since = Math.min(since, friend.at(partial) - FriendRole.ACT_TICKS);
+        }
+        return since == Double.MAX_VALUE ? -1 : since;
+    }
+
+    /** Há amigos, e nenhum começou a ajudar ainda. */
+    boolean unaided() {
+        for (Friend friend : helpers) if (friend.age >= 0) return false;
+        return !helpers.isEmpty();
     }
 
     /** A cena da magia dele, ou nulo se o arquivo está com erro. */
@@ -206,9 +242,18 @@ final class Friends {
         System.arraycopy(values, 0, out, 0, out.length);
     }
 
+    /** O veterano de mãos nas costas, respirando: a pose vai e volta enquanto a disputa durar. */
+    private void watching(double anim, Pose.Key out) {
+        Scene act = act(FriendRole.VETERAN);
+        if (act == null || !Pose.sample(act.pose, act.duration * (.5 - .5 * Math.cos(anim * .035)), out)) waiting(out, anim);
+    }
+
     /** @param time posição na linha do tempo da cena principal, para a pose que ela dá ao veterano */
     void pose(Friend friend, Scene scene, double time, float partial, double anim, Pose.Key out) {
-        if (friend.role == FriendRole.VETERAN && Pose.sample(scene.second, time, out)) return;
+        if (!friend.role.helps()) {
+            if (!Pose.sample(scene.second, time, out)) watching(anim, out);
+            return;
+        }
         Scene act = friend.age < 0 ? null : act(friend.role);
         if (act == null || !Pose.sample(act.pose, friend.at(partial), out)) waiting(out, anim);
     }

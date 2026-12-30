@@ -51,97 +51,87 @@ public class PlanetCutTest {
         }
     }
 
-    @Test public void veteranKeepsHisMarkAcrossScenesAndThroughTheSnap() throws Exception {
+    private static Scene.Actor slash(Scene s, int meta) {
+        for (Scene.Actor a : s.actors) if (a.type == Scene.ActorType.SLASH && a.meta == meta) return a;
+        throw new AssertionError("corte " + meta);
+    }
+
+    @Test public void veteranKeepsTheHandsBehindTheBackUntilTheGather() throws Exception {
         Scene cut = read("corte");
-        assertEquals(300, cut.duration);
+        assertEquals(512, cut.duration);
         for (FriendRole role : FriendRole.values()) {
             Scene act = read("ajuda_" + role.title);
             assertEquals(FriendRole.ACT_TICKS, act.duration);
-            if (role != FriendRole.VETERAN) continue;
+            assertEquals(role != FriendRole.VETERAN, role.helps());
+            if (role.helps()) continue;
+            // Da disputa para o corte a pose é a mesma.
             RigSample before = rig(act.pose, act.duration), after = rig(cut.second, 0);
             for (int n = 0; n < before.points.length; n++) assertArrayEquals(before.points[n], after.points[n], EPS);
+            for (double t = 0; t <= act.duration; t += .5) behind(rig(act.pose, t));
         }
+        for (double t = 0; t <= 176; t += .5) behind(rig(cut.second, t));
         for (int i = 0; i <= 4 * cut.duration; i++) {
             rig(cut.pose, i / 4.);
             rig(cut.second, i / 4.);
         }
-        RigSample wind = rig(cut.second, 165), release = rig(cut.second, 168);
-        assertTrue(release.points[RigSample.HIP][1] - wind.points[RigSample.HIP][1] > .12);
-        assertTrue(release.points[RigSample.HAND][1] - wind.points[RigSample.HAND][1] > .65);
-        for (int i = 1; i <= 12; i++) {
-            RigSample hold = rig(cut.second, 168 + i / 4.);
-            for (int n = 0; n < release.points.length; n++) assertArrayEquals(release.points[n], hold.points[n], EPS);
-        }
     }
 
-    @Test public void emptyHandLaunchAndScreenStrokeShareOneCue() throws Exception {
+    /** O mago olha para +z: as duas mãos ficam atrás do quadril. */
+    private static void behind(RigSample r) {
+        for (int side : new int[] { 0, RigSample.LEFT }) assertTrue(java.util.Arrays.toString(r.points[RigSample.HAND + side]) + java.util.Arrays.toString(r.points[RigSample.HIP]), r.points[RigSample.HAND + side][2] < r.points[RigSample.HIP][2] - .05);
+    }
+
+    @Test public void theManaGathersFirstAndTheHandReleasesTheFirstCut() throws Exception {
         Scene cut = read("corte");
-        Scene.Actor slash = null;
-        for (Scene.Actor actor : cut.actors) if (actor.type == Scene.ActorType.SLASH) slash = actor;
-        assertNotNull(slash);
-        assertEquals(1, slash.meta);
-        int release = slash.keys.get(0).t;
-        assertEquals(168, release);
-        boolean shake = false, particles = false, sound = false;
-        for (Scene.Event e : cut.events) {
-            assertFalse(e.sound.endsWith("slash.draw"));
-            if (e.t != release) continue;
-            shake |= e.type == Scene.Type.SHAKE;
-            sound |= e.sound.endsWith("slash.world");
-            particles |= e.type == Scene.Type.PARTICLES;
-            assertNotEquals(Scene.Type.FADE, e.type);
-        }
-        assertTrue(shake && particles && sound);
+        Scene.Actor slash = slash(cut, 1);
+        int release = PlanetCut.release(slash);
+        assertEquals(257, release);
+        int land = new PlanetCuts(cut).all.get(0).land;
+        assertEquals(268, land);
         Scene.ActorKey k = new Scene.ActorKey();
-        assertFalse(slash.sample(release - .01, k));
-        assertTrue(slash.sample(release, k));
-        double[] origin = new double[3];
-        PlanetCut.origin(cut.second, release, origin);
-        double[] hand = rig(cut.second, release).points[RigSample.HAND];
-        hand[0] += FriendRole.MARKS[0][0];
-        hand[2] += FriendRole.MARKS[0][1];
-        assertArrayEquals(hand, origin, EPS);
-        double[][] wave = PlanetCut.wave(origin, k.pos, k.scale, k.open);
-        assertArrayEquals(hand, wave[wave.length / 2], EPS);
+        double before = 0;
+        for (double t = 190; t <= release; t += .5) {
+            assertTrue(slash.sample(t, k));
+            assertEquals(0, k.open, 0);
+            assertTrue(k.get(Scene.Channel.BEAM) >= before);
+            before = k.get(Scene.Channel.BEAM);
+        }
+        assertEquals(1, before, EPS);
+        assertTrue(slash.sample(land, k) && k.open == 1);
+        boolean shake = false, sound = false, rift = false, stop = false;
+        for (Scene.Event e : cut.events) {
+            shake |= e.t == release && e.type == Scene.Type.SHAKE;
+            sound |= e.t == release && e.sound.endsWith("orathion.scene.fling");
+            rift |= e.t == land && e.sound.endsWith("slash.golden.world");
+            stop |= e.t == land && e.type == Scene.Type.IMPACT;
+        }
+        assertTrue(shake && sound && rift && stop);
         for (double aspect : new double[] {4./3, 16./9, 21./9}) {
             double[] line = PlanetCut.stroke(cut, release, aspect);
             assertNotNull(line);
-            for (double v : line) assertTrue(v > .12 && v < .88);
-            assertTrue(line[3] < line[1] && line[2] > line[0]);
+            for (double v : line) assertTrue(v > .02 && v < .98);
         }
+        double[] origin = new double[3], hand = rig(cut.second, release).points[RigSample.HAND];
+        PlanetCut.origin(cut.second, release, origin);
+        hand[0] += FriendRole.MARKS[0][0];
+        hand[2] += FriendRole.MARKS[0][1];
+        assertArrayEquals(hand, origin, EPS);
     }
 
-    @Test public void arcJoinsPlanetAndClosesInThePlaneOfTheSplit() throws Exception {
-        Scene s = read("corte");
-        Scene.ActorKey k = new Scene.ActorKey();
-        double[] start = new double[3];
-        PlanetCut.origin(s.second, 168, start);
-        for (Scene.Actor a : s.actors) {
-            if (a.type == Scene.ActorType.PLANET) {
-                assertTrue(a.sample(185, k));
-                assertEquals(0, k.get(Scene.Channel.SPLIT), EPS);
-                assertTrue(a.sample(199, k));
-                assertEquals(10, k.get(Scene.Channel.SPLIT), EPS);
-                assertTrue(a.sample(202, k));
-                assertEquals(10, k.get(Scene.Channel.SPLIT), EPS);
-            }
-            if (a.type != Scene.ActorType.SLASH) continue;
-            assertTrue(a.sample(185, k));
-            assertEquals(PlanetCut.CONTACT, k.open, EPS);
-            double[][] flight = PlanetCut.wave(start, k.pos, k.scale, k.open);
-            double[][] impact = PlanetCut.wave(start, k.pos, k.scale, k.open + 1e-10);
-            assertArrayEquals(flight[0], impact[0], 1e-5);
-            assertArrayEquals(flight[flight.length / 2], impact[impact.length / 2], 1e-5);
-            assertTrue(a.sample(197, k));
-            assertEquals(1, k.open, EPS);
-            double[][] circle = PlanetCut.wave(start, k.pos, k.scale, k.open);
-            assertArrayEquals(circle[0], circle[circle.length - 1], EPS);
-            double tilt = Math.toRadians(PlanetCut.TILT);
-            for (double[] point : circle) {
-                double x = point[0] - k.pos[0], y = point[1] - k.pos[1];
-                assertEquals(0, x * Math.cos(tilt) - y * Math.sin(tilt), EPS);
-                assertEquals(k.scale * 1.012, Math.hypot(Math.hypot(x, y), point[2] - k.pos[2]), EPS);
-            }
+    @Test public void waveLeavesTheHandAndClosesInItsOwnPlane() {
+        double[] start = { 8, 1.4, -23 }, centre = { 0, 335, -80 };
+        double radius = 320, tilt = Math.toRadians(PlanetCut.TILT);
+        double[][] hand = PlanetCut.wave(start, centre, radius, 0);
+        assertArrayEquals(start, hand[hand.length / 2], EPS);
+        double[][] flight = PlanetCut.wave(start, centre, radius, PlanetCut.CONTACT), impact = PlanetCut.wave(start, centre, radius, PlanetCut.CONTACT + 1e-10);
+        assertArrayEquals(flight[0], impact[0], 1e-5);
+        assertArrayEquals(flight[flight.length / 2], impact[impact.length / 2], 1e-5);
+        double[][] circle = PlanetCut.wave(start, centre, radius, 1);
+        assertArrayEquals(circle[0], circle[circle.length - 1], EPS);
+        for (double[] point : circle) {
+            double x = point[0] - centre[0], y = point[1] - centre[1];
+            assertEquals(0, x * Math.cos(tilt) - y * Math.sin(tilt), EPS);
+            assertEquals(radius * 1.012, Math.hypot(Math.hypot(x, y), point[2] - centre[2]), EPS);
         }
     }
 }

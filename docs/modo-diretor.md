@@ -104,27 +104,29 @@ O roteiro de 442 ticks mantém a disputa no tick 338. O tempo que o jogador leva
 1. Confira se o JSON local contém a chave de apoio dos pés no tick 268. A instalação preserva roteiros editados. Se a cópia descartável usar uma cena antiga, guarde o arquivo fora da pasta de cenas e reinicie para instalar o roteiro do JAR.
 2. Em Criativo solo sem LAN, examine o trecho 319–372 com `/amdiretor planeta 319`. Compare 332 e 335 com **G**, **Y**, **V** e **N**. O diretor percorre o roteiro sem a disputa.
 3. Com permissão de operador, use `/orathion treino planeta`. Ao aparecer a instrução, segure **Usar item**, solte por cerca de um segundo e volte a segurar até concluir. Confira se o corpo cede e se recupera sem escorregar.
-4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira o fluxo entre as palmas e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.
+4. Em outro treino, use `/orathion treino ajuda:mana,terra`. Segure **Usar item** durante a disputa. Confira se a tela quase se parte antes de cada amigo, se a magia dele a fecha e a volta da câmera ao mago. O papel veterano leva a outro desfecho, por isso foi omitido aqui.
 
 ## Etapa 5 · Corte do veterano
 
-O veterano é o aliado que já concluiu o ritual. A participação dele, os custos de mana e a duração dos atos continuam sob controle do servidor. Os oito papéis têm efeitos maiores, com o mesmo número de correntes, pilares, raízes e raios. As colunas de água e gelo se alargam longe das mãos. A copa alcança 34 blocos de raio, os pilares ganham 55% de largura e as raízes 50%. A corrente de mana se abre entre as palmas. O vórtice, os arcos elétricos e os anéis dourados ocupam uma área maior da cúpula.
+O veterano é o aliado que já concluiu o ritual. Durante a disputa ele só observa. A participação dele no corte, os custos de mana e a duração dos atos continuam sob controle do servidor. Os oito papéis têm efeitos maiores, com o mesmo número de correntes, pilares, raízes e raios. As colunas de água e gelo se alargam longe das mãos. A copa alcança 34 blocos de raio, os pilares ganham 55% de largura e as raízes 50%. A corrente de mana se abre entre as palmas. O vórtice e os arcos elétricos ocupam uma área maior da cúpula.
 
 Na ajuda de mana, a câmera separa as duas silhuetas a partir do tick 37. O plano de reação começa no 68 e o mago começa a recuperar a postura no 70. Na Terra, uma onda no chão liga as bases dos personagens entre os ticks 64 e 84.
 
 | Ticks do corte | Personagem | Ação | Pose | Curva | Câmera e efeitos |
 |---|---|---|---|---|---|
-| 0–121 | Mago e veterano | Segurar o impacto | Herdar a base de ambos e ceder no 97 | easeInExpo e easeOutCubic | Mostrar a segunda defesa |
-| 122–165 | Veterano | Preparar | Abrir a mão vazia, baixar a pelve e recolher o braço | easeInOutQuint | Sair do rosto para o corpo inteiro |
-| 166–168 | Veterano | Cortar | Transferir a carga para a frente e cruzar a mão em diagonal | easeInExpo e easeOutCubic | FOV de 44° a 51°, som, poeira e tremor |
-| 168–171 | Veterano | Sustentar | Manter a pose por três ticks enquanto a onda se afasta | inOut | Negativo por 70 ms e sombra por 60 ms a 20 TPS e 1× |
-| 172–185 | Veterano | Completar o gesto | Ombro e punho ultrapassam a pose e voltam | easeOutCubic e spring | Seguir a onda até tocar o planeta |
-| 186–226 | Ambos | Resistir à ruptura | Abaixar o braço e reajustar os ombros | inOut | Fechar a fenda no 197 e segurar a abertura de 199 a 202 |
-| 227–300 | Mago | Repelir os fragmentos | Estender a base, depois o peito e as mãos | easeInExpo e spring | Voltar ao mago e revelar as metades |
+| 0–97 | Mago | Segurar a segunda descida | Ceder no 97 | easeInExpo | Os dois mundos de longe até 66 e mergulho até a arena |
+| 98–186 | Mago e veterano | Um cede, o outro observa | Veterano com as mãos nas costas e a cabeça se erguendo | inOut | Costas do veterano em 131, rosto em 161 |
+| 187–252 | Veterano | Juntar a mana | Abrir a guarda, baixar a pelve e recolher a mão direita | inOut | Correntes até a palma, plano da mão em 239 |
+| 253–260 | Veterano | Cortar | Cruzar a mão em diagonal no 257 e sustentar | easeInExpo e easeOutCubic | Traço na tela, som e tremor |
+| 268–300 | Planeta | Partir-se | Fenda no céu e primeiro vão | easeOutCubic | Impacto, negativo e plano inteiro do planeta |
+| 306–358 | Veterano | Mais cinco cortes, em 306, 322, 336, 348 e 358 | Um golpe por corte, alternando o lado | easeOutExpo | Cada corte com a sua fenda |
+| 368–415 | Planeta e veterano | Silêncio | Pedaços se afastando, mãos de volta às costas em 405 | inOut | Miolo aceso à mostra |
+| 416–460 | Planeta | Explodir | `burst` espalha a crosta | linear | Vista de longe, com o mundo do jogador inteiro |
+| 461–512 | Mago e veterano | Respirar | O veterano olha para o mago | inOut | Do chão, com a crosta caindo |
 
-O primeiro ponto do ator `slash` com `meta` igual a 1 define o disparo. A onda usa a palma direita da segunda faixa naquele tick. A linha na tela segue o último trecho do gesto projetado pela câmera do roteiro. A opção `Slash_Impact_Frames` desliga a alteração de cor, as linhas de velocidade e o deslocamento da imagem. O tremor roteirizado é independente.
+O ator `slash` com `meta` igual a 1 é o primeiro corte, e o último ponto com `open` 0 define o disparo. Os outros cinco têm `meta` 2 e se abrem direto no céu. O planeta começa a se separar no ponto anterior ao primeiro `split` maior que zero. `tilt` e `yaw` viram o plano, e `pos` diz por onde ele passa. A linha na tela segue o último trecho do gesto projetado pela câmera do roteiro. A opção `Slash_Impact_Frames` desliga a alteração de cor, as linhas de velocidade e o deslocamento da imagem. O tremor roteirizado é independente.
 
-- Use `/amdiretor corte 144` no Criativo solo sem LAN. A segunda faixa recebe um dublê local. Com **V** e **N** desligados, examine a mão em 165, 167, 168, 171 e 174. Reative os efeitos para conferir a saída da onda. Backspace encerra e remove o dublê.
+- Use `/amdiretor corte 240` no Criativo solo sem LAN. A segunda faixa recebe um dublê local. Com **V** e **N** desligados, examine a mão em 250, 254, 257 e 260. Reative os efeitos para conferir a fenda em 268 e cada corte até 358. Backspace encerra e remove o dublê.
 - Para ver o final direto com um dublê, use `/orathion treino corte` com permissão de operador. Para incluir a disputa, use `/orathion treino ajuda:veterano,mana,terra,raio` e segure **Usar item** quando a barra aparecer.
 - Confira também `/orathion treino ajuda:agua,gelo,natureza,ar` para comparar as outras magias. Esse grupo segue o desfecho sem veterano.
 - Compare a opção de impacto ligada e desligada. Verifique se o efeito termina ao sair, se as magias não encobrem o gesto e se o FPS se mantém com quatro aliados. Use uma cópia descartável do modpack e confira os roteiros locais preservados na instalação.
@@ -185,14 +187,14 @@ No Criativo solo fechado, em pé no chão, abra `/amdiretor disputa 95`. Aperte 
 | 30, 74, 118 e 162 | Batida curta e onda azul que parte do contato e percorre a folha em 14 ticks. |
 | 92–105 | Plano do rosto e braços. A mão esquerda cede após o 96. Primeiro estalo no 100. |
 | 106–115 | Vista inferior da folha curva. Os caminhos âmbar se alongam até perto da borda. Segundo estalo no 110. |
-| 116–131 | A mão recupera força. Após o pulso do 118, a resposta do escudo soa no 121 e uma onda verde fecha as fissuras do centro para fora. |
+| 116–131 | A mão recupera força. Após o pulso do 118, a resposta do escudo soa no 121 e uma onda verde sai do centro e firma as placas que restam. As que caíram não voltam. |
 | 132–180 | Volta ao plano principal. A onda acaba no 135 e o mago termina de estabilizar a barreira. |
 
 Compare **V** ligado e desligado, pause e volte quadro a quadro. Buscar um tick deve restaurar o desenho sem tocar um som. A prévia reproduz os ataques durante a reprodução e limita repetições rápidas do mesmo efeito. Os sons contínuos da arena pertencem ao treino. Use `/orathion treino planeta` para testar a resposta à entrada real. Repita segurando sem soltar e depois interrompa por um segundo fora dos ticks do ensaio.
 
-Em `/orathion treino ajuda:veterano,mana,terra,raio`, confira a tela dourada independente, a ajuda e o corte de mão vazia. Os pulsos periódicos são exclusivos do solo. Compare com e sem Angelica e registre o pico da saída sem normalizar. Confira também a passagem para o lançamento, a perda da disputa e o encerramento do som ao sair.
+Em `/orathion treino ajuda:veterano,mana,terra,raio`, confira o veterano parado, com as mãos nas costas, a ajuda dos outros e os cortes. Os pulsos periódicos são exclusivos do solo. Compare com e sem Angelica e registre o pico da saída sem normalizar. Confira também a passagem para o lançamento, a perda da disputa e o encerramento do som ao sair.
 
-Os efeitos ward_fracture e ward_surge usam tomadas originais geradas com Sound e pós-processamento digital. O ward_pulse combina uma camada curta da fissura com percussão sintetizada. Os três são Ogg Vorbis estéreo de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.
+Os efeitos ward_fracture, ward_surge e ward_pulse vêm de gravações CC0, montadas por `tools/guardians/orathion_sounds.py`. Os três são Ogg Vorbis estéreo de 44,1 kHz. A primeira colisão mantém o áudio longo do planeta. A disputa não o empilha a cada pulso. A lógica de mana, o dano e os tempos do servidor permanecem iguais.
 
 ## Etapa 9 · Esforço do mago no solo
 
@@ -279,6 +281,12 @@ Compare em dois clientes com entrada tardia, pausa em mundo solo e troca de dime
 Na chegada, confira o olhar silencioso. O jogo ignora a antiga frase de abertura também em cópias locais do roteiro original. As legendas reconhecidas acompanham o idioma do cliente e os textos personalizados continuam intactos. A dublagem experimental ficou fora desta compilação.
 
 Use `/orathion treino luta` e confira o símbolo de cada magia com `/orathion ataque 10` a `14` e `20`. Os efeitos de conjuração começam nos ticks 5, 35, 14, 12, 33 e 3 após o anúncio. O punho acende faíscas no contato. Observe o som de confirmação ao atingir o Tornado, a Mão e o Ponto Final. Compare os níveis de partículas e teste a troca de dimensão.
+
+## Sons e trilha das cenas
+
+Um evento `sound` aceita `volume`, de 0,05 a 1. Sem ele, os sons do Orathion tocam no volume cheio, ou a cerca de um terço em `orathion_planeta`, e os outros a um quarto. Os sons `orathion.scene.*` têm a duração do plano em que tocam: o comentário de cada um em `tools/guardians/orathion_scene_sounds.py` diz em que segundo cai cada golpe, então mude os dois juntos.
+
+A lista `score` diz qual música vale a partir de cada tick. O piano tem compassos de 80 ticks e a peça da chegada, de 96. `tools/guardians/orathion_music.py` diz em que tick cai cada compasso. Se uma cena mudar de tamanho, corte a música de novo.
 
 ## Luta automática
 

@@ -3,6 +3,7 @@ package am2.cinematics.client;
 import am2.bosses.orathion.EntityOrathion;
 import am2.bosses.orathion.client.OrathionSounds;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
+import am2.AMCore;
 import am2.cinematics.AMCinematics;
 import am2.cinematics.Space;
 import am2.cinematics.ritual.ShieldRehearsal;
@@ -22,8 +23,10 @@ import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Pose;
 import am2.cinematics.scene.RigSample;
 import am2.cinematics.scene.Scene;
+import am2.cinematics.scene.ScreenLook;
 import am2.spell.flight.WingClient;
 import am2.worldgen.orathion.OrathionRealm;
+import am2.worldgen.orathion.OrathionSky;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent;
@@ -68,6 +71,7 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent17;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -81,12 +85,10 @@ public final class ClientDirector {
     private static final int PENDING_TIMEOUT = 100;
     /** Atraso tolerado para um som ainda tocar (a cena sempre chega alguns ticks depois). */
     private static final int LATE_SOUND_TICKS = 10;
-    /** De quanto em quanto tempo soa a mana que os amigos entregam. */
-    private static final int GIFT_TICKS = 30;
     /** Estes sons são estéreo e tocam no volume cheio. */
     private static final String ORATHION = "arsmagica2:orathion.", FLIGHT = "arsmagica2:flight.";
     /** Quanto a tela fica preta ao chegar à arena, se nenhuma cena começar antes. */
-    private static final int VEIL_TICKS = 24;
+    private static final int VEIL_TICKS = 24, WAKE_TICKS = 30;
     private static final Object DISCONNECTED = new Object();
 
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
@@ -96,6 +98,8 @@ public final class ClientDirector {
     private final RigSample closeRig = new RigSample();
     private final Pose.Key closePose = new Pose.Key();
     private int veil;
+    /** Ticks que faltam para a vista voltar depois de uma cena que terminou no escuro. */
+    private int wake;
 
     private static final class Playback {
         int session, elapsed, lastSoundTick, subject;
@@ -126,7 +130,8 @@ public final class ClientDirector {
         int demo = -1;
         /** O planeta contra o Mana Shield: o que o servidor disse por último, e o que está na tela. */
         final Effort effort = new Effort();
-        int giftAge;
+        /** Ticks seguidos com o botão apertado, para o aviso sair do caminho. */
+        int steady;
         final int[] reviewSoundDelay = new int[4];
         boolean freed, pressing;
         float partial;
@@ -159,6 +164,12 @@ public final class ClientDirector {
         /** Este jogador faz o ritual: joga os minigames. */
         boolean locked() {
             return interactive && player.getEntityId() == subject;
+        }
+
+        /** Este jogador é o veterano: na disputa ele só observa. */
+        boolean watching() {
+            Friends.Friend me = effort.friends.of(player);
+            return me != null && !me.role.helps();
         }
 
         /** Só quem faz um ritual de verdade não pode pular. */
@@ -220,8 +231,12 @@ public final class ClientDirector {
 
     private boolean lookBorrowed;
     private float realYaw, realPitch;
-    private Field camRoll, prevCamRoll;
+    private Field camRoll, prevCamRoll, fovHand, prevFovHand;
     private boolean rollUnavailable;
+    private boolean fovUnavailable;
+    private final ScreenLook.Key screenLook = new ScreenLook.Key();
+    private final double[] sway = new double[3];
+    private final ActorLight actorLight = new ActorLight();
 
     /** Chamado pela thread de rede. */
     void enqueue(Object message) {
@@ -270,6 +285,7 @@ public final class ClientDirector {
         } else if (veil > 0) {
             veil--;
         }
+        if (wake > 0) wake--;
         if (!mc.isGamePaused()) GoldenCasting.tick();
         captures.clear();
         hands.clear();
@@ -293,7 +309,7 @@ public final class ClientDirector {
             }
             return;
         }
-        veil = 0;
+        veil = wake = 0;
         if (!isStillValid()) {
             end(true);
             return;
@@ -315,6 +331,7 @@ public final class ClientDirector {
         }
         if (!mc.isGamePaused()) {
             playDueEvents();
+            playScore();
             active.effort.friends.tick(friendSounds);
             spawnParticles();
             actors.tick(active.scene, time(0));
@@ -354,6 +371,7 @@ public final class ClientDirector {
         contestSounds(active.effort.view(1));
         boolean pressing = mc.currentScreen == null && isDown(mc.gameSettings.keyBindUseItem.getKeyCode());
         // Repete de vez em quando, para uma mensagem perdida na troca de estado não travar ninguém.
+        active.steady = pressing ? active.steady + 1 : 0;
         if (pressing == active.pressing && active.holdAge % 10 != 1) return;
         active.pressing = pressing;
         Net.channel.sendToServer(new HoldMessage(active.session, pressing));
@@ -377,8 +395,6 @@ public final class ClientDirector {
     private void contestSounds(Effort.View effort) {
         OrathionSounds.loop("hold", SoloEffort.holdGain(active.held, effort.friends.isEmpty()), 1);
         wardSound(effort, active.held);
-        if (!effort.fed()) active.giftAge = 0;
-        else if (active.giftAge++ % GIFT_TICKS == 0) OrathionSounds.scene("gift", .19F, 1);
     }
 
     private static boolean isDown(int code) {
@@ -700,9 +716,19 @@ public final class ClientDirector {
         }
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
+        // A cena que termina no escuro devolve o mundo aos poucos.
+        if (p.review == null && p.elapsed >= p.scene.duration - 2 && dark(p.scene)) wake = WAKE_TICKS;
         if (p.review == null && tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
         }
+    }
+
+    /** @return se o último quadro da cena é uma tela preta */
+    static boolean dark(Scene scene) {
+        for (Scene.Event e : scene.events) {
+            if (e.type == Scene.Type.FADE && e.t + e.duration >= scene.duration && e.to >= 1 && e.color == 0) return true;
+        }
+        return false;
     }
 
     /** O céu de sempre e, por cima dele, o que é grande e distante demais para os limites do jogo. */
@@ -716,7 +742,13 @@ public final class ClientDirector {
         @Override
         public void render(float partialTicks, WorldClient world, Minecraft minecraft) {
             if (playback.savedSky != null) {
-                playback.savedSky.render(partialTicks, world, minecraft);
+                // Os planetas da arena são da cena enquanto ela dura.
+                OrathionSky.stage(true);
+                try {
+                    playback.savedSky.render(partialTicks, world, minecraft);
+                } finally {
+                    OrathionSky.stage(false);
+                }
             } else {
                 // Sem céu próprio, o jogo desenha o dele quando não há um renderizador.
                 world.provider.setSkyRenderer(null);
@@ -737,6 +769,17 @@ public final class ClientDirector {
         }
     }
 
+    private void playScore() {
+        Scene.Cue cue = active.scene.cue(active.elapsed);
+        if (cue != null) OrathionSounds.score(cue.name, (float) cue.volume, cue.loop, active.elapsed - cue.t);
+    }
+
+    /** A música comum do jogo espera a da cena acabar. */
+    @SubscribeEvent
+    public void onMusic(PlaySoundEvent17 event) {
+        if (active != null && !active.scene.score.isEmpty() && event.name != null && event.name.startsWith("music.")) event.result = null;
+    }
+
     /** Sons e raios que acontecem em um instante exato. */
     private void playDueEvents() {
         for (Scene.Event e : active.scene.events) {
@@ -748,7 +791,7 @@ public final class ClientDirector {
             }
         }
         int launch = active.scene.sustain + SoloEffort.LAUNCH;
-        if (active.lastSoundTick < launch && active.elapsed == launch && active.effort.friends.all.isEmpty()
+        if (active.lastSoundTick < launch && active.elapsed == launch && active.effort.friends.helpers.isEmpty()
                 && (active.review == null || active.review.effects && active.reviewSoundDelay[WardStress.HIT] == 0)
                 && SoloEffort.launchScene(active.scene)) {
             OrathionSounds.scene("ward_pulse", .38F, .82F);
@@ -758,7 +801,10 @@ public final class ClientDirector {
     }
 
     private void play(Scene.Event e) {
-        if (e.sound.startsWith(FLIGHT)) {
+        if (e.volume >= 0) {
+            // Mixado no roteiro. O caminho comum do jogo toca a um quarto do volume.
+            OrathionSounds.scene(e.sound.startsWith(ORATHION) ? e.sound.substring(ORATHION.length()) : e.sound, (float) e.volume, (float) e.pitch);
+        } else if (e.sound.startsWith(FLIGHT)) {
             OrathionSounds.scene(e.sound, 1, (float) e.pitch);
         } else if (e.sound.startsWith(ORATHION)) {
             float volume = 1;
@@ -840,12 +886,23 @@ public final class ClientDirector {
                         active.effortAt(event.partialTicks), active.world.getEntityByID(active.subject), event.partialTicks,
                         active.x, active.y, active.z, active.yaw);
             }
+            if ((review == null || review.effects) && ScreenLook.sample(active.scene.look, time(event.partialTicks), screenLook)) {
+                AirMotes.draw(screenLook, animation(event.partialTicks), active.yaw,
+                        active.camera.posX, active.camera.posY, active.camera.posZ);
+            }
             if (review != null) review.rig.draw(review, review.clock.sample(event.partialTicks), active.player.posX,
                     active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
             end(true);
         }
+    }
+
+    /** Depois de tudo o que a cena desenha no mundo: a profundidade dá o foco e o movimento da lente. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onWorldDone(RenderWorldLastEvent event) {
+        if (active == null || active.review != null && !active.review.effects) return;
+        ScreenPass.capture(mc, active.scene, time(event.partialTicks), active.camera.posX, active.camera.posY, active.camera.posZ);
     }
 
     // ---------------------------------------------------------------- corpo
@@ -913,15 +970,32 @@ public final class ClientDirector {
         try {
             // O Futura3D desenha depois deste evento: aqui ainda dá para usar o dublê.
             if (active.scene.actsOnBody()) modelMod.suspend();
-            if (!performer.before(poseOf(event.entityPlayer, event.partialRenderTick),
+            Pose.Key acting = poseOf(event.entityPlayer, event.partialRenderTick);
+            // Antes da pose: as luzes seguem a matriz da câmera, e não a do corpo que gira.
+            light(event, acting);
+            if (!performer.before(acting,
                     active.holding() || active.rehearsing() ? animation(event.partialRenderTick) : time(event.partialRenderTick), event.partialRenderTick,
                     event.entityPlayer, event.renderer, active.yaw)) {
                 event.setCanceled(true);
                 modelMod.restore();
+                actorLight.end();
             }
         } catch (RuntimeException e) {
             fail(e);
         }
+    }
+
+    private void light(RenderPlayerEvent.Pre event, Pose.Key acting) {
+        if (!ScreenLook.sample(active.scene.look, time(event.partialRenderTick), screenLook)) return;
+        // Os amigos ficam a poucos passos; a mesma luz serve para todos.
+        double[] stand = active.scene.stand == null ? new double[3] : active.scene.stand.clone();
+        for (int i = 0; i < 3; i++) stand[i] += acting == null ? 0 : acting.move[i] * acting.weight;
+        // Num plano feito para um amigo, é dele a posição que a luz procura.
+        double[] shown = screenLook.focused ? screenLook.focus : null;
+        if (shown != null && Math.abs(shown[0] - stand[0]) + Math.abs(shown[1] - stand[1]) + Math.abs(shown[2] - stand[2]) < 24) {
+            stand = new double[] { shown[0], stand[1], shown[2] };
+        }
+        actorLight.begin(screenLook, stand, sample, active.yaw);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -982,6 +1056,7 @@ public final class ClientDirector {
                     event.entityPlayer, event.partialRenderTick);
         }
         performer.land();
+        actorLight.end();
         performer.restore();
         modelMod.restore();
     }
@@ -1019,7 +1094,7 @@ public final class ClientDirector {
                 modelMod.restore();
                 if (mc.currentScreen == null) {
                     if (active.review != null) {
-                        if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), null);
+                        if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), time(event.renderTickTime), null);
                         if (active.rehearsing() && active.review.effects) {
                             int age = active.review.clock.tick();
                             EffortOverlay.rehearsal(mc, active.effortAt(event.renderTickTime), ShieldRehearsal.holding(age), age);
@@ -1027,12 +1102,12 @@ public final class ClientDirector {
                         active.review.hud(mc);
                         return;
                     }
-                    CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.canSkip()
+                    CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), active.elapsed + event.renderTickTime, active.canSkip()
                             ? GameSettings.getKeyDisplayString(skipKey.getKeyCode()) : null);
                     if (active.sustaining()) {
                         Entity holder = active.world.getEntityByID(active.subject);
                         EffortOverlay.draw(mc, active.effort.view(event.renderTickTime), active.locked(), active.pressing,
-                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge);
+                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge, active.steady, active.watching());
                     }
                     if (active.game != null) MinigameOverlay.draw(mc, active.game, event.renderTickTime);
                 }
@@ -1048,7 +1123,12 @@ public final class ClientDirector {
         if (active.rehearsing()) return active.scene.sustain;
         if (active.review != null) return active.review.clock.sample(partial);
         if (active.holding()) return active.heldAt();
-        return Math.min(active.scene.duration, active.elapsed + (double) partial);
+        return Math.min(active.scene.duration, struck(active.elapsed + (double) partial));
+    }
+
+    /** O golpe quase congela a imagem; som e servidor seguem no tempo real. */
+    private double struck(double time) {
+        return AMCore.config.slashImpactFrames() ? ScreenLook.struck(active.scene, time) : time;
     }
 
     /** Relógio do que se mexe sozinho (chamas, chuva, batidas): não para nas pausas. */
@@ -1057,11 +1137,21 @@ public final class ClientDirector {
         return time(partial) + active.held + (active.holding() ? partial : 0);
     }
 
+    /** O rosto de quem segura, na altura em que a pose o deixou. `shot` é o momento dentro do plano. */
+    private void face(Playback p, double time, double age, double shot) {
+        Effort.View v = p.effortAt(p.partial);
+        Pose.Key key = v.body(p.scene, time, time + age, closePose);
+        if (p.scene.stand != null && PlanetPressure.planted(key)) {
+            closeRig.sample(key);
+            SoloEffort.closeUp(sample, shot, p.scene.stand, closeRig.points[RigSample.NECK], v.danger);
+        } else PlanetPressure.brace(sample, shot);
+    }
+
     private void pose(Playback p, double time) {
         if (p.review != null && p.review.free) {
             p.review.apply(p.camera);
             setRoll(0);
-            p.userFovScale = 1;
+            setFov(p, 1);
             return;
         }
         p.scene.sample(time, sample);
@@ -1073,20 +1163,31 @@ public final class ClientDirector {
         Friends.Friend friend = p.sustaining() ? p.effort.friends.onStage() : null;
         if (friend != null) {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
-                PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
-            } else lookAt(p, friend, (float) p.partial);
-        } else if ((rehearsal || p.sustaining()) && p.effort.friends.all.isEmpty() && age >= 54 && age < 132
-                && OrathionStage.worldWard(p.scene) != null) {
-            if (age < 92) PlanetWard.profile(sample, age);
-            else if (age >= 106) PlanetWard.underside(sample, age);
-            else {
-                Effort.View v = p.effortAt(p.partial);
-                Pose.Key key = v.body(p.scene, time, time + age, closePose);
-                if (p.scene.stand != null && PlanetPressure.planted(key)) {
-                    closeRig.sample(key);
-                    SoloEffort.closeUp(sample, age, p.scene.stand, closeRig.points[RigSample.NECK], v.danger);
-                } else PlanetPressure.brace(sample, age);
+                // De um amigo para outro, a reação alterna entre o lugar dele e o rosto de quem segura.
+                if (p.effort.friends.helpers.indexOf(friend) % 2 == 0) PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
+                else face(p, time, age, SoloEffort.FACE + 8 + friend.age - Effort.REACTION + p.partial);
+            } else if (!p.effort.friends.groupShot(sample, friend, (float) p.partial, mc.displayWidth / (double) Math.max(1, mc.displayHeight))) {
+                lookAt(p, friend, friend.at((float) p.partial));
             }
+        } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
+            Friends.Friend veteran = p.effort.friends.veteran();
+            boolean solo = p.effort.friends.helpers.isEmpty();
+            // Ele está ali e não faz nada: sozinho com quem segura, depois da primeira volta; em grupo, antes da primeira ajuda.
+            double watch = veteran == null || !solo && !p.effort.friends.unaided() ? -1 : age - (solo ? 54 : 72);
+            if (watch >= 0 && watch < FriendRole.WATCH_TICKS) lookAt(p, veteran, watch);
+            else if (p.effort.friends.unaided()) {
+                // Antes do primeiro amigo: a tela se partindo de ponta a ponta, e quem a segura cedendo embaixo dela.
+                if (age < 20) PlanetWard.skim(sample, 54 + age * 1.6);
+                else if (age < 44) PlanetWard.breaking(sample, age - 20);
+                else if (age < 90) face(p, time, age, SoloEffort.FACE + (age - 44) * 1.1);
+                else PlanetWard.orbit(sample, age);
+            } else if (p.effort.friends.together((float) p.partial) >= 0) PlanetWard.together(sample, p.effort.friends.together((float) p.partial));
+            else if (!solo || age >= 190) PlanetWard.orbit(sample, age);
+            else if (age < 54) PlanetWard.crane(sample, age);
+            else if (age < 71) PlanetWard.skim(sample, 54 + (age - 54) * 1.8);
+            else if (age < SoloEffort.FACE) PlanetWard.breaking(sample, age - 71);
+            else if (age < 112) face(p, time, age, SoloEffort.FACE + (age - SoloEffort.FACE) * 1.2);
+            else PlanetWard.rally(sample, age - 112);
         }
         Vec3 pos = toWorld(p, sample.pos);
         Vec3 look = toWorld(p, sample.look);
@@ -1101,10 +1202,11 @@ public final class ClientDirector {
             if (p.review != null && !p.review.shake) break;
             if (e.type != Scene.Type.SHAKE || time < e.t || time >= e.t + e.duration) continue;
             // Tremor determinístico (igual para todos), enfraquecendo até o fim.
-            double power = e.strength * (1 - (time - e.t) / e.duration);
-            yaw += power * Math.sin(time * 2.9);
-            pitch += power * Math.sin(time * 3.7 + 1.3);
-            roll += power * 0.6 * Math.sin(time * 2.3 + 2.1);
+            double left = 1 - (time - e.t) / e.duration, power = e.strength * left * Math.sqrt(left);
+            ScreenLook.quake(time + 11.3 * e.t, sway);
+            yaw += power * sway[0];
+            pitch += power * sway[1];
+            roll += power * 0.6 * sway[2];
         }
         if (p.holding() || rehearsal && p.review.shake) {
             // Um leve balanço para a pausa não parecer travamento.
@@ -1115,26 +1217,39 @@ public final class ClientDirector {
                 Effort.View effort = p.effortAt(p.partial);
                 double wave = effort.wave(p.scene, time, rehearsal ? clock : clock + p.partial);
                 sample.fov += 3.2 * wave;
-                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave);
-                yaw += strain * Math.sin(clock * 2.9);
-                pitch += strain * Math.sin(clock * 3.7 + 1.3);
-                roll += 0.5 * strain * Math.sin(clock * 2.3 + 2.1);
+                double hit = effort.stress.hold < 0 ? 0 : Math.pow(1 - effort.stress.hold, 2);
+                sample.fov += 4 * hit;
+                double strain = ramp * (.13 + .42 * effort.danger + .58 * wave + .34 * effort.stress.crisis + 1.5 * hit
+                        + .9 * effort.stress.breaking());
+                ScreenLook.quake(clock, sway);
+                yaw += strain * sway[0];
+                pitch += strain * sway[1];
+                roll += 0.5 * strain * sway[2];
             }
             yaw += 0.35 * ramp * Math.sin(clock * 0.07);
             pitch += 0.2 * ramp * Math.sin(clock * 0.05 + 1.3);
+        }
+        ScreenPass.from(sample, p.scene, time);
+        if (ScreenLook.sample(p.scene.look, time, screenLook) && screenLook.hand > 0 && (p.review == null || p.review.shake)) {
+            // Cada plano começa num ponto diferente do balanço; de longe ou com zoom, a mão pesa o que o quadro mostra.
+            ScreenLook.sway(animation(p.partial) + 37 * p.scene.shotStart(time), screenLook.hand * sample.fov / 60, sway);
+            yaw += sway[0];
+            pitch += sway[1];
+            roll += sway[2];
         }
         p.camera.setPose(pos.xCoord, pos.yCoord, pos.zCoord, (float) yaw,
                 MathHelper.clamp_float((float) pitch, -90, 90));
         setRoll((float) roll);
 
         float userFov = Math.max(1, mc.gameSettings.fovSetting);
-        p.userFovScale = (float) (sample.fov / userFov);
+        setFov(p, (float) (sample.fov / userFov));
     }
 
     /** A vez de um amigo: a câmera da cena dele, com a âncora na marca, espelhada para quem está à esquerda. */
-    private void lookAt(Playback p, Friends.Friend friend, float partial) {
-        if (p.effort.friends.groupShot(sample, friend, partial, mc.displayWidth / (double) Math.max(1, mc.displayHeight))) return;
-        p.effort.friends.act(friend.role).sample(friend.at(partial), sample);
+    private void lookAt(Playback p, Friends.Friend friend, double age) {
+        Scene act = p.effort.friends.act(friend.role);
+        if (act == null) return;
+        act.sample(age, sample);
         int side = friend.mark[0] < 0 ? -1 : 1;
         for (double[] point : new double[][] { sample.pos, sample.look }) {
             point[0] = point[0] * side + friend.mark[0];
@@ -1181,6 +1296,23 @@ public final class ClientDirector {
                 from.xCoord + (to.xCoord - from.xCoord) * fraction,
                 from.yCoord + (to.yCoord - from.yCoord) * fraction,
                 from.zCoord + (to.zCoord - from.zCoord) * fraction);
+    }
+
+    /** O jogo suaviza a abertura por uns ticks, e num corte sobrava o zoom do plano anterior. Aqui ela vale na hora. */
+    private void setFov(Playback p, float scale) {
+        p.userFovScale = scale;
+        if (fovUnavailable) return;
+        try {
+            if (fovHand == null) {
+                prevFovHand = ReflectionHelper.findField(EntityRenderer.class, "fovModifierHandPrev", "field_78506_S");
+                fovHand = ReflectionHelper.findField(EntityRenderer.class, "fovModifierHand", "field_78507_R");
+            }
+            fovHand.setFloat(mc.entityRenderer, scale);
+            prevFovHand.setFloat(mc.entityRenderer, scale);
+        } catch (Exception e) {
+            fovUnavailable = true;
+            AMCinematics.log.warn("Abertura imediata da câmera indisponível: " + e);
+        }
     }
 
     private void setRoll(float roll) {
@@ -1277,8 +1409,9 @@ public final class ClientDirector {
     /** Tela preta entre chegar ao lugar do Orathion e a cena, para a arena não aparecer antes da hora. */
     @SubscribeEvent
     public void onVeil(RenderGameOverlayEvent.Post event) {
-        if (veil <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
-        int alpha = (int) (255 * Math.min(1, veil / 6.0));
+        if (veil <= 0 && wake <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        double left = Math.max(0, wake - event.partialTicks) / WAKE_TICKS;
+        int alpha = (int) (255 * Math.max(Math.min(1, veil / 6.0), left * left * (3 - 2 * left)));
         Gui.drawRect(0, 0, event.resolution.getScaledWidth(), event.resolution.getScaledHeight(), alpha << 24);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glColor4f(1, 1, 1, 1);

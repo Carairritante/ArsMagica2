@@ -37,7 +37,8 @@ public final class OrathionSounds {
 	private static OrathionSounds instance;
 
 	private int untilFar = 200;
-	private static int chimeDelay, hitDelay;
+	private static int chimeDelay, hitDelay, scoreIdle;
+	private static Loop score;
 
 	public static String language() {
 		return OrathionLines.language(Minecraft.getMinecraft().gameSettings.language);
@@ -104,10 +105,35 @@ public final class OrathionSounds {
 		loop.asked++;
 	}
 
+	/**
+	 * The music of a scene. Call it every client tick with what should be heard: another name, or the end of the calls, fades the last
+	 * one out. A piece is timed to its scene, so one that would start more than {@code late} ticks after its place stays silent.
+	 */
+	public static void score(String name, float volume, boolean loop, int late){
+		if (score == null || !score.name.equals(name)){
+			score = new Loop(name, 1);
+			score.name = name;
+			score.ease = 30;
+			score.repeat(loop);
+			// it starts at its full loudness: the first beat is written, not eased in
+			score.start(volume);
+			if (late <= 4) Minecraft.getMinecraft().getSoundHandler().playSound(score);
+		}
+		score.wanted = volume;
+		score.sinceCall = 0;
+		scoreIdle = 0;
+	}
+
+	/** While a scene has music the game does not start one of its own. */
+	public static boolean scoring(){
+		return score != null;
+	}
+
 	@SubscribeEvent
 	public void tick(TickEvent.ClientTickEvent event){
 		if (event.phase != TickEvent.Phase.END) return;
 		Minecraft mc = Minecraft.getMinecraft();
+		if (score != null && !mc.isGamePaused() && ++scoreIdle > 3) score = null;
 		if (!mc.isGamePaused()) {
 			if (chimeDelay > 0) chimeDelay--;
 			if (hitDelay > 0) hitDelay--;
@@ -141,6 +167,9 @@ public final class OrathionSounds {
 		/** Ticks from silence to full, and back. */
 		private static final float EASE = 12;
 
+		private String name;
+		private float ease = EASE;
+
 		float wanted, wantedPitch;
 		/** Ticks since the last call, and calls since it was given to the game. */
 		int sinceCall, asked;
@@ -154,12 +183,20 @@ public final class OrathionSounds {
 			volume = 0.01F; // the game does not start a silent sound
 		}
 
+		private void repeat(boolean again){
+			repeat = again;
+		}
+
+		private void start(float loudness){
+			volume = Math.max(0.01F, loudness);
+		}
+
 		@Override
 		public void update(){
 			// two ticks: whoever calls may come before or after the sounds in a tick
 			boolean going = ++sinceCall <= 2;
 			float to = going ? wanted : 0;
-			volume = volume < to ? Math.min(to, volume + 1 / EASE) : Math.max(to, volume - 1 / EASE);
+			volume = volume < to ? Math.min(to, volume + 1 / ease) : Math.max(to, volume - 1 / ease);
 			field_147663_c += (wantedPitch - field_147663_c) * 0.2F;
 			if (!going && volume <= 0) donePlaying = true;
 		}

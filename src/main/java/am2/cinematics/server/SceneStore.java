@@ -21,7 +21,7 @@ public final class SceneStore {
     private static final String[] BUNDLED = { "orbita", "demo", "impulso", FirstBookTrigger.SCENE, "fusao", "fusao_falha", GuardianVictoryTrigger.SCENE,
             "orathion_chamado", "orathion_voz", "orathion_chegada", "orathion_planeta", "orathion_morte", "orathion_derrota",
             "orathion_luta_guardioes", "orathion_luta_douradas", "orathion_luta_pagina",
-            "orathion_corte", "orathion_ajuda_mana", "orathion_ajuda_agua", "orathion_ajuda_gelo", "orathion_ajuda_terra",
+            "orathion_corte", "orathion_morte_pedacos", "orathion_ajuda_mana", "orathion_ajuda_agua", "orathion_ajuda_gelo", "orathion_ajuda_terra",
             "orathion_ajuda_natureza", "orathion_ajuda_ar", "orathion_ajuda_raio", "orathion_ajuda_veterano" };
     private static File folder;
 

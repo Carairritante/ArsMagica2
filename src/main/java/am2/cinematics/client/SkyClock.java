@@ -9,7 +9,7 @@ import net.minecraft.world.World;
  * corrige qualquer resto).
  */
 final class SkyClock {
-    private static final long DAY = 24000, MIDNIGHT = 18000;
+    private static final long DAY = 24000, MIDNIGHT = 18000, SUNSET = 12600;
 
     private final Scene.ActorKey key = new Scene.ActorKey();
     private long original;
@@ -35,11 +35,17 @@ final class SkyClock {
             if (night <= 0 && !changed) return;
             long now = original + (cycle ? elapsed - since : 0);
             // Avança até a próxima meia-noite, passando pelo pôr do sol.
-            long ahead = ((MIDNIGHT - now % DAY) % DAY + DAY) % DAY;
-            set(world, now + Math.round(ahead * night));
+            set(world, now + ahead(now, night, actor.meta == 1));
             changed = true;
             return;
         }
+    }
+
+    /** Quanto adiantar a hora. Com {@code dusk}, a metade do caminho é sempre o pôr do sol, seja qual for a hora do dia. */
+    static long ahead(long now, double night, boolean dusk) {
+        long midnight = ((MIDNIGHT - now % DAY) % DAY + DAY) % DAY, sunset = midnight - (MIDNIGHT - SUNSET);
+        if (!dusk || sunset <= 0) return Math.round(midnight * night);
+        return Math.round(night < .5 ? sunset * night * 2 : sunset + (midnight - sunset) * (night * 2 - 1));
     }
 
     private void storm(World world, Scene scene, double time) {

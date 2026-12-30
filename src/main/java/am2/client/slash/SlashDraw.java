@@ -21,6 +21,11 @@ final class SlashDraw {
 		camZ = apart ? ActiveRenderInfo.objectZ : 0;
 	}
 
+	/** For what is drawn round the camera itself, whatever view the game is in. */
+	static void centre(){
+		camX = camY = camZ = 0;
+	}
+
 	static double renderX(){
 		return RenderManager.renderPosX;
 	}

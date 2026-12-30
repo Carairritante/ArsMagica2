@@ -23,19 +23,20 @@ public class FriendActsTest {
     }
 
     @Test
-    public void veteranoFechaAFila() {
+    public void veteranoSoObserva() {
         FriendActs acts = new FriendActs(3, true);
         run(acts, 1, true, true, true);
         assertEquals(0, acts.age(1));
-        run(acts, 2 * FriendActs.ACT_TICKS, true, true, true);
-        assertEquals(0, acts.age(0));
+        run(acts, 3 * FriendActs.ACT_TICKS, true, true, true);
+        assertEquals(-1, acts.age(0));
     }
 
     @Test
-    public void veteranoSozinhoTemAVezDele() {
+    public void veteranoSozinhoNaoPrendeADisputa() {
         FriendActs acts = new FriendActs(1, true);
         run(acts, 1, true);
-        assertEquals(0, acts.age(0));
+        assertEquals(-1, acts.age(0));
+        assertTrue(acts.done());
     }
 
     @Test
@@ -58,7 +59,21 @@ public class FriendActsTest {
     }
 
     @Test
-    public void quatorzeConvidadosUsamQuatroGruposEUmVeterano() {
+    public void quemComecouSeguraSozinhoAntesDoPrimeiro() {
+        FriendActs acts = new FriendActs(2, false, FriendActs.ALONE_TICKS);
+        run(acts, FriendActs.ALONE_TICKS, true, true);
+        assertEquals(-1, acts.age(0));
+        // Com ajuda a caminho o planeta espera; sem ninguém, a disputa segue.
+        assertFalse(acts.done());
+        run(acts, 1, true, true);
+        assertEquals(0, acts.age(0));
+        FriendActs nobody = new FriendActs(2, false, FriendActs.ALONE_TICKS);
+        run(nobody, 5, false, false);
+        assertTrue(nobody.done());
+    }
+
+    @Test
+    public void quatorzeConvidadosUsamQuatroGruposEOVeteranoFicaFora() {
         assertEquals(14, FriendRole.MAX_GUESTS);
         for (int count = 1; count <= FriendRole.MAX_GUESTS; count++) {
             for (boolean veteran : new boolean[]{false, true}) {
@@ -74,14 +89,11 @@ public class FriendActsTest {
                         if (acts.age(i) == 0) started++;
                         simultaneous++;
                     }
-                    if (veteran && acts.age(0) == 0) {
-                        assertEquals(1, simultaneous);
-                        assertEquals(count, started);
-                    }
                     assertTrue(simultaneous <= (count <= 4 ? 1 : 4));
                     assertTrue(++t <= 5 * FriendActs.ACT_TICKS + FriendActs.REST_TICKS);
                 } while (!acts.done());
-                assertEquals(count, started);
+                assertEquals(veteran ? count - 1 : count, started);
+                if (veteran) assertEquals(-1, acts.age(0));
             }
         }
     }

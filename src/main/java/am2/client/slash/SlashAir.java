@@ -19,7 +19,8 @@ import java.nio.FloatBuffer;
  */
 final class SlashAir {
 	private static final double LIFE = 1.7D;
-	private static final int POINTS = 9;
+	/** Places along the cut, as many as the shader takes. */
+	static final int POINTS = 9;
 
 	private static double start = -1.0D, strength;
 	private static double[][] line;
@@ -65,8 +66,14 @@ final class SlashAir {
 			clear();
 			return;
 		}
+		paint(mc, line, age, strength);
+	}
+
+	/** The air round a cut of a scene, along these places of the world, this long after it landed. */
+	static void paint(Minecraft mc, double[][] line, double age, double strength){
 		double depth = depth(age) * strength;
-		boolean seen = place();
+		if (depth <= 0) return;
+		boolean seen = place(line);
 		int before = ready() ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 		try {
@@ -139,7 +146,7 @@ final class SlashAir {
 	}
 
 	/** Finds the cut on the screen. False when a part of it is behind the camera. */
-	private static boolean place(){
+	private static boolean place(double[][] line){
 		MODEL.clear();
 		PROJECTION.clear();
 		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MODEL);
