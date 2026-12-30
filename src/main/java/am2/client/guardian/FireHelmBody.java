@@ -292,24 +292,30 @@ public final class FireHelmBody {
 		return GuardianShapes.clamp(-2.5D * (m[2] * n[0] + m[6] * n[1] + m[10] * n[2]));
 	}
 
+	/** Fire that burns on the back of the head comes out of it towards whoever looks from there, or the head would cut it. */
+	private static double[] clear(double[] m, double[] p){
+		double[] n = GuardianShapes.unit(p);
+		double out = 3.0D * GuardianShapes.clamp(1.6D * (m[2] * n[0] + m[6] * n[1] + m[10] * n[2]));
+		return new double[]{p[0] - n[0] * out, p[1] - n[1] * out, p[2] - n[2] * out};
+	}
+
 	private static void mane(Tessellator t, double[] m, double[] wind, double[] eye, double heat, int hue, int seed){
-		FireInk ink = new FireInk();
-		long frame = FireInk.frame() + seed;
+		FireInk ink = new FireInk(false, 16);
 		boolean few = AMCore.config.LowGFX() || AMCore.config.NoGFX();
 		double size = 0.50D + 0.75D * heat + (hue == FireHelmRules.RED ? 0 : hue == FireHelmRules.BLUE ? 0.25D : 0.55D), blown = 3.2D;
 		for (int i = 0; i < MANE.length; i++){
 			if (few && i % 3 != 0) continue;
-			double[] r = MANE[i], p = seen(m, r[0], r[1], r[2], eye);
-			double tall = r[4] * size * (0.72D + 0.5D * GuardianShapes.hash(frame, i, 1));
-			double[] up = GuardianShapes.unit(new double[]{-m[2] * r[5] + m[0] * r[0] * 0.10D + wind[0] * blown, 0.75D - m[6] * r[5] + wind[1] * blown, -m[10] * r[5] + wind[2] * blown});
-			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(up, p)), up, r[3] * (0.62D + 0.38D * Math.min(1.3D, size)), tall, (GuardianShapes.hash(frame / 2, i, 2) - 0.5D) * tall * 0.7D);
+			double[] r = MANE[i], p = clear(m, seen(m, r[0], r[1], r[2], eye));
+			double tall = r[4] * size * (0.95D + 0.65D * FireInk.flick(seed * 50 + i, 1));
+			double[] up = GuardianShapes.unit(new double[]{-m[2] * r[5] + m[0] * r[0] * 0.10D + wind[0] * blown, 1.05D - m[6] * r[5] + wind[1] * blown, -m[10] * r[5] + wind[2] * blown});
+			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(up, p)), up, r[3] * (0.62D + 0.38D * Math.min(1.3D, size)), tall, (FireInk.flick(seed * 50 + i, 2) - 0.5D) * tall * 0.7D);
 		}
 		// a tongue at the tip of each horn, and one in each corner of the jaws
 		if (heat > 0.25D) for (int s = -1; s <= 1; s += 2){
 			double[] p = seen(m, s * 8.4D, 19.6D, -11.0D, eye), q = seen(m, s * 2.9D, 1.5D, 5.0D, eye);
 			double[] up = GuardianShapes.unit(new double[]{-m[2] * 0.8D + wind[0] * blown, 1 - m[6] * 0.8D, -m[10] * 0.8D + wind[2] * blown}), out = GuardianShapes.unit(new double[]{m[0] * s * 1.2D - m[2] * 0.8D + wind[0] * blown, m[4] * s * 1.2D + 0.7D, m[8] * s * 1.2D - m[10] * 0.8D + wind[2] * blown});
-			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(up, p)), up, 0.9D * size, 4.4D * size * (0.7D + 0.6D * GuardianShapes.hash(frame, s + 3, 5)), 0);
-			ink.flame(q[0], q[1], q[2], GuardianShapes.unit(GuardianShapes.cross(out, q)), out, 0.7D * size, 3.6D * size * (0.6D + 0.8D * GuardianShapes.hash(frame, s + 3, 6)), 0);
+			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(up, p)), up, 0.9D * size, 4.4D * size * (0.7D + 0.6D * FireInk.flick(seed * 50 + s + 3, 5)), 0);
+			ink.flame(q[0], q[1], q[2], GuardianShapes.unit(GuardianShapes.cross(out, q)), out, 0.7D * size, 3.6D * size * (0.6D + 0.8D * FireInk.flick(seed * 50 + s + 3, 6)), 0);
 		}
 		ink.draw(t, FireInk.of(hue), 1);
 	}
@@ -318,9 +324,21 @@ public final class FireHelmBody {
 	private static void crown(Tessellator t, double[] m, double[] eye, float[][] ink){
 		int n = 20;
 		double turn = GuardianDraw.now() * 0.5D;
+		if (FireSheet.ready()){
+			// a wheel of fire: tongues that blow outwards, close enough to be one ring
+			FireInk fire = new FireInk(false, 16);
+			for (int i = 0; i < 38; i++){
+				double a = Math.PI * 2 * i / 38 + turn, b = a + 0.35D, tall = (i % 2 == 0 ? 7.0D : 4.2D) * (0.8D + 0.5D * FireInk.flick(i, 41));
+				double[] p = seen(m, Math.cos(a) * 11.5D, 7 + Math.sin(a) * 11.5D, -6.5D, eye), q = seen(m, Math.cos(a) * 11.5D + Math.cos(b), 7 + Math.sin(a) * 11.5D + Math.sin(b), -6.8D, eye);
+				double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
+				fire.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 1.8D, tall, tall * 0.25D);
+			}
+			fire.draw(t, ink, 1);
+			return;
+		}
 		t.startDrawingQuads();
 		for (int i = 0; i < n; i++){
-			double a = Math.PI * 2 * i / n + turn, far = 16 + (i % 2 == 0 ? 9 : 3.5D) * (0.9D + 0.2D * GuardianShapes.hash(FireInk.frame(), i, 41));
+			double a = Math.PI * 2 * i / n + turn, far = 16 + (i % 2 == 0 ? 9 : 3.5D) * (0.9D + 0.2D * FireInk.flick(i, 41));
 			double[] p = seen(m, Math.cos(a) * 12.5D, 7 + Math.sin(a) * 12.5D, -6.5D, eye), q = seen(m, Math.cos(a) * far, 7 + Math.sin(a) * far, -7.5D, eye);
 			GuardianDraw.colour(t, ink[2], 0.2D, 0.85D);
 			GuardianDraw.line(t, p, q, 0.75D, 0);

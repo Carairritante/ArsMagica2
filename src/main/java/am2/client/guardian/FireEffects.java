@@ -317,6 +317,7 @@ public final class FireEffects {
 	public void frame(RenderWorldLastEvent event){
 		partial = event.partialTicks;
 		World world = Minecraft.getMinecraft().theWorld;
+		if (world != null) FireSheet.ready();
 		if (world == null || GuardianDraw.now() < looked + 0.5D && GuardianDraw.now() >= looked) return;
 		looked = GuardianDraw.now();
 		// every one of them that is there warms the place he is in

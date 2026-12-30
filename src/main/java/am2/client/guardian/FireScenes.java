@@ -176,7 +176,7 @@ final class FireScenes {
 
 	/** Ground that melted: flat rounds, one inside of another, that boil. */
 	private static void pool(Tessellator t, double x, double y, double z, double r, float[][] ink, double alpha, long seed){
-		if (r < 0.05D) return;
+		if (r < 0.05D || FireInk.melt(t, x, y, z, r, ink, alpha, seed)) return;
 		double now = GuardianDraw.now();
 		for (int layer = 0; layer < 4; layer++){
 			double q = r * (1.06D - 0.16D * layer - (layer == 3 ? 0.18D : 0));
@@ -328,9 +328,8 @@ final class FireScenes {
 			double gone = age() / fly * length;
 			double[] p = point(gone), c = {p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]}, back = {-d[0], -d[1], -d[2]}, side = GuardianShapes.unit(GuardianShapes.cross(back, c));
 			FireInk fire = new FireInk();
-			long f = FireInk.frame();
 			fire.puff(c[0], c[1], c[2], 0.80D, 0, 3);
-			for (int i = 0; i < 4; i++) fire.flame(c[0] + side[0] * (i - 1.5D) * 0.3D, c[1] + side[1] * (i - 1.5D) * 0.3D, c[2] + side[2] * (i - 1.5D) * 0.3D, side, back, 0.52D, Math.min(gone + 0.5D, 2.6D + 2.6D * h(f, i, 1)), (h(f, i, 2) - 0.5D) * 0.9D);
+			for (int i = 0; i < 4; i++) fire.flame(c[0] + side[0] * (i - 1.5D) * 0.3D, c[1] + side[1] * (i - 1.5D) * 0.3D, c[2] + side[2] * (i - 1.5D) * 0.3D, side, back, 0.52D, Math.min(gone + 0.5D, 2.6D + 2.6D * FireInk.flick(i, 1)), (FireInk.flick(i, 2) - 0.5D) * 0.9D);
 			fire.draw(t, ink, 1);
 		}
 
@@ -528,11 +527,11 @@ final class FireScenes {
 			if (mouth != null && burns && !over){
 				double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, side = GuardianShapes.unit(GuardianShapes.cross(dir, c));
 				// the jet itself: long tongues that leave his throat, and tongues that lick out of its sides
-				for (int i = 0; i < 7; i++) fire.flame(c[0] + side[0] * (i - 3) * 0.16D, c[1] + side[1] * (i - 3) * 0.16D, c[2] + side[2] * (i - 3) * 0.16D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * (i - 3) * 0.10D, dir[1] + side[1] * (i - 3) * 0.10D, dir[2] + side[2] * (i - 3) * 0.10D}), 1.0D, 9 + 8 * h(FireInk.frame(), i, 1), (h(FireInk.frame(), i, 2) - 0.5D) * 2.0D);
+				for (int i = 0; i < 7; i++) fire.flame(c[0] + side[0] * (i - 3) * 0.16D, c[1] + side[1] * (i - 3) * 0.16D, c[2] + side[2] * (i - 3) * 0.16D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * (i - 3) * 0.10D, dir[1] + side[1] * (i - 3) * 0.10D, dir[2] + side[2] * (i - 3) * 0.10D}), 1.0D, 9 + 8 * FireInk.flick(i, 1), (FireInk.flick(i, 2) - 0.5D) * 2.0D);
 				for (int i = 0; i < 12; i++){
 					double g = (i / 12.0D + age() * 2.2D) % 1.0D, far = 2 + (FireRules.BREATH_LENGTH - 4) * g, wide = 0.3D + far * 0.30D, s = i % 2 == 0 ? 1 : -1;
 					double[] go = GuardianShapes.unit(new double[]{dir[0] + side[0] * s * 0.55D, dir[1] + side[1] * s * 0.55D + 0.10D, dir[2] + side[2] * s * 0.55D}), across = GuardianShapes.unit(GuardianShapes.cross(go, c));
-					fire.flame(c[0] + dir[0] * far + side[0] * s * wide, c[1] + dir[1] * far + side[1] * s * wide, c[2] + dir[2] * far + side[2] * s * wide, across, go, 0.35D + 0.7D * g, (1.6D + 2.6D * g) * (0.7D + 0.6D * h(FireInk.frame(), i, 3)), 0.5D * s);
+					fire.flame(c[0] + dir[0] * far + side[0] * s * wide, c[1] + dir[1] * far + side[1] * s * wide, c[2] + dir[2] * far + side[2] * s * wide, across, go, 0.35D + 0.7D * g, (1.6D + 2.6D * g) * (0.7D + 0.6D * FireInk.flick(i, 3)), 0.5D * s);
 				}
 			}
 			fire.draw(t, ink, 1);
@@ -543,10 +542,10 @@ final class FireScenes {
 			if (mouth == null || over || !burns) return;
 			double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, e = {c[0] + dir[0] * (FireRules.BREATH_LENGTH - 1), c[1] + dir[1] * (FireRules.BREATH_LENGTH - 1), c[2] + dir[2] * (FireRules.BREATH_LENGTH - 1)};
 			t.startDrawingQuads();
-			GuardianDraw.beam(t, c, e, 0.45D, 7.6D, tint, 0.05D, 0.38D);
+			GuardianDraw.beam(t, c, e, 0.45D, 7.6D, tint, 0.05D, 0.16D);
 			// rings of pressure that open along it
 			double[][] s = ArcaneScenes.across(dir);
-			for (int i = 0; i < 5; i++){
+			if (!FireSheet.ready()) for (int i = 0; i < 5; i++){
 				double g = (i / 5.0D + age() * 1.7D) % 1.0D, far = FireRules.BREATH_LENGTH * g, wide = 0.9D + far * 0.42D;
 				GuardianDraw.colour(t, tint, 0.55D, 0.75D * (1 - g) * Math.min(1, g * 6));
 				loop(t, c[0] + dir[0] * far, c[1] + dir[1] * far, c[2] + dir[2] * far, s[0], s[1], wide, 0.10D + 0.12D * g, 32, 0);
@@ -559,7 +558,7 @@ final class FireScenes {
 			if (mouth == null || over) return;
 			double k = burns ? 2.6D : 0.6D + 2.0D * GuardianShapes.clamp(tick() / FireRules.BREATH_FIRE);
 			GuardianDraw.colour(t, tint, 0.5D, 0.8D);
-			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], k * (0.9D + 0.2D * h(FireInk.frame(), 1, 1)), 0);
+			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], k * (0.9D + 0.2D * FireInk.flick(1, 1)), 0);
 		}
 
 		@Override
@@ -640,7 +639,7 @@ final class FireScenes {
 			double shake = GuardianShapes.clamp((move() - FireRules.DIVE_STOP) / 14.0D), g = EarthShow.ground(world, p[0], p[1], p[2], 2, 3);
 			GuardianRock.Look look = GuardianRock.ground(world, p[0], g, p[2]);
 			for (int i = 0; i < 9; i++){
-				double a = Math.PI * 2 * i / 8, r = i == 8 ? 0 : 1.7D + 0.6D * shake, high = (i == 8 ? 0.80D : 0.40D) + 0.10D * h(FireInk.frame(), i, 1) + 0.25D * shake * h(FireInk.frame(), i, 2);
+				double a = Math.PI * 2 * i / 8, r = i == 8 ? 0 : 1.7D + 0.6D * shake, high = (i == 8 ? 0.80D : 0.40D) + 0.10D * FireInk.flick(i, 1) + 0.25D * shake * FireInk.flick(i, 2);
 				double[] m = GuardianShapes.at(p[0] + Math.cos(a) * r - cam[0], g + high - 0.25D - cam[1], p[2] + Math.sin(a) * r - cam[2]);
 				m = GuardianShapes.turned(GuardianShapes.turned(m, 1, -Math.toDegrees(a)), 2, i == 8 ? 0 : -28);
 				GuardianRock.cube(t, m, 0.86D, 0.80D, 0.80D, look, true);
@@ -662,7 +661,7 @@ final class FireScenes {
 				double now = Math.min(q, FireRules.DIVE_IN - 0.5D), over = 1 - GuardianShapes.clamp((q - FireRules.DIVE_IN + 1) / 5.0D);
 				double[] c = {comet(0, now) - cam[0], comet(1, now) - cam[1], comet(2, now) - cam[2]}, go = GuardianShapes.unit(new double[]{comet(0, now - 1) - comet(0, now), comet(1, now - 1) - comet(1, now), comet(2, now - 1) - comet(2, now)}), side = GuardianShapes.unit(GuardianShapes.cross(go, c));
 				double fast = GuardianShapes.clamp(Math.abs(comet(1, now - 1) - comet(1, now)) / 1.2D) * over;
-				for (int i = -3; i <= 3; i++) fire.flame(c[0] + side[0] * i * 0.62D, c[1] + side[1] * i * 0.62D, c[2] + side[2] * i * 0.62D, side, go, 1.25D * fast, (11 - 1.8D * Math.abs(i)) * (0.7D + 0.6D * h(FireInk.frame(), i, 8)) * fast, (h(FireInk.frame(), i, 9) - 0.5D) * 2.4D);
+				for (int i = -3; i <= 3; i++) fire.flame(c[0] + side[0] * i * 0.62D, c[1] + side[1] * i * 0.62D, c[2] + side[2] * i * 0.62D, side, go, 1.25D * fast, (11 - 1.8D * Math.abs(i)) * (0.7D + 0.6D * FireInk.flick(i, 8)) * fast, (FireInk.flick(i, 9) - 0.5D) * 2.4D);
 			}
 			List<double[]> seam = new ArrayList<double[]>();
 			for (int i = 0; i < path.size(); i++){
@@ -727,12 +726,11 @@ final class FireScenes {
 			double k = age() / life, wide = GuardianShapes.hold(k, 0.12D, 0.5D) * power, tall = 13 * power * GuardianShapes.easeOut(k * 3);
 			if (wide <= 0.02D) return;
 			FireInk fire = new FireInk();
-			long f = FireInk.frame();
 			double[] side = GuardianDraw.view()[0], up = {0, 1, 0};
 			// all from the ground: the tallest in the middle, tongues that leave it at the sides, and balls that go up inside
 			for (int i = 0; i < 15; i++){
-				double s = (i % 5 - 2.0D) / 2.0D, r = 1.6D * wide * s, a = h(f, i, 1);
-				fire.flame(x + side[0] * r - cam[0], y - 0.1D - cam[1], z + side[2] * r - cam[2], side, up, 0.95D * wide, tall * (0.40D + 0.60D * a) * (1.0D - 0.45D * Math.abs(s)), (h(f, i, 2) - 0.5D) * 2.4D + s * 1.4D);
+				double s = (i % 5 - 2.0D) / 2.0D, r = 1.6D * wide * s, a = FireInk.flick(i, 1);
+				fire.flame(x + side[0] * r - cam[0], y - 0.1D - cam[1], z + side[2] * r - cam[2], side, up, 0.95D * wide, tall * (0.40D + 0.60D * a) * (1.0D - 0.45D * Math.abs(s)), (FireInk.flick(i, 2) - 0.5D) * 2.4D + s * 1.4D);
 			}
 			for (int i = 0; i < 9; i++){
 				double up1 = (h(7, i, 3) + age() * 1.6D) % 1.0D;
@@ -815,8 +813,7 @@ final class FireScenes {
 			move();
 			double[] c = {x - cam[0], y - cam[1], z - cam[2]}, back = {-dir[0], -dir[1], -dir[2]}, side = GuardianShapes.unit(GuardianShapes.cross(back, c));
 			FireInk fire = new FireInk();
-			long f = FireInk.frame();
-			for (int i = 0; i < 5; i++) fire.flame(c[0] + side[0] * (i - 2) * 0.5D, c[1] + side[1] * (i - 2) * 0.5D, c[2] + side[2] * (i - 2) * 0.5D, side, back, 0.55D, 2.0D + 2.5D * h(f, i, 1), (h(f, i, 2) - 0.5D));
+			for (int i = 0; i < 5; i++) fire.flame(c[0] + side[0] * (i - 2) * 0.5D, c[1] + side[1] * (i - 2) * 0.5D, c[2] + side[2] * (i - 2) * 0.5D, side, back, 0.55D, 2.0D + 2.5D * FireInk.flick(i, 1), (FireInk.flick(i, 2) - 0.5D));
 			fire.puff(c[0], c[1], c[2], 1.15D, 0, 5);
 			fire.draw(t, returned ? FireInk.BLUE : ink, 0.95D);
 		}
@@ -908,7 +905,7 @@ final class FireScenes {
 				// fire closes around its head and streams away behind it
 				for (int i = 0; i < 7; i++){
 					double s = (i - 3) / 3.0D, fore = 1.35D - 1.0D * s * s;
-					fire.flame(c[0] + side[0] * s * 1.35D - back[0] * fore, c[1] + side[1] * s * 1.35D - back[1] * fore, c[2] + side[2] * s * 1.35D - back[2] * fore, side, back, 1.15D, (5.5D + 5.0D * h(FireInk.frame(), i, seed)) * (1.2D - 0.5D * Math.abs(s)), (h(FireInk.frame(), i, 9) - 0.5D) * 1.6D);
+					fire.flame(c[0] + side[0] * s * 1.35D - back[0] * fore, c[1] + side[1] * s * 1.35D - back[1] * fore, c[2] + side[2] * s * 1.35D - back[2] * fore, side, back, 1.15D, (5.5D + 5.0D * FireInk.flick(i, seed)) * (1.2D - 0.5D * Math.abs(s)), (FireInk.flick(i, 9) - 0.5D) * 1.6D);
 				}
 				for (int i = 0; i < 6; i++){
 					double g = (i / 6.0D + age() * 2.5D) % 1.0D, off = (h(seed, i, 12) - 0.5D) * 1.8D;
@@ -935,12 +932,11 @@ final class FireScenes {
 		double[] away = GuardianShapes.unit(c);
 		double[][] v = GuardianDraw.view();
 		FireInk fire = new FireInk();
-		long f = FireInk.frame();
 		int n = 22;
 		for (int i = 0; i < n; i++){
 			double a = Math.PI * 2 * i / n + age * 0.25D, q = Math.cos(a), s = Math.sin(a);
 			double[] go = {v[0][0] * q + v[1][0] * s, v[0][1] * q + v[1][1] * s, v[0][2] * q + v[1][2] * s}, side = {-v[0][0] * s + v[1][0] * q, -v[0][1] * s + v[1][1] * q, -v[0][2] * s + v[1][2] * q};
-			fire.flame(c[0] + go[0] * r * 0.82D, c[1] + go[1] * r * 0.82D, c[2] + go[2] * r * 0.82D, side, go, r * 0.27D, Math.min(r * (0.45D + 0.65D * h(f, i, 3)), go[1] >= -0.05D ? r * 2 : Math.max(0, (c[1] + go[1] * r * 0.82D - floor) / -go[1])), (h(f / 2, i, 4) - 0.2D) * r * 0.5D);
+			fire.flame(c[0] + go[0] * r * 0.82D, c[1] + go[1] * r * 0.82D, c[2] + go[2] * r * 0.82D, side, go, r * 0.27D, Math.min(r * (0.45D + 0.65D * FireInk.flick(i, 3)), go[1] >= -0.05D ? r * 2 : Math.max(0, (c[1] + go[1] * r * 0.82D - floor) / -go[1])), (FireInk.flick(i, 4) - 0.2D) * r * 0.5D);
 		}
 		for (int i = 0; i < 5; i++){
 			// loops of fire that leap out of its rim and fall back into it
@@ -951,6 +947,7 @@ final class FireScenes {
 			}
 		}
 		fire.draw(t, ink, 1);
+		if (FireInk.globe(t, c, r, ink, age)) return;
 		for (int layer = 0; layer < 4; layer++){
 			double q = r * new double[]{1.0D, 0.94D, 0.76D, 0.40D}[layer];
 			t.startDrawing(GL11.GL_TRIANGLE_FAN);
@@ -975,13 +972,12 @@ final class FireScenes {
 	private static void corona(Tessellator t, double[] c, double r, float[] tint, double age, double alpha){
 		if (r < 0.05D || alpha <= 0.01D) return;
 		double[][] v = GuardianDraw.view();
-		long f = FireInk.frame();
 		t.startDrawing(GL11.GL_TRIANGLES);
 		for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 26; i++){
-			double a = Math.PI * 2 * i / 26 + age * (ring == 0 ? 0.12D : -0.2D), half = (i % 2 == 0 ? 0.075D : 0.04D) * (ring == 0 ? 1 : 0.7D), far = r * (i % 2 == 0 ? 2.9D : 1.9D) * (0.75D + 0.4D * h(f / 2, i, ring + 5));
+			double a = Math.PI * 2 * i / 26 + age * (ring == 0 ? 0.12D : -0.2D), half = (i % 2 == 0 ? 0.075D : 0.04D) * (ring == 0 ? 1 : 0.7D), far = r * (i % 2 == 0 ? 2.9D : 1.9D) * (0.75D + 0.4D * FireInk.flick(i, ring + 5));
 			for (int j = 0; j < 3; j++){
 				double q = a + (j - 1) * half, d = j == 1 ? far : r * 0.9D, x = Math.cos(q) * d, y = Math.sin(q) * d;
-				GuardianDraw.colour(t, tint, 0.35D, j == 1 ? 0 : 0.5D * alpha);
+				GuardianDraw.colour(t, tint, 0.35D, j == 1 ? 0 : (FireSheet.ready() ? 0.28D : 0.5D) * alpha);
 				t.addVertex(c[0] + v[0][0] * x + v[1][0] * y, c[1] + v[0][1] * x + v[1][1] * y, c[2] + v[0][2] * x + v[1][2] * y);
 			}
 		}
@@ -993,6 +989,7 @@ final class FireScenes {
 		if (r < 0.05D || open <= 0.02D) return;
 		double sway = 0.32D + 0.08D * Math.sin(age * 0.7D), turn = age * 0.15D;
 		double[] u = {Math.cos(turn), 0, Math.sin(turn)}, w = {-Math.sin(turn) * Math.cos(sway), Math.sin(sway), Math.cos(turn) * Math.cos(sway)}, away = GuardianShapes.unit(c);
+		if (FireInk.orbit(t, c, u, w, r * (1 + 0.10D * open), r * (1 + 1.65D * open), ink, age, 1, front)) return;
 		double[][] bands = {{1.15D, 2.30D}, {1.20D, 2.08D}, {1.27D, 1.80D}, {1.34D, 1.52D}};
 		int n = 72;
 		for (int layer = 0; layer < 4; layer++){
@@ -1246,7 +1243,7 @@ final class FireScenes {
 		@Override
 		void lights(Tessellator t, double[] cam, double[][] view){
 			if (power < 0.03D || boss(boss) == null || boss(boss).isUnder()) return;
-			double flick = 0.85D + 0.15D * h(FireInk.frame(), 1, 1);
+			double flick = 0.85D + 0.15D * FireInk.flick(1, 1);
 			GuardianDraw.ring(t, x - cam[0], y + 0.05D - cam[1], z - cam[2], 0, 4.6D * (0.6D + 0.4D * power), tint, 0.1D, 0.42D * power * flick, 0);
 			GuardianDraw.ring(t, x - cam[0], y + 0.06D - cam[1], z - cam[2], 0, 10.0D * (0.6D + 0.4D * power), tint, 0, 0.16D * power * flick, 0);
 		}
@@ -1349,7 +1346,7 @@ final class FireScenes {
 				for (int i = 0; i < PARTS; i++){
 					double a = Math.PI * 2 * (i + 0.5D * (row % 2)) / PARTS, c = Math.cos(a), s = Math.sin(a), px = x + c * r - cam[0], pz = z + s * r - cam[2], py = foot(i, r) - 0.1D - cam[1];
 					double[] up = GuardianShapes.unit(new double[]{c * 0.7D, 1, s * 0.7D}), side = GuardianShapes.unit(GuardianShapes.cross(up, new double[]{px, py, pz}));
-					double q = h(FireInk.frame(), i, row);
+					double q = FireInk.flick(i, row);
 					if (row > 0 && h(i, row, 4) < 0.35D * row) continue;
 					if (row > 0) tall = (3.4D - row) * left * h(i, row, 5);
 					fire.flame(px, py, pz, side, up, Math.PI * r / PARTS * 1.5D, tall * (0.75D + 0.5D * q), (q - 0.5D) * tall);
@@ -1438,16 +1435,15 @@ final class FireScenes {
 			double k = GuardianShapes.hold(since / BURNS, 0.10D, 0.45D);
 			if (k <= 0.02D) return;
 			FireInk fire = new FireInk();
-			long f = FireInk.frame();
 			double[] up = {0, 1, 0};
 			for (int i = 0; i < arms; i++) for (int j = 1; j <= STEPS; j++){
 				double far = far(j), late = since - far * 0.008D, w = FireRules.tear(far);
 				if (late < 0) continue;
 				for (int q = -1; q <= 1; q += 2){
 					double[] p = point(i, far, q * w * 0.45D);
-					double tall = (5.5D + 0.24D * far) * k * (0.55D + 0.6D * h(f, i * 40 + j, q + 3));
+					double tall = (5.5D + 0.24D * far) * k * (0.55D + 0.6D * FireInk.flick(i * 40 + j, q + 3));
 					double[] side = GuardianDraw.view()[0];
-					fire.flame(p[0] - cam[0], ground[i][j] - 0.1D - cam[1], p[1] - cam[2], side, up, w * 0.75D * Math.min(1, k * 1.5D), tall, (h(f, i * 40 + j, q + 7) - 0.5D) * 1.8D);
+					fire.flame(p[0] - cam[0], ground[i][j] - 0.1D - cam[1], p[1] - cam[2], side, up, w * 0.75D * Math.min(1, k * 1.5D), tall, (FireInk.flick(i * 40 + j, q + 7) - 0.5D) * 1.8D);
 				}
 			}
 			fire.draw(t, ink, 1);
@@ -1456,6 +1452,17 @@ final class FireScenes {
 		/** The open wound: black at its lips, molten inside. */
 		private void strip(Tessellator t, double[] cam, double along, double wide, double alpha){
 			if (wide <= 0.01D) return;
+			if (FireSheet.ready()){
+				for (int i = 0; i < arms; i++){
+					List<double[]> seam = new ArrayList<double[]>();
+					for (int j = 0; j <= along * STEPS && j <= STEPS; j++){
+						double[] p = point(i, far(j), 0);
+						seam.add(new double[]{p[0] - cam[0], ground[i][j] - cam[1], p[1] - cam[2], FireRules.tear(far(j)) * wide * 1.1D, seed % 100 + i * 40 + j});
+					}
+					FireInk.seam(t, seam, ink, alpha);
+				}
+				return;
+			}
 			double[] in = {1.0D, 0.74D, 0.48D, 0.22D};
 			for (int layer = -1; layer < 4; layer++){
 				t.startDrawingQuads();
@@ -1787,7 +1794,7 @@ final class FireScenes {
 		@Override
 		void stars(Tessellator t, double[] cam, double[][] view){
 			if (over >= 0 && age() - over > 0.4D) return;
-			GuardianDraw.colour(t, tint, 0.1D, 0.38D);
+			GuardianDraw.colour(t, tint, 0.1D, FireSheet.ready() ? 0.20D : 0.38D);
 			GuardianDraw.sprite(t, view, x - cam[0], y + FireRules.NOVA_UP - cam[1], z - cam[2], Math.min(28, size() * 3.2D), 0.1D * age());
 		}
 
@@ -2006,7 +2013,7 @@ final class FireScenes {
 			}
 			if (!own && burns() && aim()){
 				double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]}, side = GuardianShapes.unit(GuardianShapes.cross(dir, c));
-				for (int i = -2; i <= 2; i++) fire.flame(c[0] + side[0] * i * 0.07D, c[1] + side[1] * i * 0.07D, c[2] + side[2] * i * 0.07D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * i * 0.10D, dir[1] + side[1] * i * 0.10D, dir[2] + side[2] * i * 0.10D}), 0.26D, 3 + 2.8D * h(FireInk.frame(), i + 2, 1), 0);
+				for (int i = -2; i <= 2; i++) fire.flame(c[0] + side[0] * i * 0.07D, c[1] + side[1] * i * 0.07D, c[2] + side[2] * i * 0.07D, side, GuardianShapes.unit(new double[]{dir[0] + side[0] * i * 0.10D, dir[1] + side[1] * i * 0.10D, dir[2] + side[2] * i * 0.10D}), 0.26D, 3 + 2.8D * FireInk.flick(i + 2, 1), 0);
 			}
 			fire.draw(t, ink, own ? 0.7D : 1);
 		}
@@ -2018,8 +2025,8 @@ final class FireScenes {
 			double[] c = {mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2]};
 			double[][] s = ArcaneScenes.across(dir);
 			t.startDrawingQuads();
-			if (!own) GuardianDraw.beam(t, c, new double[]{c[0] + dir[0] * length, c[1] + dir[1] * length, c[2] + dir[2] * length}, 0.16D, 3.6D, tint, 0.05D, 0.34D);
-			for (int i = 0; i < 4; i++){
+			if (!own) GuardianDraw.beam(t, c, new double[]{c[0] + dir[0] * length, c[1] + dir[1] * length, c[2] + dir[2] * length}, 0.16D, 3.6D, tint, 0.05D, 0.14D);
+			if (!FireSheet.ready()) for (int i = 0; i < 4; i++){
 				double g = (i / 4.0D + age() * 1.9D) % 1.0D, far = length * g;
 				if (own && far < 2) continue;
 				GuardianDraw.colour(t, tint, 0.55D, (own ? 0.25D : 0.7D) * (1 - g) * Math.min(1, g * 6));
@@ -2032,7 +2039,7 @@ final class FireScenes {
 		void stars(Tessellator t, double[] cam, double[][] view){
 			if (own() || age() > ended || !aim()) return;
 			GuardianDraw.colour(t, tint, 0.5D, 0.8D);
-			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], (burns() ? 1.0D : 0.2D + 0.9D * GuardianShapes.clamp(age() / FIRE)) * (0.9D + 0.2D * h(FireInk.frame(), 1, 1)), 0);
+			GuardianDraw.sprite(t, view, mouth[0] - cam[0], mouth[1] - cam[1], mouth[2] - cam[2], (burns() ? 1.0D : 0.2D + 0.9D * GuardianShapes.clamp(age() / FIRE)) * (0.9D + 0.2D * FireInk.flick(1, 1)), 0);
 		}
 	}
 

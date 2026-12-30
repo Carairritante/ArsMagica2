@@ -158,6 +158,11 @@ public final class FireBody {
 			ROOTS.add(new Root("fore" + c, s * 15.5D, 36, -4.5D, 4.4D, 15, 0.7D));
 			ROOTS.add(new Root("fore" + c, s * 20, 34, -1, 3.4D, 12, 0.5D));
 			ROOTS.add(new Root("fore" + c, s * 11.4D, 34, -1, 3, 10, 0.5D));
+			// and before him, so that he burns from every side
+			ROOTS.add(new Root("arm" + c, s * 17, 53, 5, 3.6D, 11, 0.1D));
+			ROOTS.add(new Root("chest", s * 7.5D, 49, 6.5D, 2.8D, 9, -0.1D));
+			ROOTS.add(new Root("fore" + c, s * 19.5D, 33, 4, 3.0D, 9, 0));
+			ROOTS.add(new Root("fore" + c, s * 13, 25, 5.5D, 2.6D, 8, -0.1D));
 			ROOTS.add(new Root("ear" + c, s * 7.2D, 73, -4.4D, 1.8D, 9, 0.5D));
 		}
 		for (int i = 0; i < TAIL; i++) for (int s = -1; s <= 1; s += 2) ROOTS.add(new Root("tail" + i, s * (4 - i * 0.45D), 25 - i * 5, -1, 3.6D - 0.15D * i, 10 + 0.5D * i, 0.4D));
@@ -459,7 +464,7 @@ public final class FireBody {
 	private static void flames(Tessellator t, EntityFireGuardian boss, double[][] bones, float[] pose, double heat, int hue, boolean real, double strength){
 		double size = heat * pose[FirePose.FLARE] * strength;
 		if (size < 0.06D) return;
-		FireInk ink = new FireInk();
+		FireInk ink = new FireInk(false, 1.5D);
 		long frame = FireInk.frame();
 		boolean few = AMCore.config.LowGFX() || AMCore.config.NoGFX();
 		double vx = real ? boss.lastTickPosX - boss.posX : 0, vz = real ? boss.lastTickPosZ - boss.posZ : 0, vy = 0;
@@ -471,10 +476,10 @@ public final class FireBody {
 			if (few && i % 2 == 1) continue;
 			Root r = ROOTS.get(i);
 			double[] m = bones[model.bone(r.bone)], p = GuardianShapes.apply(m, r.x, r.y, r.z), back = {-m[2] / UNIT, -m[6] / UNIT, -m[10] / UNIT};
-			double r1 = GuardianShapes.hash(frame, i, 1), r2 = GuardianShapes.hash(frame / 2, i, 2), tall = r.tall * UNIT * size * (0.70D + 0.6D * r1);
+			double r1 = FireInk.flick(i, 1), r2 = FireInk.flick(i, 2), tall = r.tall * UNIT * size * (1.05D + 0.8D * r1);
 			double[] up = GuardianShapes.unit(new double[]{back[0] * r.back + vx * 2.5D, 1 + back[1] * r.back + vy * 1.6D, back[2] * r.back + vz * 2.5D});
 			double[] side = GuardianShapes.unit(GuardianShapes.cross(up, p));
-			ink.flame(p[0], p[1], p[2], side, up, r.half * UNIT * (0.55D + 0.45D * Math.min(1.4D, size)), tall, (r2 - 0.5D) * tall * 0.9D);
+			ink.flame(p[0], p[1], p[2], side, up, r.half * 1.3D * UNIT * (0.55D + 0.45D * Math.min(1.4D, size)), tall, (r2 - 0.5D) * tall * 0.9D);
 		}
 		if (hue > 0 && pose[FirePose.WING] > 0.03D) for (int s = -1; s <= 1; s += 2){
 			double[] m = bones[model.bone(s > 0 ? "wingL" : "wingR")];
@@ -488,7 +493,7 @@ public final class FireBody {
 				double a = Math.PI * 2 * i / 18 + GuardianDraw.now() * 0.4D, r = 17;
 				double[] p = GuardianShapes.apply(m, Math.cos(a) * r, 52 + Math.sin(a) * r, -13), q = GuardianShapes.apply(m, Math.cos(a) * (r + 10), 52 + Math.sin(a) * (r + 10), -14);
 				double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-				ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.36D * size, (i % 3 == 0 ? 2.6D : 1.2D) * Math.min(1.3D, size) * (0.85D + 0.3D * GuardianShapes.hash(frame, i, 31)), 0);
+				ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.36D * size, (i % 3 == 0 ? 2.6D : 1.2D) * Math.min(1.3D, size) * (0.85D + 0.3D * FireInk.flick(i, 31)), 0);
 				ink.puff(p[0], p[1], p[2], 0.30D * Math.min(1.2D, size), 0, i + 60);
 			}
 		}
@@ -499,11 +504,11 @@ public final class FireBody {
 	private static void wing(FireInk ink, double[] m, int s, double open, double size, double lift, long frame){
 		int n = 10;
 		for (int i = 0; i < n; i++){
-			double k = i / (n - 1.0D), out = 3 + 34 * k * open, high = (lift > 0 ? 47 : 40) + 25 * Math.sin(k * 2.2D) * open * lift, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D)) * lift;
+			double k = Math.min(1, (i + 0.8D * GuardianShapes.hash(i, s + 3, 8)) / (n - 0.6D)), out = 3 + 34 * k * open, high = (lift > 0 ? 47 : 40) + 25 * Math.sin(k * 2.2D) * open * lift, a = Math.toRadians(-64 + 128 * Math.pow(k, 1.4D)) * lift;
 			double[] p = GuardianShapes.apply(m, s * (5 + out), high, -8 - 5 * k), q = GuardianShapes.apply(m, s * (5 + out + Math.cos(a) * 10 * (0.35D + k)), high + Math.sin(a) * 10, -9.5D - 7 * k);
 			double[] go = GuardianShapes.unit(new double[]{q[0] - p[0], q[1] - p[1], q[2] - p[2]});
-			double tall = (1.95D + 2.0D * k) * open * size * (0.88D + 0.24D * GuardianShapes.hash(frame, i, s + 11));
-			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, 0.45D * size, tall, (GuardianShapes.hash(frame / 2, i, s + 21) - 0.5D) * 0.25D);
+			double tall = (1.95D + 2.0D * k) * open * size * (0.88D + 0.24D * FireInk.flick(i, s + 11));
+			ink.flame(p[0], p[1], p[2], GuardianShapes.unit(GuardianShapes.cross(go, p)), go, (0.42D + 0.35D * GuardianShapes.hash(i, s + 3, 9)) * size, tall * (0.85D + 0.4D * GuardianShapes.hash(i, s + 3, 10)), (FireInk.flick(i, s + 21) - 0.5D) * 0.25D);
 			ink.puff(p[0], p[1], p[2], 0.26D * size * Math.min(1, open * 1.5D), 0, i);
 		}
 	}
