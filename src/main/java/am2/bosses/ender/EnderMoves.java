@@ -56,6 +56,8 @@ public final class EnderMoves {
 	}
 
 	private static final double S = EnderRules.SIZE;
+	/** A pillar is heard to fall this many ticks before it is there. */
+	private static final int PILLAR_HEARD = 16;
 
 	private final EntityEnderGuardian boss;
 	private final List<Flying> flying = new ArrayList<Flying>();
@@ -67,6 +69,12 @@ public final class EnderMoves {
 	private EntityLivingBase target;
 	private int holeWait = 200, roarWait = 100, cocoonWait, rushWait = 60, handsWait, eyeWait, gashWait, pillarWait = 160, lastWait, holeStruck;
 	private double[] step, lane, eye, gash, middle, left;
+	/** Where the target was a tick ago, and how it moves. A player's own lastTickPos says on the server that he stands still. */
+	private double[] seen;
+	private int seenId;
+	/** In his last phase he steps twice: the second time without a word. */
+	private boolean again;
+	private double goesX, goesZ;
 
 	public EnderMoves(EntityEnderGuardian boss){
 		this.boss = boss;
@@ -91,6 +99,7 @@ public final class EnderMoves {
 	/** Begins a move against someone. */
 	public void begin(BossActions action, EntityLivingBase against){
 		target = against;
+		again = false;
 		step = lane = eye = gash = middle = null;
 		boss.getNavigator().clearPathEntity();
 		boss.setCurrentAction(action);
@@ -125,6 +134,7 @@ public final class EnderMoves {
 		pillars();
 		crumble();
 		if (target != null && (target.isDead || target.getHealth() <= 0 || target.worldObj != boss.worldObj)) target = null;
+		watch(target == null ? boss.getAttackTarget() : target);
 		int tick = boss.getTicksInCurrentAction();
 		switch (boss.getCurrentAction()){
 		case RISING: rising(tick); break;
@@ -144,7 +154,29 @@ public final class EnderMoves {
 		default: break;
 		}
 		int length = EnderRules.length(boss.getCurrentAction(), boss.isEnraged());
+		if (boss.getCurrentAction() == BossActions.SPINNING && boss.isUnbound() && !again && tick >= EnderRules.STEP_AGAIN && target != null){
+			again = true;
+			step = null;
+			boss.setCurrentAction(BossActions.SPINNING);
+			return;
+		}
 		if (length > 0 && tick >= length) boss.finish();
+	}
+
+	/** How the target moves, evened out over the last ticks: its steps do not come in evenly. */
+	private void watch(EntityLivingBase e){
+		if (e == null){
+			seen = null;
+			goesX = goesZ = 0;
+			return;
+		}
+		double dx = seen == null || seenId != e.getEntityId() ? 0 : e.posX - seen[0], dz = seen == null || seenId != e.getEntityId() ? 0 : e.posZ - seen[1];
+		// thrown somewhere else, or faster than anyone can be led
+		if (dx * dx + dz * dz > 4.0D) dx = dz = 0;
+		goesX += (dx - goesX) * 0.35D;
+		goesZ += (dz - goesZ) * 0.35D;
+		seen = new double[]{e.posX, e.posZ};
+		seenId = e.getEntityId();
 	}
 
 	/** Dead, or changing: nothing of his stays. */
@@ -188,7 +220,7 @@ public final class EnderMoves {
 		if (tick == 1){
 			if (last) more(EnderShow.UNBINDING, boss.posX, boss.posY, boss.posZ);
 			else show(EnderShow.ENRAGE, boss.posX, boss.posY, boss.posZ);
-			sound("hole", 4.0F, 1.5F);
+			sound("fallin", 5.0F, 40.0F / EnderRules.ENRAGE_BURST);
 		}
 		if (tick == EnderRules.ENRAGE_BURST){
 			if (last) more(EnderShow.UNBOUND, boss.posX, boss.posY, boss.posZ);
@@ -233,7 +265,7 @@ public final class EnderMoves {
 	/** Behind the back of the target, where he fits. */
 	private double[] behind(){
 		if (target == null) return new double[]{boss.posX, boss.posY, boss.posZ};
-		double yaw = Math.toRadians(target.rotationYaw), x = target.posX + (target.posX - target.lastTickPosX) * 6, z = target.posZ + (target.posZ - target.lastTickPosZ) * 6;
+		double yaw = Math.toRadians(target.rotationYaw), x = target.posX + goesX * 6, z = target.posZ + goesZ * 6;
 		for (int i = 0; i < 12; i++){
 			// straight behind, then ever more to the sides
 			double a = yaw + (i % 2 == 0 ? 1 : -1) * Math.PI / 12 * ((i + 1) / 2), px = x + Math.sin(a) * EnderRules.STEP_BEHIND, pz = z - Math.cos(a) * EnderRules.STEP_BEHIND, py = ground(px, target.posY, pz);
@@ -244,7 +276,9 @@ public final class EnderMoves {
 
 	private boolean fits(double x, double y, double z){
 		int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y), bz = MathHelper.floor_double(z);
-		return within(x, z) && !EarthShow.solid(boss.worldObj, bx, by, bz) && !EarthShow.solid(boss.worldObj, bx, by + 1, bz) && !EarthShow.solid(boss.worldObj, bx, by + 2, bz);
+		if (!within(x, z)) return false;
+		for (int up = 0; up < 5; up++) if (EarthShow.solid(boss.worldObj, bx, by + up, bz)) return false;
+		return true;
 	}
 
 	private boolean within(double x, double z){
@@ -268,8 +302,7 @@ public final class EnderMoves {
 		at[1] = EarthShow.ground(boss.worldObj, target.posX, target.boundingBox.minY, target.posZ, 1, 2) + 0.3D * target.height;
 		if (target.boundingBox.minY > at[1] + 1.5D) at[1] = target.boundingBox.minY + target.height / 2;
 		launch(from, at, false, null, i);
-		boss.worldObj.playSoundAtEntity(boss, "arsmagica2:mob.enderguardian.flap", 3.0F, 1.0F);
-		sound("claw", 2.0F, 1.35F + 0.05F * i);
+		sound("wave", 4.0F, 0.95F + 0.05F * i);
 	}
 
 	private void pearls(int tick){
@@ -291,7 +324,7 @@ public final class EnderMoves {
 	/** At the target, or where it will be. */
 	private double[] aim(double[] from, double lead, double speed){
 		double t = lead * target.getDistance(from[0], from[1], from[2]) / speed;
-		return new double[]{target.posX + (target.posX - target.lastTickPosX) * t, target.boundingBox.minY + target.height * 0.5D, target.posZ + (target.posZ - target.lastTickPosZ) * t};
+		return new double[]{target.posX + goesX * t, target.boundingBox.minY + target.height * 0.5D, target.posZ + goesZ * t};
 	}
 
 	private void launch(double[] from, double[] at, boolean pearl, EntityLivingBase returnedBy, int number){
@@ -299,8 +332,10 @@ public final class EnderMoves {
 		Flying f = new Flying();
 		f.from = from;
 		f.to = new double[]{from[0] + dx / far * most, from[1] + dy / far * most, from[2] + dz / far * most};
-		MovingObjectPosition block = boss.worldObj.rayTraceBlocks(vec(f.from), vec(f.to));
-		if (block != null && block.hitVec != null) f.to = new double[]{block.hitVec.xCoord, block.hitVec.yCoord, block.hitVec.zCoord};
+		// a crescent goes through the lips of the craters; only what stands higher than that stops it
+		double over = pearl ? 0 : EnderRules.WAVE_CUTS;
+		MovingObjectPosition block = boss.worldObj.rayTraceBlocks(Vec3.createVectorHelper(f.from[0], f.from[1] + over, f.from[2]), Vec3.createVectorHelper(f.to[0], f.to[1] + over, f.to[2]));
+		if (block != null && block.hitVec != null) f.to = new double[]{block.hitVec.xCoord, block.hitVec.yCoord - over, block.hitVec.zCoord};
 		f.length = Math.max(0.1D, Math.sqrt(square(f.to[0] - from[0]) + square(f.to[1] - from[1]) + square(f.to[2] - from[2])));
 		f.speed = pearl ? EnderRules.PEARL_SPEED : EnderRules.WAVE_SPEED;
 		f.pearl = pearl;
@@ -321,6 +356,7 @@ public final class EnderMoves {
 				f.struck.add(e.getEntityId());
 				if (f.by == null && reflects(e)){
 					launch(new double[]{e.posX, e.boundingBox.minY + e.height * 0.6D, e.posZ}, new double[]{boss.posX, boss.posY + 2.0D * S, boss.posZ}, f.pearl, e, 0);
+					boss.worldObj.playSoundAtEntity(e, "arsmagica2:guardian.ender.back", 3.0F, f.pearl ? 1.15F : 1.0F);
 					over = true;
 					q = new double[]{e.posX, e.boundingBox.minY + 1.0D, e.posZ};
 					break;
@@ -455,7 +491,7 @@ public final class EnderMoves {
 	private void cocoon(int tick){
 		if (tick == 1){
 			show(EnderShow.COCOON, boss.posX, boss.posY, boss.posZ);
-			sound("step", 3.0F, 0.6F);
+			sound("wrap", 3.5F, 1.0F);
 		}
 		if (tick != EnderRules.COCOON_BURST) return;
 		boss.extinguish();
@@ -472,7 +508,7 @@ public final class EnderMoves {
 	/** A spell met his closed wings: it comes back as a pearl. */
 	public void returned(EntityLivingBase to){
 		if (to != null) launch(new double[]{boss.posX, boss.posY + 2.2D * S, boss.posZ}, new double[]{to.posX, to.boundingBox.minY + to.height * 0.5D, to.posZ}, true, null, 0);
-		sound("pearl", 2.5F, 0.7F);
+		sound("back", 3.0F, 0.85F);
 	}
 
 	/** Dispel, cast near him while his wings are closed. */
@@ -496,7 +532,7 @@ public final class EnderMoves {
 				lane = lane();
 				struck.clear();
 				show(EnderShow.LANE, lane[0], lane[1], lane[2], lane[3], lane[4], lane[5], EnderRules.RUSH_WARN, EnderRules.RUSH_PASS);
-				sound("step", 2.5F, 0.8F);
+				boss.worldObj.playSoundEffect(lane[0], lane[1], lane[2], "arsmagica2:guardian.ender.stalk", 4.0F, 1.0F);
 			}
 			if (lane == null || since < 0) continue;
 			if (since == EnderRules.RUSH_WARN - 4) place(lane);
@@ -527,13 +563,13 @@ public final class EnderMoves {
 				at[1] = ground(at[0], lane[1], at[2]);
 			}
 			place(at);
-			boss.worldObj.playSoundEffect(at[0], at[1], at[2], "arsmagica2:guardian.earth.impact", 2.5F, 1.2F);
+			boss.worldObj.playSoundEffect(at[0], at[1], at[2], "arsmagica2:guardian.ender.pillar", 2.5F, 1.25F);
 		}
 	}
 
 	/** Through the target from a side of its own, not further than the barrier. */
 	private double[] lane(){
-		double cx = target == null ? boss.posX : target.posX + (target.posX - target.lastTickPosX) * 8, cz = target == null ? boss.posZ : target.posZ + (target.posZ - target.lastTickPosZ) * 8, cy = target == null ? boss.posY : target.posY;
+		double cx = target == null ? boss.posX : target.posX + goesX * 8, cz = target == null ? boss.posZ : target.posZ + goesZ * 8, cy = target == null ? boss.posY : target.posY;
 		double a = boss.getRNG().nextDouble() * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), back = EnderRules.RUSH_HALF, on = EnderRules.RUSH_HALF;
 		while (back > 0.5D && !within(cx - dx * back, cz - dz * back)) back -= 0.5D;
 		while (on > 0.5D && !within(cx + dx * on, cz + dz * on)) on -= 0.5D;
@@ -550,8 +586,8 @@ public final class EnderMoves {
 		if (since < 0 || since % EnderRules.HANDS_EVERY != 0 || since / EnderRules.HANDS_EVERY >= EnderRules.hands(boss.isEnraged()) || target == null) return;
 		double lead = since / EnderRules.HANDS_EVERY % 2 == 0 ? 0 : 14;
 		Hands h = new Hands();
-		h.x = target.posX + (target.posX - target.lastTickPosX) * lead;
-		h.z = target.posZ + (target.posZ - target.lastTickPosZ) * lead;
+		h.x = target.posX + goesX * lead;
+		h.z = target.posZ + goesZ * lead;
 		h.y = ground(h.x, target.posY, h.z);
 		h.big = boss.isUnbound();
 		h.left = h.big ? EnderRules.HANDS_BIG_WARN : EnderRules.HANDS_WARN;
@@ -564,7 +600,7 @@ public final class EnderMoves {
 			Hands h = it.next();
 			if (--h.left > 0) continue;
 			it.remove();
-			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.ender.claw", h.big ? 4.0F : 2.0F, h.big ? 0.5F : 0.7F);
+			boss.worldObj.playSoundEffect(h.x, h.y, h.z, "arsmagica2:guardian.ender.grab", h.big ? 5.0F : 3.0F, h.big ? 0.65F : 1.0F);
 			double size = h.big ? EnderRules.HANDS_BIG / EnderRules.HANDS_RADIUS : 1;
 			for (EntityLivingBase e : near(h.x, h.y, h.z, EnderRules.HANDS_RADIUS * size, 4.0D)){
 				// they only reach whoever stands on the ground
@@ -600,7 +636,8 @@ public final class EnderMoves {
 			if (!EnderRules.meets(look.xCoord, look.yCoord, look.zCoord, eye[0] - e.posX, eye[1] - e.posY - e.getEyeHeight(), eye[2] - e.posZ)) continue;
 			if (reflects(e)){
 				show(EnderShow.EYE_BREAK, eye[0], eye[1], eye[2]);
-				boss.worldObj.playSoundEffect(eye[0], eye[1], eye[2], "arsmagica2:guardian.arcane.shatter", 5.0F, 0.8F);
+				boss.worldObj.playSoundEffect(eye[0], eye[1], eye[2], "arsmagica2:guardian.ender.shatter", 5.0F, 0.9F);
+				boss.worldObj.playSoundAtEntity(e, "arsmagica2:guardian.ender.back", 4.0F, 0.9F);
 				boss.stagger();
 				return;
 			}
@@ -627,7 +664,7 @@ public final class EnderMoves {
 			// over the ground as it was, not in the hole somebody stands in
 			gash = new double[]{m[0], boss.getArena().isOpen() ? boss.getArena().y() : ground(m[0], m[1], m[2]), m[2], Math.cos(a), Math.sin(a)};
 			more(EnderShow.GASHES, gash[0], gash[1], gash[2], gash[3], gash[4], EnderRules.GASH_WARN);
-			sound("step", 4.0F, 0.6F);
+			boss.worldObj.playSoundEffect(gash[0], gash[1], gash[2], "arsmagica2:guardian.ender.crack", 5.0F, 1.0F);
 		}
 		int open = since - EnderRules.GASH_WARN;
 		if (gash == null || open < 0 || open % EnderRules.GASH_EVERY != 0) return;
@@ -675,8 +712,9 @@ public final class EnderMoves {
 		for (Iterator<Pillar> it = pillars.iterator(); it.hasNext(); ){
 			Pillar p = it.next();
 			if (p.falls > 0){
-				if (--p.falls > 0) continue;
-				boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.earth.impact", 4.0F, 0.65F + 0.15F * boss.getRNG().nextFloat());
+				if (--p.falls == PILLAR_HEARD) boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.ender.fall", 3.0F, 0.9F + 0.2F * boss.getRNG().nextFloat());
+				if (p.falls > 0) continue;
+				boss.worldObj.playSoundEffect(p.x, p.y, p.z, "arsmagica2:guardian.ender.pillar", 4.0F, 0.9F + 0.2F * boss.getRNG().nextFloat());
 				bowl(p.x, p.y, p.z, EnderRules.PILLAR_RADIUS, 3);
 				for (EntityLivingBase e : near(p.x, p.y, p.z, EnderRules.PILLAR_RADIUS, 6.0D)) if (attack(e, 16)) push(e, p.x, p.z, 1.1D, 0.5D);
 			}else if (--p.stands <= 0){
@@ -695,7 +733,7 @@ public final class EnderMoves {
 			left = new double[]{boss.posX, boss.posY, boss.posZ};
 			middle = new double[]{x, EarthShow.ground(boss.worldObj, x, open ? boss.getArena().y() : boss.posY, z, 4, 8), z};
 			more(EnderShow.ALL, middle[0], middle[1], middle[2]);
-			sound("hole", 9.0F, 0.6F);
+			sound("last", 9.0F, 1.0F);
 			roarSound(8.0F, 0.6F);
 		}
 		face(target, 3);
@@ -713,7 +751,10 @@ public final class EnderMoves {
 			}
 		}
 		if (tick < EnderRules.LAST_PULL || tick > EnderRules.LAST_BLAST) return;
-		if (tick % 40 == 0) sound("pull", 9.0F, 0.75F + 0.35F * (tick - EnderRules.LAST_PULL) / (EnderRules.LAST_BLAST - EnderRules.LAST_PULL));
+		// it breathes in twice, and what is not behind a pillar when the breath ends is torn off its feet; the third one is the end
+		if (tick == EnderRules.LAST_PULL || tick == EnderRules.LAST_PULL + 40) sound("pull", 9.0F, 1.0F);
+		if (tick == EnderRules.LAST_BLAST - 40) sound("fallin", 9.0F, 1.0F);
+		boolean beat = EnderRules.beat(tick);
 		boolean blast = tick == EnderRules.LAST_BLAST;
 		if (blast){
 			more(EnderShow.LAST_BLAST, middle[0], middle[1], middle[2]);
@@ -731,7 +772,8 @@ public final class EnderMoves {
 				if (attack(e, 40)) push(e, middle[0], middle[2], 2.2D, 0.9D);
 				continue;
 			}
-			if (tick % 2 == 0 && Math.hypot(e.posX - middle[0], e.posZ - middle[2]) > 2.0D) push(e, middle[0], middle[2], -0.09D, 0);
+			if (beat && Math.hypot(e.posX - middle[0], e.posZ - middle[2]) > 6.0D) push(e, middle[0], middle[2], -0.55D, 0.28D);
+			else if (tick % 2 == 0 && Math.hypot(e.posX - middle[0], e.posZ - middle[2]) > 2.0D) push(e, middle[0], middle[2], -0.09D, 0);
 			if (tick % 20 == 0 && e instanceof EntityPlayer && !((EntityPlayer)e).capabilities.isCreativeMode) ExtendedProperties.For(e).deductMana(ExtendedProperties.For(e).getMaxMana() * 0.05F);
 		}
 	}

@@ -47,6 +47,9 @@ final class EnderEffects {
 		case EnderShow.STEP:
 			EarthEffects.add(new EnderScenes.Pool(x, y, z, 3.6D, 0.15D, 0.12D, 0.25D, tint));
 			EarthEffects.add(new EnderScenes.Pool(v[3], v[4], v[5], 3.6D, 0.30D, v[6] / 20.0D, 0.3D, tint));
+			EarthEffects.add(new EnderScenes.Seam(x, y, z, v[3], v[5], v[6] / 20.0D, tint));
+			EarthEffects.add(new ArcaneScenes.Shards(x, y + 2.0D * size, z, 1.2D * size, 40, 5, 0.34D, 0.6D, tint));
+			for (int i = GuardianBits.many(50); i > 0; i--) GuardianBits.inward(x, y + 0.3D, z, 5.5D, 0.35D, 0.07D, i % 3 == 0 ? EnderBody.PALE : tint);
 			break;
 		case EnderShow.CLAW:
 			EarthEffects.add(new EnderScenes.Claw(x, y, z, v[3], v[4], tint));
