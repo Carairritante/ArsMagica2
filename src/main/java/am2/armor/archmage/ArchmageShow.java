@@ -15,6 +15,16 @@ public final class ArchmageShow {
 	public static final int DOMAIN = 2;
 	/** which stone, how tall the creature is */
 	public static final int BLOW = 3;
+	/** nothing more: the last piece was put on */
+	public static final int DRESS = 4;
+	/** which stone has just been lit */
+	public static final int STONE = 5;
+	/** where the blow came from, along x and z */
+	public static final int GUARD = 6;
+	/** nothing more: his supreme magic is over */
+	public static final int EASE = 7;
+	/** nothing more: his domain ended before its time */
+	public static final int SHUT = 8;
 
 	private ArchmageShow(){}
 
