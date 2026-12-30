@@ -1550,6 +1550,77 @@
 			"guardian/ender/rise"
 		]
 	},
+	"guardian.ender.wave": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/wave1",
+			"guardian/ender/wave2"
+		]
+	},
+	"guardian.ender.back": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/back"
+		]
+	},
+	"guardian.ender.swallow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/swallow1",
+			"guardian/ender/swallow2"
+		]
+	},
+	"guardian.ender.stalk": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/stalk"
+		]
+	},
+	"guardian.ender.crack": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/crack"
+		]
+	},
+	"guardian.ender.fall": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/fall1",
+			"guardian/ender/fall2"
+		]
+	},
+	"guardian.ender.pillar": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/pillar1",
+			"guardian/ender/pillar2"
+		]
+	},
+	"guardian.ender.wrap": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/wrap"
+		]
+	},
+	"guardian.ender.grab": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/grab1",
+			"guardian/ender/grab2"
+		]
+	},
+	"guardian.ender.last": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/last"
+		]
+	},
+	"guardian.ender.fallin": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/ender/fallin"
+		]
+	},
 	"guardian.ender.step": {
 		"category": "hostile",
 		"sounds": [

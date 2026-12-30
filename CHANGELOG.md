@@ -8,6 +8,17 @@
 - **Treze sons novos**: Supernova, Pequeno Sol, pedras caindo, asas, rasante da fênix, anel, armadura derretendo, renascimento, Estrela Branca, brasa, morte, o fogo do corpo e o selo da Marca. Os sons longos param quando o golpe é interrompido.
 - Vida, armadura e o dano dos golpes antigos não mudam. O Guardião do Ender continua o maior de todos.
 
+## CR-47 — 29/12/2026 (Guardião do Ender: revisão de golpes, efeitos e sons)
+
+- **Mira**: os golpes que deviam prever para onde o jogador corre quase nunca previam. Agora ele mesmo acompanha o movimento do alvo (Asas do Vazio, Pérolas, Investida, Mãos e Passo Sombrio). Mudar de direção continua desviando.
+- **Asas do Vazio** passam por cima das bordas das crateras em vez de parar nelas. Pular ou refletir continua funcionando.
+- **Fim de Tudo**: ficou aberto a golpes depois da explosão, como devia (o jogo encerrava o golpe em dez segundos). O buraco agora puxa em dois trancos antes do fim, e o chão mostra em verde onde cada pilar protege.
+- **Passo Sombrio**: um rastro corre no chão até onde ele vai sair. Na última fase ele dá dois passos seguidos, e não aparece mais dentro de tetos baixos.
+- **Buraco Negro** se fecha em si mesmo um instante antes de explodir.
+- **Sons próprios** para o que usava o som de outro golpe: Asas, refletir, golpe engolido, a corrida invisível antes da Investida, o chão rachando antes das Garras, pilares caindo e batendo, casulo, Mãos fechando, abertura do Fim de Tudo e a subida antes de cada explosão. Os avisos terminam no instante em que o golpe acontece.
+- Nenhum dano mudou.
+
+
 ## CR-47 — 30/12/2026 (Guardião do Ar: revisão de ataques, efeitos e sons)
 
 - **Mira consertada**: a terceira e a quinta Lâminas de Vento deviam ir para onde o jogador corre, mas iam sempre para onde ele estava. Agora acompanham o passo dele. O dano não mudou.

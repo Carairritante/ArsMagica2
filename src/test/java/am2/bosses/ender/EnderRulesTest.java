@@ -53,6 +53,30 @@ public class EnderRulesTest {
 		assertEquals(EnumSet.of(BossActions.DOMAIN), all(8, s, BossActions.IDLE));
 	}
 
+	/** One breath of the last hole ends just before what falls in is heard, and never while the pillars are still falling. */
+	@Test
+	public void theHoleBreathesTwiceBetweenThePillarsAndTheBlast(){
+		int beats = 0;
+		for (int tick = 0; tick <= EnderRules.LAST_END; tick++) if (EnderRules.beat(tick)){
+			beats++;
+			assertTrue(tick > EnderRules.LAST_PILLARS + EnderRules.PILLAR_WARN + 20 && tick < EnderRules.LAST_BLAST - 40);
+		}
+		assertEquals(2, beats);
+	}
+
+	/** Whoever jumps in time is over a crescent for longer than it takes to pass. */
+	@Test
+	public void aJumpClearsACrescent(){
+		double y = 0, speed = 0.42D;
+		int over = 0;
+		for (int tick = 0; tick < 14; tick++){
+			y += speed;
+			speed = (speed - 0.08D) * 0.98D;
+			if (y > 0.3D * 1.8D + EnderRules.WAVE_THICK) over++;
+		}
+		assertTrue(over > 2 * (0.6D / EnderRules.WAVE_SPEED + 1));
+	}
+
 	@Test
 	public void onlyWhatIsBehindAPillarIsHidden(){
 		assertTrue(EnderRules.sheltered(12, 0, 0, 0, 9, 0));

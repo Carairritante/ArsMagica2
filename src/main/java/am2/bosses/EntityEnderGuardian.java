@@ -202,7 +202,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 			hurtResistantTime = 40;
 			remember(element, swallowed);
 			if (swallowed >= EnderRules.FEEDS) heal(Math.min(7.0F, amount) / 4);
-			sound("pearl", 2.0F, 0.55F);
+			sound("swallow", 3.0F, 1.0F);
 			return false;
 		}
 		if (EnderMoves.wrapped(this)) amount = Math.min(7.0F, amount) / 2;
@@ -282,6 +282,8 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 
 	@Override
 	public void setCurrentAction(BossActions action){
+		// AM2Boss ends whatever takes longer than ten seconds; the End of All does, and what follows its blast is when he is open
+		if (action == BossActions.IDLE && currentAction == BossActions.DOMAIN && getHealth() > 0 && ticksInCurrentAction > EnderRules.LAST_BLAST && ticksInCurrentAction < EnderRules.LAST_END) return;
 		super.setCurrentAction(action);
 		if (action == BossActions.LONG_CASTING) wingFlapTime = 0;
 		if (!worldObj.isRemote) AMNetHandler.INSTANCE.sendActionUpdateToAllAround(this);
@@ -389,7 +391,7 @@ public class EntityEnderGuardian extends AM2Boss implements IArenaBoss, IAnimate
 			worldObj.playSoundAtEntity(this, "arsmagica2:mob.enderguardian.roar", 5.0F, 0.55F);
 		}
 		if (dying == 24 || dying == 44 || dying == 62) sound("shatter", 4.0F, 0.7F + dying * 0.005F);
-		if (dying == 72) sound("hole", 5.0F, 0.8F);
+		if (dying == EnderRules.DIE_BURST - 40) sound("fallin", 6.0F, 1.0F);
 		if (dying == EnderRules.DIE_BURST) sound("blast", 6.0F, 0.8F);
 		if (dying >= EnderRules.DIE_END){
 			deathTime = 19;
