@@ -1012,6 +1012,43 @@
 			"guardian/water/wave"
 		]
 	},
+	"guardian.water.draw": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/draw"
+		]
+	},
+	"guardian.water.split": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/split"
+		]
+	},
+	"guardian.water.call": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/call"
+		]
+	},
+	"guardian.water.laugh": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/laugh"
+		]
+	},
+	"guardian.water.serpent": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/serpent1",
+			"guardian/water/serpent2"
+		]
+	},
+	"guardian.water.undertow": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/water/undertow"
+		]
+	},
 	"guardian.water.burst": {
 		"category": "hostile",
 		"sounds": [

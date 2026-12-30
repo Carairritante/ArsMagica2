@@ -46,6 +46,8 @@ public final class WaterShow{
 	public static final int DRANK = 27;
 	/** x, y, z: the waves that had not left yet are ice */
 	public static final int WAVE_ICE = 28;
+	/** x, y, z, how many: its drops wait to be needles */
+	public static final int DRAWN = 29;
 
 	/** From here on they are of the Water Orbs a player wears (TideOrbs). x, y, z, drops left */
 	public static final int ORB_BURST = 40;
