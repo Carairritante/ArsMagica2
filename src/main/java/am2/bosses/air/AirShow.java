@@ -20,7 +20,7 @@ public final class AirShow {
 	public static final int BLADE = 9;
 	/** x, y, z: a blade ended there */
 	public static final int BLADE_END = 10;
-	/** from x, y, z, direction x, z, length, ticks until he goes */
+	/** from x, y, z, direction x, z, length, ticks until he goes, 1 when it is the last one */
 	public static final int STEP = 11;
 	/** x, y, z, 1 when it was let go and 0 when it was broken */
 	public static final int SPIN_END = 12;
@@ -32,6 +32,13 @@ public final class AirShow {
 	public static final int STORM = 16;
 	/** x, y, z of who fell off and is carried back */
 	public static final int UPDRAFT = 19;
+
+	/** x, y, z: the ring of wind of his landing */
+	public static final int WAVE = 20;
+	/** from x, y, z, direction x, z, length, ticks, 1 when it lies flat: a blade is going to come this way */
+	public static final int AIM = 21;
+	/** x, y, z of who was struck */
+	public static final int STRUCK = 22;
 
 	private AirShow(){}
 
