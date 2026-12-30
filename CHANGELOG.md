@@ -8,6 +8,14 @@
 - **Treze sons novos**: Supernova, Pequeno Sol, pedras caindo, asas, rasante da fênix, anel, armadura derretendo, renascimento, Estrela Branca, brasa, morte, o fogo do corpo e o selo da Marca. Os sons longos param quando o golpe é interrompido.
 - Vida, armadura e o dano dos golpes antigos não mudam. O Guardião do Ender continua o maior de todos.
 
+## CR-47 — 29/12/2026 (Revisão do Guardião do Inverno)
+
+- **Mira**: os punhos, os Punhos do Titã e a Chuva de Estalactites agora miram para onde o jogador está correndo. Quem só corre em linha reta é pego; mudar de direção escapa. O dano não mudou.
+- **Sons próprios** para o que antes reaproveitava outros sons mais graves: as duas transformações, Era Glacial, Queda da Lua (formar, cair e quebrar), Punhos do Titã, Chuva de Estalactites, o golpe de braços e a corrente do punho. Quebrar a Lua ou o Zero Absoluto corta o som deles na hora, e a voz do Guardião não fala mais por cima dos golpes.
+- **Efeitos novos**: frio juntando nas mãos e rastro de luz antes dos golpes, círculo de aviso no golpe de braços, blocos de gelo e coluna de luz na terceira fase, portal no céu para cada punho gigante, sombra e onda de neve na queda da Lua. Amolecido, ele solta vapor e pinga.
+- Menos clarões seguidos: na Era Glacial e nos Punhos do Titã só alguns impactos piscam a tela.
+- Testado no cliente de teste (golpes, respostas mágicas, terreno voltando). Não testado: servidor dedicado, segundo jogador, pacote completo e os sons ouvidos por alguém.
+
 ## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
 
 - **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
