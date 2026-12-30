@@ -40,6 +40,9 @@ public final class ArcaneRules {
 	public static final int BEAM_BREAK = 3;
 	public static final int VEIL_WAIT = 70, MIRRORS_WAIT = 760, DOMAIN_WAIT = 900, BEAM_WAIT = 420;
 
+	/** Blocks a tick: nobody is led as if he were faster than this. */
+	public static final double FASTEST = 0.7D;
+
 	/** What the ward stands: a spell it has no answer to takes WARD_WEAK of it, any other 1, and its own element none. */
 	public static final int WARD_FULL = 6, WARD_WEAK = 2;
 	/** How much of a blow goes through the ward. */
@@ -151,6 +154,14 @@ public final class ArcaneRules {
 	public static double off(double px, double pz, double x, double z, double dx, double dz, double half){
 		double along = Math.max(-half, Math.min(half, (px - x) * dx + (pz - z) * dz));
 		return Math.hypot(px - x - dx * along, pz - z - dz * along);
+	}
+
+	/** What he knows of someone, x, z, and the blocks a tick along both, a tick later. Leaps are not steps. */
+	public static double[] seen(double[] was, double x, double z){
+		double dx = x - was[0], dz = z - was[1], run = Math.hypot(dx, dz);
+		if (run > 3.0D) return new double[]{x, z, 0, 0};
+		double k = run > FASTEST ? FASTEST / run : 1;
+		return new double[]{x, z, was[2] * 0.4D + dx * k * 0.6D, was[3] * 0.4D + dz * k * 0.6D};
 	}
 
 	/** Turns one direction toward another by at most this many degrees. Unit vectors. */

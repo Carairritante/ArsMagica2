@@ -1361,6 +1361,18 @@
 			"guardian/arcane/gather"
 		]
 	},
+	"guardian.arcane.surge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/surge"
+		]
+	},
+	"guardian.arcane.library": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/arcane/library"
+		]
+	},
 	"guardian.arcane.open": {
 		"category": "hostile",
 		"sounds": [
@@ -1552,6 +1564,88 @@
 			"guardian/winter/dying"
 		]
 	},
+	"guardian.winter.blizzard": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/blizzard"
+		]
+	},
+	"guardian.winter.titan": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/titan"
+		]
+	},
+	"guardian.winter.glacier": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/glacier"
+		]
+	},
+	"guardian.winter.wave": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/wave1",
+			"guardian/winter/wave2"
+		]
+	},
+	"guardian.winter.moon": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/moon"
+		]
+	},
+	"guardian.winter.moonfall": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/moonfall"
+		]
+	},
+	"guardian.winter.moonbreak": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/moonbreak"
+		]
+	},
+	"guardian.winter.comet": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/comet"
+		]
+	},
+	"guardian.winter.hammer": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/hammer1",
+			"guardian/winter/hammer2"
+		]
+	},
+	"guardian.winter.icicle": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/icicle1",
+			"guardian/winter/icicle2",
+			"guardian/winter/icicle3"
+		]
+	},
+	"guardian.winter.call": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/call"
+		]
+	},
+	"guardian.winter.raise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/raise"
+		]
+	},
+	"guardian.winter.chain": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/winter/chain"
+		]
+	},
 	"guardian.winter.whoosh": {
 		"category": "hostile",
 		"sounds": [
@@ -1710,6 +1804,63 @@
 		"category": "hostile",
 		"sounds": [
 			"guardian/earth/gather"
+		]
+	},
+	"guardian.earth.charge": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/charge"
+		]
+	},
+	"guardian.earth.enrage": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/enrage"
+		]
+	},
+	"guardian.earth.erupt": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/erupt"
+		]
+	},
+	"guardian.earth.judgement": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/judgement"
+		]
+	},
+	"guardian.earth.mend": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/mend"
+		]
+	},
+	"guardian.earth.raise": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/raise"
+		]
+	},
+	"guardian.earth.punch": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/punch1",
+			"guardian/earth/punch2"
+		]
+	},
+	"guardian.earth.spike": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/spike1",
+			"guardian/earth/spike2"
+		]
+	},
+	"guardian.earth.step": {
+		"category": "hostile",
+		"sounds": [
+			"guardian/earth/step1",
+			"guardian/earth/step2"
 		]
 	},
 	"guardian.earth.whoosh": {

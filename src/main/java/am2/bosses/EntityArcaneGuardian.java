@@ -43,6 +43,9 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 	private int dying, wardWait;
 	private EntityArcaneGuardian original;
 	private double driftX, driftZ;
+	/** Client: where he comes out of the air, and when. */
+	private double[] slit;
+	private int slitIn;
 	/** Blows taken of each element since the last ward. */
 	private Map<Affinity, Integer> taken;
 	private Affinity broken = Affinity.NONE;
@@ -317,6 +320,12 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 		renderYawOffset = rotationYaw;
 	}
 
+	/** Client: he comes out of a slit in the air there, so many ticks from now, and does not slide over the ground to it. */
+	public void comesOut(double x, double y, double z, int in){
+		slit = new double[]{x, y, z};
+		slitIn = in;
+	}
+
 	/** Floats this way until told otherwise. */
 	public void drift(double x, double z){
 		driftX = x;
@@ -351,9 +360,18 @@ public class EntityArcaneGuardian extends AM2Boss implements IArenaBoss{
 			// whoever comes near later was not told what he is doing, but the watcher says that he is up
 			if (currentAction == BossActions.RISING && (stage() != STAGE_RISING || isIllusion())) currentAction = BossActions.IDLE;
 			if (getHealth() <= 0) dying++;
+			if (slit != null && --slitIn <= 0){
+				setPosition(slit[0], slit[1], slit[2]);
+				prevPosX = lastTickPosX = posX;
+				prevPosY = lastTickPosY = posY;
+				prevPosZ = lastTickPosZ = posZ;
+				newPosRotationIncrements = 0;
+				slit = null;
+				slitIn = 8;
+			}
 			prevBodyYaw = bodyYaw;
 			float want = MathHelper.wrapAngleTo180_float(rotationYaw - bodyYaw);
-			bodyYaw += ticksExisted < 3 ? want : MathHelper.clamp_float(want * 0.5F, -30.0F, 30.0F);
+			bodyYaw += ticksExisted < 3 || slit == null && slitIn > 0 && slitIn-- > 0 ? want : MathHelper.clamp_float(want * 0.5F, -30.0F, 30.0F);
 			return;
 		}
 		if (isDead || getHealth() <= 0) return;
