@@ -99,6 +99,35 @@ public class LightningRulesTest {
 	}
 
 	@Test
+	public void theWalkOfAPlayerIsReadFromItsPlaces(){
+		double[] walk = new double[LightningRules.WATCHED * 2], blink = walk.clone();
+		for (int i = 0; i < LightningRules.WATCHED; i++){
+			walk[i * 2] = 10 - 0.2D * i;
+			walk[i * 2 + 1] = 5 + 0.1D * i;
+		}
+		assertEquals(0.2D, LightningRules.pace(walk)[0], 1.0E-9D);
+		assertEquals(-0.1D, LightningRules.pace(walk)[1], 1.0E-9D);
+		assertEquals(0, Math.hypot(LightningRules.pace(blink)[0], LightningRules.pace(blink)[1]), 0);
+		// a leap is not believed whole
+		blink[0] = 40;
+		assertTrue(LightningRules.pace(blink)[0] < 1);
+	}
+
+	@Test
+	public void theRunesGoOffOneByOneAndCanBeLeft(){
+		// from the middle of the first to out of its reach
+		assertTrue(LightningRules.fuse(0) * 0.28D > LightningRules.RUNE_RADIUS + 1.0D);
+		for (int i = 1; i < LightningRules.runes(true); i++) assertTrue(LightningRules.fuse(i) > LightningRules.fuse(i - 1));
+	}
+
+	@Test
+	public void theSecondPulseLeavesBeforeTheMoveEnds(){
+		assertTrue(LightningRules.RING_GO + LightningRules.RING_ECHO < LightningRules.RING_END);
+		// a jump over the first is over before the second is there
+		assertTrue(LightningRules.RING_ECHO > 12);
+	}
+
+	@Test
 	public void theLineIsMeasuredFromTheSegment(){
 		assertEquals(1, LightningRules.off(3, 1, 0, 0, 10, 0), 1.0E-9D);
 		assertEquals(5, LightningRules.off(-3, 4, 0, 0, 10, 0), 1.0E-9D);

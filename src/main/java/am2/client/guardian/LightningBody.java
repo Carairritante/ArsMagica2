@@ -36,6 +36,9 @@ public final class LightningBody {
 		float[] from, now;
 		double at;
 		boolean dying;
+		/** Where his hands and his drums were last drawn, in the world, for what comes out of them. */
+		double[] left, right;
+		double[][] drums;
 	}
 
 	private LightningBody(){}
@@ -65,6 +68,23 @@ public final class LightningBody {
 	/** The colour for BoltClient: -1 is its own blue-white. */
 	static int bolt(EntityLightningGuardian boss){
 		return boss != null && boss.isEnraged() ? 0xFFB92E : -1;
+	}
+
+	/** Where his right hand was last drawn, or about where it is. */
+	static double[] right(EntityLightningGuardian boss){
+		double[] at = boss.look instanceof Look ? ((Look)boss.look).right : null;
+		return at == null ? boss.hand() : at.clone();
+	}
+
+	static double[] left(EntityLightningGuardian boss){
+		double[] at = boss.look instanceof Look ? ((Look)boss.look).left : null;
+		return at == null ? boss.hand() : at.clone();
+	}
+
+	/** The place of a drum, or null when it has not been drawn or is no more. */
+	static double[] drum(EntityLightningGuardian boss, int which){
+		double[][] all = boss.look instanceof Look ? ((Look)boss.look).drums : null;
+		return all == null || which < 0 || which >= all.length || all[which] == null ? null : all[which].clone();
 	}
 
 	/** Ticks since he left for the other end of a line, while he is lightning and not a body; -1 when he is a body. */
@@ -182,6 +202,13 @@ public final class LightningBody {
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, bx, by);
 			GL11.glColor4f(1, 1, 1, 1);
 			RenderHelper.enableStandardItemLighting();
+		}
+		if (real && boss.look instanceof Look){
+			Look look = (Look)boss.look;
+			look.right = world(bones, "handR", -13.6D, 20, 2);
+			look.left = world(bones, "handL", 13.6D, 20, 2);
+			look.drums = new double[skins.length][];
+			for (int i = 0; i < skins.length; i++) if (skins[i] != null && skins[i][3] > 0.3D) look.drums[i] = new double[]{skins[i][0] + RenderManager.renderPosX, skins[i][1] + RenderManager.renderPosY, skins[i][2] + RenderManager.renderPosZ};
 		}
 		if (real) arcs(boss, bones, skins, charge, action, tick, dying, death, rage);
 	}
@@ -385,10 +412,14 @@ public final class LightningBody {
 			}
 			BoltClient.arc(p[0], p[1], 0.022D, 0.8D, now * 17 + i, 9.0D, colour);
 		}
-		if (action == BossActions.STRIKE || action == BossActions.JUDGEMENT || action == BossActions.LONG_CASTING){
-			// what he throws, held in his hand
-			double[] hand = world(bones, "handR", -13.6D, 20, 2);
-			for (int i = 0; i < 3; i++) BoltClient.arc(new double[]{hand[0], hand[1] - 0.9D, hand[2]}, new double[]{hand[0] + GuardianBits.jitter(0.15D), hand[1] + 1.1D, hand[2] + GuardianBits.jitter(0.15D)}, 0.045D, 0.9D, id * 7L + i, 16.0D, colour);
+		if (action == BossActions.JUDGEMENT){
+			// what he calls down, held up to the sky
+			double[] hand = world(bones, "handR", -13.6D, 20, 2), other = world(bones, "handL", 13.6D, 20, 2);
+			for (int i = 0; i < 4; i++){
+				double[] from = i % 2 == 0 ? hand : other;
+				BoltClient.arc(from, new double[]{boss.posX + GuardianBits.jitter(0.4D), from[1] + 2.4D, boss.posZ + GuardianBits.jitter(0.4D)}, 0.045D, 0.9D, id * 7L + i, 16.0D, colour);
+			}
 		}
+
 	}
 }

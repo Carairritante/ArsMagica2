@@ -10,8 +10,10 @@ import net.minecraft.entity.Entity;
 public final class LightningShow {
 	public static final int KIND = 70;
 	/** Nothing more. */
-	public static final int RISE = 0, NAME = 1, ENRAGE = 2, ENRAGED = 3, DEATH = 4, SHORT = 5, STATIC = 6, STATIC_END = 7, STATIC_PULSE = 8, RING = 9, RUNE_GONE = 10, RUNE_HIT = 11, JUDGE_BREAK = 12, LIFT_END = 13;
-	/** ticks until it is struck */
+	public static final int RISE = 0, NAME = 1, ENRAGE = 2, ENRAGED = 3, DEATH = 4, SHORT = 5, STATIC = 6, STATIC_END = 7, STATIC_PULSE = 8, RING = 9, RUNE_GONE = 10, RUNE_HIT = 11, JUDGE_BREAK = 12;
+	/** id of who was held, 1 when it was thrown down */
+	public static final int LIFT_END = 13;
+	/** ticks until it is struck, 1 when by the sky and not by his hand */
 	public static final int MARK = 14;
 	/** The lance, from x, y, z: to x, y, z, 1 when it was sent back */
 	public static final int LANCE = 15;
@@ -31,8 +33,10 @@ public final class LightningShow {
 	public static final int SPEAR = 22;
 	/** marks left, marks before: a blow reached the drums */
 	public static final int DRUMS = 23;
-	/** A move with a name to call: which one */
+	/** A move begins: which one, id of who it is for or -1, how many lances */
 	public static final int CALL = 24;
+	/** A rune was lit by another: its number, ticks until it goes off */
+	public static final int RUNE_LIT = 25;
 
 	private LightningShow(){}
 

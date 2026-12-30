@@ -1,5 +1,14 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Revisão do Guardião do Relâmpago)
+
+- **Mira corrigida**: as lanças e o Passo Relâmpago deviam antecipar para onde o jogador corre, mas o servidor sempre lia velocidade zero e acertava só onde ele estava. Agora uma em cada duas antecipa de verdade.
+- **Preparo visível**: a lança aparece na mão dele antes de voar, o Pulso Sináptico junta uma esfera violeta, as runas são desenhadas no ar e o Para-raios marca quem vai ser pego.
+- **Runas ligadas**: uma que dispara acende as outras, uma a uma, com aviso (6 de dano cada; a pisada continua com 10). Na segunda fase o Pulso Sináptico vem duas vezes seguidas. O dano dos outros golpes não mudou.
+- **Efeitos**: rastro queimando no Passo Relâmpago, gaiola de corrente no Para-raios, lança do Juízo maior e fora da nuvem, tambores que estouram no lugar certo, fumaça e faíscas enquanto está em curto. A tela pisca menos nos golpes em sequência.
+- **Sons**: a Descarga Estática e os outros preparos agora terminam junto com o golpe. Cinco sons novos: fôlego entre as descargas, corrente do Para-raios, arremesso, desenho das runas e estalos do curto. A voz dele não passa mais por cima dos golpes, e Refletir não toca o tambor duas vezes.
+- Testado em um jogo pequeno, com um jogador, em vídeo, e nos testes automáticos. Não testado: servidor dedicado, dois jogadores, o pacote completo, placa de vídeo real, e ninguém ouviu os sons de ouvido.
+
 ## CR-47 — 29/12/2026 (Revisão do Guardião da Água)
 
 - **Água nova**: tons lisos em vez de manchas quadradas. O respingo vira uma coroa que se abre em dedos e gotas, o gêiser jorra e cai em volta como uma fonte, e o redemoinho tem corpo.
@@ -269,7 +278,6 @@
 - Uma chama ao lado da barra rápida mostra o calor; a brasa embaixo dela, e a joia da testa, apagam enquanto a fênix descansa. Com o elmo a visão dentro da lava é mais clara e o fogo não cobre a tela.
 - Testado em jogo num cliente pequeno, em mundo de um jogador: dano com e sem elmo, lava, resposta, força por calor, sopro frio, quente e azul, lobo domado, morte com renascimento e a segunda morte dentro do intervalo, desenho no corpo, no inventário, na mão e no chão. Testes novos para as regras e o modelo.
 - Não testado: servidor dedicado, outro jogador na partida, Angelica/shaders, som ouvido no jogo e o pack completo. Nome CR-47 mantido; identificar pelo SHA-256.
-
 
 ## CR-47 — 25/12/2026 (Armadura da Terra em estilo anime)
 
@@ -891,7 +899,6 @@
   validadas em18/11, sem perder o Tornado e seus efeitos visuais.
 - Nome CR44 preservado; identificar esta compilação pelo SHA-256 da entrega.
 
-
 ### True Soulbound anti-dupe contra mobs ladrões — CR44 — 2026-11-18
 
 - `TrueSoulboundHandler`: adicionada purga genérica (cacheada por classe) de itens
@@ -925,7 +932,6 @@
   jogadores simulados, criação/remoção de manequins, pedidos repetidos, recuperação
   após os intervalos e buscas pela fila com cobrança exata de mana.
 - Nome CR44 mantido. Índice de 8.192 locais e demais mods não alterados.
-
 
 ### Apresentação dos instrumentos — CR44 — 2026-11-17
 
@@ -1104,7 +1110,6 @@
 - Todas as 1.660 imagens PNG da CR26 recebida foram preservadas byte a byte.
 - Nova regressão descartável de VFX com oito conjuradores e cinco arquétipos,
   mantendo os testes do livro e do servidor. Nenhuma alteração no Playground.
-
 
 ## 1.6.11-LE-CR26 — 2026-11-09 — local, não publicada
 
