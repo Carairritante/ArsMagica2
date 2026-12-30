@@ -41,6 +41,30 @@ sound(G + 'gather', [
 sound(G + 'geyser', [
     S('explosion/near', -5, -2, 0), S('splash/big', -6, 0, 0), S('hose/spray', -4, -2, .03, cut=[.25, 2.2], fade_out=1.2), S('rocket/launch', 0, -5, 0, cut=[.5, 2.2], fade_out=1), S('splash/plunge', -3, -5, .8, events=dict(count=5, gap=.22, softer=-1.5, loose=.6)), sub(95, 32, .8, -3)],
       lufs=-8.5, seconds=2.3)
+# what comes before a move: each swells to the moment it is let go, and stops. The needles, at .95 s
+sound(G + 'draw', [
+    S('water/pour', 3, -3, 0, cut=[.1, 1.05], fade_in=.3), S('swish/bright', -5, -5, reverse=True, cut=[0, .4], ends=.95), S('note/glass_clink', -5, -9, 0, events=dict(count=7, gap=.125, softer=1.5), cut=[0, .5], fade_out=.4), S('rise/breath', 3, -3, cut=[.4, 1.5], ends=.95), S('splash/plunge', 0, -4, reverse=True, cut=[0, .5], ends=.95)],
+      lufs=-12, seconds=1.0, fade=.05)
+# the copies: he melts until .7 s, three of him land, and he laughs at it
+sound(G + 'split', [
+    S('water/pour', -5, -3, 0, cut=[0, .55], fade_in=.2), S('splash/big', -2, -1, reverse=True, cut=[0, .7], fade_in=.3, ends=.7), S('impact/suck', -4, -2, .3, cut=[0, .4]), S('splash/big', -3, 0, .7), S('splash/big', 0, -2, .86, seed=1), S('splash/big', 2, -3, 1.0, seed=2), S('whoosh/low', 3, -4, .6, cut=[.05, .9], fade_out=.3), S('laugh/person', -7, -7, 1.05, cut=[0, 1.2], fade_out=.5, lowpass=2600), S('bubble/rise', -2, -6, 1.1, events=dict(count=4, gap=.16)), sub(100, 40, .4, -5, .7)],
+      lufs=-9, seconds=2.4, space='hall')
+# the greatest ones, at 1.3 s
+sound(G + 'call', [
+    S('waves/rocks', -5, 0, reverse=True, cut=[.9, 2.0], fade_in=.8, ends=1.3), S('splash/big', -7, -1, reverse=True, cut=[0, .8], fade_in=.4, ends=1.3), S('underwater/deep', -5, -3, 0, cut=[3, 4.0], fade_in=.5, fade_out=.05), S('rise/breath', -4, -3, cut=[.2, 1.5], ends=1.3), S('wolf/howl', -15, -5, cut=[.4, 1.0], fade_in=.6, ends=1.3, lowpass=2400), S('rumble/quake', 0, -5, 0, dur=1.3, fade_in=1)],
+      lufs=-9, seconds=1.35, fade=.05)
+# someone fell for a copy
+sound(G + 'laugh', [
+    S('laugh/person', -6, 0, 0, cut=[0, 1.5], fade_out=.5, lowpass=3400), S('laugh/person', -11, -4, .05, cut=[0, 1.1], fade_out=.5, lowpass=2200), S('bubble/rise', -3, -4, 0, events=dict(count=6, gap=.2, loose=.4)), S('drain/gurgle', -4, -7, .1, cut=[.2, 1.4], fade_out=.5), S('splash/big', -4, -3, 0)],
+      lufs=-9, seconds=1.9, space='hall')
+# the dragon as it runs by: its body is a river
+sound(G + 'serpent', *[[
+    S('hose/spray', -8 - s, -3, 0, cut=[.3, 1.6], fade_in=.4, fade_out=.5), S('stream/river', -4, 0, 0, seed=s, cut=[1 + s, 3 + s], fade_in=.4, fade_out=.7), S('whoosh/low', -2, -2, .2, cut=[.05, 1.0], fade_out=.3), S('lion/roar', -7, -5, .15, seed=s, cut=[.08, .9], fade_in=.2, fade_out=.4, lowpass=2000), S('splash/plunge', -5, -5, .1, events=dict(count=5, gap=.28, loose=.6))] for s in (0, 1)],
+    lufs=-9.5, seconds=1.9)
+# under the flood, as long as it stands: it is played again before it ends
+sound(G + 'undertow', [
+    S('underwater/deep', -4, 0, 0, cut=[1, 6], fade_in=1.2, fade_out=1.4), S('stream/river', -7, -3, 0, cut=[1, 4.8], fade_in=1.2, fade_out=1.4), S('waves/rocks', -7, -4, .2, cut=[.3, 3.6], fade_in=1.2, fade_out=1.4), S('bubble/rise', -5, -6, .8, events=dict(count=6, gap=.6, loose=.7)), S('wolf/howl', -17, -9, 1.4, cut=[.5, 1.6], fade_in=.8, fade_out=1, lowpass=1500)],
+      lufs=-13, seconds=5.4, space='hall')
 sound(G + 'hit', *[[
     S('splash/big', -2 - s, 0, 0, seed=s % 2), S('splash/plunge', -5, -2, 0), S('punch/body', -4, -3, 0, seed=s), S('explosion/small', -5, -7, 0), sub(110, 45, .3, -5)] for s in (1, 2)],
     lufs=-10, seconds=1.0)

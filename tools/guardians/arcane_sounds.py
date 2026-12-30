@@ -16,10 +16,10 @@ sound(G + 'burst', *[[
 sound(G + 'counter', [
     S('note/wine_glass', -7, 0, 0, fade_out=1), S('note/wine_glass', 0, -4, .08, fade_out=1), S('note/singing_bowl', 3, -3, 0, cut=[0, 3.4], fade_in=.3, fade_out=1), S('sword/draw', -3, -3, 0, cut=[.05, 1.1], fade_out=.4), S('pad/glass', 3, -6, .1, fade_out=.8), S('shine/sweep', -5, -7, 0), S('gasp/breath', -7, -9, .1)],
       lufs=-10.5, seconds=3.6, space='hall')
-# in for a moment, and out at .33 s
+# in for an instant, and out at .1 s: it strikes at once
 sound(G + 'countered', [
-    S('whoosh_big/reverse', 4, -1, cut=[.35, .88], ends=.33), S('suck/in', 0, -4, cut=[.15, .6], ends=.33), S('glass/break', -4, 0, .33), S('clash/sword', -5, -1, .33), S('explosion/near', -2, 0, .33), S('note/church_bell', 0, -5, .33, cut=[0, 2], fade_out=1.6), S('note/crotales', -12, -11, .33, cut=[0, 1.6], fade_out=1.4), sub(110, 35, .7, -3, .33)],
-      lufs=-8, seconds=2.5, space='hall')
+    S('suck/in', 4, -4, cut=[.35, .6], ends=.1), S('glass/break', -4, 0, .1), S('clash/sword', -5, -1, .1), S('explosion/near', -2, 0, .1), S('note/church_bell', 0, -5, .1, cut=[0, 2], fade_out=1.6), S('note/crotales', -12, -11, .1, cut=[0, 1.6], fade_out=1.4), S('gasp/breath', -7, -6, .25), sub(110, 35, .7, -3, .1)],
+      lufs=-8, seconds=2.3, space='hall')
 # also the Winter Guardian's stagger
 sound(G + 'crack', *[[
     S('glass/break', -5 - s, 0, 0, seed=s), S('ice/crack', -3, -1, 0, seed=s, cut=[.0, .8], fade_out=.2), S('break/glass', -1, -4, .04), S('hit/metal', -5, -6, 0), sub(130, 55, .3, -6)] for s in (0, 1)],
@@ -39,6 +39,10 @@ sound(G + 'drank', [
 sound(G + 'gather', [
     S('rise/breath', -2, 0, cut=[0, 1.5], ends=2.4), S('note/church_bell', 0, -2, reverse=True, cut=[0, 2.2], fade_in=1.6, ends=2.4), S('note/wine_glass', 0, -6, reverse=True, cut=[0, 2.0], fade_in=1.4, ends=2.4), S('riser/tension', 0, -9, cut=[.4, 2.8], ends=2.4), S('page/turn', -2, -5, .2, events=dict(count=6, gap=.5, faster=.85, softer=1)), S('thunder/crack', -2, -4, reverse=True, cut=[.2, 1.4], fade_in=1, ends=2.4)],
       lufs=-9, seconds=2.45, space='hall', fade=.05)
+# the same, shorter: it stops at 1.65 s
+sound(G + 'surge', [
+    S('rise/breath', 1, 0, cut=[0, 1.5], ends=1.65), S('note/church_bell', -5, -2, reverse=True, cut=[0, 1.6], fade_in=1.1, ends=1.65), S('note/wine_glass', 3, -7, reverse=True, cut=[0, 1.4], fade_in=1, ends=1.65), S('riser/tension', 3, -9, cut=[1.0, 2.8], ends=1.65), S('page/turn', -1, -4, .05, events=dict(count=6, gap=.36, faster=.82, softer=1)), S('thunder/crack', -4, -3, reverse=True, cut=[.2, 1.3], fade_in=.9, ends=1.65)],
+      lufs=-9, seconds=1.7, space='hall', fade=.05)
 sound(G + 'hit', *[[
     S('explosion/small', -3, -2, 0, seed=s), S('glass/break', 0 - s, 0, 0, seed=s), S('note/hand_bell', -s * 2, -8, 0, cut=[0, .8], fade_out=.6), S('punch/body', -3, -2, 0, seed=s), S('sparkle/burst', -7, -10, 0)] for s in (0, 1, 2)],
     lufs=-11, seconds=1.0)
@@ -66,9 +70,14 @@ sound(G + 'shatter', [
 sound(G + 'stagger', [
     S('note/church_bell', -2, 0, 0, cut=[0, 2.4], fade_out=2, bend=[[0, 0], [2, -4]]), S('hit/metal', -6, -1, 0), S('glass/break', -4, -4, .03), S('scream/person', -11, -7, .05, cut=[.2, .9], fade_out=.7, lowpass=2800), S('page/turn', -2, -4, .2, events=dict(count=5, gap=.3, loose=.5)), S('explosion/near', -5, -3, 0)],
       lufs=-9, seconds=2.7, space='hall')
+# the edge of a page opens the air, and he is through it
 sound(G + 'veil', [
-    S('whoosh_big/reverse', 0, 0, 0, cut=[.2, 1.0], fade_out=.1), S('whoosh/airy', -5, -1, .75), S('note/wine_glass', 3, -10, reverse=True, cut=[0, .9], fade_in=.5, ends=.8), S('gasp/breath', -5, -5, .1), S('cloth/rustle', -3, -4, .3, fade_out=.3)],
-      lufs=-11.5, seconds=1.2)
+    S('swish/zing', -3, -4, 0), S('paper/rip', -3, -2, 0, cut=[0, .4], fade_out=.15), S('whoosh_fast/whip', -4, 0, 0), S('whoosh/airy', -5, -3, .05), S('note/wine_glass', 3, -12, .02, cut=[0, .8], fade_out=.6), S('gasp/breath', -5, -7, .1), S('cloth/rustle', -3, -6, .05, fade_out=.3)],
+      lufs=-11.5, seconds=1.0)
+# his library while it lasts, over and over: no beginning and no end
+sound(G + 'library', [
+    S('note/singing_bowl', -8, -2, 0, cut=[0, 4.5], fade_in=1.2, fade_out=1.6), S('note/singing_bowl', -5, -6, 2.6, cut=[0, 3.4], fade_in=1.0, fade_out=1.2), S('wind/window', -4, -5, 0, cut=[1, 6], fade_in=1.2, fade_out=1.4), S('gasp/breath', -9, -4, .3, events=dict(count=6, gap=.85, loose=.5)), S('gasp/breath', -4, -9, .7, reverse=True, events=dict(count=5, gap=1.0, loose=.5)), S('page/turn', -4, -5, .4, events=dict(count=6, gap=.8, loose=.6))],
+      lufs=-15, seconds=5.8, space='cathedral')
 # three seals break, the pages fly from 2.2 to 5.4 s, all is drawn in from 4.3 s, and bursts at 5.4 s
 sound(G + 'dying', [
     S('glass/break', -5, 0, 1.3, events=dict(count=3, gap=.95, softer=1)), S('note/church_bell', -5, -2, 0, cut=[0, 3], fade_out=2.4, bend=[[0, 0], [2.5, -7]]), S('scream/person', -12, -5, .05, cut=[.2, 1.3], fade_out=1, lowpass=2800), S('page/turn', -1, -2, 2.2, events=dict(count=14, gap=.32, faster=.95, softer=.4)), S('wind/window', 1, -5, 2, cut=[1, 4.6], fade_in=1.5, fade_out=.1),

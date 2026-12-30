@@ -83,6 +83,22 @@ public class EarthRulesTest {
 	}
 
 	@Test
+	public void itAimsAheadOfARunnerButNotOfATeleport(){
+		double pace = 0;
+		for (int i = 0; i < 12; i++) pace = EarthRules.pace(pace, 0.25D);
+		assertEquals(0.25D, pace, 0.01D);
+		for (int i = 0; i < 12; i++) pace = EarthRules.pace(pace, 0);
+		assertEquals(0, pace, 0.01D);
+		assertEquals(0, EarthRules.pace(0.25D, 40), 0);
+	}
+
+	@Test
+	public void theSecondRingComesBeforeTheSmashIsOver(){
+		assertTrue(EarthRules.SMASH_AGAIN >= 10);
+		assertTrue(EarthRules.SMASH_HIT + EarthRules.SMASH_AGAIN < EarthRules.SMASH_END);
+	}
+
+	@Test
 	public void theDistanceToAFissureIsToItsNearestPoint(){
 		assertEquals(3, EarthRules.off(5, 3, 0, 0, 1, 0, 20), 1.0E-9);
 		assertEquals(5, EarthRules.off(-3, 4, 0, 0, 1, 0, 20), 1.0E-9);

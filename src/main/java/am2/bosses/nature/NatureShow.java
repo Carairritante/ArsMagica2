@@ -59,6 +59,10 @@ public final class NatureShow {
 	public static final int REAP = 29;
 	/** x, y, z */
 	public static final int REAP_END = 30;
+	/** Where a sweep is going to cut, seen before it does. x, y, z, ticks, which one of the three */
+	public static final int SWEEP_WARN = 31;
+	/** x, y, z: he sinks into the ground */
+	public static final int SINK = 32;
 
 	private NatureShow(){}
 
