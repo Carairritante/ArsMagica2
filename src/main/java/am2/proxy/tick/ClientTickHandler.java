@@ -348,6 +348,7 @@ public class ClientTickHandler{
 		BossSpawnHelper.instance.tick();
 		EntityItemWatcher.instance.tick();
 		am2.spell.slash.SlashCasting.tick();
+		am2.spell.components.LightningHits.flush();
 	}
 
 	@SubscribeEvent

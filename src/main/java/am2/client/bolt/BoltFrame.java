@@ -30,8 +30,11 @@ final class BoltFrame {
 	private float[] lines = new float[LINE * 256];
 	/** Round lights: x, y, z, radius, r, g, b, alpha, and 1 when it lies on the ground. */
 	private float[] lights = new float[LIGHT * 128];
+	/** Puffs of cloud: x, y, z, radius, r, g, b, alpha, and 1 when it lies on the ground. */
+	private float[] puffs = new float[LIGHT * 128];
+	private Integer[] order = new Integer[0];
 	private float[][] tints = new float[256][];
-	private int pointCount, lineCount, lightCount;
+	private int pointCount, lineCount, lightCount, puffCount;
 	double camX, camY, camZ, time;
 	private double eyeX, eyeY, eyeZ;
 	boolean low;
@@ -45,7 +48,7 @@ final class BoltFrame {
 		eyeX = ActiveRenderInfo.objectX;
 		eyeY = ActiveRenderInfo.objectY;
 		eyeZ = ActiveRenderInfo.objectZ;
-		pointCount = lineCount = lightCount = 0;
+		pointCount = lineCount = lightCount = puffCount = 0;
 	}
 
 	/** Core, body, halo and edge, r g b each, from the colour the spell was given or -1. */
@@ -168,8 +171,42 @@ final class BoltFrame {
 		lights[l + 8] = flat ? 1 : 0;
 	}
 
+	/** A piece of dark cloud, or its shadow when flat. It hides what is behind it. */
+	void puff(double x, double y, double z, double radius, double r, double g, double b, double alpha, boolean flat){
+		if (alpha <= 0.01D || radius <= 0.01D) return;
+		if ((puffCount + 1) * LIGHT > puffs.length) puffs = Arrays.copyOf(puffs, puffs.length * 2);
+		int l = puffCount++ * LIGHT;
+		puffs[l] = (float)(x - camX);
+		puffs[l + 1] = (float)(y - camY);
+		puffs[l + 2] = (float)(z - camZ);
+		puffs[l + 3] = (float)radius;
+		puffs[l + 4] = (float)r;
+		puffs[l + 5] = (float)g;
+		puffs[l + 6] = (float)b;
+		puffs[l + 7] = (float)Math.min(1.0D, alpha);
+		puffs[l + 8] = flat ? 1 : 0;
+	}
+
+	/** The farthest first, since they cover one another. */
+	private void puffs(Tessellator t){
+		if (order.length != puffCount) order = new Integer[puffCount];
+		final float[] far = new float[puffCount];
+		for (int i = 0; i < puffCount; i++){
+			int l = i * LIGHT;
+			order[i] = i;
+			far[i] = (float)(square(puffs[l] - eyeX) + square(puffs[l + 1] - eyeY) + square(puffs[l + 2] - eyeZ)) + (puffs[l + 8] != 0 ? 1.0E6F : 0);
+		}
+		Arrays.sort(order, new java.util.Comparator<Integer>(){
+			@Override
+			public int compare(Integer a, Integer b){
+				return Float.compare(far[b], far[a]);
+			}
+		});
+		for (int i : order) round(t, puffs, i, 0.55F, 0.78F);
+	}
+
 	boolean empty(){
-		return lineCount == 0 && lightCount == 0;
+		return lineCount == 0 && lightCount == 0 && puffCount == 0;
 	}
 
 	void draw(){
@@ -190,11 +227,12 @@ final class BoltFrame {
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 			t.startDrawingQuads();
+			puffs(t);
 			for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 9, 3.4F, 0.62F * lines[i * LINE + 5]);
 			t.draw();
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 			t.startDrawingQuads();
-			for (int i = 0; i < lightCount; i++) round(t, i);
+			for (int i = 0; i < lightCount; i++) round(t, lights, i, 0.36F, 0.30F);
 			if (!low) for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 6, 8.0F, 0.26F);
 			for (int i = 0; i < lineCount; i++) ribbon(t, i, 3, 2.1F, 0.95F);
 			t.draw();
@@ -233,29 +271,35 @@ final class BoltFrame {
 		}
 	}
 
-	private void round(Tessellator t, int light){
+	private void round(Tessellator t, float[] lights, int light, float ring, float left){
 		int l = light * LIGHT;
 		float x = lights[l], y = lights[l + 1], z = lights[l + 2], radius = lights[l + 3], r = lights[l + 4], g = lights[l + 5], b = lights[l + 6], a = lights[l + 7];
 		double rx = radius, ry = 0, rz = 0, ux = 0, uy = 0, uz = radius;
 		if (lights[l + 8] == 0){
-			rx = ActiveRenderInfo.rotationX * radius;
-			rz = ActiveRenderInfo.rotationZ * radius;
-			ux = ActiveRenderInfo.rotationYZ * radius;
-			uy = ActiveRenderInfo.rotationXZ * radius;
-			uz = ActiveRenderInfo.rotationXY * radius;
+			// it faces the eye from where it is, whichever way the camera looks
+			double vx = x - eyeX, vy = y - eyeY, vz = z - eyeZ, flat = Math.sqrt(vx * vx + vz * vz), away = Math.sqrt(flat * flat + vy * vy);
+			if (flat < 1.0E-4D * away || away < 1.0E-6D){
+				uz = radius;
+			}else {
+				rx = vz / flat * radius;
+				rz = -vx / flat * radius;
+				ux = -vx * vy / (flat * away) * radius;
+				uy = flat / away * radius;
+				uz = -vz * vy / (flat * away) * radius;
+			}
 		}
-		// two rings, so that it falls off fast near the middle and slowly after it, the way light does
+		// two rings: light falls off fast near the middle and slowly after it, cloud the other way
 		for (int i = 0; i < FAN; i++){
 			double c0 = COS[i], s0 = SIN[i], c1 = COS[i + 1], s1 = SIN[i + 1];
 			double ax = rx * c0 + ux * s0, ay = ry * c0 + uy * s0, az = rz * c0 + uz * s0, bx = rx * c1 + ux * s1, by = ry * c1 + uy * s1, bz = rz * c1 + uz * s1;
 			t.setColorRGBA_F(r, g, b, a);
 			t.addVertex(x, y, z);
 			t.addVertex(x, y, z);
-			t.setColorRGBA_F(r, g, b, a * 0.30F);
-			t.addVertex(x + ax * 0.36D, y + ay * 0.36D, z + az * 0.36D);
-			t.addVertex(x + bx * 0.36D, y + by * 0.36D, z + bz * 0.36D);
-			t.addVertex(x + bx * 0.36D, y + by * 0.36D, z + bz * 0.36D);
-			t.addVertex(x + ax * 0.36D, y + ay * 0.36D, z + az * 0.36D);
+			t.setColorRGBA_F(r, g, b, a * left);
+			t.addVertex(x + ax * ring, y + ay * ring, z + az * ring);
+			t.addVertex(x + bx * ring, y + by * ring, z + bz * ring);
+			t.addVertex(x + bx * ring, y + by * ring, z + bz * ring);
+			t.addVertex(x + ax * ring, y + ay * ring, z + az * ring);
 			t.setColorRGBA_F(r, g, b, 0.0F);
 			t.addVertex(x + ax, y + ay, z + az);
 			t.addVertex(x + bx, y + by, z + bz);
@@ -264,7 +308,7 @@ final class BoltFrame {
 
 	/** Corners sent last frame, for measuring. */
 	int corners(){
-		int out = lightCount * FAN * 8;
+		int out = (lightCount + puffCount) * FAN * 8;
 		for (int i = 0; i < lineCount; i++) out += ((int)lines[i * LINE + 1] - 1) * 8 * (lines[i * LINE + 6] != 0 ? 2 : low ? 3 : 4);
 		return out;
 	}
