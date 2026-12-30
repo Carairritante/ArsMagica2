@@ -22,7 +22,8 @@ public final class Scene {
     public static final int MAX_DURATION = 20 * 180;
     public static final int MAX_ENTRIES = 256;
     public static final int MAX_TEXT = 128;
-    public static final double MAX_CAMERA_DISTANCE = 400.0;
+    /** De longe o bastante para caberem dois planetas no quadro. */
+    public static final double MAX_CAMERA_DISTANCE = 1400.0;
     /** Um ator pode ser um planeta: maior e mais longe do que a câmera vai. */
     public static final double MAX_ACTOR_DISTANCE = 1500.0, MAX_ACTOR_SCALE = 400.0;
     public static final double MAX_LOOK_DISTANCE = 400.0;
@@ -79,7 +80,7 @@ public final class Scene {
         TEAR, HAND, COLOSSUS, PLANET, STRANDS, WARD, GIFT, PAGES,
         /** O céu partido ao meio e as asas arcanas do jogador-âncora. */
         SKYRIFT, WINGS,
-        /** O Fim do Mundo do amigo veterano: a lâmina que sobe e a linha que dá a volta no planeta. */
+        /** O Corte do Mundo do amigo veterano: um plano que abre o espaço e parte o planeta; {@code meta} 1 sai da mão dele. */
         SLASH,
         /** O mundo do jogador, atrás dele: o que o Orathion quer destruir. */
         HOME,
@@ -113,15 +114,17 @@ public final class Scene {
         AIMX, AIMY, OVER, HAUL, SQUEEZE,
         /** colossus: braços da frente e de trás dados em sacrifício (1 = já não existem), e o elmo que se quebra. */
         OFFER, OFFERBACK, BARE,
-        /** planet: o ar em chamas embaixo dele enquanto cai (0 a 1). */
+        /** planet: o ar em chamas embaixo dele enquanto cai; slash: o brilho da linha no planeta (0 a 1). */
         HEAT,
         /** planet e ward: rachaduras. */
         CRACK,
         /** planet: quanto do mundo vivo já virou blocos, começando pelo lado de baixo (0 a 1). */
         BLOCKS,
-        /** planet: quanto as duas metades já se afastaram, em blocos (0 = inteiro). */
+        /** slash: quanto os pedaços dos dois lados deste corte já se afastaram, em blocos (0 = inteiro). */
         SPLIT,
-        /** ward: a coluna de mana que sai das mãos de quem segura (0 a 1). */
+        /** planet: até onde a crosta estilhaçada já voou, em blocos (0 = nada explodiu). */
+        BURST,
+        /** ward: a coluna de mana que sai das mãos de quem segura; slash: a mana juntada na mão, antes do golpe (0 a 1). */
         BEAM,
         /** hand: 0 aberta, 1 fechada (no colossus, as mãos no planeta); e giro em volta do antebraço, em graus. */
         GRIP, ROLL,
@@ -823,14 +826,14 @@ public final class Scene {
             e.particle = string(o, "name", "");
             if (!e.particle.matches("[A-Za-z0-9_]{1,32}")) throw new IllegalArgumentException("partícula inválida: " + e.particle);
             e.count = (int) number(o, "count", 1, 1, MAX_PARTICLES_PER_TICK);
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
             optionalVector(o, "spread", e.spread);
             optionalVector(o, "velocity", e.velocity);
             optionalVector(o, "velocitySpread", e.velocitySpread);
         } else if ("lightning".equals(type)) {
             e.type = Type.LIGHTNING;
             // Só a coluna importa: o raio cai na superfície.
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
         } else if ("runes".equals(type)) {
             e.type = Type.RUNES;
             e.duration = (int) number(o, "duration", -1, 1, duration);
@@ -839,7 +842,7 @@ public final class Scene {
             e.arc = number(o, "arc", 1, 0, 8);
             e.scale = number(o, "scale", 0.25, 0.01, 2);
             e.color = color(o, "ffffff");
-            vector(o, "pos", e.pos, MAX_CAMERA_DISTANCE);
+            vector(o, "pos", e.pos, MAX_LOOK_DISTANCE);
             vector(o, "to", e.target, MAX_CAMERA_DISTANCE);
             optionalVector(o, "spread", e.spread);
         } else if ("sound".equals(type)) {

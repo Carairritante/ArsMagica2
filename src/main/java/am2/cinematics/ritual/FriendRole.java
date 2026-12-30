@@ -15,11 +15,11 @@ public enum FriendRole {
     EARTH("terra"), NATURE("natureza"),
     /** Destroem os pedaços em brasa: a tela se recupera mais depressa. */
     AIR("ar"), LIGHTNING("raio"),
-    /** Já completou o ritual: abre uma segunda tela, e é quem parte o planeta. */
+    /** Já completou o ritual: só observa, de mãos nas costas, até a tela não aguentar; então é quem parte o planeta. */
     VETERAN("veterano");
 
     /** Quanto cada tipo de ajuda muda a conta do escudo. */
-    static final double COOLED = 0.75, PROPPED = 0.5, CLEARED = 2, VETERAN_HELP = 1;
+    static final double COOLED = 0.75, PROPPED = 0.5, CLEARED = 2;
 
     /** Onde os amigos ficam na cena do planeta (direita, frente), a partir do meio do disco; o veterano é o primeiro. */
     public static final double[][] MARKS = {
@@ -30,6 +30,8 @@ public enum FriendRole {
     public static final int MAX_GUESTS = MARKS.length;
     /** Duração da cena de cada um, em que a câmera mostra a pose e a magia. */
     public static final int ACT_TICKS = 94;
+    /** Quanto a câmera fica no veterano que só observa, antes de chegar a primeira ajuda. */
+    public static final int WATCH_TICKS = 42;
 
     public final String title;
 
@@ -49,9 +51,9 @@ public enum FriendRole {
         return this == AIR || this == LIGHTNING;
     }
 
-    /** Quanto ele acelera o empurrão, em partes do que quem segura faz sozinho. */
-    double help() {
-        return this == VETERAN ? VETERAN_HELP : ShieldContest.HELP;
+    /** O veterano não entra na disputa do escudo. */
+    public boolean helps() {
+        return this != VETERAN;
     }
 
     public static FriendRole at(int ordinal) {

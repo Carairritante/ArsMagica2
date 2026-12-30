@@ -1,5 +1,5 @@
 #version 120
-uniform vec4 uAt, uShape, uLook;   // look: strength, heat where it is pressed, damage, golden (the second screen, of a friend)
+uniform vec4 uAt, uShape, uLook;   // look: strength, heat where it is pressed, damage
 uniform vec4 uHold;                // where a friend steadies the screen: point, how far it went, strength
 uniform vec4 uWorn;                // where the holder stands, share of the plates already lost
 varying vec3 vPos;
@@ -41,7 +41,6 @@ void main() {
 	float seam = load * exp(-abs(dist - sqrt(300. * uShape.x)) * .17);
 	vec3 blue = mix(vec3(.12, .55, 1.), vec3(1., .42, .16), clamp(hurt * .9 - .2 + .3 * luck * hurt, 0., 1.));
 	vec3 pale = mix(vec3(.62, .92, 1.), vec3(1., .85, .6), clamp(hurt - .2, 0., 1.));
-	blue = mix(blue, vec3(1., .58, .10), uLook.w); pale = mix(pale, vec3(1., .90, .62), uLook.w);
 	vec3 c = pale * line * (.62 * pulse + .8 * wave + .9 * touch + .5 * rim);
 	c += blue * halo * (.16 + .22 * wave + .35 * touch);
 	c += blue * (.05 + .10 * wave + .24 * rim * (1. - .6 * touch) + .16 * touch * pulse);

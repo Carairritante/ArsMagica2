@@ -21,7 +21,7 @@ import org.lwjgl.opengl.GL11;
 final class FriendSpells {
     private static final double TWO_PI = Math.PI * 2;
     /** Tick da cena do amigo em que cada magia sai, combinado com as poses. */
-    private static final int WATER_AT = 16, EARTH_AT = 26, ROOTS_AT = 24, WIND_AT = 30, BOLT_AT = 34, GOLD_AT = 30, BRACE_AT = 30;
+    private static final int WATER_AT = 16, EARTH_AT = 26, ROOTS_AT = 24, WIND_AT = 30, BOLT_AT = 34, BRACE_AT = 30;
     private static final int SIDES = 8;
     // Ampliar o volume longe das mãos sem multiplicar os segmentos nem atravessar a cúpula.
     private static final double CANOPY = 34, STONE_WIDTH = 1.55, ROOT_WIDTH = 1.5;
@@ -59,12 +59,6 @@ final class FriendSpells {
         double most = 0;
         for (Friends.Friend f : effort.friends) if (f.role.cools()) most = Math.max(most, ramp(f.at(effort.partial), WATER_AT + 26, WATER_AT + 60));
         return most;
-    }
-
-    /** Quanto da segunda tela, a do veterano, já se abriu. */
-    static double golden(Effort.View effort) {
-        for (Friends.Friend f : effort.friends) if (f.role == FriendRole.VETERAN) return ramp(f.at(effort.partial), GOLD_AT, GOLD_AT + 32);
-        return 0;
     }
 
     /** Quem destrói os pedaços em brasa, ou nulo; já com a magia no ar. */
@@ -109,7 +103,7 @@ final class FriendSpells {
         double[] right = palm(friend, pose, true), left = palm(friend, pose, false);
         double x = friend.mark[0], z = friend.mark[1], whole = fade;
         // Quem já teve a vez continua segurando, com menos brilho: somadas, as luzes de todos estouravam a imagem.
-        if (friend.role == FriendRole.MANA || friend.role == FriendRole.VETERAN || friend.role.clears()) {
+        if (friend.role == FriendRole.MANA || friend.role.clears()) {
             fade *= (friend.role == FriendRole.LIGHTNING ? .72 : 1) * (1 - .6 * ramp(age, FriendRole.ACT_TICKS - 10, FriendRole.ACT_TICKS + 8));
         }
         switch (friend.role) {
@@ -122,10 +116,14 @@ final class FriendSpells {
         case NATURE: roots(mc, x, z, age - ROOTS_AT, right); break;
         case AIR: wind(x, z, age - WIND_AT + 14, right, left); break;
         case LIGHTNING: storm(x, z, age, right, left); break;
-        case VETERAN: gold(x, z, age - GOLD_AT, right); break;
         default: brace(x, z, age - BRACE_AT, right); break;
         }
         fade = whole;
+    }
+
+    /** A mana que o veterano junta na mão antes do corte. */
+    void gathered(Friends.Friend friend, Pose.Key pose, double charge) {
+        VeteranMana.draw(palm(friend, pose, true), at(friend.mark[0], 0, friend.mark[1]), charge, anim);
     }
 
     private static int light(double alpha) {
@@ -497,30 +495,6 @@ final class FriendSpells {
         OrathionStage.ribbon(line, width * 5, 0xFFD23A, alpha * 0.45, 0, 0, false);
         OrathionStage.ribbon(line, width * 2, 0xFFF3A8, alpha, 0, 0, false);
         OrathionStage.ribbon(line, width, 0xFFFFFF, alpha, 0, 0, false);
-    }
-
-    private void gold(double x, double z, double t, double[] right) {
-        OrathionStage.additive();
-        double ready = ramp(t, -14, 0) * fade, open = ramp(t, 0, 12) * fade;
-        OrathionStage.star(right, 0.5 + 0.9 * ready + 0.1 * Math.sin(anim * 0.8), 0xFFB52E, light(220 * ready));
-        OrathionStage.star(right, 0.4 * ready, 0xFFFFFF, light(250 * ready));
-        if (open <= 0) return;
-        double[] hit = at(x, top(x, z) - PlanetWard.GOLD_GAP, z);
-        double[][] line = new double[17][3];
-        for (int i = 0; i <= 16; i++) for (int k = 0; k < 3; k++) line[i][k] = right[k] + (hit[k] - right[k]) * i / 16 * open;
-        OrathionStage.ribbon(line, 1.65, 0xFFA01E, 120 * open, anim, 1, false);
-        OrathionStage.ribbon(line, 0.52, 0xFFE9A8, 240 * open, anim, 2, true);
-        OrathionStage.star(hit, 8, 0xFFB84A, light(170 * open));
-        // Anéis que correm pela segunda tela a partir da mão.
-        for (int ring = 0; ring < 3; ring++) {
-            double u = (anim * 0.018 + ring / 3.0) % 1, far = 4 + 62 * u;
-            double[][] circle = new double[49][];
-            for (int i = 0; i <= 48; i++) {
-                double a = TWO_PI * i / 48, px = x + Math.cos(a) * far, pz = z + Math.sin(a) * far;
-                circle[i] = at(px, top(px, pz) - PlanetWard.GOLD_GAP, pz);
-            }
-            OrathionStage.ribbon(circle, 1.25, 0xFFCF6A, 190 * open * (1 - u), anim, ring, false);
-        }
     }
 
     /** A onda percorre o piso e alcança a base do mago enquanto ele se reergue. */

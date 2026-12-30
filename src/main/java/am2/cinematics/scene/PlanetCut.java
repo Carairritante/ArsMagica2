@@ -12,6 +12,16 @@ public final class PlanetCut {
 
     private PlanetCut() {}
 
+    /** O tick do golpe: antes dele o ator só junta mana, com a onda ainda fechada. */
+    public static int release(Scene.Actor slash) {
+        int at = slash.keys.get(0).t;
+        for (Scene.ActorKey k : slash.keys) {
+            if (k.open > 0) break;
+            at = k.t;
+        }
+        return at;
+    }
+
     public static void origin(List<Pose.Key> second, int release, double[] out) {
         Pose.Key pose = new Pose.Key();
         if (Pose.sample(second, release, pose)) Pose.hand(pose, true, out);
@@ -52,9 +62,6 @@ public final class PlanetCut {
     public static double span(double open) {
         return ARC + (Math.PI - ARC) * wrap(open);
     }
-
-    public static double roll(double split) { return Math.min(70, split * .16); }
-    public static double turn(double split) { return Math.min(60, split * .12); }
 
     public static double width(double radius, double open) {
         double peak = radius * .028;

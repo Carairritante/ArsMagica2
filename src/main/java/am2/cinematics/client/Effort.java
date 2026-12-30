@@ -19,7 +19,7 @@ final class Effort {
         /** Quanto quem segura se volta para o amigo que chegou, de -1 a 1 (o lado dele). */
         double beside;
         final WardStress stress = new WardStress();
-        /** Os amigos em cena; vazio se não há nenhum. */
+        /** Os amigos que ajudam; vazio se não há nenhum. O veterano, que só observa, não conta. */
         java.util.List<Friends.Friend> friends = java.util.Collections.emptyList();
         Friends cast;
         /** Fração do quadro, para os relógios dos amigos. */
@@ -109,12 +109,12 @@ final class Effort {
 
     void tick() {
         double support = 0, pulse = 0;
-        for (Friends.Friend friend : friends.all) {
+        for (Friends.Friend friend : friends.helpers) {
             if (!friend.giving || friend.age < RELIEF) continue;
             support = 1;
             if (friend.age < FriendRole.ACT_TICKS - 4) pulse = 1;
         }
-        boolean solo = friends.all.isEmpty();
+        boolean solo = friends.helpers.isEmpty();
         rally = solo && WardCrisis.rallied(push) ? rally + 1 : -1;
         if (rally >= 0 && rally < WardCrisis.REACH) pulse = 1;
         before.support = now.support;
@@ -125,8 +125,8 @@ final class Effort {
         before.push = now.push;
         before.danger = now.danger;
         before.grip = now.grip;
-        now.follow(before, push, danger, grip, solo ? WardCrisis.alone(push) : WardCrisis.target(friends.all, push),
-                solo ? WardCrisis.wear(push) : WardCrisis.wear(friends.all, held++));
+        now.follow(before, push, danger, grip, solo ? WardCrisis.alone(push) : WardCrisis.target(friends.helpers, push),
+                solo ? WardCrisis.wear(push) : WardCrisis.wear(friends.helpers, held++));
     }
 
     View view(float partial) {
@@ -136,11 +136,11 @@ final class Effort {
         out.interpolate(before, now, partial);
         out.support = before.support + (now.support - before.support) * partial;
         out.pulse = before.pulse + (now.pulse - before.pulse) * partial;
-        out.friends = friends.all;
+        out.friends = friends.helpers;
         out.cast = friends;
         out.partial = frame;
         out.beside = friends.beside(frame);
-        Friends.Friend holding = WardCrisis.holding(friends.all);
+        Friends.Friend holding = WardCrisis.holding(friends.helpers);
         out.stress.hold = holding == null ? -1 : (holding.at(frame) - WardCrisis.holds(holding.role)) / WardCrisis.REACH;
         if (holding != null) {
             out.stress.holdX = holding.mark[0];

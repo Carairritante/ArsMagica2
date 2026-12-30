@@ -96,8 +96,8 @@ public class OrathionDirectionTest {
             Scene.ActorKey k = new Scene.ActorKey();
             OrathionFrame f = new OrathionFrame();
             OrathionRig body = new OrathionRig(), beams = new OrathionRig();
-            for (double t : name.equals("planeta") ? new double[]{142, 636, 662, 655} : new double[]{66, 201, 280}) {
-                double held = t == 662 ? 118 : 0, wave = held == 0 ? 0 : 1;
+            for (double t : name.equals("planeta") ? new double[]{142, 676, 702, 695} : new double[]{45, 99, 270}) {
+                double held = t == 702 ? 118 : 0, wave = held == 0 ? 0 : 1;
                 assertTrue(a.sample(t, k));
                 OrathionDirection.sample(f, s, k, t, t + held, wave);
                 body.compute(f);

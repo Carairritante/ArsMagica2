@@ -32,7 +32,6 @@ final class WardCrisis {
         case WATER: case ICE: return 54;
         case EARTH: case NATURE: return 46;
         case AIR: case LIGHTNING: return 41;
-        case VETERAN: return 38;
         default: return 34;
         }
     }

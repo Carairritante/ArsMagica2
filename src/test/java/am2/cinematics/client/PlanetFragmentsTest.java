@@ -1,6 +1,6 @@
 package am2.cinematics.client;
 
-import am2.cinematics.scene.PlanetCut;
+import am2.cinematics.scene.PlanetCuts;
 import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Scene;
 import java.nio.file.Files;
@@ -19,54 +19,33 @@ public class PlanetFragmentsTest {
         throw new AssertionError(type);
     }
 
-    @Test public void shardsStartAtTheWaveAndNeverAheadOfIt() throws Exception {
+    @Test public void chipsJumpFromTheGapsAndSlabsFromTheBlast() throws Exception {
         Scene s = read("corte");
         PlanetFragments f = PlanetFragments.prepare(s);
-        Scene.Actor wave = find(s, Scene.ActorType.SLASH);
-        Scene.ActorKey k = new Scene.ActorKey();
-        assertEquals(185, f.start, 0);
-        assertEquals(226, f.end, 0);
-        int first = 0, last = 0;
-        for (PlanetFragments.Piece p : f.pieces) {
-            assertTrue(p != null && !p.sample(184.99, 0));
-            if (p.heavy) continue;
-            if (p.born == 185) first++;
-            if (p.born > 193) last++;
-            assertTrue(wave.sample(p.born, k));
-            assertTrue(k.open >= PlanetCut.CONTACT && PlanetCut.span(k.open) >= Math.abs(p.angle));
-            double[] point = PlanetCut.wave(new double[3], k.pos, k.scale, PlanetCut.CONTACT)[0];
-            double x = p.origin[0] - k.pos[0], y = p.origin[1] - k.pos[1], z = p.origin[2] - k.pos[2];
-            assertEquals(k.scale * 1.012, Math.sqrt(x * x + y * y + z * z), 1e-7);
-            assertEquals(0, x * (point[1] - k.pos[1]) - y * (point[0] - k.pos[0]), 1e-7);
-            if (p.born > 185) {
-                assertTrue(wave.sample(p.born - .001, k));
-                assertTrue(PlanetCut.span(k.open) < Math.abs(p.angle));
-            }
-        }
-        assertTrue(first > 0 && last > 0);
-    }
-
-    @Test public void slabsCarryThroughThePauseAndCoolBeforeTheCameraReturns() throws Exception {
-        Scene s = read("corte");
+        PlanetCuts cuts = new PlanetCuts(s);
         Scene.Actor planet = find(s, Scene.ActorType.PLANET);
         Scene.ActorKey k = new Scene.ActorKey();
-        for (int t = 199; t <= 202; t++) {
-            assertTrue(planet.sample(t, k));
-            assertEquals(10, k.get(Scene.Channel.SPLIT), 1e-8);
-        }
+        double blast = PlanetFragments.blast(planet);
+        assertEquals(416, blast, 0);
+        assertEquals(cuts.all.get(0).land, f.start, 0);
+        assertTrue(!f.solo && f.end > blast + 40 && f.end <= s.duration);
+        int[] chips = new int[cuts.all.size()];
         int slabs = 0;
-        for (PlanetFragments.Piece p : PlanetFragments.prepare(s).pieces) {
-            assertTrue(!p.sample(226, 0));
-            if (!p.heavy) continue;
-            slabs++;
-            assertTrue(p.born >= 199 && p.born < 202);
-            assertTrue(p.sample(p.born, 0));
-            double turn = p.turn;
-            assertTrue(p.sample(202, 0) && p.turn != turn);
-            assertTrue(p.sample(p.born + .95 * p.life, 0));
-            assertTrue(p.heat == 0 && p.width < p.size * .1);
+        for (PlanetFragments.Piece p : f.pieces) {
+            assertTrue(!p.sample(p.born - .01, 0) && p.sample(p.born, 0) && !p.sample(p.born + p.life + .01, 0));
+            assertTrue(p.sample(p.born + .95 * p.life, 0) && p.width < p.size * .1);
+            assertTrue(planet.sample(p.born, k));
+            double away = Math.sqrt(Math.pow(p.origin[0] - k.pos[0], 2) + Math.pow(p.origin[1] - k.pos[1], 2) + Math.pow(p.origin[2] - k.pos[2], 2)) / k.scale;
+            if (p.heavy) {
+                assertTrue(p.born >= blast && p.born < blast + 3 && away < 1);
+                slabs++;
+                continue;
+            }
+            assertTrue(p.born < blast && away > .7 && away < 1.6);
+            chips[cuts.all.indexOf(cuts.landed(p.born))]++;
         }
-        assertTrue(slabs > 0);
+        for (int count : chips) assertTrue(count > 4);
+        assertTrue(slabs > 60);
     }
 
     @Test public void soloOnlyShedsTheLowerCrust() throws Exception {
@@ -74,9 +53,9 @@ public class PlanetFragmentsTest {
         Scene.Actor planet = find(s, Scene.ActorType.PLANET);
         Scene.ActorKey k = new Scene.ActorKey();
         PlanetFragments f = PlanetFragments.prepare(s);
-        assertTrue(f.solo && f.start == 697 && f.end == 728);
+        assertTrue(f.solo && f.start == 737 && f.end == 768);
         for (PlanetFragments.Piece p : f.pieces) {
-            assertTrue(!p.heavy && !p.sample(696.99, 0) && !p.sample(728, 0));
+            assertTrue(!p.heavy && !p.sample(736.99, 0) && !p.sample(768, 0));
             assertTrue(planet.sample(p.born, k));
             assertEquals(0, k.get(Scene.Channel.SPLIT), 0);
             assertTrue(p.origin[1] < k.pos[1]);

@@ -137,6 +137,16 @@
 - **Douradas em etapas**: abrem no nível 60 com metade da força, passam a três quartos no 75 e ficam inteiras no 90 (Tornado até F2, F4 e F5). Os outros requisitos não mudam. O Arsenal dos Reis também cansa menos enquanto cresce, porque inteiro passava do limite de um mago do 60. Para voltar à regra antiga, só no 90: `Golden_In_Stages=false`.
 - **Desligados, para o servidor escolher** em `config/AM2/AM2.cfg`, seção `progression`: Fusão que cresce até o 99 (`World_Fusion_Grows`) e recompensas para quem já tinha feito (`First_Time_Rewards_Retroactive`). Sem mexer, a Fusão dá 80.000 de mana de uma vez. Detalhes em `docs/PROGRESSAO-CR47.md`.
 
+## CR-47 — 30/12/2026 (o veterano corta o planeta do Orathion em pedaços)
+
+- **Os dois mundos de longe**: pouco antes do choque a câmera se afasta até caberem o planeta que cai e o mundo do jogador, quase se tocando, e mergulha até quem está de pé entre eles.
+- **O veterano só observa**: quem já venceu o Orathion fica de mãos nas costas durante a disputa. Ele não segura o escudo, não gasta mana e não entra na fila das ajudas, e a segunda tela dourada saiu. A disputa se ganha sem ele.
+- **Quando a coisa fica feia**: o planeta desce de novo e o escudo cede. Então ele puxa a mana do lugar para uma mão só e lança o corte, com a mesma fenda no céu do Corte do Mundo: o espaço se abre, a imagem vira tinta por um instante e o planeta se parte.
+- **Mais cinco cortes**, cada um mais rápido que o anterior, até o planeta ficar em pedaços soltos no céu, com o miolo aceso à mostra. Um silêncio, e tudo explode, visto de longe.
+- **O final acompanha**: depois da explosão, a cena de encerramento mostra os pedaços girando no lugar do planeta. Sem veterano, ele continua sendo devolvido inteiro.
+- A música da queda e a do corte foram refeitas para os tempos novos.
+- Para quem escreve cenas: cada ator `slash` é um plano que parte o planeta (`tilt`, `yaw`, `pos`, `split` e `heat`, até seis), `burst` no `planet` espalha a crosta, em blocos, e a câmera pode ficar a até 1.400 blocos da âncora. `orathion_planeta` tem 824 ticks, com a pausa do escudo no 702, e `orathion_corte` tem 512. `orathion_morte_pedacos` é a cena final depois do corte.
+
 ## CR-47 — 29/12/2026 (o Orathion joga o planeta e foge)
 
 - **O sacrifício**: para jogar o planeta, ele entrega os quatro braços. Eles racham, queimam das mãos até o ombro e viram as mãos de mana que empurram o planeta.

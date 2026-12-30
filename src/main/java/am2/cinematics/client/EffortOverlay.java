@@ -15,17 +15,18 @@ final class EffortOverlay {
 
     private EffortOverlay() {}
 
-    static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder, int age, int steady) {
+    static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder, int age, int steady,
+                     boolean watching) {
         // Quem já segura não precisa mais ler: fica só a barra. Ao soltar, o aviso volta na hora.
-        draw(mc, effort, mine, pressing, holder, age, false, 1 - SoloEffort.ease(steady, 40, 56));
+        draw(mc, effort, mine, pressing && !watching, holder, age, false, watching, 1 - SoloEffort.ease(watching ? age : steady, watching ? 70 : 40, watching ? 90 : 56));
     }
 
     static void rehearsal(Minecraft mc, Effort.View effort, boolean pressing, int age) {
-        draw(mc, effort, true, pressing, "", age, true, 1);
+        draw(mc, effort, true, pressing, "", age, true, false, 1);
     }
 
     private static void draw(Minecraft mc, Effort.View effort, boolean mine, boolean pressing, String holder,
-                             int age, boolean rehearsal, double words) {
+                             int age, boolean rehearsal, boolean watching, double words) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
         mc.entityRenderer.setupOverlayRendering();
@@ -39,6 +40,7 @@ final class EffortOverlay {
                     : GameSettings.getKeyDisplayString(code);
             String text = mine ? I18n.format("amcinematics.orathion.segure", key)
                     : I18n.format("amcinematics.orathion.ajude", key, holder);
+            if (watching) text = I18n.format("amcinematics.orathion.observe");
             if (rehearsal) text = pressing ? "Ensaio • segurando" : "Ensaio • solto";
             // Pisca até a pessoa apertar.
             int alpha = pressing ? 0xFF : 0xD0 + (int) (0x2F * Math.abs(Math.sin(age * 0.16)));

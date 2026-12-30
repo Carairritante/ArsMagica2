@@ -2,7 +2,7 @@ package am2.cinematics.scene;
 
 /** Perfil da barreira e deslocamento do planeta, em blocos. Sem relógio ou estado acumulado. */
 public final class PlanetWard {
-    public static final double RIM = 62, GOLD_GAP = 2.6;
+    public static final double RIM = 62;
     /** Onde quem segura a tela fica, para a frente ou para trás do meio da arena. */
     public static final double HOLDER = -28;
     // Inclui relevo e árvores no hemisfério inferior do mundo de blocos.

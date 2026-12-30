@@ -166,6 +166,12 @@ public final class ClientDirector {
             return interactive && player.getEntityId() == subject;
         }
 
+        /** Este jogador é o veterano: na disputa ele só observa. */
+        boolean watching() {
+            Friends.Friend me = effort.friends.of(player);
+            return me != null && !me.role.helps();
+        }
+
         /** Só quem faz um ritual de verdade não pode pular. */
         boolean canSkip() {
             return practice || !locked();
@@ -785,7 +791,7 @@ public final class ClientDirector {
             }
         }
         int launch = active.scene.sustain + SoloEffort.LAUNCH;
-        if (active.lastSoundTick < launch && active.elapsed == launch && active.effort.friends.all.isEmpty()
+        if (active.lastSoundTick < launch && active.elapsed == launch && active.effort.friends.helpers.isEmpty()
                 && (active.review == null || active.review.effects && active.reviewSoundDelay[WardStress.HIT] == 0)
                 && SoloEffort.launchScene(active.scene)) {
             OrathionSounds.scene("ward_pulse", .38F, .82F);
@@ -1098,7 +1104,7 @@ public final class ClientDirector {
                     if (active.sustaining()) {
                         Entity holder = active.world.getEntityByID(active.subject);
                         EffortOverlay.draw(mc, active.effort.view(event.renderTickTime), active.locked(), active.pressing,
-                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge, active.steady);
+                                holder == null ? "?" : holder.getCommandSenderName(), active.holdAge, active.steady, active.watching());
                     }
                     if (active.game != null) MinigameOverlay.draw(mc, active.game, event.renderTickTime);
                 }
@@ -1155,18 +1161,25 @@ public final class ClientDirector {
         if (friend != null) {
             if (friend.giving && friend.age >= Effort.REACTION && p.scene.stand != null) {
                 // De um amigo para outro, a reação alterna entre o lugar dele e o rosto de quem segura.
-                if (p.effort.friends.all.indexOf(friend) % 2 == 0) PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
+                if (p.effort.friends.helpers.indexOf(friend) % 2 == 0) PlanetPressure.reaction(sample, p.scene.stand, friend.mark);
                 else face(p, time, age, SoloEffort.FACE + 8 + friend.age - Effort.REACTION + p.partial);
-            } else lookAt(p, friend, (float) p.partial);
+            } else if (!p.effort.friends.groupShot(sample, friend, (float) p.partial, mc.displayWidth / (double) Math.max(1, mc.displayHeight))) {
+                lookAt(p, friend, friend.at((float) p.partial));
+            }
         } else if ((rehearsal || p.sustaining()) && OrathionStage.worldWard(p.scene) != null) {
-            if (p.effort.friends.unaided()) {
+            Friends.Friend veteran = p.effort.friends.veteran();
+            boolean solo = p.effort.friends.helpers.isEmpty();
+            // Ele está ali e não faz nada: sozinho com quem segura, depois da primeira volta; em grupo, antes da primeira ajuda.
+            double watch = veteran == null || !solo && !p.effort.friends.unaided() ? -1 : age - (solo ? 54 : 72);
+            if (watch >= 0 && watch < FriendRole.WATCH_TICKS) lookAt(p, veteran, watch);
+            else if (p.effort.friends.unaided()) {
                 // Antes do primeiro amigo: a tela se partindo de ponta a ponta, e quem a segura cedendo embaixo dela.
                 if (age < 20) PlanetWard.skim(sample, 54 + age * 1.6);
                 else if (age < 44) PlanetWard.breaking(sample, age - 20);
                 else if (age < 90) face(p, time, age, SoloEffort.FACE + (age - 44) * 1.1);
                 else PlanetWard.orbit(sample, age);
             } else if (p.effort.friends.together((float) p.partial) >= 0) PlanetWard.together(sample, p.effort.friends.together((float) p.partial));
-            else if (!p.effort.friends.all.isEmpty() || age >= 190) PlanetWard.orbit(sample, age);
+            else if (!solo || age >= 190) PlanetWard.orbit(sample, age);
             else if (age < 54) PlanetWard.crane(sample, age);
             else if (age < 71) PlanetWard.skim(sample, 54 + (age - 54) * 1.8);
             else if (age < SoloEffort.FACE) PlanetWard.breaking(sample, age - 71);
@@ -1230,9 +1243,10 @@ public final class ClientDirector {
     }
 
     /** A vez de um amigo: a câmera da cena dele, com a âncora na marca, espelhada para quem está à esquerda. */
-    private void lookAt(Playback p, Friends.Friend friend, float partial) {
-        if (p.effort.friends.groupShot(sample, friend, partial, mc.displayWidth / (double) Math.max(1, mc.displayHeight))) return;
-        p.effort.friends.act(friend.role).sample(friend.at(partial), sample);
+    private void lookAt(Playback p, Friends.Friend friend, double age) {
+        Scene act = p.effort.friends.act(friend.role);
+        if (act == null) return;
+        act.sample(age, sample);
         int side = friend.mark[0] < 0 ? -1 : 1;
         for (double[] point : new double[][] { sample.pos, sample.look }) {
             point[0] = point[0] * side + friend.mark[0];

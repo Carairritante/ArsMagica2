@@ -1,6 +1,7 @@
 package am2.cinematics.client;
 
 import am2.bosses.orathion.client.OrathionBody;
+import am2.cinematics.scene.PlanetCuts;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -159,21 +160,24 @@ final class BlockPlanet {
      * @param touch força da luz do escudo, encostado embaixo
      */
     void draw(double radius, double blocks, double crack, double anim, double alpha, double touch) {
-        draw(radius, blocks, crack, anim, alpha, touch, null);
+        draw(radius, blocks, crack, anim, alpha, touch, null, 0);
     }
 
     /** O mundo do jogador: inteiro, com o sol do lado que se vê daqui. */
     void drawHome(double radius, double blocks, double anim, double alpha) {
         home = true;
         try {
-            draw(radius, blocks, 0, anim, alpha, 0, null);
+            draw(radius, blocks, 0, anim, alpha, 0, null, 0);
         } finally {
             home = false;
         }
     }
 
-    /** @param cut plano {x, y, z, d}, em blocos: só aparece o que fica acima dele; nulo para o planeta inteiro */
-    void draw(double radius, double blocks, double crack, double anim, double alpha, double touch, double[] cut) {
+    /**
+     * @param cuts os cortes que o partem em pedaços, ou nulo para o planeta inteiro
+     * @param burst até onde a crosta estilhaçada já voou, em blocos da cena
+     */
+    void draw(double radius, double blocks, double crack, double anim, double alpha, double touch, PlanetCuts cuts, double burst) {
         Minecraft mc = Minecraft.getMinecraft();
         read(GL11.GL_MODELVIEW_MATRIX, view);
         read(GL11.GL_PROJECTION_MATRIX, projection);
@@ -209,8 +213,20 @@ final class BlockPlanet {
             float[] lava = icon(Blocks.lava, 1, 0);
             GL20.glUniform4f(at("uLava"), lava[0], lava[1], lava[2] - lava[0], lava[3] - lava[1]);
             GL20.glUniform4f(at("uTouch"), 0, -BlockWorld.RADIUS - 6, 0, (float) touch);
-            if (cut == null) GL20.glUniform4f(at("uCut"), 0, 0, 0, -1);
-            else GL20.glUniform4f(at("uCut"), (float) cut[0], (float) cut[1], (float) cut[2], (float) cut[3]);
+            float apart = (float) (burst / cell) * 2.4F;
+            for (int i = 0; i < PlanetCuts.MOST; i++) {
+                PlanetCuts.Cut cut = cuts == null || i >= cuts.all.size() ? null : cuts.all.get(i);
+                if (cut == null) {
+                    GL20.glUniform4f(at("uCuts[" + i + "]"), 0, 0, 0, 0);
+                    GL20.glUniform2f(at("uGaps[" + i + "]"), 0, 0);
+                    continue;
+                }
+                GL20.glUniform4f(at("uCuts[" + i + "]"), (float) cut.normal[0], (float) cut.normal[1], (float) cut.normal[2],
+                        (float) (cut.depth * BlockWorld.RADIUS));
+                GL20.glUniform2f(at("uGaps[" + i + "]"), (float) (cut.gap * BlockWorld.RADIUS), (float) cut.heat);
+                apart += cut.gap * BlockWorld.RADIUS;
+            }
+            GL20.glUniform1f(at("uBurst"), (float) (burst / cell));
             GL20.glUniform1f(at("uCracks"), (float) crack);
             GL20.glUniform1f(at("uAlpha"), (float) alpha);
             GL20.glUniform1f(at("uTime"), (float) (anim % 24000));
@@ -219,7 +235,7 @@ final class BlockPlanet {
             array(ground);
             int side = 0, size = at("uSize");
             for (BlockWorld.Piece piece : world.pieces) {
-                if (!seen(piece, blocks < 1)) continue;
+                if (!seen(piece, blocks < 1, apart)) continue;
                 if (piece.unit != side) GL20.glUniform1f(size, side = piece.unit);
                 GL11.glDrawArrays(GL11.GL_QUADS, piece.first, piece.count);
             }
@@ -269,12 +285,15 @@ final class BlockPlanet {
         }
     }
 
-    private boolean seen(BlockWorld.Piece p, boolean settling) {
+    /** @param apart até onde um bloco pode ter ido com o pedaço dele */
+    private boolean seen(BlockWorld.Piece p, boolean settling, float apart) {
         // Um bloco que ainda está chegando fica fora do lugar.
-        float reach = p.reach + (settling ? 60 : 1);
+        float reach = p.reach + (settling ? 60 : 1) + apart;
         for (float[] plane : planes) {
             if (plane[0] * p.x + plane[1] * p.y + plane[2] * p.z + plane[3] < -reach) return false;
         }
+        // Pelos vãos aparece o outro lado.
+        if (apart > 0) return true;
         // Além do horizonte: a curva do planeta esconde.
         double from = Math.sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]), inner = BlockWorld.RADIUS - 4;
         if (from <= inner) return true;

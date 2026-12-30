@@ -38,7 +38,7 @@ final class OrathionRun {
         CALL("orathion_chamado", "chamado"), ARRIVAL("orathion_chegada", "chegada"),
         PLANET("orathion_planeta", "planeta"), DEATH("orathion_morte", "morte"),
         DEFEAT("orathion_derrota", "derrota"),
-        /** Só com um veterano: ele empurra de novo e o amigo parte o planeta. No fim porque a ordem é gravada. */
+        /** Só com um veterano: a tela não aguenta, e o amigo que só observava corta o planeta em pedaços. No fim porque a ordem é gravada. */
         CUT("orathion_corte", "corte"),
         /** Não é uma cena: é a luta inteira, com as dela. No fim da lista porque a ordem é gravada. */
         FIGHT(null, "luta");
@@ -65,6 +65,8 @@ final class OrathionRun {
     }
 
     private static final String HEARD_SCENE = "orathion_voz";
+    /** O final de quem viu o planeta explodir: em vez de se curar, o que sobrou dele devolve a mana. */
+    private static final String BROKEN_SCENE = "orathion_morte_pedacos";
     /** Tick da primeira cena em que a mana dele parte para os outros jogadores. */
     static final int CALL_AT = 394;
     /** Todos na arena assistem: o disco inteiro cabe no raio. */
@@ -81,6 +83,7 @@ final class OrathionRun {
     /** Veio da voz depois da World Fusion: a primeira cena é a que não tem o Compêndio. */
     private final boolean heard;
     private final Map<Stage, String> scenes = new EnumMap<Stage, String>(Stage.class);
+    private String broken;
     private final Set<UUID> guests = new LinkedHashSet<UUID>(), invited = new HashSet<UUID>();
     private Stage stage, next;
     private int slot = -1, session, wait, callLeft = -1;
@@ -116,6 +119,8 @@ final class OrathionRun {
             if (json == null) return false;
             scenes.put(s, json);
         }
+        broken = read(BROKEN_SCENE);
+        if (broken == null) return false;
         for (int i = 0; i < fightScenes.length; i++) {
             fightScenes[i] = read(OrathionFight.SCENES[i]);
             if (fightScenes[i] == null) return false;
@@ -251,6 +256,7 @@ final class OrathionRun {
             begin(!won ? Stage.DEFEAT : roles.contains(FriendRole.VETERAN) && present(roles.indexOf(FriendRole.VETERAN))
                     ? Stage.CUT : Stage.DEATH);
         } else if (finished == Stage.CUT) {
+            scenes.put(Stage.DEATH, broken);
             begin(Stage.DEATH);
         } else {
             // Só o ritual de verdade faz um veterano.
@@ -551,7 +557,8 @@ final class OrathionRun {
         Shield(Stage at, int sustain) {
             super(at);
             this.sustain = sustain;
-            this.acts = new FriendActs(cast.size(), roles.contains(FriendRole.VETERAN), FriendActs.ALONE_TICKS);
+            this.acts = new FriendActs(cast.size(), roles.contains(FriendRole.VETERAN),
+                    FriendActs.ALONE_TICKS + (roles.contains(FriendRole.VETERAN) ? FriendRole.WATCH_TICKS : 0));
         }
 
         @Override
@@ -577,18 +584,19 @@ final class OrathionRun {
             double help = 0, cost = ShieldContest.HOLDER_COST, fall = 1, recover = 1;
             for (int i = 0; i < giving.length; i++) {
                 FriendRole role = roles.get(i);
+                if (!role.helps()) continue;
                 EntityPlayerMP guest = cast.get(i) != null && holding.contains(cast.get(i)) ? CinematicServer.find(cast.get(i)) : null;
                 giving[i] = present(i) && (cast.get(i) == null ? holding.contains(host)
                         : guest != null && (free || pay(guest, ShieldContest.HELPER_COST)));
                 if (!giving[i]) continue;
-                help += role.help();
+                help += ShieldContest.HELP;
                 // Cada tipo de ajuda conta uma vez, mesmo com dois amigos iguais.
                 if (role.cools()) cost = ShieldContest.HOLDER_COST * FriendRole.COOLED;
                 if (role.props()) fall = FriendRole.PROPPED;
                 if (role.clears()) recover = FriendRole.CLEARED;
             }
-            // No máximo a velocidade de quatro aliados, incluindo o bônus do veterano.
-            help = Math.min(help, 3 * ShieldContest.HELP + FriendRole.VETERAN_HELP);
+            // No máximo a velocidade de quatro aliados.
+            help = Math.min(help, 4 * ShieldContest.HELP);
             boolean held = holding.contains(host) && (free || pay(holder, cost));
             acts.tick(giving);
             contest.tick(held, help, fall, recover, acts.done());

@@ -331,8 +331,9 @@ def arrival():
 
 
 def fall():
-    """The planet, until the hands are up: torn out at 127, given at 189, thrown at 239, seen at 384, home at 453, ready at 546, contact at 634."""
-    p = Piece(662, 1.2)
+    """The planet, until the hands are up: torn out at 127, given at 189, thrown at 239, seen at 384, home at 453, ready at 546,
+    both worlds from afar at 561, contact at 674."""
+    p = Piece(702, 1.2)
     p.drone(['D2', 'Eb3'], 0, 112, -5, 1.2, .4)
     his(p, 14, 17, -6)
     p.choir(['D3', 'Ab3'], 44, 68, -8, 'oh', 1, .4)
@@ -374,15 +375,22 @@ def fall():
     p.rise(512, 33, -4, 'D3')
     p.blow(546, 1)
     p.choir(['D4', 'A4', 'D5', 'F5'], 546, 14, -4, 'ah', .1, .4)
-    p.pulse(['D2', 'D2', 'D3', 'D2', 'F2', 'D2', 'G2', 'Ab2'], 561, 632, 3, -4, 4)
-    for t in range(561, 632, 6): p.drum(t, -5 + (t - 561) / 30, (-.35, .35)[t // 6 % 2])
-    for chord, t, d in ((('D3', 'F4', 'A4', 'D5'), 561, 26), (('Bb2', 'F4', 'Bb4', 'D5'), 587, 13), (('G2', 'G4', 'Bb4', 'D5'), 600, 17), (('A2', 'E4', 'A4', 'C#5'), 617, 16)):
+    # from so far away that both worlds fit: almost nothing moves, and it is about to
+    p.drone(['D1', 'D2', 'A2'], 561, 46, -2, .3, .8)
+    p.strings(['D5', 'A5', 'Eb6'], 563, 40, -13, 1.2, .2, 1.8)
+    p.choir(['D3', 'A3', 'Eb4'], 565, 38, -6, 'oh', .9, .5)
+    for t in (561, 577, 593): p.drum(t, -1, 0, 1.5)
+    p.rise(585, 20, -5, 'D3')
+    # and all the way down to the one between them
+    p.pulse(['D2', 'D2', 'D3', 'D2', 'F2', 'D2', 'G2', 'Ab2'], 601, 672, 3, -4, 4)
+    for t in range(601, 672, 6): p.drum(t, -5 + (t - 601) / 30, (-.35, .35)[t // 6 % 2])
+    for chord, t, d in ((('D3', 'F4', 'A4', 'D5'), 601, 26), (('Bb2', 'F4', 'Bb4', 'D5'), 627, 13), (('G2', 'G4', 'Bb4', 'D5'), 640, 17), (('A2', 'E4', 'A4', 'C#5'), 657, 16)):
         p.choir(chord[1:], t, d, -3, 'ah', .15, .3, 1.2)
         p.horns([chord[0], chord[0][:-1] + str(int(chord[0][-1]) + 1)], t, d, -3)
-    p.blow(634, 2)
-    p.strings(['D5', 'Eb5'], 636, 17, -10, .3, .05, 2)
-    p.blow(653, 5)
-    p.drone(['D2', 'A2'], 655, 14, -4, .2, 1)
+    p.blow(674, 2)
+    p.strings(['D5', 'Eb5'], 676, 17, -10, .3, .05, 2)
+    p.blow(693, 5)
+    p.drone(['D2', 'A2'], 695, 14, -4, .2, 1)
     return p
 
 
@@ -412,7 +420,7 @@ def hold():
 
 
 def saved():
-    """Given back: here 0 is 686 of the planet's scene, and the hands open at 7."""
+    """Given back: here 0 is 726 of the planet's scene, and the hands open at 7."""
     p = Piece(80, 2.5)
     p.rise(0, 12, -4, 'D3')
     p.blow(12, 4, 'F1')
@@ -464,31 +472,50 @@ def ending():
 
 
 def cut():
-    """With the veteran: the hands push at 97, the blade at 168, two halves at 199, and the last push at 243."""
-    p = Piece(300, 1)
-    p.pulse(['D2', 'D2', 'D3', 'D2', 'Eb2', 'D2', 'Ab2', 'D2'], 0, 97, 3, -6, 5)
-    p.strings(['D4', 'A4', 'D5'], 0, 44, -6, .1, .5)
-    his(p, 45, 11, -2)
-    p.rise(58, 39, -3, 'D2')
-    for t in range(0, 97, 12): p.drum(t, -4 + t / 40, (-.3, .3)[t // 12 % 2])
+    """With the veteran: two worlds until 66, the push at 97, the veteran seen at 131, the mana from 187, the blade at 257,
+    the first cut at 268, five more until 358, silence until it bursts at 416, and the ground again at 461."""
+    p = Piece(512, 1.5)
+    p.drone(['D1', 'D2', 'Ab2'], 0, 64, -3, .2, .5)
+    p.choir(['D3', 'Ab3', 'Eb4'], 4, 56, -6, 'oh', 1, .3)
+    for t in (0, 16, 32, 48): p.drum(t, -1, 0, 1.5)
+    p.rise(62, 35, -3, 'D2')
+    p.pulse(['D2', 'D2', 'Eb2', 'D2'], 66, 97, 3, -6, 5)
     p.blow(97, 4)
-    p.drone(['D2'], 101, 64, -6, .4, .2)
-    p.solo([('A3', 122, 13), ('Bb3', 135, 13), ('D4', 148, 18)], -3)
-    p.strings(['D5', 'A5'], 144, 23, -11, .8, .02, 2)
-    p.rise(140, 27, -5, 'D3')
+    # it is going badly
+    p.drone(['D2'], 101, 86, -6, .4, .4)
+    for t in (104, 116, 128, 140, 152, 164, 176): p.drum(t, -9, 0, 1.2, .3); p.drum(t + 3.2, -13, 0, 1.1, .3)
+    p.strings(['D5', 'Eb5'], 102, 28, -14, .4, .3, 2)
+    # hands behind the back, in no hurry
+    p.solo([('A3', 133, 13), ('Bb3', 146, 13), ('D4', 161, 24)], -3)
+    # and now all of it, into one hand
+    p.strings(['D3', 'A3', 'D4'], 187, 26, -7, .4, .3)
+    p.strings(['Bb2', 'F3', 'D4', 'F4'], 212, 20, -5, .3, .3, 1.2)
+    p.strings(['D5', 'A5'], 214, 36, -11, 1.2, .02, 2)
+    p.pulse(['D2', 'A2', 'D3', 'A2'], 190, 238, 3, -9, 6)
+    for t in range(190, 238, 12): p.drum(t, -9 + (t - 190) / 10, (-.3, .3)[t // 12 % 2])
+    p.rise(214, 36, -3, 'D3')
     # nothing at all while the blade is up
-    p.blow(168, -2)
-    p.strings(['D6', 'A6'], 172, 27, -14, .4, .02, 2)
-    p.blow(199, 5, 'Bb0')
-    for chord, t, d in ((('Bb2', 'F3', 'D4', 'F4'), 199, 14), (('C3', 'G3', 'E4', 'G4'), 213, 14), (('D3', 'A3', 'F4', 'A4'), 227, 16), (('F3', 'C4', 'A4', 'C5'), 243, 16), (('Bb2', 'F4', 'Bb4', 'D5'), 259, 18)):
-        p.strings(chord, t, d, -3, .08, .5)
-        p.horns(chord[:2], t, d, -3)
-        p.choir([n[:-1] + str(int(n[-1]) + 1) for n in chord[2:]], t, d, -5, 'ah', .15, .5)
-    for t in range(199, 278, 7): p.drum(t, -4, (-.35, .35)[t // 7 % 2])
-    p.blow(243, 1, 'F1')
-    p.rise(256, 22, -2, 'F3')
-    p.blow(278, 5, 'F1')
-    p.choir(['F4', 'A4', 'C5', 'F5'], 278, 24, -4, 'ah', .05, 1)
+    p.blow(257, -3)
+    p.blow(268, 6, 'Bb0')
+    p.choir(['D4', 'F4', 'Bb4', 'D5'], 268, 22, -3, 'ah', .03, .8)
+    p.horns(['Bb1', 'Bb2', 'F3'], 268, 22, -2, .05, .6)
+    p.pulse(['Bb2', 'Bb2', 'D3', 'F3'], 280, 306, 2, -7, 5)
+    # five more, each one sooner than the last
+    for chord, t, d in ((('C3', 'G3', 'E4', 'G4'), 306, 16), (('D3', 'A3', 'F4', 'A4'), 322, 14), (('E3', 'B3', 'G4', 'B4'), 336, 12), (('F3', 'C4', 'A4', 'C5'), 348, 10), (('G3', 'D4', 'B4', 'D5'), 358, 9)):
+        p.blow(t, -1)
+        p.strings(chord, t, d, -3, .04, .1)
+        p.horns(chord[:2], t, d, -3, .04, .1)
+        p.choir([n[:-1] + str(int(n[-1]) + 1) for n in chord[2:]], t, d, -5, 'ah', .05, .1)
+        for k in range(3, d - 2, 3): p.drum(t + k, -7, (-.35, .35)[k % 2])
+    # the pieces hang there, and nobody breathes
+    p.strings(['D6', 'A6'], 372, 40, -17, 1, .02, 2)
+    p.bell('D4', 393, -10)
+    p.blow(416, 7, 'F0')
+    for chord, t, d in ((('F2', 'C3', 'A3', 'F4'), 416, 16), (('Bb2', 'F3', 'D4', 'Bb4'), 432, 14), (('C3', 'G3', 'E4', 'C5'), 446, 15), (('F2', 'C4', 'A4', 'C5'), 461, 34)):
+        p.strings(chord, t, d, -3, .08, .9)
+        p.horns(chord[:3], t, d, -3, .08, .8)
+        p.choir([n[:-1] + str(int(n[-1]) + 1) for n in chord[1:]], t, d, -5, 'ah', .15, 1.2)
+        p.drum(t, -1, (-.3, .3)[t % 2])
     return p
 
 

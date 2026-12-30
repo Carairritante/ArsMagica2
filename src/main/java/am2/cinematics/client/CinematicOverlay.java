@@ -1,6 +1,7 @@
 package am2.cinematics.client;
 
 import am2.cinematics.scene.PlanetCut;
+import am2.cinematics.scene.PlanetCuts;
 import am2.cinematics.scene.Scene;
 import am2.client.slash.SlashScreen;
 import net.minecraft.client.Minecraft;
@@ -23,17 +24,7 @@ final class CinematicOverlay {
     static void draw(Minecraft mc, Scene scene, double time, double clock, String skipKeyName) {
         ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
         int width = res.getScaledWidth(), height = res.getScaledHeight();
-        for (Scene.Actor actor : scene.actors) {
-            if (actor.type != Scene.ActorType.SLASH || actor.meta != 1 || scene.second.isEmpty()) continue;
-            int release = actor.keys.get(0).t;
-            double age = (time - release) / 20;
-            if (age >= 0 && age <= 1) {
-                double aspect = res.getScaledWidth_double() / res.getScaledHeight_double();
-                double[] line = PlanetCut.stroke(scene, release, aspect);
-                if (line != null) SlashScreen.cinematic(mc, res, age, line);
-            }
-            break;
-        }
+        strokes(mc, res, scene, time);
         ScreenPass.draw(mc, scene, time, clock);
         mc.entityRenderer.setupOverlayRendering();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -72,6 +63,38 @@ final class CinematicOverlay {
             GL11.glColor4f(1, 1, 1, 1);
         }
     }
+
+    /** O golpe na tela: o da mão, quando ela solta a onda, e o de cada corte quando o espaço se abre. */
+    private static void strokes(Minecraft mc, ScaledResolution res, Scene scene, double time) {
+        if (scene.second.isEmpty()) return;
+        if (known != scene) {
+            known = scene;
+            cuts = new PlanetCuts(scene);
+        }
+        double aspect = res.getScaledWidth_double() / res.getScaledHeight_double();
+        PlanetCuts.Cut cut = cuts.landed(time);
+        if (cut != null) {
+            double age = (time - cut.land) / 20;
+            if (age > 1) return;
+            boolean ink = false;
+            for (Scene.Event e : scene.events) ink |= e.type == Scene.Type.IMPACT && Math.abs(e.t - cut.land) <= 1;
+            double[] line = cuts.stroke(scene, cut, time, aspect);
+            // O quadro de tinta já é o clarão deste golpe.
+            if (line != null) SlashScreen.cinematic(mc, res, age, line, !ink);
+            return;
+        }
+        for (PlanetCuts.Cut first : cuts.all) {
+            if (first.actor.meta != 1) continue;
+            int release = PlanetCut.release(first.actor);
+            double age = (time - release) / 20;
+            if (age < 0 || age > 1) continue;
+            double[] line = PlanetCut.stroke(scene, release, aspect);
+            if (line != null) SlashScreen.cinematic(mc, res, age, line, true);
+        }
+    }
+
+    private static Scene known;
+    private static PlanetCuts cuts;
 
     private static boolean isActive(Scene.Event e, double time) {
         return time >= e.t && time < e.t + e.duration;

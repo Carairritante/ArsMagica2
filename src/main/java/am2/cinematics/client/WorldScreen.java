@@ -47,17 +47,14 @@ final class WorldScreen {
         return !failed;
     }
 
-    void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim, boolean gold,
+    void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim,
             WardStress stress, boolean solo, double held, double released) {
-        if (!gold) {
-            // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
-            worn = Math.max(stress.worn, held > 0 ? 0 : (hurt - .45) * 2);
-            standX = stress.standX;
-            standZ = stress.standZ;
-        }
+        // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
+        worn = Math.max(stress.worn, held > 0 ? 0 : (hurt - .45) * 2);
+        standX = stress.standX;
+        standZ = stress.standZ;
         if (open <= 0 || alpha <= .01) return;
-        double lower = gold ? PlanetWard.GOLD_GAP : 0;
-        double x = at[0] + surface.x(), y = at[1] + PlanetWard.RIM - lower, z = at[2] + surface.z();
+        double x = at[0] + surface.x(), y = at[1] + PlanetWard.RIM, z = at[2] + surface.z();
         boolean gpu = ready();
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
@@ -71,7 +68,7 @@ final class WorldScreen {
             GL11.glDepthMask(false);
             if (!gpu) {
                 GL20.glUseProgram(0);
-                fallback(x, y, z, wide, open, alpha, hurt, gold);
+                fallback(x, y, z, wide, open, alpha, hurt);
                 traces(x, y, z, wide, open, alpha, stress, solo, held, released);
                 return;
             }
@@ -79,8 +76,8 @@ final class WorldScreen {
             matrix("uView", GL11.GL_MODELVIEW_MATRIX);
             matrix("uProj", GL11.GL_PROJECTION_MATRIX);
             set("uAt", x, y, z, wide);
-            set("uShape", surface.depth(), gold ? .94 : 1, open, anim % 24000);
-            set("uLook", alpha, heat, hurt, gold ? 1 : 0);
+            set("uShape", surface.depth(), 1, open, anim % 24000);
+            set("uLook", alpha, heat, hurt, 0);
             boolean holding = stress != null && stress.hold >= 0;
             set("uHold", holding ? stress.holdX : 0, holding ? stress.holdZ : 0, holding ? reached(stress, wide) : -1, holding ? 1 - FriendSpells.ramp(stress.hold, .8, 1) : 0);
             set("uWorn", standX, standZ, worn, 0);
@@ -107,12 +104,12 @@ final class WorldScreen {
     }
 
     /** Sem GLSL a geometria e o contato continuam iguais, com anéis em vez de hexágonos. */
-    private void fallback(double x, double y, double z, double wide, double open, double alpha, double hurt, boolean gold) {
+    private void fallback(double x, double y, double z, double wide, double open, double alpha, double hurt) {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         Tessellator tess = Tessellator.instance;
-        double reach = wide * open * (gold ? .94 : 1);
-        int color = gold ? 0xFFBF4A : hurt > .65 ? 0xFF8866 : 0x6BCBFF;
+        double reach = wide * open;
+        int color = hurt > .65 ? 0xFF8866 : 0x6BCBFF;
         for (int ring = 0; ring < 24; ring++) {
             tess.startDrawing(GL11.GL_QUAD_STRIP);
             for (int col = 0; col <= 72; col++) {

@@ -1,120 +1,133 @@
 package am2.cinematics.client;
 
-import am2.cinematics.scene.PlanetCut;
+import am2.cinematics.scene.PlanetCuts;
 import am2.cinematics.scene.PlanetWard;
 import am2.cinematics.scene.Scene;
 import am2.cinematics.scene.Scene.Channel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 /** Trajetórias locais, calculadas na preparação da cena. Nenhuma entidade ou simulação por quadro. */
 final class PlanetFragments {
-    private static final double TILT = Math.toRadians(PlanetCut.TILT);
-    private static final double NX = Math.cos(TILT), NY = Math.sin(TILT);
-    private static final int CHIPS = 48, SLABS = 20, RING = 36;
+    /** Pedaços por corte, os da explosão, e quanto estes ficam no ar. */
+    private static final int CHIPS = 16, SLABS = 84, RING = 36, FALL = 76;
     final Piece[] pieces;
     final double start, end;
     final boolean solo;
 
     static PlanetFragments prepare(Scene scene) {
-        Scene.Actor planet = null, slash = null;
-        for (Scene.Actor a : scene.actors) {
-            if (a.type == Scene.ActorType.PLANET && a.meta == 0) planet = a;
-            if (a.type == Scene.ActorType.SLASH) slash = a;
-        }
+        Scene.Actor planet = null;
+        for (Scene.Actor a : scene.actors) if (a.type == Scene.ActorType.PLANET && a.meta == 0) planet = a;
         if (planet == null) return null;
-        if (slash == null) {
-            if (!SoloEffort.launchScene(scene)) return null;
-            double wide = scene.sustain + SoloEffort.LAUNCH + 4;
-            return new PlanetFragments(planet, null, wide, wide + 31);
-        }
-        int contact = -1;
-        for (Scene.ActorKey k : slash.keys) {
-            if (k.open >= PlanetCut.CONTACT) { contact = k.t; break; }
-        }
-        if (contact < 0) return null;
-        for (Scene.ActorKey k : planet.keys) {
-            if (k.t > contact && k.get(Channel.SPLIT) > .01)
-                return new PlanetFragments(planet, slash, contact, k.t);
-        }
-        return null;
+        PlanetCuts cuts = new PlanetCuts(scene);
+        if (!cuts.all.isEmpty()) return cut(planet, cuts);
+        if (!SoloEffort.launchScene(scene)) return null;
+        double wide = scene.sustain + SoloEffort.LAUNCH + 4;
+        return shed(planet, wide, wide + 31);
     }
 
-    private PlanetFragments(Scene.Actor planet, Scene.Actor slash, double first, double breakAt) {
-        solo = slash == null;
-        start = first;
-        end = solo ? breakAt : breakAt + 27;
-        pieces = new Piece[solo ? RING : CHIPS + SLABS];
+    private PlanetFragments(List<Piece> pieces, double start, double end, boolean solo) {
+        this.pieces = pieces.toArray(new Piece[pieces.size()]);
+        this.start = start;
+        this.end = end;
+        this.solo = solo;
+    }
+
+    /** A crosta de baixo que se solta quando o mundo é devolvido. */
+    private static PlanetFragments shed(Scene.Actor planet, double first, double end) {
+        List<Piece> out = new ArrayList<Piece>();
         Random random = new Random(91027);
         Scene.ActorKey key = new Scene.ActorKey();
-        for (int i = 0; i < pieces.length; i++) {
-            boolean heavy = !solo && i >= CHIPS;
-            int count = solo ? RING : heavy ? SLABS : CHIPS;
-            double angle = (heavy ? i - CHIPS : i + .5) * 2 * Math.PI / count;
-            if (angle > Math.PI) angle -= 2 * Math.PI;
-            double born;
-            if (solo) born = first + 9 * random.nextDouble();
-            else if (heavy) born = breakAt + 3 * random.nextDouble();
-            else born = crossing(slash, key, first, breakAt, Math.abs(angle));
-            if (!solo && !heavy && (!slash.sample(born, key) || PlanetCut.span(key.open) < Math.abs(angle))) continue;
+        for (int i = 0; i < RING; i++) {
+            double angle = (i + .5) * 2 * Math.PI / RING, born = first + 9 * random.nextDouble();
             if (!planet.sample(born, key) || key.get(Channel.BLOCKS) <= .5) continue;
-            double life = Math.min(end - born, (heavy ? 22 : solo ? 19 : 11) + 7 * random.nextDouble());
-            pieces[i] = new Piece(key, born, life, angle, solo, heavy, random);
+            Piece p = new Piece(born, Math.min(end - born, 19 + 7 * random.nextDouble()), key.scale * .018, angle, false, random);
+            double c = Math.cos(angle), s = Math.sin(angle), radius = key.scale * 1.012, speed = radius * (.015 + .012 * random.nextDouble());
+            // A faixa de crosta fica atrás do mundo que sobe, fora do eixo das mãos.
+            double ring = .48 + .32 * random.nextDouble();
+            p.origin[0] = c * ring * radius + key.pos[0];
+            p.origin[1] = -Math.sqrt(1 - ring * ring) * radius + key.pos[1];
+            p.origin[2] = s * ring * radius + key.pos[2];
+            p.velocity[0] = c * speed;
+            p.velocity[1] = speed * (.04 + .24 * random.nextDouble());
+            p.velocity[2] = s * speed;
+            out.add(p);
         }
+        return new PlanetFragments(out, first, end, true);
     }
 
-    // Inverter a curva do próprio roteiro para acompanhar a frente mesmo ao buscar um tick no diretor.
-    private static double crossing(Scene.Actor slash, Scene.ActorKey k, double lo, double hi, double angle) {
-        if (angle <= PlanetCut.span(PlanetCut.CONTACT)) return lo;
-        hi = Math.min(hi, slash.keys.get(slash.keys.size() - 1).t);
-        for (int i = 0; i < 18; i++) {
-            double mid = (lo + hi) * .5;
-            if (slash.sample(mid, k) && PlanetCut.span(k.open) >= angle) hi = mid;
-            else lo = mid;
+    /** As lascas de cada corte, que saltam das bordas do vão, e as placas da explosão, que chovem depois dela. */
+    private static PlanetFragments cut(Scene.Actor planet, PlanetCuts cuts) {
+        List<Piece> out = new ArrayList<Piece>();
+        Random random = new Random(91027);
+        Scene.ActorKey key = new Scene.ActorKey();
+        double start = Double.MAX_VALUE, end = 0;
+        double[] point = new double[3], away = new double[3];
+        for (PlanetCuts.Cut cut : cuts.all) {
+            start = Math.min(start, cut.land);
+            double wide = Math.sqrt(Math.max(0, 1 - cut.depth * cut.depth));
+            for (int i = 0; i < CHIPS; i++) {
+                double born = cut.land + 5 * random.nextDouble(), side = random.nextBoolean() ? 1 : -1, angle = random.nextDouble() * 2 * Math.PI;
+                if (!planet.sample(born, key) || key.get(Channel.BLOCKS) <= .5) continue;
+                cuts.sample(born, key.scale);
+                double[] round = cut.around(angle);
+                for (int n = 0; n < 3; n++) point[n] = cut.normal[n] * (cut.depth + .004 * side) + round[n] * wide;
+                cuts.place(point, away);
+                Piece p = new Piece(born, 13 + 12 * random.nextDouble(), key.scale * .013, angle, false, random);
+                double speed = key.scale * (.010 + .013 * random.nextDouble());
+                p.set(key.pos, away, key.scale * 1.012);
+                for (int n = 0; n < 3; n++) p.velocity[n] = speed * (round[n] + .8 * side * cut.normal[n]);
+                p.velocity[0] = -p.velocity[0];
+                end = Math.max(end, born + p.life);
+                out.add(p);
+            }
         }
-        return hi;
+        double blast = blast(planet);
+        for (int i = 0; blast >= 0 && i < SLABS; i++) {
+            double born = blast + 3 * random.nextDouble(), up = 1 - 2 * (i + .5) / SLABS, round = i * 2.399963, flat = Math.sqrt(1 - up * up);
+            if (!planet.sample(born, key) || key.get(Channel.BLOCKS) <= .5) continue;
+            point[0] = Math.cos(round) * flat;
+            point[1] = up;
+            point[2] = Math.sin(round) * flat;
+            Piece p = new Piece(born, FALL * (.62 + .38 * random.nextDouble()), key.scale * .040, round, true, random);
+            p.set(key.pos, point, key.scale * .8);
+            double speed = key.scale * (.022 + .030 * random.nextDouble());
+            for (int n = 0; n < 3; n++) p.velocity[n] = speed * (n == 0 ? -point[n] : point[n]);
+            end = Math.max(end, born + p.life);
+            out.add(p);
+        }
+        return out.isEmpty() ? null : new PlanetFragments(out, start, end, false);
+    }
+
+    /** O tick em que a crosta começa a voar, ou -1. */
+    static double blast(Scene.Actor planet) {
+        for (int i = 1; i < planet.keys.size(); i++) if (planet.keys.get(i).get(Channel.BURST) > 0) return planet.keys.get(i - 1).t;
+        return -1;
     }
 
     static final class Piece {
         final double born, life, size, spin, angle;
         final boolean heavy;
+        /** Nos eixos da cena. */
         final double[] origin = new double[3], velocity = new double[3];
         final double[] head = new double[3], tail = new double[3];
         double width, heat, turn;
 
-        Piece(Scene.ActorKey p, double born, double life, double angle, boolean solo, boolean heavy, Random r) {
+        Piece(double born, double life, double size, double angle, boolean heavy, Random r) {
             this.born = born;
             this.life = life;
             this.angle = angle;
             this.heavy = heavy;
-            double radius = p.scale * 1.012;
-            double c = Math.cos(angle), s = Math.sin(angle);
-            size = radius * (heavy ? .042 : solo ? .018 : .011) * (.75 + .75 * r.nextDouble());
+            this.size = size * (.75 + .75 * r.nextDouble());
             spin = (.08 + .17 * r.nextDouble()) * (heavy ? .45 : 1) * (r.nextBoolean() ? 1 : -1);
-            double speed = radius * (.015 + .012 * r.nextDouble());
-            if (solo) {
-                // A faixa de crosta fica atrás do mundo que sobe, fora do eixo das mãos.
-                double ring = .48 + .32 * r.nextDouble();
-                origin[0] = c * ring * radius;
-                origin[1] = -Math.sqrt(1 - ring * ring) * radius;
-                origin[2] = s * ring * radius;
-                velocity[0] = c * speed;
-                velocity[1] = speed * (.04 + .24 * r.nextDouble());
-                velocity[2] = s * speed;
-            } else {
-                int side = r.nextBoolean() ? 1 : -1;
-                // Mesma ordem de rotação das metades. O X do modelo é o inverso do X da cena.
-                double gap = p.get(Channel.SPLIT);
-                double y = Math.toRadians(side * PlanetCut.turn(gap)), z = Math.toRadians(-side * PlanetCut.roll(gap));
-                double x = NY * c * Math.cos(y) + s * Math.sin(y);
-                origin[0] = -radius * (x * Math.cos(z) + NX * c * Math.sin(z)) - side * NX * gap / 2;
-                origin[1] = radius * (x * Math.sin(z) - NX * c * Math.cos(z)) + side * NY * gap / 2;
-                origin[2] = radius * (s * Math.cos(y) - NY * c * Math.sin(y));
-                double lateral = side * speed * (heavy ? .77 : 1.18);
-                velocity[0] = -NY * c * speed - NX * lateral;
-                velocity[1] = -NX * c * speed + NY * lateral;
-                velocity[2] = s * speed;
-            }
-            for (int n = 0; n < 3; n++) origin[n] += p.pos[n];
+        }
+
+        /** @param at lugar nos eixos do planeta, cujo x é o contrário do x da cena */
+        private void set(double[] centre, double[] at, double radius) {
+            origin[0] = centre[0] - at[0] * radius;
+            origin[1] = centre[1] + at[1] * radius;
+            origin[2] = centre[2] + at[2] * radius;
         }
 
         private void at(double age, double shift, double[] out) {
