@@ -14,7 +14,6 @@ import net.minecraftforge.event.world.WorldEvent;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 
 public class ParticleRenderer{
 
@@ -30,7 +29,6 @@ public class ParticleRenderer{
 	private final ArrayList<AMLineArc> deferredArcs;
 
 	public ParticleRenderer(){
-		MinecraftForge.EVENT_BUS.register(this);
 		particles = new ArrayList<EntityFX>();
 		radiants = new ArrayList<EntityFX>();
 		arcs = new ArrayList<AMLineArc>();
@@ -40,9 +38,10 @@ public class ParticleRenderer{
 		deferredRadiants = new ArrayList<EntityFX>();
 		deferredArcs = new ArrayList<AMLineArc>();
 		deferredBlocks = new ArrayList<EntityFX>();
+		MinecraftForge.EVENT_BUS.register(this);
 	}
 
-	public void addEffect(EntityFX effect){
+	public synchronized void addEffect(EntityFX effect){
 		if (effect instanceof AMParticle){
 			addAMParticle((AMParticle)effect);
 		}else if (effect instanceof AMLineArc){
@@ -52,7 +51,7 @@ public class ParticleRenderer{
 		}
 	}
 
-	public void addAMParticle(AMParticle particle){
+	public synchronized void addAMParticle(AMParticle particle){
 		if (particle.isRadiant())
 			deferredRadiants.add(particle);
 		else if (particle.isBlockTexture())
@@ -61,7 +60,7 @@ public class ParticleRenderer{
 			deferredParticles.add(particle);
 	}
 
-	public void addArcEffect(AMLineArc arc){
+	public synchronized void addArcEffect(AMLineArc arc){
 		deferredArcs.add(arc);
 	}
 
@@ -71,7 +70,9 @@ public class ParticleRenderer{
 	}
 
 	@SubscribeEvent
-	public void onWorldUnload(WorldEvent.Unload event){
+	public synchronized void onWorldUnload(WorldEvent.Unload event){
+		// The integrated server also posts unload events, on its own thread.
+		if (event.world == null || !event.world.isRemote) return;
 		particles.clear();
 		radiants.clear();
 		arcs.clear();
@@ -89,68 +90,57 @@ public class ParticleRenderer{
 		}
 	}
 
+	private static <T> void drain(ArrayList<T> pending, ArrayList<T> active){
+		if (pending.isEmpty()) return;
+		active.addAll(pending);
+		pending.clear();
+	}
+
+	// Only the client touches the active lists. Never hold the queue lock during callbacks.
+	private synchronized void drainPending(){
+		drain(deferredParticles, particles);
+		drain(deferredRadiants, radiants);
+		drain(deferredArcs, arcs);
+		drain(deferredBlocks, blocks);
+	}
+
+	static void tickParticles(ArrayList<? extends EntityFX> active){
+		if (active.isEmpty()) return;
+		// ArrayList compacts survivors in order instead of shifting the tail for each death.
+		active.removeIf(particle -> {
+			particle.onUpdate();
+			return particle.isDead;
+		});
+	}
+
 	private void updateParticles(){
-		Minecraft.getMinecraft().mcProfiler.startSection(name + "-update");
-
-		particles.addAll(deferredParticles);
-		deferredParticles.clear();
-
-		radiants.addAll(deferredRadiants);
-		deferredRadiants.clear();
-
-		arcs.addAll(deferredArcs);
-		deferredArcs.clear();
-
-		blocks.addAll(deferredBlocks);
-		deferredBlocks.clear();
-
-		for (Iterator<EntityFX> it = particles.iterator(); it.hasNext(); ){
-			EntityFX particle = it.next();
-
-			particle.onUpdate();
-
-			if (particle.isDead){
-				it.remove();
-			}
+		Minecraft mc = Minecraft.getMinecraft();
+		mc.mcProfiler.startSection(name + "-update");
+		try{
+			drainPending();
+			tickParticles(particles);
+			tickParticles(radiants);
+			tickParticles(arcs);
+			tickParticles(blocks);
+		}finally{
+			mc.mcProfiler.endSection();
 		}
-
-		for (Iterator<EntityFX> it = radiants.iterator(); it.hasNext(); ){
-			EntityFX particle = it.next();
-
-			particle.onUpdate();
-
-			if (particle.isDead){
-				it.remove();
-			}
-		}
-
-		for (Iterator<AMLineArc> it = arcs.iterator(); it.hasNext(); ){
-			AMLineArc particle = it.next();
-
-			particle.onUpdate();
-
-			if (particle.isDead){
-				it.remove();
-			}
-		}
-
-		for (Iterator<EntityFX> it = blocks.iterator(); it.hasNext(); ){
-			EntityFX particle = it.next();
-
-			particle.onUpdate();
-
-			if (particle.isDead){
-				it.remove();
-			}
-		}
-
-		Minecraft.getMinecraft().mcProfiler.endSection();
 	}
 
 	private void render(float partialTicks){
-		Minecraft.getMinecraft().mcProfiler.startSection(name + "-render");
+		Minecraft mc = Minecraft.getMinecraft();
+		EntityLivingBase player = mc.renderViewEntity;
+		if (mc.theWorld == null || player == null || mc.thePlayer == null) return;
+		if (particles.isEmpty() && blocks.isEmpty() && radiants.isEmpty() && arcs.isEmpty()) return;
+		mc.mcProfiler.startSection(name + "-render");
+		try{
+			renderParticles(player, partialTicks);
+		}finally{
+			mc.mcProfiler.endSection();
+		}
+	}
 
-		EntityLivingBase player = Minecraft.getMinecraft().renderViewEntity;
+	private void renderParticles(EntityLivingBase player, float partialTicks){
 		EntityFX.interpPosX = player.lastTickPosX + (player.posX - player.lastTickPosX) * partialTicks;
 		EntityFX.interpPosY = player.lastTickPosY + (player.posY - player.lastTickPosY) * partialTicks;
 		EntityFX.interpPosZ = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partialTicks;
@@ -178,11 +168,6 @@ public class ParticleRenderer{
 		// Arc Particles
 		//============================================================================================
 		renderArcs(partialTicks);
-		//============================================================================================
-		// End
-		//============================================================================================
-
-		Minecraft.getMinecraft().mcProfiler.endSection();
 	}
 
 	private void renderStandardParticles(float partialTicks){
