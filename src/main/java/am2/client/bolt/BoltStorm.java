@@ -13,11 +13,13 @@ import java.util.Random;
  * gathers one for a moment.
  */
 final class BoltStorm {
+	private static int stacked;
+
 	private BoltStorm(){}
 
 	/** How high over a place the cloud hangs, lower under a ceiling. 0 when there is no room for one. */
 	static double height(World world, double x, double y, double z, double reach){
-		double want = Math.min(18.0D, 11.0D + 0.35D * reach), free = BoltEffect.ceiling(world, x, y, z, (int)want + 4) - y - 2.0D;
+		double want = Math.min(46.0D, 34.0D + 0.6D * reach), free = BoltEffect.ceiling(world, x, y, z, (int)want + 4) - y - 2.0D;
 		double high = Math.min(want, free);
 		return high < 5.0D ? 0.0D : high;
 	}
@@ -28,7 +30,12 @@ final class BoltStorm {
 
 	private static double base(World world, EntitySpellEffect e){
 		double high = height(world, e.posX, e.posY + 0.3D, e.posZ, reach(e));
-		return high == 0 ? Double.NaN : e.posY + high;
+		return high == 0 ? Double.NaN : e.posY + high + layer(e, high);
+	}
+
+	/** Storms over one another hang at different heights, so that each is seen. */
+	private static double layer(EntitySpellEffect e, double high){
+		return high < 34.0D ? 0.0D : 4.5D * (e.getEntityId() % 5);
 	}
 
 	/** The cloud that hangs over a place, or not a number. */
@@ -80,12 +87,16 @@ final class BoltStorm {
 		for (double[] p : points) r = Math.max(r, Math.sqrt((p[0] - x) * (p[0] - x) + (p[2] - z) * (p[2] - z)));
 		double high = height(world, x, main[1] + 0.3D, z, r);
 		if (high == 0) return Double.NaN;
-		BoltClient.add(new Cloud(x, main[1] + high, z, main[1], r, lasts + 0.9D, random.nextInt(1 << 20)), 0, tint);
-		int small = Math.min(26, (int)(3 * tier + r * 0.7D));
+		if (high >= 34.0D) high += 4.5D * (stacked++ % 5);
+		// it stays for a while, so that casts in a row pile up
+		lasts += 2.5D;
+		double side = high >= 34.0D ? 0.35D * r : 0.0D;
+		BoltClient.add(new Cloud(x + (random.nextDouble() * 2 - 1) * side, main[1] + high, z + (random.nextDouble() * 2 - 1) * side, main[1], r, lasts, random.nextInt(1 << 20)), 0, tint);
+		int small = Math.min(48, (int)(6 * tier + r * 1.2D));
 		if (am2.AMCore.config.LowGFX()) small /= 3;
 		for (int i = 0; i < small; i++){
 			double a = random.nextDouble() * Math.PI * 2, d = r * Math.sqrt(random.nextDouble());
-			drop(world, x + Math.cos(a) * d, main[1], z + Math.sin(a) * d, main[1] + high, 0.1D + (lasts + 0.3D) * i / small, tint, 0, random);
+			drop(world, x + Math.cos(a) * d, main[1], z + Math.sin(a) * d, main[1] + high, 0.1D + (lasts - 0.2D) * i / small, tint, 0, random);
 		}
 		return main[1] + high + 0.7D;
 	}
@@ -121,7 +132,7 @@ final class BoltStorm {
 		double high = height(world, e.posX, e.posY + 0.3D, e.posZ, reach(e)), r = reach(e), yaw = Math.toRadians(e.rotationYaw), dx = Math.cos(yaw), dz = Math.sin(yaw);
 		// it charges until it strikes
 		double charge = e.isZone() ? (e.ticksExisted % 30) / 30.0D : 0.6D;
-		if (high > 0) cloud(f, world, e.getEntityId(), x, y + high, z, y, r, e.isZone() ? r : e.isWave() ? 2.4D : 1.5D, dx, dz, shown, charge, tint);
+		if (high > 0) cloud(f, world, e.getEntityId(), x, y + high + layer(e, high), z, y, r, e.isZone() ? r : e.isWave() ? 2.4D : 1.5D, dx, dz, shown, charge, tint);
 		if (!e.isWall()) return;
 		// where it stands, so that one knows not to cross it: a thin quiet line. A Zone has its own circle
 		int parts = (int)Math.max(2, Math.min(32, r * 2));
@@ -139,8 +150,8 @@ final class BoltStorm {
 	private static void cloud(BoltFrame f, World world, long seed, double x, double y, double z, double floor, double a, double b, double dx, double dz, double shown, double charge, float[] tint){
 		if (shown <= 0.01D) return;
 		double sun = world instanceof WorldClient ? 0.30D + 0.70D * world.getSunBrightness(1.0F) : 1.0D;
-		double wide = a + 1.2D, deep = b + 1.2D, area = Math.PI * wide * deep;
-		int n = (int)Math.max(12, Math.min(f.low ? 20 : 54, area / 3.2D));
+		double wide = 1.5D * a + 4.0D, deep = 1.5D * b + 4.0D, area = Math.PI * wide * deep;
+		int n = (int)Math.max(12, Math.min(f.low || f.overcast() ? 20 : 54, area / 5.0D));
 		double size = Math.max(1.5D, 1.25D * Math.sqrt(area / n));
 		Random random = new Random(seed * 7919L + 17);
 		for (int i = 0; i < n; i++){

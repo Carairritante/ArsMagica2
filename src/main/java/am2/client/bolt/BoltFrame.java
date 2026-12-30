@@ -15,6 +15,8 @@ final class BoltFrame {
 	private static final int LINE = 8, LIGHT = 9, FAN = 14;
 	/** Points in one frame after which the rest is drawn coarser. */
 	private static final int CROWD = 2600;
+	/** Points after which spells that pile up lose their small branches, and then all but their widest bolts. */
+	private static final int PILE = 5000, FULL = 11000;
 	private static final double[] COS = new double[FAN + 1], SIN = new double[FAN + 1];
 
 	static {
@@ -76,6 +78,8 @@ final class BoltFrame {
 	void line(double[] p, int count, double ox, double oy, double oz, double head, double half, double halfEnd, double alpha, double alphaEnd, double core, double edge, float[] tint){
 		half *= bold;
 		halfEnd *= bold;
+		boolean pile = bold > 1 && pointCount > (low ? PILE / 3 : PILE);
+		if (pile && Math.max(half, halfEnd) < (pointCount > (low ? FULL / 3 : FULL) ? 0.17D : 0.07D)) return;
 		if (count < 2 || head <= 0 || alpha <= 0.02D && alphaEnd <= 0.02D) return;
 		double reach = Math.min(1.0D, head) * (count - 1);
 		int whole = (int)Math.floor(reach + 1.0E-6D);
@@ -86,9 +90,9 @@ final class BoltFrame {
 		int m = count / 2 * 3, z0 = (count - 1) * 3;
 		double away = Math.max(0.5D, Math.sqrt(square(p[m] + ox - camX - eyeX) + square(p[m + 1] + oy - camY - eyeY) + square(p[m + 2] + oz - camZ - eyeZ)));
 		double length = Math.sqrt(square(p[z0] - p[0]) + square(p[z0 + 1] - p[1]) + square(p[z0 + 2] - p[2]));
-		boolean crowded = pointCount > (low ? CROWD / 3 : bold > 1 ? CROWD * 2 / 3 : CROWD);
+		boolean crowded = pointCount > (low ? CROWD / 3 : bold > 1 ? CROWD / 2 : CROWD);
 		boolean fine = Math.max(half, halfEnd) / away < 0.0032D, thin = crowded || fine;
-		int step = pieces(count - 1, length / away, !crowded ? 0.011D : fine ? 0.032D : 0.016D);
+		int step = pieces(count - 1, length / away, !crowded ? 0.011D : fine || pile ? 0.032D : 0.016D);
 		int n = whole / step + 1 + (whole % step != 0 || part > 0 ? 1 : 0);
 		if ((pointCount + n) * 6 > points.length) points = Arrays.copyOf(points, Math.max(points.length * 2, (pointCount + n) * 6));
 		if ((lineCount + 1) * LINE > lines.length){
@@ -174,6 +178,11 @@ final class BoltFrame {
 		lights[l + 6] = tint[shade * 3 + 2];
 		lights[l + 7] = (float)Math.min(1.0D, alpha);
 		lights[l + 8] = flat ? 1 : 0;
+	}
+
+	/** Whether there is so much cloud already that the next can be made of fewer pieces. */
+	boolean overcast(){
+		return puffCount > 260;
 	}
 
 	/** A piece of dark cloud, or its shadow when flat. It hides what is behind it. */

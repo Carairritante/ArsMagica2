@@ -32,7 +32,8 @@ import java.util.Random;
  * Everything is lines and lights made here: no image is used.
  */
 public final class BoltClient {
-	private static final int MAX_EFFECTS = 160;
+	/** Enough for many casts at once, which pile up. */
+	private static final int MAX_EFFECTS = 1500;
 	private static final double FAR = 128.0D;
 
 	private static final List<BoltEffect> EFFECTS = new ArrayList<BoltEffect>();
@@ -119,7 +120,8 @@ public final class BoltClient {
 		effect.born = now() + delay;
 		effect.tint = tint;
 		if (spell) effect.bold = effect instanceof BoltEffect.Ground || effect instanceof BoltEffect.Body ? BOLD_LOW : BOLD;
-		if (EFFECTS.size() < MAX_EFFECTS) EFFECTS.add(effect);
+		if (EFFECTS.size() >= MAX_EFFECTS) EFFECTS.remove(0);
+		EFFECTS.add(effect);
 		return effect;
 	}
 
@@ -262,15 +264,16 @@ public final class BoltClient {
 	/** roof is the height of the storm it falls from, or not a number when it falls from the sky itself. */
 	static void fall(World world, double[] to, double roof, double half, int levels, int forks, int depth, double delay, float[] tint, double loud, double pitch, boolean flash){
 		boolean storm = roof > to[1] + 3.5D;
-		double top = storm ? roof : BoltEffect.ceiling(world, to[0], to[1], to[2], 46), high = top - to[1];
+		int sky = spell ? 72 : 46;
+		double top = storm ? roof : BoltEffect.ceiling(world, to[0], to[1], to[2], sky), high = top - to[1];
 		if (high < 3.5D){
 			// no room to fall: it bursts where it is
 			add(new BoltEffect.Burst(new double[]{to[0], to[1] + 0.8D, to[2]}, 2.5D, 7, BoltShapes.LEADER, RANDOM), delay, tint);
 			thunder(world, to, loud, pitch, false);
 			return;
 		}
-		boolean open = storm || high > 44;
-		double lean = storm ? Math.min(3.0D, high * 0.22D) : open ? 9.0D : Math.min(2.0D, high * 0.15D);
+		boolean open = storm || high > sky - 2;
+		double lean = storm ? Math.min(6.0D, high * 0.22D) : open ? 9.0D : Math.min(2.0D, high * 0.15D);
 		double[] from = {to[0] + (RANDOM.nextDouble() * 2 - 1) * lean, top, to[2] + (RANDOM.nextDouble() * 2 - 1) * lean};
 		stroke(from, to, half, levels, 0.19D, forks, depth, open, delay, tint, loud, pitch, flash && open);
 	}
@@ -728,11 +731,15 @@ public final class BoltClient {
 		double x = between(view.lastTickPosX, view.posX), y = between(view.lastTickPosY, view.posY), z = between(view.lastTickPosZ, view.posZ), now = now();
 		FRAME.begin(x, y, z, now, AMCore.config.LowGFX());
 		boolean photo = PortalPhoto.capturing();
-		for (Iterator<BoltEffect> it = EFFECTS.iterator(); it.hasNext(); ){
+		if (!photo) for (Iterator<BoltEffect> it = EFFECTS.iterator(); it.hasNext(); ){
 			BoltEffect e = it.next();
+			if (now - e.born >= e.life()) it.remove();
+		}
+		// the newest first, since what comes late loses detail when there is too much
+		for (int i = EFFECTS.size() - 1; i >= 0; i--){
+			BoltEffect e = EFFECTS.get(i);
 			double age = now - e.born;
-			if (age >= e.life() && !photo) it.remove();
-			else if (age >= 0){
+			if (age >= 0){
 				FRAME.bold = e.bold;
 				e.draw(FRAME, age);
 			}
