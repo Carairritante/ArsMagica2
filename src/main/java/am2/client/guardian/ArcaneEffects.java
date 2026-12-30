@@ -42,6 +42,7 @@ public final class ArcaneEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("entity.arsmagica2.BossArcaneGuardian.name"), StatCollector.translateToLocal("am2.guardian.arcane.title"), tint);
 			break;
 		case ArcaneShow.ENRAGE:
+			silence(x, z, 48, true);
 			EarthEffects.add(new EarthScenes.Gathering(id, x, y, z, ArcaneRules.ENRAGE_BURST / 20.0D, ArcaneBody.MAGENTA));
 			break;
 		case ArcaneShow.ENRAGED:
@@ -50,6 +51,7 @@ public final class ArcaneEffects {
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.arcane.enraged"), StatCollector.translateToLocal("am2.guardian.arcane.enraged.title"), ArcaneBody.MAGENTA);
 			break;
 		case ArcaneShow.DEATH:
+			silence(x, z, 48, true);
 			EarthEffects.add(new ArcaneScenes.Death(x, EarthShow.ground(world, x, y, z, 2, 5), z));
 			GuardianScreen.hit(x, y + 2.5D, z, 0.9D * near, GuardianDraw.WHITE);
 			break;
@@ -84,6 +86,7 @@ public final class ArcaneEffects {
 			break;
 		}
 		case ArcaneShow.VEIL:
+			if (boss != null && v.length > 6 && v[6] >= 0) boss.comesOut(v[3], v[4], v[5], (int)v[6]);
 			EarthEffects.add(new ArcaneScenes.Veil(new double[]{x, y, z}, new double[]{v[3], v[4], v[5]}, tint));
 			break;
 		case ArcaneShow.MIRROR_POP:
@@ -101,6 +104,7 @@ public final class ArcaneEffects {
 			break;
 		case ArcaneShow.DOMAIN_BREAK:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof ArcaneScenes.Domain && Math.abs(s.x - x) + Math.abs(s.z - z) < 2) ((ArcaneScenes.Domain)s).shatter();
+			silence(x, z, 24, false);
 			break;
 		case ArcaneShow.STRIKE:
 			EarthEffects.add(new ArcaneScenes.Strike(x, y, z, v[3], v[4] / 20.0D, tint));
@@ -142,6 +146,16 @@ public final class ArcaneEffects {
 			break;
 		default:
 			break;
+		}
+	}
+
+	/** The server forgot the blows that were on their way: what warned of them goes out without falling. */
+	private static void silence(double x, double z, double reach, boolean all){
+		for (EarthScenes.Scene s : EarthEffects.showing()){
+			if (Math.hypot(s.x - x, s.z - z) > reach) continue;
+			if (s instanceof ArcaneScenes.Strike) ((ArcaneScenes.Strike)s).out();
+			if (all && s instanceof ArcaneScenes.Cut) ((ArcaneScenes.Cut)s).out();
+			if (all && s instanceof ArcaneScenes.Lance) s.life = Math.min(s.life, s.age());
 		}
 	}
 

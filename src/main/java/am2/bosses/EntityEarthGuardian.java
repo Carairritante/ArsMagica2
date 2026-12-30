@@ -259,11 +259,13 @@ public class EntityEarthGuardian extends AM2Boss implements IArenaBoss{
 		}
 		if (open > 0 && --open == 0){
 			harden();
-			worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.gather", 2.0F, 1.7F);
+			worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.mend", 3.0F, 1.0F);
 		}
 		int level = memory.level();
 		memory.tick();
 		if (memory.level() != level) showLearnt();
+		// it has no feet: it drags its stones over the ground
+		if (currentAction == BossActions.IDLE && ticksExisted % 13 == 0 && Math.hypot(posX - prevPosX, posZ - prevPosZ) > 0.03D) worldObj.playSoundAtEntity(this, "arsmagica2:guardian.earth.step", 1.0F, 0.9F + 0.2F * rand.nextFloat());
 		arena.tick();
 		getMoves().tick();
 	}

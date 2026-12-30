@@ -1,5 +1,25 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
+
+- **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
+- **Véu e Três Reflexos**: ele some e reaparece na hora, sem deslizar pelo chão até o lugar novo.
+- **Aparição**: ele nasce de frente para o jogador mais próximo, e não de costas.
+- **Avisos falsos**: quando a Biblioteca quebra, a segunda fase começa ou ele morre, os golpes que o servidor já cancelou somem da tela.
+- **Juízo Arcano**: o raio era um bloco branco liso. Agora tem brilho que se desfaz nas bordas, pulsa, ilumina o chão e deixa um rastro de luz onde bate.
+- **Corte de Selos**: a lâmina corre pela linha em vez de só aparecer e sumir. Contramágica, lanças, colunas de luz e morte também ganharam luz mais suave, e as letras da Biblioteca não passam mais na cara de quem olha.
+- **Sons no tempo certo**: a carga do raio, da Biblioteca e da segunda fase termina junto com o golpe (sobrava até 1 segundo). Véu e Contramágica soam na hora. O som do raio e o da Contramágica param quando são quebrados. A Biblioteca ganhou um som próprio enquanto dura.
+- Testado em jogo, no cliente pequeno: todos os golpes, o dano deles e uma luta inteira.
+- Não testado: servidor dedicado, segundo jogador, Angelica, modpack inteiro, e ninguém ouviu os sons, só foram medidos.
+## CR-47 — 29/12/2026 (Guardião da Terra: revisão de efeitos, sons e ataques)
+
+- **Mira consertada**: a rocha arremessada e os monólitos deviam cair na frente de quem corre, mas caíam sempre onde o jogador estava. Agora antecipam a corrida.
+- **Na fúria, a esmagada solta uma segunda onda de pedra** pouco depois da primeira (pequeno reforço; pule de novo). Vida, dano dos outros golpes e orbes não mudam.
+- **Avisos mais claros**: círculo no chão antes da esmagada e faixa com setas antes da fissura, cujos espinhos ficaram mais baixos e somem mais cedo.
+- **Efeitos novos**: arco e impacto em cada soco, pedras que se juntam no punho durante o salto, magma no Juízo da Montanha, chamas na fúria, faíscas quando o corpo se monta, poeira ao andar e gelo que prende os punhos quando Dano de Gelo interrompe um golpe.
+- **Nove sons novos** para carregar golpe, soco, espinhos, passos, fúria, erupção, erguer pedras, Juízo da Montanha e volta da armadura, no tempo de cada golpe. Usam só gravações já creditadas.
+- Testado: compilação, JUnit, verificadores do JAR, cada golpe e resposta medidos no jogo e uma luta inteira com jogador automático (terreno igual no fim). Não testado: som ouvido por uma pessoa, servidor dedicado, segundo jogador, partículas reduzidas, Angelica e o modpack.
+
 ## CR-47 — 29/12/2026 (Dríade nova: visual e comportamento)
 
 - **Dríade** ganhou modelo e textura próprios, no lugar do boneco padrão: galhos que brotam, coroa de folhas, flor, trança, ombreiras e saia de folhas, bolsa e botas.
