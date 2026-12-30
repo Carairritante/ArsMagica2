@@ -21,12 +21,15 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * How a Lightning Strike came to where it hit, so that it can look like it: the clients are told with the strike. It
- * changes nothing of what the strike does.
+ * How lightning came to where it hit, so that it can look like it: the clients are told with the hit. Lightning Strike
+ * always falls from the sky and the shape only says where; Lightning Damage is lightning in the form of the shape. It
+ * changes nothing of what either does.
  */
 public final class StrikeForm {
 	/** SKY is for any shape not known here, such as those of addons. */
 	public static final byte SKY = 0, PROJECTILE = 1, BEAM = 2, TOUCH = 3, SELF = 4, AOE = 5, ZONE = 6, WALL = 7, WAVE = 8, CHAIN = 9, RUNE = 10;
+	/** Added to the form when it is Lightning Damage. */
+	public static final byte ARC = 32;
 	/** Most points of a strike that are told to the clients. */
 	public static final int POINTS = 14;
 
@@ -59,19 +62,28 @@ public final class StrikeForm {
 		return SKY;
 	}
 
-	/** Whether any stage of the spell calls lightning: what carries such a spell looks like lightning on its way. */
+	/** Whether any stage of the spell calls lightning from the sky: what holds such a spell is a storm. */
 	public static boolean carriedBy(ItemStack stack){
+		return carries(stack, LightningStrike.class);
+	}
+
+	/** Whether any stage of the spell is Lightning Damage: what carries such a spell is lightning itself. */
+	public static boolean arcs(ItemStack stack){
+		return carries(stack, LightningDamage.class);
+	}
+
+	private static boolean carries(ItemStack stack, Class component){
 		if (stack == null || !stack.hasTagCompound()) return false;
 		int stages = Math.min(64, SpellUtils.instance.numStages(stack));
 		for (int i = 0; i < stages; i++){
-			if (SpellUtils.instance.componentIsPresent(stack, LightningStrike.class, i)) return true;
+			if (SpellUtils.instance.componentIsPresent(stack, component, i)) return true;
 		}
 		return false;
 	}
 
 	/** Which of its points a strike is told with: in their order for a Chain, else spread over the area. */
 	public static int[] choose(byte form, List<double[]> points){
-		if (form != CHAIN) return spread(points.toArray(new double[0][]), POINTS);
+		if ((form & ~ARC) != CHAIN) return spread(points.toArray(new double[0][]), POINTS);
 		int[] out = new int[Math.min(POINTS, points.size())];
 		for (int i = 0; i < out.length; i++) out[i] = i;
 		return out;

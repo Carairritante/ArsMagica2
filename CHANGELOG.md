@@ -1,5 +1,12 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 30/12/2026 (Lightning Strike cai do céu; o raio por forma passa para o Lightning Damage)
+
+- **Lightning Strike** agora é sempre raio caindo do céu, e a forma só diz onde e como ele cai: onde o projétil (que voa como um raio com galhos) ou o beam acerta, em cada alvo da corrente, em cima da runa. A Zona, a Parede e a Onda têm uma nuvem de tempestade em cima, de onde os raios continuam caindo, e uma Área grande junta a sua por um instante. Quanto maior o raio da magia, como com vários Lunar, maior a tempestade. A nuvem fica bem no alto (uns 35 a 45 blocos) e lançamentos seguidos empilham: cada um tem a sua, em alturas diferentes, com todos os raios. Debaixo de teto baixo não há nuvem e os raios saem do teto. Os raios finos entre as descargas são só visuais.
+- **Lightning Damage** ficou com o visual de raio em cada forma, que era do Lightning Strike: projétil que é um raio, beam contínuo saindo da mão, corrente que pula de alvo em alvo, chão eletrificado na Zona, rede na Parede, cortina na Onda. Numa Área, os raios saem do meio para cada alvo.
+- Os raios das duas magias são grossos e claros, e os de uma Área ou Zona crescem com o tamanho dela. Os raios dos Guardiões não mudam.
+- Dano, custo e limites das duas magias não mudam. Tudo é desenhado pelo código, sem textura nova. O servidor e os jogadores precisam do mesmo JAR.
+
 ## CR-47 — 29/12/2026 (Guardião do Fogo revisado)
 
 - **Golpes que crescem com as fases**: o último golpe das Garras solta um corte de fogo na primeira fase, três em leque na segunda e cinco na terceira. A saída do Mergulho espalha um anel de fogo que se pula (dois na terceira fase, 9 de dano). O Sopro deixa o chão queimando por três segundos a partir da segunda fase.
