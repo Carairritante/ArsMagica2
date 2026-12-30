@@ -12,7 +12,7 @@ import java.util.Arrays;
  * batches with no texture: the dark edge that keeps a bolt readable against a bright sky, the light, and the white core.
  */
 final class BoltFrame {
-	private static final int LINE = 7, LIGHT = 9, FAN = 14;
+	private static final int LINE = 8, LIGHT = 9, FAN = 14;
 	/** Points in one frame after which the rest is drawn coarser. */
 	private static final int CROWD = 2600;
 	private static final double[] COS = new double[FAN + 1], SIN = new double[FAN + 1];
@@ -26,7 +26,7 @@ final class BoltFrame {
 
 	/** For each point of each line: where it is from the camera, and the way sideways as long as half its width. */
 	private float[] points = new float[6 * 4096];
-	/** For each line: first point, how many, alpha at each end, how much core, how much edge, and 1 when only its body and core are drawn. */
+	/** For each line: first point, how many, alpha at each end, how much core, how much edge, 1 when only its body and core are drawn, and how bold it is. */
 	private float[] lines = new float[LINE * 256];
 	/** Round lights: x, y, z, radius, r, g, b, alpha, and 1 when it lies on the ground. */
 	private float[] lights = new float[LIGHT * 128];
@@ -38,6 +38,8 @@ final class BoltFrame {
 	double camX, camY, camZ, time;
 	private double eyeX, eyeY, eyeZ;
 	boolean low;
+	/** How many times thicker than its measures what is added now is drawn. Over 1 it is brighter too. */
+	double bold = 1.0D;
 
 	void begin(double x, double y, double z, double time, boolean low){
 		camX = x;
@@ -72,6 +74,8 @@ final class BoltFrame {
 	 * bright part. core and edge scale the white middle and the dark outline.
 	 */
 	void line(double[] p, int count, double ox, double oy, double oz, double head, double half, double halfEnd, double alpha, double alphaEnd, double core, double edge, float[] tint){
+		half *= bold;
+		halfEnd *= bold;
 		if (count < 2 || head <= 0 || alpha <= 0.02D && alphaEnd <= 0.02D) return;
 		double reach = Math.min(1.0D, head) * (count - 1);
 		int whole = (int)Math.floor(reach + 1.0E-6D);
@@ -82,7 +86,7 @@ final class BoltFrame {
 		int m = count / 2 * 3, z0 = (count - 1) * 3;
 		double away = Math.max(0.5D, Math.sqrt(square(p[m] + ox - camX - eyeX) + square(p[m + 1] + oy - camY - eyeY) + square(p[m + 2] + oz - camZ - eyeZ)));
 		double length = Math.sqrt(square(p[z0] - p[0]) + square(p[z0 + 1] - p[1]) + square(p[z0 + 2] - p[2]));
-		boolean crowded = pointCount > (low ? CROWD / 3 : CROWD);
+		boolean crowded = pointCount > (low ? CROWD / 3 : bold > 1 ? CROWD * 2 / 3 : CROWD);
 		boolean fine = Math.max(half, halfEnd) / away < 0.0032D, thin = crowded || fine;
 		int step = pieces(count - 1, length / away, !crowded ? 0.011D : fine ? 0.032D : 0.016D);
 		int n = whole / step + 1 + (whole % step != 0 || part > 0 ? 1 : 0);
@@ -117,7 +121,7 @@ final class BoltFrame {
 			double sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx, s = Math.sqrt(sx * sx + sy * sy + sz * sz);
 			double f = Math.min(reach, i * step) / (count - 1), wide = half + (halfEnd - half) * f;
 			// never thinner than about a pixel, or it would break up far away
-			wide = Math.max(wide, far * 0.0011D);
+			wide = Math.max(wide, far * 0.0011D * bold);
 			if (s < 1.0E-7D) s = 1.0E-7D;
 			points[at + 3] = (float)(sx / s * wide);
 			points[at + 4] = (float)(sy / s * wide);
@@ -131,6 +135,7 @@ final class BoltFrame {
 		lines[l + 4] = (float)core;
 		lines[l + 5] = (float)edge;
 		lines[l + 6] = thin ? 1 : 0;
+		lines[l + 7] = (float)bold;
 		tints[lineCount++] = tint;
 		pointCount += n;
 	}
@@ -163,7 +168,7 @@ final class BoltFrame {
 		lights[l] = (float)(x - camX);
 		lights[l + 1] = (float)(y - camY);
 		lights[l + 2] = (float)(z - camZ);
-		lights[l + 3] = (float)radius;
+		lights[l + 3] = (float)(radius * (0.65D + 0.35D * bold));
 		lights[l + 4] = tint[shade * 3];
 		lights[l + 5] = tint[shade * 3 + 1];
 		lights[l + 6] = tint[shade * 3 + 2];
@@ -233,18 +238,22 @@ final class BoltFrame {
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 			t.startDrawingQuads();
 			for (int i = 0; i < lightCount; i++) round(t, lights, i, 0.36F, 0.30F);
-			if (!low) for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 6, 8.0F, 0.26F);
-			for (int i = 0; i < lineCount; i++) ribbon(t, i, 3, 2.1F, 0.95F);
+			if (!low) for (int i = 0; i < lineCount; i++) if (lines[i * LINE + 6] == 0) ribbon(t, i, 6, 8.0F - 1.5F * strong(i), 0.26F + 0.16F * strong(i));
+			for (int i = 0; i < lineCount; i++) ribbon(t, i, 3, 2.1F, 0.95F + 0.4F * strong(i));
 			t.draw();
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 			t.startDrawingQuads();
-			for (int i = 0; i < lineCount; i++) ribbon(t, i, 0, 1.15F, 1.6F * lines[i * LINE + 4]);
+			for (int i = 0; i < lineCount; i++) ribbon(t, i, 0, 1.15F + 0.30F * strong(i), 1.6F * lines[i * LINE + 4]);
 			t.draw();
 		} finally {
 			GL11.glPopAttrib();
 			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightX, lightY);
 			GL11.glColor4f(1, 1, 1, 1);
 		}
+	}
+
+	private float strong(int line){
+		return Math.max(0.0F, Math.min(1.0F, lines[line * LINE + 7] - 1.0F));
 	}
 
 	/** One layer of a line: full along its middle and nothing at both sides. */

@@ -26,7 +26,8 @@ import java.util.Random;
 
 /**
  * The lightning of two components. Lightning Strike always falls from the sky: the shape says where and how the bolts
- * come down, and what holds such a spell (zone, wall, wave) is a storm, drawn by BoltStorm. Lightning Damage is
+ * come down, and what holds such a spell (zone, wall, wave) is a storm, drawn by BoltStorm. Only its projectile is
+ * lightning on the way, before the bolt falls where it ends. Lightning Damage is
  * lightning in the form of the shape: the projectile, the beam, the zone, the wall and the wave are made of it.
  * Everything is lines and lights made here: no image is used.
  */
@@ -43,6 +44,10 @@ public final class BoltClient {
 	private static final Random RANDOM = new Random();
 	private static World world;
 	private static float partial;
+	/** How much bolder the lightning of the spells is than that of the other effects that ask for some, and what lies on the ground or on a creature. */
+	private static final double BOLD = 2.4D, BOLD_LOW = 1.6D;
+	/** Whether what is added now belongs to a spell. */
+	private static boolean spell;
 
 	private BoltClient(){}
 
@@ -52,6 +57,8 @@ public final class BoltClient {
 		final List<double[]> places = new ArrayList<double[]>();
 		float[] tint;
 		boolean arc;
+		/** Its thunder comes with the bolt from the sky. */
+		boolean sky;
 		double gone = -1.0D, burst = -1.0D;
 	}
 
@@ -83,7 +90,12 @@ public final class BoltClient {
 	public static boolean draws(EntitySpellProjectile entity){
 		if (AMCore.config.NoGFX()) return false;
 		Trail trail = TRAILS.get(entity.getEntityId());
-		return trail != null ? trail.arc : StrikeForm.arcs(entity.getEffectStack());
+		return trail != null ? trail.arc : lightning(entity.getEffectStack());
+	}
+
+	/** A projectile of either spell is lightning on its way. Where that of Lightning Strike ends, the bolt falls from the sky. */
+	private static boolean lightning(ItemStack stack){
+		return StrikeForm.arcs(stack) || StrikeForm.carriedBy(stack);
 	}
 
 	private static float[] tint(ItemStack stack){
@@ -106,6 +118,7 @@ public final class BoltClient {
 	static BoltEffect add(BoltEffect effect, double delay, float[] tint){
 		effect.born = now() + delay;
 		effect.tint = tint;
+		if (spell) effect.bold = effect instanceof BoltEffect.Ground || effect instanceof BoltEffect.Body ? BOLD_LOW : BOLD;
 		if (EFFECTS.size() < MAX_EFFECTS) EFFECTS.add(effect);
 		return effect;
 	}
@@ -125,6 +138,7 @@ public final class BoltClient {
 		}
 		if (stack != null && stack.stackSize < 1) stack.stackSize = 1;
 		float[] tint = tint(stack);
+		spell = true;
 		if (arc) arcs(world, (byte)(form & ~StrikeForm.ARC), main, points, world.getEntityByID(casterId), origin, loud, tint);
 		else sky(world, form, main, points, radius, tier, loud, pitch, tint);
 		for (Object o : world.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class, net.minecraft.util.AxisAlignedBB.getBoundingBox(x - radius - 1, y - radius - 6, z - radius - 1, x + radius + 1, y + radius + 16, z + radius + 1))){
@@ -136,6 +150,7 @@ public final class BoltClient {
 				}
 			}
 		}
+		spell = false;
 	}
 
 	/** Lightning Strike: down on each point, the main one first. Over an area they roll on after it, under a storm. */
@@ -156,7 +171,7 @@ public final class BoltClient {
 			double delay = i == 0 ? 0 : spread * (i - 0.4D + 0.8D * RANDOM.nextDouble()) / Math.max(1, bolts - 1);
 			boolean first = i == 0, great = first || i % 3 == 0;
 			// one that must be seen from afar, the others thinner
-			double half = first ? 0.105D + 0.022D * tier : 0.065D + 0.011D * tier;
+			double half = (first ? 0.125D + 0.022D * tier : 0.070D + 0.012D * tier) * (area && great ? 1.0D + Math.min(0.8D, 0.04D * radius) : 1.0D);
 			// over an area the great ones come from the sky itself, through the storm
 			bolt(world, to, held || !great ? roof : Double.NaN, half, first ? 14 : 6, first ? Math.max(3.0D, Math.min(6.0D, radius)) : 2.0D, first ? 0.7D + 0.2D * tier : 0.35D, delay, tint, first ? loud : great ? loud * 0.6D : 0, first ? pitch : pitch * (1.0D + 0.25D * RANDOM.nextDouble()), great);
 		}
@@ -403,6 +418,7 @@ public final class BoltClient {
 			TRAILS.clear();
 			return;
 		}
+		spell = true;
 		for (Object o : world.loadedEntityList){
 			if (o instanceof EntitySpellEffect){
 				EntitySpellEffect e = (EntitySpellEffect)o;
@@ -419,10 +435,11 @@ public final class BoltClient {
 			if (trail.gone < 0 && (trail.entity.isDead || world.getEntityByID(trail.entity.getEntityId()) != trail.entity)){
 				trail.gone = now;
 				// it may have met a wall, of which the server tells nothing
-				if (trail.arc) impact(world, trail, 1.0D, trail.tint);
+				if (trail.arc) impact(world, trail, trail.sky ? 0.0D : 1.0D, trail.tint);
 			}
 			if (trail.gone >= 0 && now - trail.gone > 0.4D) it.remove();
 		}
+		spell = false;
 		for (Iterator<Double> it = SURGES.values().iterator(); it.hasNext(); ) if (now - it.next() > 1.0D) it.remove();
 	}
 
@@ -433,7 +450,8 @@ public final class BoltClient {
 			if (stack == null) return;
 			trail = new Trail();
 			trail.entity = e;
-			trail.arc = StrikeForm.arcs(stack);
+			trail.arc = lightning(stack);
+			trail.sky = !StrikeForm.arcs(stack);
 			trail.tint = tint(stack);
 			TRAILS.put(e.getEntityId(), trail);
 			if (trail.arc) trail.places.add(new double[]{e.prevPosX, e.prevPosY + 0.1D, e.prevPosZ, now - 0.05D});
@@ -477,18 +495,21 @@ public final class BoltClient {
 			length += d;
 		}
 		float[] tint = trail.tint;
+		// thin where it leaves the eyes, or it covers the view
+		Entity eye = Minecraft.getMinecraft().renderViewEntity;
+		f.bold = 1.0D + (BOLD - 1.0D) * BoltShapes.clamp((eye.getDistance(x, y - eye.getEyeHeight(), z) - 1.0D) / 7.0D);
 		if (way.size() > 1){
 			for (int k = 0; k < (f.low ? 1 : 3); k++){
 				Random random = flicker(id * 5L + k, 22.0D - 4 * k);
 				double[] line = joined(way, k == 0 ? 0.22D : 0.55D, random);
 				f.line(line, 1.0D, k == 0 ? 0.10D : 0.035D, 0.012D, k == 0 ? 1.0D : 0.8D, 0.0D, tint);
 				// branches thrown back from the bolt
-				if (k == 0) for (int i = 0; i < 5; i++){
+				if (k == 0) for (int i = 0; i < 7; i++){
 					int at = random.nextInt(Math.max(1, line.length / 3 * 2 / 3)) * 3;
 					double[] back = way.get(Math.min(way.size() - 1, 1));
-					double dx = (back[0] - x), dy = (back[1] - y), dz = (back[2] - z), d = Math.max(0.1D, Math.sqrt(dx * dx + dy * dy + dz * dz)), reach = 0.7D + 1.5D * random.nextDouble();
+					double dx = (back[0] - x), dy = (back[1] - y), dz = (back[2] - z), d = Math.max(0.1D, Math.sqrt(dx * dx + dy * dy + dz * dz)), reach = 1.1D + 2.4D * random.nextDouble();
 					double[] arm = BoltShapes.crooked(line[at], line[at + 1], line[at + 2], line[at] + (dx / d + random.nextDouble() * 1.6D - 0.8D) * reach, line[at + 1] + (dy / d + random.nextDouble() * 1.6D - 0.8D) * reach, line[at + 2] + (dz / d + random.nextDouble() * 1.6D - 0.8D) * reach, 3, 0.25D, random);
-					f.line(arm, 1.0D, 0.035D, 0.006D, 0.85D, 0.1D, tint);
+					f.line(arm, 1.0D, 0.030D, 0.006D, 0.95D, 0.2D, tint);
 				}
 			}
 		}
@@ -711,12 +732,18 @@ public final class BoltClient {
 			BoltEffect e = it.next();
 			double age = now - e.born;
 			if (age >= e.life() && !photo) it.remove();
-			else if (age >= 0) e.draw(FRAME, age);
+			else if (age >= 0){
+				FRAME.bold = e.bold;
+				e.draw(FRAME, age);
+			}
 		}
+		FRAME.bold = BOLD;
 		for (Trail trail : TRAILS.values()) if (trail.arc && trail.entity.getDistanceSq(x, y, z) < FAR * FAR) projectile(FRAME, trail);
+		FRAME.bold = BOLD;
 		for (EntitySpellEffect e : HOLDERS) if (!e.isDead && e.getDistanceSq(x, y, z) < FAR * FAR) holder(FRAME, e);
 		for (double[] b : BEAMS) beam(FRAME, b);
 		BEAMS.clear();
+		FRAME.bold = 1.0D;
 		for (Arc a : ARCS) arc(FRAME, a);
 		ARCS.clear();
 		FRAME.draw();
