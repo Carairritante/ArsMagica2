@@ -128,4 +128,18 @@ public class ArcaneRulesTest {
 		for (double v : ArcaneRules.turn(a, new double[]{0, 0, -1}, 5)) assertFalse(Double.isNaN(v));
 		assertEquals(1, ArcaneRules.unit(0, 0, 0)[2], 0);
 	}
+
+	@Test
+	public void heLeadsWhoWalksAndNotWhoLeapsThroughTheAir(){
+		double[] s = {0, 0, 0, 0};
+		for (int i = 1; i <= 10; i++) s = ArcaneRules.seen(s, i * 0.28D, 0);
+		assertEquals(0.28D, s[2], 0.01D);
+		assertEquals(0.0D, s[3], 1.0E-9D);
+		// a teleport says nothing of where he goes next
+		s = ArcaneRules.seen(s, 40, 0);
+		assertEquals(0.0D, s[2], 1.0E-9D);
+		// and nobody is led as if he were faster than this
+		for (int i = 1; i <= 20; i++) s = ArcaneRules.seen(s, 40, i * 2.0D);
+		assertTrue(Math.hypot(s[2], s[3]) <= ArcaneRules.FASTEST + 1.0E-9D);
+	}
 }
