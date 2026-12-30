@@ -10,6 +10,26 @@
 - **Sons próprios** para o que usava o som de outro golpe: Asas, refletir, golpe engolido, a corrida invisível antes da Investida, o chão rachando antes das Garras, pilares caindo e batendo, casulo, Mãos fechando, abertura do Fim de Tudo e a subida antes de cada explosão. Os avisos terminam no instante em que o golpe acontece.
 - Nenhum dano mudou.
 
+
+## CR-47 — 29/12/2026 (Revisão do Guardião do Inverno)
+
+- **Mira**: os punhos, os Punhos do Titã e a Chuva de Estalactites agora miram para onde o jogador está correndo. Quem só corre em linha reta é pego; mudar de direção escapa. O dano não mudou.
+- **Sons próprios** para o que antes reaproveitava outros sons mais graves: as duas transformações, Era Glacial, Queda da Lua (formar, cair e quebrar), Punhos do Titã, Chuva de Estalactites, o golpe de braços e a corrente do punho. Quebrar a Lua ou o Zero Absoluto corta o som deles na hora, e a voz do Guardião não fala mais por cima dos golpes.
+- **Efeitos novos**: frio juntando nas mãos e rastro de luz antes dos golpes, círculo de aviso no golpe de braços, blocos de gelo e coluna de luz na terceira fase, portal no céu para cada punho gigante, sombra e onda de neve na queda da Lua. Amolecido, ele solta vapor e pinga.
+- Menos clarões seguidos: na Era Glacial e nos Punhos do Titã só alguns impactos piscam a tela.
+- Testado no cliente de teste (golpes, respostas mágicas, terreno voltando). Não testado: servidor dedicado, segundo jogador, pacote completo e os sons ouvidos por alguém.
+
+## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
+
+- **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
+- **Véu e Três Reflexos**: ele some e reaparece na hora, sem deslizar pelo chão até o lugar novo.
+- **Aparição**: ele nasce de frente para o jogador mais próximo, e não de costas.
+- **Avisos falsos**: quando a Biblioteca quebra, a segunda fase começa ou ele morre, os golpes que o servidor já cancelou somem da tela.
+- **Juízo Arcano**: o raio era um bloco branco liso. Agora tem brilho que se desfaz nas bordas, pulsa, ilumina o chão e deixa um rastro de luz onde bate.
+- **Corte de Selos**: a lâmina corre pela linha em vez de só aparecer e sumir. Contramágica, lanças, colunas de luz e morte também ganharam luz mais suave, e as letras da Biblioteca não passam mais na cara de quem olha.
+- **Sons no tempo certo**: a carga do raio, da Biblioteca e da segunda fase termina junto com o golpe (sobrava até 1 segundo). Véu e Contramágica soam na hora. O som do raio e o da Contramágica param quando são quebrados. A Biblioteca ganhou um som próprio enquanto dura.
+- Testado em jogo, no cliente pequeno: todos os golpes, o dano deles e uma luta inteira.
+- Não testado: servidor dedicado, segundo jogador, Angelica, modpack inteiro, e ninguém ouviu os sons, só foram medidos.
 ## CR-47 — 29/12/2026 (Guardião da Terra: revisão de efeitos, sons e ataques)
 
 - **Mira consertada**: a rocha arremessada e os monólitos deviam cair na frente de quem corre, mas caíam sempre onde o jogador estava. Agora antecipam a corrida.

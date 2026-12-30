@@ -6,6 +6,8 @@ import am2.bosses.earth.EarthShow;
 import am2.bosses.winter.WinterRules;
 import am2.bosses.winter.WinterShow;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
@@ -14,7 +16,24 @@ import java.util.Locale;
 
 /** What the Winter Guardian's moves do to the world around it, as the server tells them (WinterShow). EarthEffects shows them; here is only which picture goes with what. */
 final class WinterEffects {
+	/** The long sound of a move that magic can break, and whose it is: it is played here so that it can be cut off. */
+	private static PositionedSoundRecord gathering;
+	private static int gathers = -1;
+
 	private WinterEffects(){}
+
+	private static void gather(int id, String sound, float volume, double x, double y, double z){
+		hush(id);
+		gathering = new PositionedSoundRecord(new ResourceLocation("arsmagica2", "guardian.winter." + sound), volume, 1.0F, (float)x, (float)y, (float)z);
+		gathers = id;
+		Minecraft.getMinecraft().getSoundHandler().playSound(gathering);
+	}
+
+	private static void hush(int id){
+		if (gathering == null || gathers != id) return;
+		Minecraft.getMinecraft().getSoundHandler().stopSound(gathering);
+		gathering = null;
+	}
 
 	/** v as WinterShow.values makes it: x, y, z, what, and the rest. */
 	static void show(Minecraft mc, int id, int seed, double[] v){
@@ -55,7 +74,7 @@ final class WinterEffects {
 			}
 			WinterScenes.puff(x, y + 0.5D, z, (int)(14 + 60 * power), 4 + 8 * power, tint);
 			WinterScenes.chunks(world, x, y + 0.4D, z, (int)(6 + 20 * power), 4 + 5 * power, 0.10D + 0.12D * power);
-			GuardianScreen.hit(x, y, z, power * (0.25D + 0.75D * EarthEffects.felt(mc, x, y, z, 40)) * (near > 0 ? 1 : 0), tint);
+			GuardianScreen.hit(x, y, z, power * (0.25D + 0.75D * EarthEffects.felt(mc, x, y, z, 40)) * (near > 0 ? 1 : 0) * (m.length > 1 ? m[1] : 1), tint);
 			break;
 		}
 		case WinterShow.SPIKES:
@@ -73,14 +92,18 @@ final class WinterEffects {
 		case WinterShow.FIST_BACK:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (fist(s, id, (int)m[0])) ((WinterScenes.Fist)s).turn(new double[]{x, y, z}, (int)m[1]);
 			if (m[1] < 0) break;
+			// what drags someone over the ice is heard until it has them, or until they are free
+			gather(id, "chain", 3.0F, x, y, z);
 			EarthEffects.add(new EarthScenes.Shout(x, y, z, tint, 0.5D));
 			EarthEffects.add(new ArcaneScenes.Shards(x, y, z, 0.5D, 26, 6, 0.22D, 0.8D, WinterScenes.PALE));
 			GuardianScreen.hit(x, y, z, ((int)m[1] == mc.thePlayer.getEntityId() ? 1.0D : 0.6D) * near, tint);
 			break;
 		case WinterShow.FREED:
+			hush(id);
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (fist(s, id, (int)m[0])) ((WinterScenes.Fist)s).free();
 			break;
 		case WinterShow.FIST_HOME:
+			hush(id);
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (fist(s, id, (int)m[0])) ((WinterScenes.Fist)s).home();
 			break;
 		case WinterShow.CUT:
@@ -97,6 +120,7 @@ final class WinterEffects {
 			EarthEffects.add(new WinterScenes.Icicle(seed, x, y, z, m[1], 3.4D, 1.8D, tint));
 			break;
 		case WinterShow.ZERO:
+			gather(id, "zero", 6.0F, x, y + 2, z);
 			EarthEffects.add(new WinterScenes.Zero(id, x, EarthShow.ground(world, x, y, z, 2, 5), z, m[0], tint));
 			for (int i = 0; i < 4; i++){
 				double[] p = WinterRules.pillar(x, z, m[0], i);
@@ -106,6 +130,7 @@ final class WinterEffects {
 			}
 			break;
 		case WinterShow.ZERO_ENDS:
+			hush(id);
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Zero && ((WinterScenes.Zero)s).boss == id) ((WinterScenes.Zero)s).end(m[0] > 0);
 			EarthEffects.add(new EarthScenes.Shout(x, y + 3.5D, z, tint, m[0] > 0 ? 0.9D : 1.6D));
 			EarthEffects.add(new EarthScenes.Blow(x, y, z, m[0] > 0 ? 0.7D : 1.3D, tint));
@@ -144,6 +169,7 @@ final class WinterEffects {
 			break;
 		case WinterShow.TITAN:
 			out(world, seed, x, y, z, near, WinterScenes.AURORA, 1.5D);
+			EarthEffects.add(new WinterScenes.Throne(world, seed, x, y, z));
 			storm(boss);
 			if (near > 0) GuardianScreen.name(StatCollector.translateToLocal("am2.guardian.winter.titan"), StatCollector.translateToLocal("am2.guardian.winter.titan.title"), WinterScenes.AURORA);
 			break;
@@ -152,6 +178,7 @@ final class WinterEffects {
 			break;
 		case WinterShow.MOON:
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) s.life = -1;
+			gather(id, "moon", 6.0F, x, y + 8, z);
 			EarthEffects.add(new WinterScenes.Moon(id, seed, x, y, z));
 			break;
 		case WinterShow.MOON_AIMS:
@@ -159,6 +186,7 @@ final class WinterEffects {
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) ((WinterScenes.Moon)s).aim(x, y, z);
 			break;
 		case WinterShow.MOON_ENDS:
+			hush(id);
 			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Moon && ((WinterScenes.Moon)s).boss == id) ((WinterScenes.Moon)s).end(world, m[0] > 0);
 			if (m[0] > 0){
 				// where it would have fallen is safe now
@@ -167,12 +195,17 @@ final class WinterEffects {
 				break;
 			}
 			EarthEffects.add(new EarthScenes.Shout(x, y + 4, z, WinterScenes.AURORA, 2.2D));
+			EarthEffects.add(new WinterScenes.Frostfall(x, y, z, 22));
 			EarthEffects.add(new WinterScenes.LateCracks(seed, x, y, z, 14, 13, WinterScenes.AURORA, 7, 0.45D));
 			GuardianScreen.hit(x, y + 2, z, 1.4D * near, WinterScenes.PALE);
 			break;
 		case WinterShow.TITAN_FIST:
 			EarthEffects.add(new EarthScenes.Aim(x, y, z, m[0], m[1] / 20.0D));
 			EarthEffects.add(new WinterScenes.TitanFist(seed, x, y, z, m[1] / 20.0D, (int)m[2], tint));
+			break;
+		case WinterShow.HANDS:
+			for (EarthScenes.Scene s : EarthEffects.showing()) if (s instanceof WinterScenes.Hands && ((WinterScenes.Hands)s).boss == id) s.life = -1;
+			EarthEffects.add(new WinterScenes.Hands(id, x, y, z, m[0] / 20.0D, m[1], tint));
 			break;
 		case WinterShow.CALL:
 			if (near > 0) call((int)m[0], tint);
