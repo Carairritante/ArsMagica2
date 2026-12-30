@@ -160,4 +160,24 @@ public class FireRulesTest {
 		assertTrue("there is shade inside of it", FireRules.SHADE < FireRules.ARENA);
 		assertTrue("the Ender Guardian hits harder", FireRules.novaDamage(0) < 40 && FireRules.LIFE < 490);
 	}
+
+	@Test
+	public void theClawsLeaveRoomBetweenTheCrescents(){
+		assertEquals(1, FireRules.fan(0).length);
+		assertEquals(3, FireRules.fan(1).length);
+		assertEquals(5, FireRules.fan(2).length);
+		// ten blocks away a player still fits between two of them
+		double apart = 2 * (2.3D + 10.0D) * Math.sin(Math.toRadians(18));
+		assertTrue(apart > 2 * FireRules.CRESCENT_HALF + 0.6D);
+	}
+
+	@Test
+	public void theRingIsJumpedOver(){
+		assertTrue(FireRules.ringed(10, 0, 10, 0.3D));
+		assertFalse(FireRules.ringed(10, 1.2D, 10, 0.3D));
+		assertFalse(FireRules.ringed(14, 0, 10, 0.3D));
+		// it passes under a jump: a player is above its top for longer than it takes to go by
+		assertTrue((2 * 0.55D + 0.6D) / FireRules.RING_SPEED < 4.0D);
+		assertTrue(FireRules.RING_FROM + FireRules.RING_SPEED < FireRules.ERUPT_RADIUS && FireRules.RING_REACH < FireRules.ARENA);
+	}
 }
