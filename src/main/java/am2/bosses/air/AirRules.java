@@ -36,10 +36,14 @@ public final class AirRules {
 	public static final int SPIN_FROM = 18, SPIN_BURST = 136, SPIN_END = 150, SPIN_WAIT = 260;
 	public static final double SPIN_REACH = 13.0D, SPIN_RADIUS = 4.0D;
 	/** The dive: he is gone at DIVE_UP, the mark follows until DIVE_LOCK and he lands at DIVE_LAND. He is stuck there for a while. */
-	public static final int DIVE_UP = 12, DIVE_LOCK = 40, DIVE_LAND = 52, DIVE_END = 86, DIVE_WAIT = 300;
+	public static final int DIVE_UP = 12, DIVE_LOCK = 34, DIVE_LAND = 52, DIVE_END = 86, DIVE_WAIT = 300;
 	public static final double DIVE_RADIUS = 4.6D, DIVE_HIGH = 22.0D;
+	/** The wind that he lands with runs along the ground from WAVE_FROM to WAVE_REACH. It is jumped over. */
+	public static final double WAVE_FROM = 3.0D, WAVE_REACH = 14.0D, WAVE_SPEED = 0.6D, WAVE_HIGH = 0.6D;
 	/** The eye of the hurricane: he rises and the storm turns from EYE_OPEN to EYE_STOP. Only inside of the eye there is no wind. */
 	public static final int EYE_OPEN = 30, EYE_STOP = 184, EYE_END = 194, EYE_WAIT = 900, EYE_EVERY = 10;
+	/** Nor is one left alone in the eye: blades come out of the storm at EYE_BLADE and every EYE_AGAIN. Their way is shown EYE_AIM ticks before. */
+	public static final int EYE_BLADE = 62, EYE_AGAIN = 34, EYE_BLADES = 4, EYE_AIM = 16;
 	public static final double EYE_REACH = 18.0D, EYE_RADIUS = 3.8D, EYE_HIGH = 6.5D;
 
 	/** Below this he does not live: the air is too thick for him. */
@@ -93,6 +97,28 @@ public final class AirRules {
 	/** Whether a blade of this number lies flat. */
 	public static boolean lies(int i){
 		return i % 2 == 1;
+	}
+
+	/** How many ticks ahead of its target a blade is thrown, at this distance: every other standing one, as long as it flies. */
+	public static double lead(int i, double distance){
+		return i < 2 || lies(i) ? 0 : Math.min(14.0D, Math.max(0, distance) / BLADE_SPEED);
+	}
+
+	/** Pace of a target on one axis, from what it was and how much it moved in this tick. A jump through space is not a pace. */
+	public static double pace(double before, double moved){
+		return Math.abs(moved) > 1.5D ? 0 : before + (moved - before) * 0.3D;
+	}
+
+	/** Whether the ring of wind, that has been running for this many ticks, is passing over somebody this far with the feet this high. */
+	public static boolean swept(int ticks, double distance, double high){
+		double r = WAVE_FROM + ticks * WAVE_SPEED;
+		return ticks >= 0 && r <= WAVE_REACH && distance >= r - 0.3D && distance < r + WAVE_SPEED + 0.3D && high < WAVE_HIGH && high > -2.0D;
+	}
+
+	/** Which blade of the storm leaves at this tick, or -1. */
+	public static int stormBlade(int tick){
+		int since = tick - EYE_BLADE;
+		return since >= 0 && since % EYE_AGAIN == 0 && since / EYE_AGAIN < EYE_BLADES ? since / EYE_AGAIN : -1;
 	}
 
 	/** Which of the long moves are ready, and what is going on. */

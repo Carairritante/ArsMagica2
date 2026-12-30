@@ -1,5 +1,15 @@
 # Alterações de manutenção do AM2.5 LE
 
+## CR-47 — 30/12/2026 (Guardião do Ar: revisão de ataques, efeitos e sons)
+
+- **Mira consertada**: a terceira e a quinta Lâminas de Vento deviam ir para onde o jogador corre, mas iam sempre para onde ele estava. Agora acompanham o passo dele. O dano não mudou.
+- **Queda do Falcão**: a marca trava um pouco antes, porque nem correndo dava para sair dela a tempo. Em troca, a queda solta um anel de vento pelo chão (6 de dano), que se pula.
+- **Olho do Furacão**: quem ficava no olho não precisava fazer nada. Agora quatro lâminas (8 de dano) saem da tempestade, cada uma avisada por uma linha vermelha: fina, saia para o lado; larga, pule.
+- **Efeitos**: ele desce como um falcão de vento em vez de um cone branco; a lâmina deitada deixa um rastro largo no chão; o Furacão pulsa antes de estourar; estrelas giram em volta dele enquanto está atordoado; cada golpe que acerta tem o seu impacto.
+- **Tela mais limpa**: as paredes da tempestade somem perto da câmera, e o clarão do Passo do Vento só aparece no último corte (eram três seguidos).
+- **Sons**: aviso antes do estouro do Furacão, das lâminas da tempestade e do anel de vento, com as gravações que ele já tinha. O som do mergulho agora termina junto com a queda.
+- Vida, orbes e o dano dos golpes antigos não mudam.
+
 ## CR-47 — 29/12/2026 (Guardião Arcano: revisão de ataques, efeitos e sons)
 
 - **Mira**: metade das Lanças de Akasha, do Corte de Selos e dos golpes da Biblioteca devia cair onde o jogador vai estar, mas caía sempre onde ele já estava. Agora ele acompanha o seu passo. O dano não mudou.
