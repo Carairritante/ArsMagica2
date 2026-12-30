@@ -61,5 +61,6 @@ public class StrikeFormTest {
 		assertEquals(StrikeForm.POINTS, chain.length);
 		for (int i = 0; i < chain.length; i++) assertEquals(i, chain[i]);
 		assertEquals(StrikeForm.POINTS, StrikeForm.choose(StrikeForm.ZONE, points).length);
+		assertArrayEquals(chain, StrikeForm.choose((byte)(StrikeForm.CHAIN | StrikeForm.ARC), points));
 	}
 }

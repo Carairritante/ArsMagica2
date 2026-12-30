@@ -15,6 +15,8 @@ abstract class BoltEffect {
 	/** When it starts, in the seconds of BoltClient.now(). */
 	double born;
 	float[] tint;
+	/** How bold its lines are, see BoltFrame. */
+	double bold = 1.0D;
 	private boolean struck;
 
 	/** Draws it at this age in seconds. */
