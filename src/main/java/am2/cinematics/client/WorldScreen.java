@@ -49,13 +49,15 @@ final class WorldScreen {
 
     void draw(double[] at, double wide, double open, double alpha, double heat, double hurt, double anim,
             WardStress stress, boolean solo, double held, double released) {
+        if (GraphicsCompat.isShadowPass()) return;
         // Nas cenas sem disputa, as placas que faltam vêm da rachadura do roteiro.
         worn = Math.max(stress.worn, held > 0 ? 0 : (hurt - .45) * 2);
         standX = stress.standX;
         standZ = stress.standZ;
         if (open <= 0 || alpha <= .01) return;
         double x = at[0] + surface.x(), y = at[1] + PlanetWard.RIM, z = at[2] + surface.z();
-        boolean gpu = ready();
+        boolean shaderPack = GraphicsCompat.preferShaderPackSafeWorldPath();
+        boolean gpu = !shaderPack && ready();
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
         try {
@@ -67,9 +69,10 @@ final class WorldScreen {
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glDepthMask(false);
             if (!gpu) {
-                GL20.glUseProgram(0);
+                // Com shaderpack ativo, preserva o programa de GBuffer do Iris em vez de forçar 0.
+                if (!shaderPack) GL20.glUseProgram(before);
                 fallback(x, y, z, wide, open, alpha, hurt);
-                traces(x, y, z, wide, open, alpha, stress, solo, held, released);
+                traces(x, y, z, wide, open, alpha, stress, solo, held, released, before);
                 return;
             }
             GL20.glUseProgram(program);
@@ -90,10 +93,15 @@ final class WorldScreen {
                 GL20.glDisableVertexAttribArray(0);
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             }
-            traces(x, y, z, wide, open, alpha, stress, solo, held, released);
+            traces(x, y, z, wide, open, alpha, stress, solo, held, released, before);
         } finally {
             GL20.glUseProgram(before);
+            GL11.glDepthMask(true);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glPopAttrib();
+            GraphicsCompat.normalBlend();
         }
     }
 
@@ -106,7 +114,7 @@ final class WorldScreen {
     /** Sem GLSL a geometria e o contato continuam iguais, com anéis em vez de hexágonos. */
     private void fallback(double x, double y, double z, double wide, double open, double alpha, double hurt) {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GraphicsCompat.normalBlend();
         Tessellator tess = Tessellator.instance;
         double reach = wide * open;
         int color = hurt > .65 ? 0xFF8866 : 0x6BCBFF;
@@ -126,14 +134,14 @@ final class WorldScreen {
 
     /** Mesma malha curva com e sem shader. Uma chamada para todas as fitas, sem objetos por vértice. */
     private void traces(double x, double y, double z, double wide, double open, double alpha,
-            WardStress stress, boolean solo, double held, double released) {
+            WardStress stress, boolean solo, double held, double released, int restoreProgram) {
         if (stress == null || released < 0 || released >= 9 || held <= 0 || wide <= 0) return;
         double front = WardStress.front(held, solo);
         double heal = stress.recovery / WardStress.TRAVEL;
         // As rachaduras acompanham as placas perdidas e também não fecham; o aperto só muda o brilho delas.
         double damage = Math.min(1, 1.15 * stress.worn), hot = .4 + .6 * Math.max(stress.crisis, stress.fracture);
         if (front < 0 && heal >= 1 && damage < .025) return;
-        GL20.glUseProgram(0);
+        GL20.glUseProgram(restoreProgram);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
         Tessellator t = Tessellator.instance;

@@ -12,6 +12,7 @@ uniform vec3 uFlash;
 uniform float uAspect, uTime, uLens, uShutter;
 uniform vec2 uDepth; // two terms of the projection, to turn depth into blocks
 uniform vec2 uFocal; // blur at infinity in screen heights, distance in focus
+uniform vec2 uTexel; // 1.0 / screen resolution (avoids dFdx/dFdy dependency in GLSL 120)
 uniform mat4 uPast;  // from this frame's screen to the last one's
 varying vec2 vAt;
 
@@ -43,7 +44,7 @@ float softness(float far) { return uFocal.x * clamp(abs(1. - uFocal.y / far) * 1
 vec3 focus() {
     vec3 sum = texture2D(uTex0, vAt).rgb;
     float far = blocks(vAt), own = softness(far), total = 1., reach = uFocal.x * 1.5;
-    float pixel = abs(dFdy(vAt.y));
+    float pixel = uTexel.y;
     for (int i = 0; i < 40; i++) {
         float r = reach * sqrt((float(i) + .5) / 40.), a = float(i) * 2.399963;
         vec2 at = vAt + vec2(cos(a) / uAspect, sin(a)) * r;
@@ -65,7 +66,7 @@ vec3 motion() {
     if (was.w <= 0.) return own;
     vec2 way = (vAt - (was.xy / was.w * .5 + .5)) * uShutter;
     float size = length(way * vec2(uAspect, 1.));
-    if (size < abs(dFdy(vAt.y))) return own;
+    if (size < uTexel.y) return own;
     way *= min(1., .06 / size);
     float shift = hash(gl_FragCoord.xy) - .5, total = 1.;
     vec3 sum = own;
@@ -105,7 +106,7 @@ vec3 rays() {
 
 // Two inks and the lines of the blow, drawn from the light and dark of the frame itself.
 vec3 ink(vec3 c, vec2 away) {
-    vec2 px = vec2(dFdx(vAt.x), dFdy(vAt.y)) * 2.;
+    vec2 px = uTexel * 2.;
     float l = luma(texture2D(uTex0, vAt).rgb);
     float edge = abs(luma(texture2D(uTex0, vAt + vec2(px.x, 0.)).rgb) - l) + abs(luma(texture2D(uTex0, vAt + vec2(0., px.y)).rgb) - l);
     float tone = smoothstep(.36, .44, l) * (1. - smoothstep(.10, .22, edge));
@@ -119,7 +120,7 @@ vec3 ink(vec3 c, vec2 away) {
 void main() {
     vec3 c;
     if (uMode == 0) {
-        vec2 px = vec2(dFdx(vAt.x), dFdy(vAt.y)) * .25;
+        vec2 px = uTexel;
         c = (bright(vAt + px) + bright(vAt - px) + bright(vAt + vec2(px.x, -px.y)) + bright(vAt + vec2(-px.x, px.y))) * .25;
     } else if (uMode == 1) {
         c = spread();

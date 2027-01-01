@@ -1,12 +1,14 @@
 package am2.client.slash;
 
 import am2.AMCore;
+import am2.cinematics.client.GraphicsCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.Tessellator;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 
 import java.nio.ByteBuffer;
@@ -70,7 +72,7 @@ public final class SlashScreen {
 
 	/** While the world is drawn: finds out where on the screen the cut is. */
 	static void project(double camX, double camY, double camZ){
-		if (start < 0) return;
+		if (start < 0 || GraphicsCompat.isShadowPass()) return;
 		MODEL.clear();
 		PROJECTION.clear();
 		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MODEL);
@@ -100,6 +102,7 @@ public final class SlashScreen {
 
 	/** Over the finished picture, before the HUD. */
 	static void draw(Minecraft mc, ScaledResolution resolution){
+		if (GraphicsCompat.isShadowPass()) return;
 		double now = SlashEffects.now();
 		boolean landing = start >= 0;
 		double age = now - start;
@@ -118,6 +121,7 @@ public final class SlashScreen {
 	 * @param negative false for the cuts that follow another at once: the picture does not flash again
 	 */
 	public static void cinematic(Minecraft mc, ScaledResolution resolution, double age, double[] stroke, boolean negative){
+		if (GraphicsCompat.isShadowPass()) return;
 		if (!negative) age += DARK;
 		if (age < 0 || age > SlashShapes.SPLIT_END || !AMCore.config.slashImpactFrames()) return;
 		render(mc, resolution, stroke, age, true, 0.82D, VIOLET, 0, 0);
@@ -129,8 +133,10 @@ public final class SlashScreen {
 			boolean golden, double strength, float[] tint, double seed, double barsLeft){
 		mc.entityRenderer.setupOverlayRendering();
 		double w = resolution.getScaledWidth_double(), h = resolution.getScaledHeight_double();
+		int prevUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 		try {
+			GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
 			GL11.glDisable(GL11.GL_LIGHTING);
 			GL11.glDisable(GL11.GL_DEPTH_TEST);
 			GL11.glDepthMask(false);
@@ -142,6 +148,8 @@ public final class SlashScreen {
 			if (barsLeft > 0) bars(w, h, barsLeft);
 		} finally {
 			GL11.glPopAttrib();
+			GraphicsCompat.activeTexture(prevUnit);
+			GraphicsCompat.normalBlend();
 			GL11.glColor4f(1, 1, 1, 1);
 		}
 	}

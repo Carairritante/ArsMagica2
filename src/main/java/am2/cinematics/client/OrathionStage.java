@@ -110,6 +110,10 @@ final class OrathionStage {
         fragments = PlanetFragments.prepare(scene);
     }
 
+    boolean blocksPending() {
+        return blocks.pending();
+    }
+
     /** A cada tick do cliente: o que dura no som e no céu da arena. */
     void tick(Scene scene, double time) {
         for (Scene.Actor actor : scene.actors) {
@@ -117,6 +121,15 @@ final class OrathionStage {
                     || !actor.sample(time, key)) continue;
             if (actor.type != Scene.ActorType.COLOSSUS) OrathionSounds.loop("rift", (float) ((scene.sustain >= 0 ? .14 : .8) * key.open), 1);
             else OrathionSky.setMood((float) key.get(Channel.MOOD));
+        }
+    }
+
+    /** Versão silenciosa para captura offline: atualiza apenas o céu, sem disparar OpenAL. */
+    void tickVisual(Scene scene, double time) {
+        for (Scene.Actor actor : scene.actors) {
+            if (actor.type == Scene.ActorType.COLOSSUS && actor.sample(time, key)) {
+                OrathionSky.setMood((float) key.get(Channel.MOOD));
+            }
         }
     }
 
@@ -130,6 +143,7 @@ final class OrathionStage {
     /** Com a matriz da câmera ativa e o céu já desenhado; termina com a profundidade limpa. */
     void beyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
             double y, double z, float yaw) {
+        if (GraphicsCompat.isShadowPass()) return;
         double ox = x - camera.posX, oy = y - camera.posY, oz = z - camera.posZ;
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
@@ -200,6 +214,8 @@ final class OrathionStage {
             GL11.glPopMatrix();
             GL11.glPopAttrib();
             GL11.glColor4f(1, 1, 1, 1);
+            GraphicsCompat.activeTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
+            GraphicsCompat.normalBlend();
             // Os blocos são desenhados por cima de tudo isto.
             GL11.glDepthMask(true);
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);

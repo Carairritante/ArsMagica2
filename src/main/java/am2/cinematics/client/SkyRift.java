@@ -41,7 +41,7 @@ final class SkyRift {
      * @param open o quanto as metades já se afastaram (0 a 1)
      */
     void draw(double run, double open, double alpha, int color, double anim, float yaw) {
-        if (run <= 0 || alpha <= 0.01) return;
+        if (run <= 0 || alpha <= 0.01 || GraphicsCompat.isShadowPass()) return;
         this.run = run;
         this.open = open;
         sin = Math.sin(Math.toRadians(yaw));
@@ -50,24 +50,36 @@ final class SkyRift {
             left[i][0] = edge(i, -1);
             left[i][1] = edge(i, 1);
         }
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glDisable(GL11.GL_CULL_FACE);
-        GL11.glDisable(GL11.GL_DEPTH_TEST);
-        GL11.glDepthMask(false);
-        GL11.glDisable(GL11.GL_ALPHA_TEST);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glShadeModel(GL11.GL_SMOOTH);
-        halo(alpha, color);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        if (open > 0.002) inside(alpha, anim);
-        shards(alpha, anim);
-        OrathionStage.additive();
-        if (open > 0.02) sparkle(alpha, anim);
-        rim(alpha, color, anim);
-        branches(alpha, color, anim);
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glDepthMask(true);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_LIGHTING_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
+        try {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_BLEND);
+            GraphicsCompat.normalBlend();
+            GL11.glShadeModel(GL11.GL_SMOOTH);
+            halo(alpha, color);
+            GraphicsCompat.normalBlend();
+            if (open > 0.002) inside(alpha, anim);
+            shards(alpha, anim);
+            OrathionStage.additive();
+            if (open > 0.02) sparkle(alpha, anim);
+            rim(alpha, color, anim);
+            branches(alpha, color, anim);
+        } finally {
+            GL11.glShadeModel(GL11.GL_FLAT);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(true);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GraphicsCompat.normalBlend();
+            GL11.glPopAttrib();
+            GL11.glColor4f(1F, 1F, 1F, 1F);
+        }
     }
 
     private static double along(double i) {

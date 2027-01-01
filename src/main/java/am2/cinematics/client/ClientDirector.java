@@ -54,6 +54,7 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MouseHelper;
 import net.minecraft.util.MovementInput;
@@ -114,6 +115,7 @@ public final class ClientDirector {
         MouseHelper savedMouse, frozenMouse;
         int savedPerspective;
         float userFovScale = 1;
+        float lastRoll;
         /** Recuo necessário por tick, calculado sob demanda (negativo = ainda não). */
         double[] blocked;
         final SkyClock sky = new SkyClock();
@@ -185,6 +187,13 @@ public final class ClientDirector {
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private final ConcurrentLinkedQueue<Object> inbox = new ConcurrentLinkedQueue<Object>();
+    private final ConcurrentLinkedQueue<String> notices = new ConcurrentLinkedQueue<String>();
+    private final DirectorCapture.Notifier captureNotifier = new DirectorCapture.Notifier() {
+        @Override
+        public void chat(String message) {
+            if (message != null) notices.add(message);
+        }
+    };
     private final Scene.Sample sample = new Scene.Sample();
     private final Scene.Sample probe = new Scene.Sample();
     private final ActorRenderer actors = new ActorRenderer();
@@ -237,6 +246,8 @@ public final class ClientDirector {
     private final ScreenLook.Key screenLook = new ScreenLook.Key();
     private final double[] sway = new double[3];
     private final ActorLight actorLight = new ActorLight();
+    private final CameraBlend cameraBlend = new CameraBlend();
+    private final CameraBlend.Sample blendSample = new CameraBlend.Sample();
 
     /** Chamado pela thread de rede. */
     void enqueue(Object message) {
@@ -253,11 +264,16 @@ public final class ClientDirector {
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
+        String notice;
+        while ((notice = notices.poll()) != null) {
+            if (mc.thePlayer != null) mc.thePlayer.addChatMessage(new ChatComponentText(notice));
+        }
         Object message;
         while ((message = inbox.poll()) != null) {
             if (message == DISCONNECTED) {
                 pending = null;
                 end(false);
+                cancelBlend();
             } else if (message instanceof PlayMessage) {
                 pending = (PlayMessage) message;
                 pendingAge = 0;
@@ -280,6 +296,7 @@ public final class ClientDirector {
         if (pending != null) startPending();
         if (mc.theWorld != seenWorld) {
             seenWorld = mc.theWorld;
+            cancelBlend();
             GoldenCasting.clear();
             veil = OrathionRealm.isRealm(seenWorld) ? VEIL_TICKS : 0;
         } else if (veil > 0) {
@@ -293,6 +310,9 @@ public final class ClientDirector {
         for (EntityOrathion boss : colossi) boss.trackHands(hands);
         colossi.clear();
         if (active == null) {
+            if (cameraBlend.active() && !mc.isGamePaused() && !cameraBlend.tick(mc)) {
+                finishBlendState();
+            }
             // Uma passagem por tick na dimensão da luta, independentemente do número de câmeras ou jogadores.
             if (OrathionRealm.isRealm(mc.theWorld)) {
                 for (Object o : mc.theWorld.loadedEntityList) {
@@ -320,7 +340,11 @@ public final class ClientDirector {
         keepDrawn(active);
         if (active.review != null) {
             if (!DirectorCommand.allowed(mc)) end(false);
-            else if (!mc.isGamePaused() && mc.currentScreen == null) {
+            else if (active.review.capture != null) {
+                if (active.review.capture.isWarmingUp() && !mc.isGamePaused() && mc.currentScreen == null) {
+                    active.review.capture.onWarmupTick(actors.blocksPending());
+                }
+            } else if (!mc.isGamePaused() && mc.currentScreen == null) {
                 try {
                     tickReview(active);
                 } catch (RuntimeException e) {
@@ -519,7 +543,35 @@ public final class ClientDirector {
         if (active != null && active.review != null) end(false);
     }
 
+    void stopCapture() {
+        if (active != null && active.review != null && active.review.capture != null) end(false);
+    }
+
+    void startCapture(CaptureOptions options) {
+        cancelBlend();
+        if (active != null || pending != null || mc.renderViewEntity != mc.thePlayer) {
+            throw new net.minecraft.command.CommandException("Outra câmera já está em uso.");
+        }
+        if (!mc.thePlayer.onGround || mc.thePlayer.ridingEntity != null) {
+            throw new net.minecraft.command.CommandException("Fique em pé no chão para gravar.");
+        }
+        DirectorReview review;
+        try {
+            review = new DirectorReview(options.sceneName, mc.thePlayer.getCommandSenderName(), options.fromTick);
+        } catch (java.io.IOException | RuntimeException e) {
+            throw new net.minecraft.command.CommandException("Cena recusada. " + e.getMessage());
+        }
+        review.groupCount = options.groupCount;
+        review.capture = new DirectorCapture(options, review.scene(), review.duration(), mc.mcDataDir, captureNotifier);
+        openReview(review, mc.thePlayer.rotationYaw);
+    }
+
     void review(String name, int tick) {
+        review(name, tick, 0);
+    }
+
+    void review(String name, int tick, int groupCount) {
+        cancelBlend();
         if (active != null || pending != null || mc.renderViewEntity != mc.thePlayer) {
             throw new net.minecraft.command.CommandException("Outra câmera já está em uso.");
         }
@@ -532,7 +584,56 @@ public final class ClientDirector {
         } catch (java.io.IOException | RuntimeException e) {
             throw new net.minecraft.command.CommandException("Cena recusada. " + e.getMessage());
         }
+        review.groupCount = Math.max(0, Math.min(FriendRole.MAX_GUESTS, groupCount));
         openReview(review, mc.thePlayer.rotationYaw);
+    }
+
+    private void emitCaptureTicks(Playback p, DirectorCapture capture) {
+        int tick;
+        while ((tick = capture.nextDueTick(p.review.clock.tick())) >= 0) {
+            p.elapsed = tick;
+            p.lastSoundTick = tick - 1;
+            recordCaptureEvents(p, capture);
+            if (capture.audio() != null) {
+                capture.audio().tickScore(tick, p.scene.cue(tick));
+                capture.sampleLoops(p.scene, tick);
+            }
+            if (p.review.particles) spawnParticles();
+            actors.tickVisual(p.scene, tick);
+        }
+    }
+
+    private void recordCaptureEvents(Playback p, DirectorCapture capture) {
+        AudioManifest audio = capture.audio();
+        for (Scene.Event e : p.scene.events) {
+            if (e.t <= p.lastSoundTick || e.t > p.elapsed) continue;
+            if (e.type == Scene.Type.SOUND && audio != null) {
+                audio.recordSound(e.t, e.sound, effectiveVolume(p, e), e.pitch);
+            } else if (e.type == Scene.Type.LIGHTNING) {
+                strike(e);
+            }
+        }
+        int launch = p.scene.sustain + SoloEffort.LAUNCH;
+        if (p.lastSoundTick < launch && p.elapsed == launch && p.effort.friends.helpers.isEmpty()
+                && SoloEffort.launchScene(p.scene) && audio != null) {
+            audio.recordSound(p.elapsed, "arsmagica2:orathion.ward_pulse", 0.38, 0.82);
+        }
+        p.lastSoundTick = p.elapsed;
+    }
+
+    private static double effectiveVolume(Playback p, Scene.Event e) {
+        if (e.volume >= 0) return e.volume;
+        if (e.sound.startsWith(FLIGHT)) return 1.0;
+        if (e.sound.startsWith(ORATHION)) {
+            if (p.scene.sustain >= 0) {
+                boolean quiet = e.t >= p.scene.sustain + 18 && e.t < p.scene.sustain + 31;
+                double volume = quiet ? 0.19 : 0.34;
+                if (p.sustaining()) volume = 0.23;
+                return volume;
+            }
+            return 1.0;
+        }
+        return 0.25;
     }
 
     private void openReview(DirectorReview review, float yaw) {
@@ -581,6 +682,7 @@ public final class ClientDirector {
     }
 
     private void start(PlayMessage message, int elapsed, DirectorReview review) {
+        cancelBlend();
         end(false);
         Playback p = new Playback();
         try {
@@ -656,7 +758,10 @@ public final class ClientDirector {
         mc.gameSettings.thirdPersonView = 0;
         keepDrawn(p);
         try {
-            if (review != null && !p.scene.second.isEmpty()) {
+            if (review != null && review.groupCount > 0) {
+                p.effort.friends.reviewGroup(p.world, p.x, p.y, p.z, p.yaw, review.groupCount);
+                if (p.scene.groupArrival) p.effort.friends.keepAirborne();
+            } else if (review != null && !p.scene.second.isEmpty()) {
                 p.effort.friends.reviewVeteran(p.world, p.x, p.y, p.z, p.yaw);
             }
             pose(p, p.elapsed);
@@ -698,17 +803,27 @@ public final class ClientDirector {
         Playback p = active;
         if (p == null) return;
         active = null;
+        if (p.review != null && p.review.capture != null) {
+            p.review.capture.abort(mc, p.review);
+        }
         releaseDrawn(p);
         p.effort.friends.clear();
         returnLook();
         performer.restore();
         modelMod.restore();
-        // Se outro código já trocou a câmera (ex.: descarregar o mundo), respeita.
-        if (mc.renderViewEntity == p.camera) mc.renderViewEntity = mc.thePlayer;
+        boolean naturalEnd = p.review == null && p.elapsed >= p.scene.duration - 2;
+        boolean blendOut = naturalEnd && !dark(p.scene) && mc.theWorld == p.world
+                && mc.renderViewEntity == p.camera && p.savedPerspective == 0 && mc.thePlayer != null && mc.thePlayer.isEntityAlive();
         if (p.player.movementInput == p.idleInput) p.player.movementInput = p.savedInput;
         if (mc.mouseHelper == p.frozenMouse) mc.mouseHelper = p.savedMouse;
         mc.gameSettings.thirdPersonView = p.savedPerspective;
-        setRoll(0);
+        if (blendOut) {
+            cameraBlend.start(mc, p.world, p.camera, p.lastRoll, p.userFovScale, p.scene.letterbox);
+        } else {
+            // Se outro código já trocou a câmera (ex.: descarregar o mundo), respeita.
+            if (mc.renderViewEntity == p.camera) mc.renderViewEntity = mc.thePlayer;
+            setRoll(0);
+        }
         if (mc.theWorld == p.world) p.sky.restore(p.world, p.elapsed);
         actors.calm();
         if (p.stageSky != null && p.world.provider.getSkyRenderer() == p.stageSky) {
@@ -717,10 +832,23 @@ public final class ClientDirector {
         if (p.cloudsHidden) p.world.provider.setCloudRenderer(p.savedClouds);
         KeyBinding.unPressAllKeys();
         // A cena que termina no escuro devolve o mundo aos poucos.
-        if (p.review == null && p.elapsed >= p.scene.duration - 2 && dark(p.scene)) wake = WAKE_TICKS;
+        if (naturalEnd && dark(p.scene)) wake = WAKE_TICKS;
+        if (p.review == null && OrathionRealm.isRealm(p.world)) am2.client.guardian.OrathionEffects.onCutsceneExit();
         if (p.review == null && tellServer && mc.getNetHandler() != null && mc.theWorld != null) {
             Net.channel.sendToServer(new LeaveMessage(p.session));
         }
+    }
+
+    private void cancelBlend() {
+        if (!cameraBlend.active()) return;
+        cameraBlend.cancel(mc);
+        finishBlendState();
+    }
+
+    private void finishBlendState() {
+        setRoll(0);
+        setFovRaw(1F);
+        blendSample.letterbox = 0;
     }
 
     /** @return se o último quadro da cena é uma tela preta */
@@ -890,7 +1018,7 @@ public final class ClientDirector {
                 AirMotes.draw(screenLook, animation(event.partialTicks), active.yaw,
                         active.camera.posX, active.camera.posY, active.camera.posZ);
             }
-            if (review != null) review.rig.draw(review, review.clock.sample(event.partialTicks), active.player.posX,
+            if (review != null && review.capture == null) review.rig.draw(review, review.clock.sample(event.partialTicks), active.player.posX,
                     active.player.boundingBox.minY, active.player.posZ, active.yaw);
         } catch (RuntimeException e) {
             AMCinematics.log.error("Cinemática interrompida por erro", e);
@@ -902,7 +1030,10 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onWorldDone(RenderWorldLastEvent event) {
         if (active == null || active.review != null && !active.review.effects) return;
-        ScreenPass.capture(mc, active.scene, time(event.partialTicks), active.camera.posX, active.camera.posY, active.camera.posZ);
+        double fixedDelta = active.review != null && active.review.capture != null
+                ? active.review.capture.fixedDeltaSeconds() : -1;
+        ScreenPass.capture(mc, active.scene, time(event.partialTicks), active.camera.posX, active.camera.posY,
+                active.camera.posZ, fixedDelta);
     }
 
     // ---------------------------------------------------------------- corpo
@@ -1074,6 +1205,14 @@ public final class ClientDirector {
         if (event.phase == TickEvent.Phase.END && posingCaptive != null) finishCapture();
         if (active == null) {
             returnLook();
+            if (event.phase == TickEvent.Phase.START && cameraBlend.active()) {
+                if (cameraBlend.apply(mc, event.renderTickTime, blendSample)) {
+                    setRoll(blendSample.roll);
+                    setFovRaw(blendSample.fovScale);
+                } else {
+                    finishBlendState();
+                }
+            }
             return;
         }
         try {
@@ -1082,10 +1221,22 @@ public final class ClientDirector {
                     end(true);
                     return;
                 }
+                DirectorCapture capture = active.review != null ? active.review.capture : null;
+                if (capture != null) {
+                    if (mc.currentScreen != null) {
+                        end(false);
+                        return;
+                    }
+                    capture.beforeRender(mc, active.review.clock);
+                    emitCaptureTicks(active, capture);
+                }
                 mc.gameSettings.thirdPersonView = 0;
-                active.partial = event.renderTickTime;
-                pose(active, time(event.renderTickTime));
-                if (active.review == null) active.sky.apply(active.world, active.scene, time(event.renderTickTime), active.elapsed);
+                active.partial = capture != null && active.review.clock.capturing()
+                        ? active.review.clock.capturePartial() : event.renderTickTime;
+                pose(active, time(active.partial));
+                if (active.review == null || capture != null) {
+                    active.sky.apply(active.world, active.scene, time(active.partial), active.elapsed);
+                }
                 borrowLook(active.camera);
             } else {
                 returnLook();
@@ -1094,6 +1245,23 @@ public final class ClientDirector {
                 modelMod.restore();
                 if (mc.currentScreen == null) {
                     if (active.review != null) {
+                        DirectorCapture capture = active.review.capture;
+                        if (capture != null) {
+                            double t = time(active.partial);
+                            double clk = active.review.clock.capturing() ? active.review.clock.captureTime() : t;
+                            if (active.review.effects) {
+                                CinematicOverlay.draw(mc, active.scene, t, clk, null,
+                                        !capture.cleanPass(), !capture.hideTitles());
+                            }
+                            if (active.rehearsing() && active.review.effects && !capture.cleanPass()) {
+                                int age = active.review.clock.tick();
+                                EffortOverlay.rehearsal(mc, active.effortAt(active.partial), ShieldRehearsal.holding(age), age);
+                            }
+                            if (capture.afterOverlay(mc, active.review, actors.blocksPending())) {
+                                end(false);
+                            }
+                            return;
+                        }
                         if (active.review.effects) CinematicOverlay.draw(mc, active.scene, time(event.renderTickTime), time(event.renderTickTime), null);
                         if (active.rehearsing() && active.review.effects) {
                             int age = active.review.clock.tick();
@@ -1121,7 +1289,12 @@ public final class ClientDirector {
     /** Posição na linha do tempo; parada durante uma pausa. */
     private double time(float partial) {
         if (active.rehearsing()) return active.scene.sustain;
-        if (active.review != null) return active.review.clock.sample(partial);
+        if (active.review != null) {
+            if (active.review.capture != null && active.review.clock.capturing()) {
+                return Math.min(active.scene.duration, struck(active.review.clock.captureTime()));
+            }
+            return active.review.clock.sample(partial);
+        }
         if (active.holding()) return active.heldAt();
         return Math.min(active.scene.duration, struck(active.elapsed + (double) partial));
     }
@@ -1239,7 +1412,8 @@ public final class ClientDirector {
         }
         p.camera.setPose(pos.xCoord, pos.yCoord, pos.zCoord, (float) yaw,
                 MathHelper.clamp_float((float) pitch, -90, 90));
-        setRoll((float) roll);
+        p.lastRoll = (float) roll;
+        setRoll(p.lastRoll);
 
         float userFov = Math.max(1, mc.gameSettings.fovSetting);
         setFov(p, (float) (sample.fov / userFov));
@@ -1301,6 +1475,10 @@ public final class ClientDirector {
     /** O jogo suaviza a abertura por uns ticks, e num corte sobrava o zoom do plano anterior. Aqui ela vale na hora. */
     private void setFov(Playback p, float scale) {
         p.userFovScale = scale;
+        setFovRaw(scale);
+    }
+
+    private void setFovRaw(float scale) {
         if (fovUnavailable) return;
         try {
             if (fovHand == null) {
@@ -1359,6 +1537,7 @@ public final class ClientDirector {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onFov(FOVUpdateEvent event) {
         if (active != null) event.newfov = active.userFovScale;
+        else if (cameraBlend.active()) event.newfov = blendSample.fovScale;
     }
 
     // ---------------------------------------------------------------- bloqueios
@@ -1402,19 +1581,35 @@ public final class ClientDirector {
     @SubscribeEvent
     public void onGui(GuiOpenEvent event) {
         if (active == null) return;
+        if (active.review != null && active.review.capturing() && event.gui != null) {
+            end(false);
+            return;
+        }
         if (event.gui instanceof GuiContainer && active.locked()) event.setCanceled(true);
         else if (event.gui instanceof GuiGameOver || event.gui instanceof GuiContainer) end(true);
     }
 
-    /** Tela preta entre chegar ao lugar do Orathion e a cena, para a arena não aparecer antes da hora. */
+    /** Tela preta entre chegar ao lugar do Orathion e a cena, e recolhimento suave do letterbox no blend-out. */
     @SubscribeEvent
     public void onVeil(RenderGameOverlayEvent.Post event) {
-        if (veil <= 0 && wake <= 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
-        double left = Math.max(0, wake - event.partialTicks) / WAKE_TICKS;
-        int alpha = (int) (255 * Math.max(Math.min(1, veil / 6.0), left * left * (3 - 2 * left)));
-        Gui.drawRect(0, 0, event.resolution.getScaledWidth(), event.resolution.getScaledHeight(), alpha << 24);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glColor4f(1, 1, 1, 1);
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        int w = event.resolution.getScaledWidth(), h = event.resolution.getScaledHeight();
+        if (veil > 0 || wake > 0) {
+            double left = Math.max(0, wake - event.partialTicks) / WAKE_TICKS;
+            int alpha = (int) (255 * Math.max(Math.min(1, veil / 6.0), left * left * (3 - 2 * left)));
+            Gui.drawRect(0, 0, w, h, alpha << 24);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glColor4f(1, 1, 1, 1);
+        }
+        if (active == null && cameraBlend.active() && blendSample.letterbox > 0.002) {
+            int bar = (int) Math.round(h * blendSample.letterbox);
+            if (bar > 0) {
+                Gui.drawRect(0, 0, w, bar, 0xFF000000);
+                Gui.drawRect(0, h - bar, w, h, 0xFF000000);
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glColor4f(1, 1, 1, 1);
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -1428,7 +1623,7 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onHand(RenderHandEvent event) {
-        if (active != null) event.setCanceled(true);
+        if (active != null || cameraBlend.active()) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

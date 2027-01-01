@@ -29,7 +29,7 @@ import java.util.Set;
 
 /** What the fight against Orathion does on the screen: the pictures its server asks for (OrathionShow), his bar and the colour of the sky. */
 public final class OrathionEffects {
-	static final float[] GOLD = {1F, .80F, .30F}, VIOLET = {.62F, .28F, 1F}, NIGHT = {.30F, .10F, .62F};
+	static final float[] GOLD = {1F, .80F, .30F}, VIOLET = {.62F, .28F, 1F}, NIGHT = {.30F, .10F, .62F}, CYAN = {.38F, .86F, 1F};
 	private static final int LAW_BREAKS = OrathionRules.LAW_BLOWS;
 
 	private static World world;
@@ -43,9 +43,16 @@ public final class OrathionEffects {
 	private static double inked = -INK_REST;
 	private static String who = "", what = "";
 	private static float[] whose = GOLD;
-	private static double named = -10D;
+	private static double named = -10D, bannerDuration = 2.8D;
+	private static double shieldPromptAt = -10D;
+	private static final double SHIELD_PROMPT_SECONDS = 5.5D;
 
 	private static boolean fighting() { return boss() != null && boss.getFightPhase() > 0; }
+
+	/** Chamado ao sair de uma cena na arena do Orathion para lembrar imediatamente do Mana Shield. */
+	public static void onCutsceneExit() {
+		shieldPromptAt = GuardianDraw.now();
+	}
 
 	/** How hard a blow may hit the screen here. With all the Guardians on the disc none of them flashes it. */
 	static double bearable(double strength) {
@@ -58,10 +65,15 @@ public final class OrathionEffects {
 
 	/** A name shown under his bar. False when he is not fighting: then it takes the whole screen. */
 	static boolean banner(String name, String title, float[] colour) {
+		return banner(name, title, colour, 2.8D);
+	}
+
+	private static boolean banner(String name, String title, float[] colour, double duration) {
 		if (!fighting()) return false;
 		who = name;
 		what = title;
 		whose = colour;
+		bannerDuration = duration;
 		named = GuardianDraw.now();
 		return true;
 	}
@@ -202,9 +214,18 @@ public final class OrathionEffects {
 			if (phase > 0 && now == 0) {
 				for (EarthScenes.Scene s : EarthEffects.showing())
 					if (s instanceof OrathionScenes.Warning) s.life = -1;
+				shieldPromptAt = -10D;
 			}
+			int previous = phase;
 			phase = now;
-			if (now == 1) shownHealth = 0D;
+			if (now == 1) {
+				shownHealth = 0D;
+				shieldPromptAt = GuardianDraw.now();
+			}
+			if (now >= 1 && now <= 3 && now != previous) {
+				float[] tint = now == 1 ? VIOLET : now == 2 ? GOLD : CYAN;
+				banner(say("phase." + now + ".banner"), say("phase." + now + ".hint"), tint, 4.8D);
+			}
 		}
 		// every tick, because a scene that ends leaves the sky calm
 		if (now > 0) OrathionSky.setMood(now == 1 ? .2F : now == 2 ? .5F : 1F);
@@ -225,10 +246,10 @@ public final class OrathionEffects {
 	public void bar(RenderGameOverlayEvent.Pre event) {
 		if (event.type != RenderGameOverlayEvent.ElementType.BOSSHEALTH || boss() == null || boss.getFightPhase() == 0) return;
 		event.setCanceled(true);
-		draw(Minecraft.getMinecraft(), event.resolution.getScaledWidth());
+		draw(Minecraft.getMinecraft(), event.resolution.getScaledWidth(), event.resolution.getScaledHeight());
 	}
 
-	private static void draw(Minecraft mc, int width) {
+	private static void draw(Minecraft mc, int width, int height) {
 		double half = Math.min(150D, width * .32D), x0 = width / 2D - half, x1 = width / 2D + half, share = boss.getHealth() / Math.max(1F, boss.getMaxHealth()), now = GuardianDraw.now();
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
 		try {
@@ -265,39 +286,112 @@ public final class OrathionEffects {
 		GL11.glEnable(GL11.GL_BLEND);
 		FontRenderer font = mc.fontRenderer;
 		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + boss.getFightPhase()), width, 3, 0xFFD76A);
-		int y = 28;
+		int y = 30;
 		if (boss.isSpent()) {
 			int state = boss.counterState();
 			String cue = !CounterWindow.present(state) ? "core" : CounterWindow.ready(state) ? "ready" : "fall";
 			if (boss.getLaw() == 3 && !"fall".equals(cue)) cue = "mirror";
 			int tenths = (CounterWindow.left(state) + 1) / 2;
 			String seconds = tenths / 10 + ("pt".equals(OrathionSounds.language()) ? "," : ".") + tenths % 10;
-			centre(font, say("counter." + cue) + "  §6" + seconds + " s", width, y, 0xFFFFFF);
-			y += 11;
+			pill(font, say("counter." + cue) + "  §6" + seconds + " s", width, y, 0xFFF5DC, GOLD);
+			y += 14;
 		}
 		if (boss.getLaw() > 0) {
 			int law = boss.getLaw();
-			centre(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement())), width, y, 0xC79BFF);
-			y += 11;
-			centre(font, say("law.break", LAW_BREAKS), width, y, 0xFFAA00);
-			y += 11;
+			pill(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement()))
+					+ "  §6(" + say("law.break", LAW_BREAKS) + ")", width, y, 0xD5B4FF, VIOLET);
+			y += 14;
 		}
 		if (boss.getGuardians() > 0) {
-			centre(font, say("guardians", boss.getGuardians()), width, y, 0xB8B0C8);
-			y += 11;
+			pill(font, say("guardians", boss.getGuardians()), width, y, 0xD6E4FF, CYAN);
+			y += 14;
 		}
 		name(font, width, y + 6);
+		shieldPrompt(font, width, height);
 		mc.getTextureManager().bindTexture(net.minecraft.client.gui.Gui.icons);
+	}
+
+	/** Cartão compacto escuro com borda luminosa para manter leitura dos avisos táticos sobre o céu. */
+	private static void pill(FontRenderer font, String text, int width, int y, int colour, float[] accent) {
+		int textW = font.getStringWidth(text);
+		if (textW <= 0) return;
+		float fit = Math.min(1F, (width - 28F) / textW);
+		double half = textW * fit * 0.5D + 10D, mid = width * 0.5D;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glShadeModel(GL11.GL_SMOOTH);
+			GuardianDraw.normal();
+			for (int side = -1; side <= 1; side += 2) {
+				double a = side < 0 ? mid - half - 8D : mid, b = side < 0 ? mid : mid + half + 8D;
+				double l = side < 0 ? 0 : 1, r = 1 - l;
+				fill(a, y - 2, b, y + 10, .04, .02, .09, .78 * l, .04, .02, .09, .78 * r);
+				fill(a, y - 2.5, b, y - 1.7, accent[0], accent[1], accent[2], .85 * l, accent[0], accent[1], accent[2], .85 * r);
+			}
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glPushMatrix();
+		GL11.glTranslated(mid - textW * fit * 0.5D, y, 0);
+		GL11.glScalef(fit, fit, 1F);
+		font.drawStringWithShadow(text, 0, 0, colour);
+		GL11.glPopMatrix();
+	}
+
+	/** Prompt tático de Mana Shield logo acima da hotbar na saída da cutscene para o combate. */
+	private static void shieldPrompt(FontRenderer font, int width, int height) {
+		double age = GuardianDraw.now() - shieldPromptAt;
+		if (age < 0 || age > SHIELD_PROMPT_SECONDS) return;
+		double k = GuardianShapes.hold(age / SHIELD_PROMPT_SECONDS, .07D, .18D);
+		if (k <= .04D) return;
+		String title = say("prompt.shield");
+		String hint = say("prompt.shield.text");
+		float hintScale = Math.min(0.95F, (width - 36F) / Math.max(1, font.getStringWidth(hint)));
+		double contentW = Math.max(font.getStringWidth(title) * 1.05D, font.getStringWidth(hint) * hintScale);
+		double half = Math.min(width * 0.44D, contentW * 0.5D + 16D), mid = width * 0.5D;
+		double slide = (1D - GuardianShapes.easeOut(age / 0.30D)) * 8D;
+		double y = Math.max(height * 0.62D, height - 68D) + slide;
+		int alpha = Math.max(8, (int) (255 * k)) << 24;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glShadeModel(GL11.GL_SMOOTH);
+			GuardianDraw.normal();
+			for (int side = -1; side <= 1; side += 2) {
+				double a = side < 0 ? mid - half - 14D : mid, b = side < 0 ? mid : mid + half + 14D;
+				double l = side < 0 ? 0 : 1, r = 1 - l;
+				fill(a, y - 3, b, y + 23, .04, .03, .11, .84 * k * l, .04, .03, .11, .84 * k * r);
+				fill(a, y - 3.5, b, y - 2.5, CYAN[0], CYAN[1], CYAN[2], .95 * k * l, CYAN[0], CYAN[1], CYAN[2], .95 * k * r);
+				fill(a, y + 22.5, b, y + 23.5, GOLD[0], GOLD[1], GOLD[2], .65 * k * l, GOLD[0], GOLD[1], GOLD[2], .65 * k * r);
+			}
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+		GL11.glEnable(GL11.GL_BLEND);
+		centre(font, title, width, (int) y, alpha | 0x7FE3FF);
+		GL11.glPushMatrix();
+		GL11.glTranslated(mid - font.getStringWidth(hint) * hintScale * 0.5D, y + 11.5D, 0);
+		GL11.glScalef(hintScale, hintScale, 1F);
+		font.drawStringWithShadow(hint, 0, 0, alpha | 0xF2F6FF);
+		GL11.glPopMatrix();
 	}
 
 	/** The name of what comes, large and short, where the floor is not. */
 	private static void name(FontRenderer font, int width, double y) {
-		double age = GuardianDraw.now() - named, k = GuardianShapes.hold(age / 2.8D, .08D, .20D);
+		double age = GuardianDraw.now() - named, k = GuardianShapes.hold(age / Math.max(1.0D, bannerDuration), .08D, .20D);
 		if (age < 0 || k <= .03D) return;
 		// not in capitals: the game's font squeezes the ones with an accent
 		String big = who;
 		double size = Math.min(2.2D, width * .6D / Math.max(1, font.getStringWidth(big))) * (1 + .9D * (1 - GuardianShapes.easeOut(age / .22D)));
-		double half = Math.max(font.getStringWidth(big) * 1.1D, font.getStringWidth(what) * .5D) + 26, middle = width / 2D;
+		float subScale = Math.min(1.0F, (width - 36F) / Math.max(1, font.getStringWidth(what)));
+		double half = Math.max(font.getStringWidth(big) * 1.1D, font.getStringWidth(what) * subScale * .5D) + 26, middle = width / 2D;
 		int alpha = Math.max(5, (int)(255 * k)) << 24;
 		int tint = (int)(255 * (.45D + .55D * whose[0])) << 16 | (int)(255 * (.45D + .55D * whose[1])) << 8 | (int)(255 * (.45D + .55D * whose[2]));
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
@@ -308,7 +402,7 @@ public final class OrathionEffects {
 		GuardianDraw.normal();
 		for (int side = -1; side <= 1; side += 2) {
 			double a = side < 0 ? middle - half : middle, b = side < 0 ? middle : middle + half, l = side < 0 ? 0 : 1, r = 1 - l;
-			fill(a, y - 2, b, y + 32, .03, .01, .07, .72 * k * l + 0, .03, .01, .07, .72 * k * r);
+			fill(a, y - 2, b, y + 32, .03, .01, .07, .76 * k * l + 0, .03, .01, .07, .76 * k * r);
 			for (int line = 0; line < 2; line++) fill(a, line == 0 ? y - 3 : y + 32, b, line == 0 ? y - 2 : y + 33, whose[0], whose[1], whose[2], k * l, whose[0], whose[1], whose[2], k * r);
 		}
 		GL11.glPopAttrib();
@@ -319,7 +413,11 @@ public final class OrathionEffects {
 		GL11.glScaled(size, size, 1);
 		font.drawStringWithShadow(big, -font.getStringWidth(big) / 2, -4, alpha | tint);
 		GL11.glPopMatrix();
-		centre(font, what, width, (int)y + 21, alpha | 0xF4EBDD);
+		GL11.glPushMatrix();
+		GL11.glTranslated(middle - font.getStringWidth(what) * subScale * 0.5D, y + 21D, 0);
+		GL11.glScalef(subScale, subScale, 1F);
+		font.drawStringWithShadow(what, 0, 0, alpha | 0xF4EBDD);
+		GL11.glPopMatrix();
 	}
 
 	private static void centre(FontRenderer font, String text, int width, int y, int colour) {

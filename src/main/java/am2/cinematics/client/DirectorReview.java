@@ -19,6 +19,8 @@ final class DirectorReview {
     final ReviewClock clock;
     final ShieldReview shield;
     final RigOverlay rig = new RigOverlay();
+    DirectorCapture capture;
+    int groupCount;
     private final Scene original;
     private Scene edited;
     private boolean useEdited, help = true;
@@ -32,6 +34,10 @@ final class DirectorReview {
         shield = "disputa".equals(name) ? new ShieldReview() : null;
         original = read(player);
         clock = new ReviewClock(duration(), tick);
+    }
+
+    boolean capturing() {
+        return capture != null && !capture.isFinished();
     }
 
     private Scene read(String player) throws IOException {
@@ -72,6 +78,7 @@ final class DirectorReview {
 
     /** Retorna true se a preparação dos atores e da câmera deve ser refeita. */
     boolean key(int code, CameraEntity camera, String player) {
+        if (capturing()) return false;
         note = "";
         switch (code) {
             case Keyboard.KEY_SPACE: clock.togglePlay(); break;
@@ -148,6 +155,7 @@ final class DirectorReview {
         int width = res.getScaledWidth();
         String[] lines = {
             (useEdited ? "B " : "A ") + name + "  " + clock.tick() + "/" + duration()
+                + (groupCount > 0 ? "  grupo +" + groupCount : "")
                 + (shield == null ? "" : ShieldRehearsal.holding(clock.tick()) ? "  segurando" : "  solto")
                 + (clock.playing() ? " > " : " || ") + clock.rate() + "x  H ajuda",
             "Espaço tocar | setas tempo/velocidade | Backspace sair",

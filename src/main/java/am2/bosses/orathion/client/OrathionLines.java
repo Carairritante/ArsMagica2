@@ -6,7 +6,15 @@ public enum OrathionLines {
 	PLANET("planet", "Se eu não comer este mundo,", "ninguém vai viver nele.",
 			"If I can't devour this world,", "no one will live on it."),
 	VICTORY("victory", "Mais um para a coleção.", "", "One more for the collection.", ""),
-	OTHER(null, "Ele foi só o primeiro a ouvir.", "", "He was only the first to hear.", "");
+	OTHER(null, "Ele foi só o primeiro a ouvir.", "", "He was only the first to hear.", ""),
+	WROTE_BOOK(null, "Eu escrevi o seu livro.", "", "I wrote your book.", ""),
+	LOOK_UP(null, "Olhe para cima.", "", "Look up.", ""),
+	TAKE_ARMS(null, "Levem os meus braços!", "", "Take my arms!", ""),
+	HOLD_IF_CAN(null, "Segure, se puder.", "", "Hold it, if you can.", ""),
+	FIVE_MASTERS(null, "Cinco mestres.", "Cinco refeições.", "Five masters.", "Five feasts."),
+	TEN_GUARDIANS(null, "Dez guardavam a porta.", "Agora guardam a mim.",
+			"Ten guarded the door.", "Now they guard me."),
+	STILL_HUNGRY(null, "Ainda tenho fome.", "", "I am still hungry.", "");
 
 	private static final String[] NAMES = {"storm", "cut", "arsenal", "grasp", "passage", "stop"};
 	private static final OrathionLines[] LINES = values();

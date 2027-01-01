@@ -175,16 +175,20 @@ final class GroupArrival {
         k.leftFoot.target[2] += z;
     }
 
-    /** Plano geral até o corte para o conjurador. Reserva uma margem também em 4:3. */
+    /** Plano geral na chegada e abertura controlada nos planos amplos para grupos. Reserva margem em 4:3. */
     static void frame(Scene.Sample camera, double time, int count, double aspect) {
-        if (time >= 123 || count == 0) return;
+        if (count == 0) return;
+        if (time >= 123) {
+            frameGroupWide(camera, time, count, aspect);
+            return;
+        }
         if (count > 4) {
             // O plano sobe durante a freada para separar as fileiras quando os pés se alinham.
             double high = count > 10 ? 5.6 : 3.1;
             double flight = 1 - ramp(time, 74, 102);
             double tan = Math.tan(Math.toRadians(camera.fov * .5));
             double distance = Math.max((4.5 + high * .54) / tan, 7.2 / (Math.max(.45, aspect) * tan));
-            double arc = time < 39 ? .09 : time < 77 ? -.1 + .003 * (time - 39) : .055;
+            double arc = time < 39 ? .09 : time < 77 ? -.1 + .114 * ramp(time, 39, 77) : .055;
             camera.look[1] += high * .41 * flight;
             camera.look[2] -= count > 10 ? 2.17 : 1.47;
             camera.pos[0] = arc * distance;
@@ -198,10 +202,35 @@ final class GroupArrival {
         camera.look[0] = center;
         camera.look[1] += .24 * (1 - ramp(time, 74, 100));
         camera.look[2] -= .26;
-        double arc = time < 39 ? .19 : time < 77 ? -.16 + .005 * (time - 39) : .12;
+        double arc = time < 39 ? .19 : time < 77 ? -.16 + .19 * ramp(time, 39, 77) : .12;
         camera.pos[0] = center + arc * distance;
         camera.pos[2] = camera.look[2] + distance + (time < 39 ? 1.05 : 0);
         camera.pos[1] = Math.max(.6, camera.look[1] + (time < 39 ? -1.3 : time < 77 ? 1 : -.62));
+    }
+
+    /**
+     * Nos planos abertos depois da chegada (olhar para o céu e frente a frente com o Orathion),
+     * recua suavemente a câmera conforme o tamanho do grupo para manter aliados legíveis sem cortar o boss.
+     */
+    private static void frameGroupWide(Scene.Sample camera, double time, int count, double aspect) {
+        double spread = Math.min(count, 8) / 8.0;
+        double narrowBoost = aspect < 1.5 ? 1.2 : 1.0;
+        if (time >= 216 && time <= 252) {
+            // Plano olhando para o céu logo após o disco se erguer.
+            camera.pos[2] -= (1.4 + 2.2 * spread) * narrowBoost;
+            camera.pos[1] += 0.25 * spread;
+            camera.fov = Math.min(88, camera.fov + 3.0 * spread);
+        } else if (time >= 424 && time <= 469) {
+            // Contra-plongée do grupo diante do Orathion recém-formado.
+            camera.pos[2] -= (1.6 + 2.8 * spread) * narrowBoost;
+            camera.pos[1] += 0.35 * spread;
+            camera.fov = Math.min(84, camera.fov + 2.5 * spread);
+        } else if (time >= 546) {
+            // Plano final antes de entrar em combate: enquadra o grupo ombro a ombro perante o colosso.
+            camera.pos[2] -= (1.3 + 2.4 * spread) * narrowBoost;
+            camera.pos[1] += 0.30 * spread;
+            camera.fov = Math.min(82, camera.fov + 2.0 * spread);
+        }
     }
 
     /** Plano de conjunto para até quatro magias simultâneas. O veterano mantém sua câmera. */

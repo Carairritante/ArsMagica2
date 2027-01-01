@@ -2,9 +2,7 @@ package am2.cinematics.client;
 
 import am2.bosses.orathion.client.OrathionBody;
 import am2.cinematics.scene.PlanetCuts;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import net.minecraft.block.Block;
@@ -26,7 +24,6 @@ import org.lwjgl.opengl.GL20;
  * não tem shaders, {@link #ready} é falso e a cena segue com o planeta liso.
  */
 final class BlockPlanet {
-    private static final String SHADERS = "/assets/arsmagica2/shaders/";
     private static final String[] ATTRIBUTES = { "aPos", "aUv", "aColor", "aInfo" };
     /** Quando a frente passa deste ângulo, todos os blocos já assentaram. */
     private static final double WHOLE = 3.6;
@@ -76,6 +73,15 @@ final class BlockPlanet {
         world = null;
         built = null;
         builder = null;
+    }
+
+    boolean pending() {
+        if (failed || world != null || builder == null) return false;
+        if (built != null) {
+            ready();
+            return false;
+        }
+        return builder.isAlive();
     }
 
     boolean ready() {
@@ -178,6 +184,7 @@ final class BlockPlanet {
      * @param burst até onde a crosta estilhaçada já voou, em blocos da cena
      */
     void draw(double radius, double blocks, double crack, double anim, double alpha, double touch, PlanetCuts cuts, double burst) {
+        if (GraphicsCompat.isShadowPass()) return;
         Minecraft mc = Minecraft.getMinecraft();
         read(GL11.GL_MODELVIEW_MATRIX, view);
         read(GL11.GL_PROJECTION_MATRIX, projection);
@@ -193,14 +200,14 @@ final class BlockPlanet {
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT
                 | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT);
         try {
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
             mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
             GL11.glEnable(GL11.GL_CULL_FACE);
             GL11.glCullFace(GL11.GL_BACK);
             GL11.glFrontFace(GL11.GL_CCW);
             GL11.glDisable(GL11.GL_ALPHA_TEST);
             GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GraphicsCompat.normalBlend();
             GL11.glDepthMask(true);
             GL20.glUseProgram(program);
             GL20.glUniform1i(at("uAtlas"), 0);
@@ -252,8 +259,12 @@ final class BlockPlanet {
             for (int i = 0; i < ATTRIBUTES.length; i++) GL20.glDisableVertexAttribArray(i);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             GL20.glUseProgram(before);
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
             GL11.glPopAttrib();
-            GL13.glActiveTexture(unit);
+            GraphicsCompat.activeTexture(unit);
+            GraphicsCompat.normalBlend();
         }
     }
 
@@ -319,27 +330,7 @@ final class BlockPlanet {
     }
 
     static int compile(String name, String... attributes) throws IOException {
-        int id = GL20.glCreateProgram();
-        for (int i = 0; i < 2; i++) {
-            InputStream in = BlockPlanet.class.getResourceAsStream(SHADERS + name + (i == 0 ? ".vert" : ".frag"));
-            if (in == null) throw new IOException("falta o shader " + name);
-            ByteArrayOutputStream text = new ByteArrayOutputStream();
-            try {
-                byte[] part = new byte[4096];
-                for (int n; (n = in.read(part)) > 0;) text.write(part, 0, n);
-            } finally {
-                in.close();
-            }
-            int shader = GL20.glCreateShader(i == 0 ? GL20.GL_VERTEX_SHADER : GL20.GL_FRAGMENT_SHADER);
-            GL20.glShaderSource(shader, text.toString("UTF-8"));
-            GL20.glCompileShader(shader);
-            if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == 0) throw new IOException(GL20.glGetShaderInfoLog(shader, 4000));
-            GL20.glAttachShader(id, shader);
-        }
-        for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
-        GL20.glLinkProgram(id);
-        if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) throw new IOException(GL20.glGetProgramInfoLog(id, 4000));
-        return id;
+        return SceneShader.compile(name, attributes);
     }
 
     // ---------------------------------------------------------------- blocos soltos

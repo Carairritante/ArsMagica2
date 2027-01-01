@@ -22,6 +22,8 @@ import org.lwjgl.opengl.GL20;
 
 import am2.bosses.orathion.OrathionFrame;
 import am2.bosses.orathion.OrathionRig;
+import am2.cinematics.client.GraphicsCompat;
+import am2.cinematics.client.SceneShader;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -57,6 +59,7 @@ public final class OrathionBody {
 	// ------------------------------------------------------------------ what others call
 
 	public static void draw(OrathionFrame f) {
+		if (GraphicsCompat.isShadowPass()) return;
 		if (f.alpha <= .004f && f.ownSky && f.planets > 0f) { drawOrbits(f); return; }
 		if (f.alpha <= .004f || !load()) { if (tried && !ready && f.alpha > .5f && f.death < .7f) drawPlain(); return; }
 		rig.compute(f);
@@ -76,7 +79,7 @@ public final class OrathionBody {
 
 	/** Only the planets, where they turn round the place of his body, whether he is there or not. */
 	public static void drawOrbits(OrathionFrame f) {
-		if (!load()) return;
+		if (GraphicsCompat.isShadowPass() || !load()) return;
 		State s = new State(UNIT);
 		try {
 			drawPlanets(f, s);
@@ -94,7 +97,7 @@ public final class OrathionBody {
 
 	/** The fingers close round the given body as far as hold (0..1) says; see {@link OrathionRig#heldHand}. */
 	public static void drawHand(double time, float grip, float alpha, double hold, double[][] held) {
-		if (!load()) return;
+		if (GraphicsCompat.isShadowPass() || !load()) return;
 		State s = new State(UNIT);
 		try {
 			OrathionFrame f = new OrathionFrame();
@@ -112,7 +115,7 @@ public final class OrathionBody {
 	 * in blocks, so it may put the hand anywhere and at any size. gold (0..1) is how much of him went into it.
 	 */
 	public static void drawManaHand(OrathionRig of, int arm, double time, float alpha, float gold) {
-		if (alpha <= .004f || !load()) return;
+		if (GraphicsCompat.isShadowPass() || alpha <= .004f || !load()) return;
 		float[][] bones = of.arms[arm].clone();
 		bones[OrathionRig.UPPER] = bones[OrathionRig.FORE] = bones[OrathionRig.HAND];
 		State s = new State(UNIT);
@@ -150,7 +153,7 @@ public final class OrathionBody {
 
 	/** The same, without the ground that is less than gone radians away from the given point of its surface. */
 	public static void drawPlanet(int kind, double radius, float cracks, double time, float alpha, float gone, float x, float y, float z) {
-		if (!load()) return;
+		if (GraphicsCompat.isShadowPass() || !load()) return;
 		State s = new State(1f);
 		try {
 			planet.use(s);
@@ -431,11 +434,11 @@ public final class OrathionBody {
 			program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 			unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 			GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
-			GL13.glActiveTexture(GL13.GL_TEXTURE0);
+			GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
 			texture = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
 			GL11.glBindTexture(GL12.GL_TEXTURE_3D, noise);
 			GL11.glEnable(GL11.GL_BLEND);
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			GraphicsCompat.normalBlend();
 			GL11.glDisable(GL11.GL_ALPHA_TEST);
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			GL11.glEnable(GL11.GL_DEPTH_TEST);
@@ -450,10 +453,12 @@ public final class OrathionBody {
 		}
 
 		void restore() {
+			GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
 			GL11.glBindTexture(GL12.GL_TEXTURE_3D, texture);
-			GL13.glActiveTexture(unit);
+			GraphicsCompat.activeTexture(unit);
 			GL20.glUseProgram(program);
 			GL11.glPopAttrib();
+			GraphicsCompat.normalBlend();
 			GL11.glColor4f(1f, 1f, 1f, 1f);
 		}
 	}
@@ -474,17 +479,7 @@ public final class OrathionBody {
 		private final java.util.Map<String, Integer> places = new java.util.HashMap<String, Integer>();
 
 		Program(String name, String... attributes) throws IOException {
-			id = GL20.glCreateProgram();
-			for (int i = 0; i < 2; i++) {
-				int s = GL20.glCreateShader(i == 0 ? GL20.GL_VERTEX_SHADER : GL20.GL_FRAGMENT_SHADER);
-				GL20.glShaderSource(s, new String(bytes("shaders/" + name + (i == 0 ? ".vert" : ".frag"), false), "UTF-8"));
-				GL20.glCompileShader(s);
-				if (GL20.glGetShaderi(s, GL20.GL_COMPILE_STATUS) == 0) throw new IOException(name + ": " + GL20.glGetShaderInfoLog(s, 4000));
-				GL20.glAttachShader(id, s);
-			}
-			for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
-			GL20.glLinkProgram(id);
-			if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) throw new IOException(name + ": " + GL20.glGetProgramInfoLog(id, 4000));
+			id = SceneShader.compile(name, attributes);
 		}
 
 		int at(String uniform) {

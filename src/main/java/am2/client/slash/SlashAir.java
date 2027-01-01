@@ -71,16 +71,18 @@ final class SlashAir {
 
 	/** The air round a cut of a scene, along these places of the world, this long after it landed. */
 	static void paint(Minecraft mc, double[][] line, double age, double strength){
+		if (am2.cinematics.client.GraphicsCompat.isShadowPass()) return;
 		double depth = depth(age) * strength;
 		if (depth <= 0) return;
-		boolean seen = place(line);
-		int before = ready() ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
+		boolean shaderPack = am2.cinematics.client.GraphicsCompat.preferShaderPackSafeWorldPath();
+		boolean seen = !shaderPack && place(line);
+		int before = !shaderPack && ready() ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 		try {
 			GL11.glDisable(GL11.GL_DEPTH_TEST);
 			GL11.glDepthMask(false);
 			GL11.glDisable(GL11.GL_FOG);
-			if (failed) dark(depth);
+			if (failed || shaderPack) dark(depth);
 			else {
 				GL11.glDisable(GL11.GL_BLEND);
 				SlashScreen.copy(mc);
@@ -99,8 +101,10 @@ final class SlashAir {
 				t.draw();
 			}
 		} finally {
-			if (!failed) GL20.glUseProgram(before);
+			if (!failed && !shaderPack) GL20.glUseProgram(before);
+			GL11.glDepthMask(true);
 			GL11.glPopAttrib();
+			am2.cinematics.client.GraphicsCompat.normalBlend();
 		}
 	}
 

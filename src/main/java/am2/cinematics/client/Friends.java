@@ -101,9 +101,32 @@ final class Friends {
         f.id = -2;
         while (world.getEntityByID(f.id) != null) f.id--;
         f.role = FriendRole.VETERAN;
+        f.lane = 0;
+        f.style = GroupArrival.VETERAN;
         f.mark = FriendRole.MARKS[0];
         f.body = enter(f, world, x, y, z, yaw);
         all.add(f);
+    }
+
+    /** Cria dublês locais para ensaiar ou gravar enquadramentos multiplayer (groupArrival) em solo. */
+    void reviewGroup(World world, double x, double y, double z, float yaw, int guests) {
+        int count = Math.max(0, Math.min(FriendRole.MAX_GUESTS, guests));
+        if (count == 0) return;
+        this.world = world;
+        FriendRole[] roles = FriendRole.values();
+        int nextId = -2;
+        for (int i = 0; i < count; i++) {
+            while (world.getEntityByID(nextId) != null) nextId--;
+            Friend f = new Friend();
+            f.id = nextId--;
+            f.lane = i;
+            f.style = i == 0 ? GroupArrival.VETERAN : GroupArrival.novice(i - 1);
+            f.role = i == 0 ? FriendRole.VETERAN : roles[1 + ((i - 1) % (roles.length - 1))];
+            f.mark = FriendRole.MARKS[i];
+            f.body = enter(f, world, x, y, z, yaw);
+            all.add(f);
+            if (f.role.helps()) helpers.add(f);
+        }
     }
 
     private static Entity enter(Friend friend, World world, double x, double y, double z, float yaw) {

@@ -10,7 +10,7 @@
   "pose": [
     {"t": 0, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": 9, "chestRoll": 0, "headYaw": 58, "waist": -3, "head": -6, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23]},
     {"t": 26, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": 10, "chestRoll": 0, "headYaw": 62, "waist": -3, "head": -5, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23]},
-    {"t": 44, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": -7, "chestRoll": 0, "headYaw": 8, "waist": -3, "head": -25, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23], "ease": "inOut"},
+    {"t": 44, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": -6, "chestRoll": 0, "headYaw": 8, "waist": -3, "head": -25, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23], "ease": "inOut"},
     {"t": 94, "w": 1, "rootDrop": 1.1, "hipYaw": 4, "chestYaw": -7, "chestRoll": 0, "headYaw": 0, "waist": -3, "head": -24, "right": [86, -39, -78, -59], "left": [84, 37, 76, -62], "move": [0, 0, 0], "tremor": 0, "rightFoot": [0.255, 0, -0.17], "leftFoot": [-0.245, 0, 0.23]}
   ],
   "events": [
