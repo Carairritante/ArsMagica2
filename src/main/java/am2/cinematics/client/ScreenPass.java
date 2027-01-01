@@ -146,22 +146,38 @@ final class ScreenPass {
     }
 
     static void draw(Minecraft mc, Scene scene, double time, double clock) {
+        draw(mc, scene, time, clock, 1F);
+    }
+
+    /** Versão com atenuação ({@code intensity} 0..1) usada no blend-out para dissolver o tratamento sem flash. */
+    static void draw(Minecraft mc, Scene scene, double time, double clock, float intensity) {
+        if (scene == null || intensity <= 0.01F) return;
         GraphicsCompat.PostPolicy policy = GraphicsCompat.postPolicy();
         if (policy == GraphicsCompat.PostPolicy.OFF || GraphicsCompat.isShadowPass()) return;
         boolean treated = ScreenLook.sample(scene.look, time, look);
         Scene.Event blow = null;
-        if (AMCore.config.slashImpactFrames()) {
+        if (intensity >= 0.99F && AMCore.config.slashImpactFrames()) {
             for (Scene.Event e : scene.events) {
                 if (e.type == Scene.Type.IMPACT && clock >= e.t && clock < e.t + e.duration) blow = e;
             }
         }
         boolean impactOnly = policy == GraphicsCompat.PostPolicy.IMPACT_ONLY;
-        if (impactOnly && blow == null && (!treated || look.vignette <= 0.01)) return;
+        if (impactOnly && blow == null && (!treated || look.vignette * intensity <= 0.01)) return;
         if (!treated && blow == null || !load()) return;
         if (!treated || impactOnly) {
             double savedVignette = treated ? Math.min(0.45, look.vignette) : 0;
             look.bloom = look.shafts = look.grade = look.lens = look.blur = look.motion = 0;
             look.vignette = savedVignette;
+        }
+        if (intensity < 0.999F) {
+            look.bloom *= intensity;
+            look.shafts *= intensity;
+            look.grade *= intensity;
+            look.vignette *= intensity;
+            look.lens *= intensity;
+            look.blur = 0;
+            look.motion = 0;
+            if (look.bloom + look.shafts + look.grade + look.vignette <= 0.008 && blow == null) return;
         }
 
         int w = mc.displayWidth, h = mc.displayHeight;
@@ -173,6 +189,7 @@ final class ScreenPass {
         int vpX = viewportBuf.get(0), vpY = viewportBuf.get(1), vpW = viewportBuf.get(2), vpH = viewportBuf.get(3);
         int program0 = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int[] prevBlend = GraphicsCompat.saveBlend();
         int[] bound = new int[COUNT];
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_VIEWPORT_BIT | GL11.GL_CURRENT_BIT);
         for (int i = 0; i < COUNT; i++) {
@@ -196,7 +213,7 @@ final class ScreenPass {
             GL20.glUniform2f(at("uTexel"), 1f / w, 1f / h);
 
             boolean useFbo = ensureOffscreenFbo(w, h, prevFbo);
-            if (!impactOnly && deep && deepWidth == w && deepHeight == h) optics(w, h, aspect, useFbo, prevFbo);
+            if (!impactOnly && intensity >= 0.99F && deep && deepWidth == w && deepHeight == h) optics(w, h, aspect, useFbo, prevFbo);
             deep = false;
             boolean glows = !impactOnly && !AMCore.config.LowGFX() && look.bloom + look.shafts > .01;
             shafts = 0;
@@ -225,7 +242,7 @@ final class ScreenPass {
             GL11.glDepthMask(true);
             GL11.glViewport(vpX, vpY, vpW > 0 ? vpW : w, vpH > 0 ? vpH : h);
             GL11.glPopAttrib();
-            GraphicsCompat.normalBlend();
+            GraphicsCompat.restoreBlend(prevBlend);
         }
     }
 

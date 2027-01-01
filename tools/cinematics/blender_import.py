@@ -134,34 +134,62 @@ def am_to_blender(local: Sequence[float], anchor: Tuple[float, float, float], ya
 
 # ------------------------------------------------------------------ scene sampling
 
+def _same_vec(a: Sequence[float], b: Sequence[float]) -> bool:
+    return float(a[0]) == float(b[0]) and float(a[1]) == float(b[1]) and float(a[2]) == float(b[2])
+
+
+def _camera_tangent(keys: Sequence[Dict[str, Any]], i: int, axis: int, field: str, segment_slope: float) -> float:
+    k = keys[i]
+    before = keys[i - 1] if i > 0 and not k.get("cut") else None
+    after = keys[i + 1] if i + 1 < len(keys) and not keys[i + 1].get("cut") else None
+    if before is not None and _same_vec(before[field], k[field]):
+        return 0.0
+    if after is not None and _same_vec(k[field], after[field]):
+        return 0.0
+    if before is None or after is None:
+        return segment_slope
+    return (float(after[field][axis]) - float(before[field][axis])) / float(after["t"] - before["t"])
+
+
+def _camera_hermite(keys: Sequence[Dict[str, Any]], i: int, axis: int, field: str, u: float, h: float) -> float:
+    p0 = float(keys[i][field][axis])
+    p1 = float(keys[i + 1][field][axis])
+    slope = (p1 - p0) / h
+    m0 = _camera_tangent(keys, i, axis, field, slope)
+    m1 = _camera_tangent(keys, i + 1, axis, field, slope)
+    u2 = u * u
+    u3 = u2 * u
+    return ((2.0 * u3 - 3.0 * u2 + 1.0) * p0 + (u3 - 2.0 * u2 + u) * h * m0
+            + (-2.0 * u3 + 3.0 * u2) * p1 + (u3 - u2) * h * m1)
+
+
 def sample_camera(scene: Dict[str, Any], time_tick: float, group_count: int = 0, aspect: float = 16.0 / 9.0) -> Dict[str, Any]:
     keys = scene.get("camera", [])
     if not keys:
         return {"pos": [0.0, 2.0, -5.0], "look": [0.0, 1.0, 0.0], "fov": 70.0, "roll": 0.0, "cut": False}
-    if time_tick <= keys[0]["t"]:
-        k = keys[0]
-        cam = {"pos": list(map(float, k["pos"])), "look": list(map(float, k["look"])),
-               "fov": float(k.get("fov", 70.0)), "roll": float(k.get("roll", 0.0)), "cut": False}
+    i = 0
+    while i + 1 < len(keys) and float(keys[i + 1]["t"]) <= time_tick:
+        i += 1
+    a = keys[i]
+    b = keys[i + 1] if i + 1 < len(keys) else None
+    if b is None or b.get("cut") or time_tick <= float(a["t"]):
+        cam = {
+            "pos": list(map(float, a["pos"])),
+            "look": list(map(float, a["look"])),
+            "fov": float(a.get("fov", 70.0)),
+            "roll": float(a.get("roll", 0.0)),
+            "cut": bool(a.get("cut") and abs(time_tick - float(a["t"])) < 1e-6),
+        }
     else:
-        i = 0
-        while i + 2 < len(keys) and keys[i + 1]["t"] <= time_tick:
-            i += 1
-        a = keys[i]
-        b = keys[min(i + 1, len(keys) - 1)]
-        if b.get("cut") or b["t"] == a["t"] or time_tick >= b["t"]:
-            src = b if time_tick >= b["t"] else a
-            cam = {"pos": list(map(float, src["pos"])), "look": list(map(float, src["look"])),
-                   "fov": float(src.get("fov", 70.0)), "roll": float(src.get("roll", 0.0)),
-                   "cut": bool(b.get("cut") and abs(time_tick - b["t"]) < 1e-6)}
-        else:
-            u = eval_ease(b.get("ease", "linear"), (time_tick - a["t"]) / float(b["t"] - a["t"]), b.get("bezier"))
-            cam = {
-                "pos": [mix(a["pos"][k], b["pos"][k], u) for k in range(3)],
-                "look": [mix(a["look"][k], b["look"][k], u) for k in range(3)],
-                "fov": mix(float(a.get("fov", 70.0)), float(b.get("fov", 70.0)), u),
-                "roll": mix(float(a.get("roll", 0.0)), float(b.get("roll", 0.0)), u),
-                "cut": False,
-            }
+        h = float(b["t"]) - float(a["t"])
+        u = eval_ease(b.get("ease", "linear"), (time_tick - float(a["t"])) / h, b.get("bezier"))
+        cam = {
+            "pos": [_camera_hermite(keys, i, k, "pos", u, h) for k in range(3)],
+            "look": [_camera_hermite(keys, i, k, "look", u, h) for k in range(3)],
+            "fov": max(10.0, min(150.0, mix(float(a.get("fov", 70.0)), float(b.get("fov", 70.0)), u))),
+            "roll": mix(float(a.get("roll", 0.0)), float(b.get("roll", 0.0)), u),
+            "cut": False,
+        }
     if scene.get("groupArrival") and group_count > 0:
         cam = apply_group_arrival_frame(cam, time_tick, group_count, aspect)
     return cam
@@ -317,6 +345,10 @@ def import_into_blender(scene: Dict[str, Any], args: argparse.Namespace) -> None
     from mathutils import Euler, Matrix, Vector  # type: ignore
 
     bscene = bpy.context.scene
+    if not args.keep_default:
+        default_cube = bpy.data.objects.get("Cube")
+        if default_cube is not None and default_cube.type == "MESH":
+            bpy.data.objects.remove(default_cube, do_unlink=True)
     fps = int(args.fps)
     duration_ticks = int(scene["duration"])
     total_frames = max(1, int(round(duration_ticks * fps / TPS)))
@@ -486,6 +518,7 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
     parser.add_argument("--group", type=int, default=0, help="Número de aliados groupArrival (0..14)")
     parser.add_argument("--orathion-bin", default="", help="Caminho alternativo para orathion.bin.gz")
     parser.add_argument("--no-mesh", action="store_true", help="Usa empties leves em vez de importar a malha do Orathion")
+    parser.add_argument("--keep-default", action="store_true", help="Mantém o cubo padrão do Blender na cena")
     parser.add_argument("--save", default="", help="Salva o projeto .blend ao finalizar")
     parser.add_argument("--dry-run", action="store_true", help="Valida JSON, curvas, coordenadas e malha sem precisar do Blender")
     return parser.parse_args(argv)

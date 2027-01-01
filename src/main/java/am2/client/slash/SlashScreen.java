@@ -134,6 +134,7 @@ public final class SlashScreen {
 		mc.entityRenderer.setupOverlayRendering();
 		double w = resolution.getScaledWidth_double(), h = resolution.getScaledHeight_double();
 		int prevUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+		int[] prevBlend = GraphicsCompat.saveBlend();
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 		try {
 			GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
@@ -149,7 +150,7 @@ public final class SlashScreen {
 		} finally {
 			GL11.glPopAttrib();
 			GraphicsCompat.activeTexture(prevUnit);
-			GraphicsCompat.normalBlend();
+			GraphicsCompat.restoreBlend(prevBlend);
 			GL11.glColor4f(1, 1, 1, 1);
 		}
 	}

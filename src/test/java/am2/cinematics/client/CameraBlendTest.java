@@ -22,6 +22,7 @@ public class CameraBlendTest {
         assertEquals(8F, out.roll, 1e-4F);
         assertEquals(0.8F, out.fovScale, 1e-4F);
         assertEquals(0.12, out.letterbox, 1e-6);
+        assertEquals(1F, out.postFade, 1e-5F);
 
         // No meio: yaw deve cruzar +180 (entre 175 e 185), nunca voltar por 0.
         CameraBlend.sample(CameraBlend.DURATION_TICKS * 0.5, CameraBlend.DURATION_TICKS,
@@ -31,8 +32,9 @@ public class CameraBlendTest {
         assertTrue(out.roll > 0F && out.roll < 8F);
         assertTrue(out.fovScale > 0.8F && out.fovScale < 1.0F);
         assertTrue(out.letterbox >= 0 && out.letterbox < 0.05);
+        assertEquals(0.5F, out.postFade, 1e-4F);
 
-        // No fim: exatamente na pose do jogador, roll 0, FOV 1 e sem barras.
+        // No fim: exatamente na pose do jogador, roll 0, FOV 1, sem barras e sem pós-processamento.
         CameraBlend.sample(CameraBlend.DURATION_TICKS, CameraBlend.DURATION_TICKS,
                 10, 20, -30, 175F, -20F, 8F, 0.8F, 0.12,
                 0, 1.62, -28, -175F, -10F, out);
@@ -44,6 +46,7 @@ public class CameraBlendTest {
         assertEquals(0F, out.roll, 1e-6F);
         assertEquals(1F, out.fovScale, 1e-6F);
         assertEquals(0, out.letterbox, 1e-6);
+        assertEquals(0F, out.postFade, 1e-6F);
     }
 
     @Test

@@ -298,7 +298,12 @@ final class DirectorCapture {
             pipe = null;
         }
         restoreFbo(mc);
-        if (abort) return;
+        if (abort) {
+            if (rawVideoFile.isFile() && !rawVideoFile.delete()) {
+                AMCinematics.log.warn("Não foi possível remover arquivo parcial " + rawVideoFile.getAbsolutePath());
+            }
+            return;
+        }
 
         if (sheet != null && sheet.capturedCount() > 0) {
             try {

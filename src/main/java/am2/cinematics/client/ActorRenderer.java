@@ -43,7 +43,13 @@ final class ActorRenderer {
     /** Junto com o céu: o que fica atrás de todos os blocos. */
     void drawBeyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
             double y, double z, float yaw) {
-        orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw);
+        orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw, false);
+    }
+
+    /** Sob shaderpack Iris/OptiFine: desenha em RenderWorldLastEvent preservando oclusão do terreno. */
+    void drawBeyondShaderPack(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera,
+            double x, double y, double z, float yaw) {
+        orathion.beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw, true);
     }
 
     /** Na prévia o tempo pode voltar. Nunca retirar blocos da arena do cliente. */

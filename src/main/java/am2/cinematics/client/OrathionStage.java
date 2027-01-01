@@ -143,8 +143,22 @@ final class OrathionStage {
     /** Com a matriz da câmera ativa e o céu já desenhado; termina com a profundidade limpa. */
     void beyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
             double y, double z, float yaw) {
+        beyond(mc, scene, time, anim, effort, camera, x, y, z, yaw, false);
+    }
+
+    /**
+     * Quando {@code shaderPackMode} é verdadeiro (Iris/OptiFine com shaderpack ativo), roda em
+     * {@code RenderWorldLastEvent} usando {@code glDepthRange(0.9990, 0.9999)} sem limpar a
+     * profundidade do terreno, evitando que o céu deferred do shaderpack apague o Orathion,
+     * os planetas e a fenda.
+     */
+    void beyond(Minecraft mc, Scene scene, double time, double anim, Effort.View effort, Entity camera, double x,
+            double y, double z, float yaw, boolean shaderPackMode) {
         if (GraphicsCompat.isShadowPass()) return;
         double ox = x - camera.posX, oy = y - camera.posY, oz = z - camera.posZ;
+        int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int prevUnit = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
+        int[] prevBlend = GraphicsCompat.saveBlend();
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
@@ -157,12 +171,17 @@ final class OrathionStage {
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
         try {
+            if (shaderPackMode && prevProgram != 0) GL20.glUseProgram(0);
             GL11.glDisable(GL11.GL_FOG);
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             GL11.glDepthMask(true);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            if (shaderPackMode) {
+                GL11.glDepthRange(0.9990, 0.9999);
+            } else {
+                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            }
             for (Scene.Actor actor : scene.actors) {
                 if (actor.type != Scene.ActorType.SKYRIFT || !place(actor, time, ox, oy, oz, yaw)) continue;
                 rift.draw(key.get(Channel.REACH), key.open, key.alpha, actor.color, anim, yaw);
@@ -208,17 +227,21 @@ final class OrathionStage {
             }
             rifts(mc, scene, time, ox, oy, oz, yaw);
         } finally {
+            if (shaderPackMode) GL11.glDepthRange(0.0, 1.0);
             GL11.glMatrixMode(GL11.GL_PROJECTION);
             GL11.glPopMatrix();
             GL11.glMatrixMode(GL11.GL_MODELVIEW);
             GL11.glPopMatrix();
+            GL20.glUseProgram(prevProgram);
             GL11.glPopAttrib();
             GL11.glColor4f(1, 1, 1, 1);
-            GraphicsCompat.activeTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
-            GraphicsCompat.normalBlend();
-            // Os blocos são desenhados por cima de tudo isto.
-            GL11.glDepthMask(true);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            GraphicsCompat.activeTexture(prevUnit);
+            GraphicsCompat.restoreBlend(prevBlend);
+            if (!shaderPackMode) {
+                // Os blocos são desenhados por cima de tudo isto no passe de céu.
+                GL11.glDepthMask(true);
+                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            }
         }
     }
 
@@ -1529,11 +1552,13 @@ final class OrathionStage {
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
             if (cut != null) {
+                double pa = -ahead[0], pb = -ahead[1], pc = -ahead[2];
+                double pd = ahead[0] * cut[0] + ahead[1] * cut[1] + ahead[2] * cut[2];
                 plane.clear();
-                plane.put(-ahead[0]).put(-ahead[1]).put(-ahead[2]);
-                plane.put(ahead[0] * cut[0] + ahead[1] * cut[1] + ahead[2] * cut[2]).flip();
+                plane.put(pa).put(pb).put(pc).put(pd).flip();
                 GL11.glClipPlane(GL11.GL_CLIP_PLANE0, plane);
                 GL11.glEnable(GL11.GL_CLIP_PLANE0);
+                OrathionBody.setClipPlane(pa, pb, pc, pd);
             }
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glDepthMask(true);
@@ -1547,6 +1572,7 @@ final class OrathionStage {
                     Math.max(0, (hold - REACHED) / (1 - REACHED)), body);
             if (key.get(Channel.ARM) > 0) sleeve(key.get(Channel.ARM), anim);
         } finally {
+            OrathionBody.clearClipPlane();
             GL11.glDisable(GL11.GL_CLIP_PLANE0);
             GL11.glPopAttrib();
             GL11.glPopMatrix();

@@ -14,6 +14,8 @@ import {
   decodeOrathionBinary,
 } from './engine.js';
 
+window.__amPreviewBooted = true;
+
 const ui = {
   sceneSelect: document.getElementById('sceneSelect'),
   reloadBtn: document.getElementById('reloadBtn'),

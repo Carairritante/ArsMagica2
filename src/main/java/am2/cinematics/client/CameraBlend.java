@@ -1,5 +1,6 @@
 package am2.cinematics.client;
 
+import am2.cinematics.scene.Scene;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
@@ -8,6 +9,8 @@ import net.minecraft.world.World;
 /**
  * Transição suave (blend-out) da última pose da câmera cinemática de volta para a câmera do jogador
  * quando uma cena termina aberta (sem fade-to-black), evitando salto brusco ao retomar o combate.
+ * Também atenua progressivamente o letterbox e o pós-processamento ({@link ScreenPass}) para não
+ * haver clarão seco entre a cena e o jogo.
  */
 final class CameraBlend {
     static final int DURATION_TICKS = 18;
@@ -15,12 +18,14 @@ final class CameraBlend {
 
     static final class Sample {
         double x, y, z;
-        float yaw, pitch, roll, fovScale;
+        float yaw, pitch, roll, fovScale, postFade;
         double letterbox;
     }
 
     private World world;
     private CameraEntity camera;
+    private Scene scene;
+    private double endTick;
     private double startX, startY, startZ;
     private float startYaw, startPitch, startRoll, startFovScale = 1F;
     private double startLetterbox;
@@ -35,11 +40,22 @@ final class CameraBlend {
         return camera;
     }
 
-    void start(Minecraft mc, World world, CameraEntity from, float fromRoll, float fromFovScale, double letterbox) {
+    Scene scene() {
+        return scene;
+    }
+
+    double endTick() {
+        return endTick;
+    }
+
+    void start(Minecraft mc, World world, Scene scene, double endTick, CameraEntity from,
+            float fromRoll, float fromFovScale, double letterbox) {
         cancel(mc);
         if (mc == null || world == null || from == null || mc.thePlayer == null) return;
         if (mc.gameSettings.thirdPersonView != 0) return;
         this.world = world;
+        this.scene = scene;
+        this.endTick = endTick;
         this.camera = new CameraEntity(world);
         this.startX = from.posX;
         this.startY = from.posY;
@@ -63,6 +79,8 @@ final class CameraBlend {
         }
         camera = null;
         world = null;
+        scene = null;
+        endTick = 0;
         age = 0;
     }
 
@@ -111,7 +129,6 @@ final class CameraBlend {
             float sYaw, float sPitch, float sRoll, float sFovScale, double sLetterbox,
             double tx, double ty, double tz, float tYaw, float tPitch, Sample out) {
         double u = duration <= 0 ? 1 : Math.max(0, Math.min(1, ticks / (double) duration));
-        // Ease-out quintic suave com partida gentil: acelera logo e pousa sem choque nos olhos do jogador.
         double k = smoothEase(u);
         out.x = sx + (tx - sx) * k;
         out.y = sy + (ty - sy) * k;
@@ -123,11 +140,12 @@ final class CameraBlend {
         double barU = Math.max(0, Math.min(1, ticks / (double) BAR_EXIT_TICKS));
         double barFade = 1 - barU * barU * (3 - 2 * barU);
         out.letterbox = sLetterbox * barFade;
+        // Dissolve suavemente o tratamento de imagem (bloom/grade/vinheta) durante o blend-out.
+        out.postFade = (float) Math.max(0, Math.min(1, 1 - u * u * (3 - 2 * u)));
     }
 
     static double smoothEase(double u) {
         double c = Math.max(0, Math.min(1, u));
-        // Mistura smoothstep com easeOutCubic para saída imediata e pouso muito macio.
         double s = c * c * (3 - 2 * c);
         double o = 1 - Math.pow(1 - c, 3);
         return 0.45 * s + 0.55 * o;

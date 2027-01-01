@@ -53,8 +53,32 @@ public final class OrathionBody {
 	private static Program body, planet;
 	private static final FloatBuffer sixteen = BufferUtils.createFloatBuffer(16), bones = BufferUtils.createFloatBuffer(16 * OrathionRig.ARM_BONES);
 	private static final OrathionRig rig = new OrathionRig();
+	private static boolean clipActive;
+	private static final float[] clipEye = { 0f, 0f, 0f, 1f };
 
 	private OrathionBody() {}
+
+	/**
+	 * Defines an optional object-space clip plane (in the current GL_MODELVIEW space) to cut the body/hand
+	 * in the fragment shader without relying on legacy {@code gl_ClipVertex}.
+	 */
+	public static void setClipPlane(double a, double b, double c, double d) {
+		float[] mv = new float[16];
+		sixteen.clear();
+		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, sixteen);
+		for (int i = 0; i < 16; i++) mv[i] = sixteen.get(i);
+		GraphicsCompat.transformPlaneToEye(mv, a, b, c, d, clipEye);
+		clipActive = true;
+	}
+
+	/** Clears the active fragment clip plane. */
+	public static void clearClipPlane() {
+		clipActive = false;
+		clipEye[0] = 0f;
+		clipEye[1] = 0f;
+		clipEye[2] = 0f;
+		clipEye[3] = 1f;
+	}
 
 	// ------------------------------------------------------------------ what others call
 
@@ -419,6 +443,7 @@ public final class OrathionBody {
 		final double scale;
 		final float far;
 		private final int program, unit, texture;
+		private final int[] blend;
 
 		State(float size) {
 			read(GL11.GL_MODELVIEW_MATRIX, view);
@@ -433,6 +458,7 @@ public final class OrathionBody {
 			far = proj[11] < -.5f && end > 0f && end < 1e6f ? end * .85f : 0f;
 			program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 			unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+			blend = GraphicsCompat.saveBlend();
 			GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
 			GraphicsCompat.activeTexture(GL13.GL_TEXTURE0);
 			texture = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
@@ -458,7 +484,7 @@ public final class OrathionBody {
 			GraphicsCompat.activeTexture(unit);
 			GL20.glUseProgram(program);
 			GL11.glPopAttrib();
-			GraphicsCompat.normalBlend();
+			GraphicsCompat.restoreBlend(blend);
 			GL11.glColor4f(1f, 1f, 1f, 1f);
 		}
 	}
@@ -495,6 +521,10 @@ public final class OrathionBody {
 			matrix(at("uProj"), s.proj);
 			GL20.glUniform1f(at("uFar"), s.far);
 			GL20.glUniform3f(at("uEye"), (float)s.eye[0], (float)s.eye[1], (float)s.eye[2]);
+			if (at("uClipPlane") >= 0) {
+				if (clipActive) GL20.glUniform4f(at("uClipPlane"), clipEye[0], clipEye[1], clipEye[2], clipEye[3]);
+				else GL20.glUniform4f(at("uClipPlane"), 0f, 0f, 0f, 1f);
+			}
 			if (at("uGone") >= 0) GL20.glUniform4f(at("uGone"), 0f, 1f, 0f, -1f);
 			if (at("uLight") >= 0) GL20.glUniform3f(at("uLight"), .5025f, .6852f, .5272f);
 		}

@@ -1,9 +1,11 @@
 #version 120
 uniform sampler3D uNoise;    // r: soft clouds, g: finer clouds, b: another field
 uniform vec3 uEye;           // camera, in the body's space
+uniform vec4 uClipPlane;     // optional eye-space clip plane (0,0,0,1 when disabled)
 uniform float uTime, uDrain, uDeath, uAlpha, uBare, uMist, uDepthOnly, uSpirit, uLeft;   // uLeft: how much of an arm is left, from the shoulder
 varying vec3 vPos, vNormal, vRest;
 varying float vShade, vMat, vPart, vCloth;
+varying vec4 vEye;
 
 float fbm(vec3 p) { return texture3D(uNoise, p * .11).r; }
 float fine(vec3 p) { return texture3D(uNoise, p * .11).g; }
@@ -33,6 +35,7 @@ vec3 cosmos(vec3 d, float bright) {
 }
 
 void main() {
+	if (dot(vEye, uClipPlane) < 0.) discard;
 	vec3 r = vRest, d = normalize(vPos - uEye), n = normalize(vNormal);
 	bool inside = dot(n, d) > 0.;
 	if (inside) n = -n;

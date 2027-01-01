@@ -46,12 +46,48 @@ public final class OrathionEffects {
 	private static double named = -10D, bannerDuration = 2.8D;
 	private static double shieldPromptAt = -10D;
 	private static final double SHIELD_PROMPT_SECONDS = 5.5D;
+	private static int pendingPhaseBanner;
+	private static int lastPhaseBannerShown;
+	private static boolean inCutscene;
 
 	private static boolean fighting() { return boss() != null && boss.getFightPhase() > 0; }
 
-	/** Chamado ao sair de uma cena na arena do Orathion para lembrar imediatamente do Mana Shield. */
+	/** Chamado quando uma cinemática começa na arena do Orathion para segurar banners de fase enquanto o HUD está oculto. */
+	public static void onCutsceneStart() {
+		inCutscene = true;
+		if (phase >= 1 && phase <= 3 && (lastPhaseBannerShown != phase || GuardianDraw.now() - named < 2.0D)) {
+			pendingPhaseBanner = phase;
+			named = -10D;
+		}
+	}
+
+	/** Chamado ao sair de uma cena na arena do Orathion para mostrar o banner de fase pendente e lembrar do Mana Shield. */
 	public static void onCutsceneExit() {
+		inCutscene = false;
 		shieldPromptAt = GuardianDraw.now();
+		int target = pendingPhaseBanner;
+		if (target == 0 && phase >= 1 && phase <= 3 && lastPhaseBannerShown != phase) {
+			target = phase;
+		}
+		if (target >= 1 && target <= 3) {
+			pendingPhaseBanner = 0;
+			showPhaseBannerNow(target);
+		}
+	}
+
+	private static void showPhaseBannerNow(int p) {
+		float[] tint = p == 1 ? VIOLET : p == 2 ? GOLD : CYAN;
+		lastPhaseBannerShown = p;
+		who = say("phase." + p + ".banner");
+		what = say("phase." + p + ".hint");
+		whose = tint;
+		bannerDuration = 4.8D;
+		named = GuardianDraw.now();
+	}
+
+	/** Helper puro para testes unitários: decide se um banner de fase deve abrir imediatamente ou aguardar a saída da cena. */
+	static boolean shouldDeferPhaseBanner(boolean cutsceneActive) {
+		return cutsceneActive;
 	}
 
 	/** How hard a blow may hit the screen here. With all the Guardians on the disc none of them flashes it. */
@@ -187,6 +223,9 @@ public final class OrathionEffects {
 			boss = null;
 			spentSince = -1D;
 			phase = 0;
+			pendingPhaseBanner = 0;
+			lastPhaseBannerShown = 0;
+			inCutscene = false;
 			LIMBS.clear();
 		}
 		if (world == null || !OrathionRealm.isRealm(world)) return;
@@ -215,16 +254,22 @@ public final class OrathionEffects {
 				for (EarthScenes.Scene s : EarthEffects.showing())
 					if (s instanceof OrathionScenes.Warning) s.life = -1;
 				shieldPromptAt = -10D;
+				pendingPhaseBanner = 0;
+				lastPhaseBannerShown = 0;
 			}
 			int previous = phase;
 			phase = now;
 			if (now == 1) {
 				shownHealth = 0D;
-				shieldPromptAt = GuardianDraw.now();
+				if (!inCutscene && mc.renderViewEntity == mc.thePlayer) shieldPromptAt = GuardianDraw.now();
 			}
 			if (now >= 1 && now <= 3 && now != previous) {
-				float[] tint = now == 1 ? VIOLET : now == 2 ? GOLD : CYAN;
-				banner(say("phase." + now + ".banner"), say("phase." + now + ".hint"), tint, 4.8D);
+				boolean cutsceneActive = inCutscene || (mc.thePlayer != null && mc.renderViewEntity != mc.thePlayer);
+				if (shouldDeferPhaseBanner(cutsceneActive)) {
+					pendingPhaseBanner = now;
+				} else {
+					showPhaseBannerNow(now);
+				}
 			}
 		}
 		// every tick, because a scene that ends leaves the sky calm

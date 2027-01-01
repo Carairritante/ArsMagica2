@@ -50,12 +50,18 @@ final class SkyRift {
             left[i][0] = edge(i, -1);
             left[i][1] = edge(i, 1);
         }
+        boolean shaderPack = GraphicsCompat.isShaderPackActive();
+        int[] prevBlend = GraphicsCompat.saveBlend();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
                 | GL11.GL_LIGHTING_BIT | GL11.GL_POLYGON_BIT | GL11.GL_CURRENT_BIT);
         try {
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            if (!shaderPack) GL11.glDisable(GL11.GL_DEPTH_TEST);
+            else {
+                GL11.glEnable(GL11.GL_DEPTH_TEST);
+                GL11.glDepthFunc(GL11.GL_LEQUAL);
+            }
             GL11.glDepthMask(false);
             GL11.glDisable(GL11.GL_ALPHA_TEST);
             GL11.glEnable(GL11.GL_BLEND);
@@ -76,8 +82,8 @@ final class SkyRift {
             GL11.glEnable(GL11.GL_ALPHA_TEST);
             GL11.glEnable(GL11.GL_CULL_FACE);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
-            GraphicsCompat.normalBlend();
             GL11.glPopAttrib();
+            GraphicsCompat.restoreBlend(prevBlend);
             GL11.glColor4f(1F, 1F, 1F, 1F);
         }
     }

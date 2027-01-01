@@ -8,6 +8,7 @@ uniform mat4 uView, uProj;
 uniform float uTime, uSway, uSag, uFar;
 varying vec3 vPos, vNormal, vRest;
 varying float vShade, vMat, vPart, vCloth;
+varying vec4 vEye;
 
 void main() {
 	int a = int(aKind.y + .5), b = int(aKind.z + .5);
@@ -22,8 +23,8 @@ void main() {
 	vPos = p; vNormal = normalize(n); vRest = aPos;
 	vShade = aLook.x; vMat = aKind.x; vPart = a == 3 ? 3. : aKind.w; vCloth = c;
 	vec4 eye = uView * vec4(p, 1.);
+	vEye = eye;
 	gl_Position = uProj * eye;
-	gl_ClipVertex = eye;   // the rift of the cinematic cuts the hand with a clip plane
 	// Minecraft cuts what is far away: from a little before its limit on, depth is squeezed so that nothing is lost.
 	float w = gl_Position.w, near = (1. + uProj[2][2] - uProj[3][2] / uFar) * uFar;
 	if (uFar > 0. && w > uFar) gl_Position.z = w - near;

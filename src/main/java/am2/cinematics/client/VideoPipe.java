@@ -253,22 +253,45 @@ final class VideoPipe {
             }
         }
         try {
-            writerThread.join(abort ? 2000 : 30000);
+            writerThread.join(abort ? 2000 : 15000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        int exit = -1;
-        try {
-            exit = process.waitFor();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        int exit = waitForProcess(process, abort ? 3000L : 15000L);
         try {
             stderrThread.join(2000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         return exit;
+    }
+
+    /** Aguarda o encerramento do processo externo com limite de tempo (Java 8 compatível, sem travar o cliente). */
+    private static int waitForProcess(Process proc, long timeoutMs) {
+        long deadline = System.nanoTime() + timeoutMs * 1000000L;
+        while (true) {
+            try {
+                return proc.exitValue();
+            } catch (IllegalThreadStateException running) {
+                if (System.nanoTime() >= deadline) {
+                    AMCinematics.log.warn("FFmpeg excedeu o tempo limite (" + timeoutMs + " ms); encerrando processo.");
+                    proc.destroy();
+                    try {
+                        Thread.sleep(200L);
+                        return proc.exitValue();
+                    } catch (Throwable ignored) {
+                        return -1;
+                    }
+                }
+                try {
+                    Thread.sleep(50L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    proc.destroy();
+                    return -1;
+                }
+            }
+        }
     }
 
     int writtenFrames() { return writtenFrames; }

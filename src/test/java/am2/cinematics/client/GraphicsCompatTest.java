@@ -39,7 +39,7 @@ public class GraphicsCompatTest {
     }
 
     @Test
-    public void allReferencedShaderPairsExist() {
+    public void allReferencedShaderPairsExistAndAvoidLegacyClipVertex() throws Exception {
         String[] shaders = {
                 "cinematic_look",
                 "orathion_blocks",
@@ -51,8 +51,32 @@ public class GraphicsCompatTest {
         };
         File dir = new File("src/main/resources/assets/arsmagica2/shaders");
         for (String name : shaders) {
-            assertTrue(name + ".vert deve existir", new File(dir, name + ".vert").isFile());
-            assertTrue(name + ".frag deve existir", new File(dir, name + ".frag").isFile());
+            File vert = new File(dir, name + ".vert");
+            File frag = new File(dir, name + ".frag");
+            assertTrue(name + ".vert deve existir", vert.isFile());
+            assertTrue(name + ".frag deve existir", frag.isFile());
+            String vertSrc = new String(Files.readAllBytes(vert.toPath()), StandardCharsets.UTF_8);
+            assertFalse(name + ".vert não deve usar gl_ClipVertex (falha no Core Profile da Angelica)",
+                    vertSrc.contains("gl_ClipVertex"));
         }
+        String bodyFrag = new String(Files.readAllBytes(new File(dir, "orathion_body.frag").toPath()), StandardCharsets.UTF_8);
+        assertTrue("orathion_body.frag deve declarar uniform vec4 uClipPlane", bodyFrag.contains("uniform vec4 uClipPlane"));
+    }
+
+    @Test
+    public void clipPlaneEyeTransformMatchesAffineModelView() {
+        // Translação (10, -4, 3) + identidade: plano x >= 2 (1,0,0,-2) em obj vira x_eye >= 12 -> (1,0,0,-12).
+        float[] mv = {
+                1, 0, 0, 0,
+                0, 1, 0, 0,
+                0, 0, 1, 0,
+                10, -4, 3, 1
+        };
+        float[] eye = new float[4];
+        GraphicsCompat.transformPlaneToEye(mv, 1, 0, 0, -2, eye);
+        assertEquals(1f, eye[0], 1e-5f);
+        assertEquals(0f, eye[1], 1e-5f);
+        assertEquals(0f, eye[2], 1e-5f);
+        assertEquals(-12f, eye[3], 1e-5f);
     }
 }

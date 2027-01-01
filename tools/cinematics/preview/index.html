@@ -253,6 +253,20 @@
     </footer>
   </div>
 
+  <script>
+    window.__amPreviewBooted = false;
+    setTimeout(function () {
+      if (!window.__amPreviewBooted) {
+        var b = document.getElementById('statusBanner');
+        var m = document.getElementById('meshStatus');
+        if (b) {
+          b.style.color = '#ff946b';
+          b.textContent = 'Offline ou sem acesso ao Three.js (CDN unpkg.com). Conecte-se à internet ou sirva three.module.js localmente.';
+        }
+        if (m) m.textContent = 'Three.js indisponível (offline)';
+      }
+    }, 3500);
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

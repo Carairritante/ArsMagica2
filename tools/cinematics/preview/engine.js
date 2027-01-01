@@ -199,29 +199,54 @@ export function normalizeScene(raw) {
   };
 }
 
+function sameVec(a, b) {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+}
+
+function cameraTangent(keys, i, axis, isLook, segmentSlope) {
+  const k = keys[i];
+  const before = i > 0 && !k.cut ? keys[i - 1] : null;
+  const after = i + 1 < keys.length && !keys[i + 1].cut ? keys[i + 1] : null;
+  const field = isLook ? 'look' : 'pos';
+  if (before && sameVec(before[field], k[field])) return 0;
+  if (after && sameVec(k[field], after[field])) return 0;
+  if (!before || !after) return segmentSlope;
+  return (after[field][axis] - before[field][axis]) / (after.t - before.t);
+}
+
+function cameraHermite(keys, i, axis, isLook, u, h) {
+  const field = isLook ? 'look' : 'pos';
+  const p0 = keys[i][field][axis];
+  const p1 = keys[i + 1][field][axis];
+  const slope = (p1 - p0) / h;
+  const m0 = cameraTangent(keys, i, axis, isLook, slope);
+  const m1 = cameraTangent(keys, i + 1, axis, isLook, slope);
+  const u2 = u * u;
+  const u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * m0
+    + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * h * m1;
+}
+
 export function sampleCamera(scene, time) {
   const keys = scene.camera;
   if (!keys.length) return { pos: [0, 2, -5], look: [0, 1, 0], fov: 70, roll: 0, ease: 'linear', shotIndex: 0 };
-  if (time <= keys[0].t) {
-    return { pos: keys[0].pos.slice(), look: keys[0].look.slice(), fov: keys[0].fov, roll: keys[0].roll, ease: keys[0].ease, shotIndex: 0 };
-  }
   let i = 0;
   let shotIndex = 0;
-  while (i + 2 < keys.length && keys[i + 1].t <= time) {
+  while (i + 1 < keys.length && keys[i + 1].t <= time) {
     i++;
     if (keys[i].cut) shotIndex++;
   }
   const a = keys[i];
-  const b = keys[Math.min(i + 1, keys.length - 1)];
-  if (b.cut || b.t === a.t || time >= b.t) {
-    const src = time >= b.t ? b : a;
-    if (time >= b.t && b.cut) shotIndex++;
-    return { pos: src.pos.slice(), look: src.look.slice(), fov: src.fov, roll: src.roll, ease: src.ease, shotIndex };
+  const b = i + 1 < keys.length ? keys[i + 1] : null;
+  if (!b || b.cut || time <= a.t) {
+    return { pos: a.pos.slice(), look: a.look.slice(), fov: a.fov, roll: a.roll, ease: a.ease, shotIndex };
   }
-  const u = evalEase(b.ease, (time - a.t) / (b.t - a.t), b.bezier);
-  const pos = [mix(a.pos[0], b.pos[0], u), mix(a.pos[1], b.pos[1], u), mix(a.pos[2], b.pos[2], u)];
-  const look = [mix(a.look[0], b.look[0], u), mix(a.look[1], b.look[1], u), mix(a.look[2], b.look[2], u)];
-  return { pos, look, fov: mix(a.fov, b.fov, u), roll: mix(a.roll, b.roll, u), ease: b.ease, shotIndex };
+  const h = b.t - a.t;
+  const u = evalEase(b.ease, (time - a.t) / h, b.bezier);
+  const pos = [0, 1, 2].map((axis) => cameraHermite(keys, i, axis, false, u, h));
+  const look = [0, 1, 2].map((axis) => cameraHermite(keys, i, axis, true, u, h));
+  const fov = Math.max(10, Math.min(150, mix(a.fov, b.fov, u)));
+  return { pos, look, fov, roll: mix(a.roll, b.roll, u), ease: b.ease, shotIndex };
 }
 
 /** Applies GroupArrival.frame parity for solo/party preview (0..14 guests). */

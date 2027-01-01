@@ -9,6 +9,8 @@ import java.util.Locale;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GLContext;
 
 /**
  * Detecção leve em tempo de execução (sem dependências obrigatórias) da pilha gráfica
@@ -139,6 +141,63 @@ public final class GraphicsCompat {
     /** Restaura o blend alpha padrão via {@link OpenGlHelper}. */
     public static void normalBlend() {
         OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+    }
+
+    /** Captura a função de blend ativa (RGB + Alpha quando OpenGL 1.4 está disponível) para restauração exata. */
+    public static int[] saveBlend() {
+        if (GLContext.getCapabilities().OpenGL14) {
+            return new int[] {
+                    GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB),
+                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB),
+                    GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),
+                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)
+            };
+        }
+        int src = GL11.glGetInteger(GL11.GL_BLEND_SRC);
+        int dst = GL11.glGetInteger(GL11.GL_BLEND_DST);
+        return new int[] { src, dst, src, dst };
+    }
+
+    /** Restaura a função de blend capturada por {@link #saveBlend()} sincronizando o GLStateManager. */
+    public static void restoreBlend(int[] saved) {
+        if (saved == null || saved.length < 4) {
+            normalBlend();
+            return;
+        }
+        OpenGlHelper.glBlendFunc(saved[0], saved[1], saved[2], saved[3]);
+    }
+
+    /**
+     * Transforma uma equação de plano {@code (a, b, c, d)} por {@code (M^-1)^T} (matriz 4x4 column-major
+     * {@code mv}) para eye space, equivalente ao {@code glClipPlane} legado sem precisar de {@code gl_ClipVertex}.
+     */
+    public static void transformPlaneToEye(float[] mv, double a, double b, double c, double d, float[] out) {
+        double m00 = mv[0], m01 = mv[4], m02 = mv[8],  m03 = mv[12];
+        double m10 = mv[1], m11 = mv[5], m12 = mv[9],  m13 = mv[13];
+        double m20 = mv[2], m21 = mv[6], m22 = mv[10], m23 = mv[14];
+        double c00 =  (m11 * m22 - m12 * m21);
+        double c01 = -(m10 * m22 - m12 * m20);
+        double c02 =  (m10 * m21 - m11 * m20);
+        double c10 = -(m01 * m22 - m02 * m21);
+        double c11 =  (m00 * m22 - m02 * m20);
+        double c12 = -(m00 * m21 - m01 * m20);
+        double c20 =  (m01 * m12 - m02 * m11);
+        double c21 = -(m00 * m12 - m02 * m10);
+        double c22 =  (m00 * m11 - m01 * m10);
+        double det = m00 * c00 + m01 * c01 + m02 * c02;
+        if (Math.abs(det) < 1e-12) {
+            out[0] = (float) a; out[1] = (float) b; out[2] = (float) c; out[3] = (float) d;
+            return;
+        }
+        double invDet = 1.0 / det;
+        double nx = (c00 * a + c01 * b + c02 * c) * invDet;
+        double ny = (c10 * a + c11 * b + c12 * c) * invDet;
+        double nz = (c20 * a + c21 * b + c22 * c) * invDet;
+        double nd = d - (nx * m03 + ny * m13 + nz * m23);
+        out[0] = (float) nx;
+        out[1] = (float) ny;
+        out[2] = (float) nz;
+        out[3] = (float) nd;
     }
 
     private static void probe() {

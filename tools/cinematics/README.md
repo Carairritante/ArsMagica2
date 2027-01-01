@@ -19,13 +19,15 @@ Atalhos no navegador:
 
 ## 2. Mixagem automática de áudio para gravações do `/amdiretor` (`mux_audio.py`)
 
-O `/amdiretor gravar <cena>` exporta vídeo mudo em passo determinístico (`video.mp4`), uma *contact sheet* (`contact_sheet.png`) e um manifesto com os timestamps exatos de `SOUND` e `score` (`audio_manifest.json`). Se o mux automático não rodar dentro do jogo (ou se você quiser remixar manualmente), use:
+O `/amdiretor gravar <cena>` exporta vídeo mudo em passo determinístico (`<cena>_raw.mp4`), uma *contact sheet* (`contact_sheet.png`), os arquivos `.ogg` extraídos em `audio/` e o manifesto com os timestamps exatos de `SOUND` e `score` (`audio_manifest.json`), gerando o vídeo final `<cena>.mp4` automaticamente ao terminar.
+
+Se quiser remixar manualmente a partir da pasta da captura, passe o diretório da captura (com `--raw`, `--out` e `--ffmpeg` opcionais):
 
 ```bash
-python3 tools/cinematics/mux_audio.py <pasta_da_captura>/audio_manifest.json \
-  --video <pasta_da_captura>/video.mp4 \
-  --assets src/main/resources/assets/arsmagica2 \
-  --out <pasta_da_captura>/final.mp4
+python3 tools/cinematics/mux_audio.py <pasta_da_captura> \
+  --raw <pasta_da_captura>/<cena>_raw.mp4 \
+  --out <pasta_da_captura>/<cena>.mp4 \
+  --ffmpeg ffmpeg
 ```
 
 ## 3. Importador Blender `bpy` para trailers (`blender_import.py`)

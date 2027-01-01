@@ -248,6 +248,7 @@ public final class ClientDirector {
     private final ActorLight actorLight = new ActorLight();
     private final CameraBlend cameraBlend = new CameraBlend();
     private final CameraBlend.Sample blendSample = new CameraBlend.Sample();
+    private boolean hideGuiBorrowed, savedHideGui;
 
     /** Chamado pela thread de rede. */
     void enqueue(Object message) {
@@ -748,6 +749,7 @@ public final class ClientDirector {
         p.frozenMouse = new FrozenMouse();
 
         active = p;
+        if (review == null && OrathionRealm.isRealm(p.world)) am2.client.guardian.OrathionEffects.onCutsceneStart();
         KeyBinding.unPressAllKeys();
         if (review == null) {
             p.player.clearItemInUse();
@@ -803,6 +805,7 @@ public final class ClientDirector {
         Playback p = active;
         if (p == null) return;
         active = null;
+        returnHideGui();
         if (p.review != null && p.review.capture != null) {
             p.review.capture.abort(mc, p.review);
         }
@@ -818,7 +821,7 @@ public final class ClientDirector {
         if (mc.mouseHelper == p.frozenMouse) mc.mouseHelper = p.savedMouse;
         mc.gameSettings.thirdPersonView = p.savedPerspective;
         if (blendOut) {
-            cameraBlend.start(mc, p.world, p.camera, p.lastRoll, p.userFovScale, p.scene.letterbox);
+            cameraBlend.start(mc, p.world, p.scene, p.elapsed, p.camera, p.lastRoll, p.userFovScale, p.scene.letterbox);
         } else {
             // Se outro código já trocou a câmera (ex.: descarregar o mundo), respeita.
             if (mc.renderViewEntity == p.camera) mc.renderViewEntity = mc.thePlayer;
@@ -849,6 +852,7 @@ public final class ClientDirector {
         setRoll(0);
         setFovRaw(1F);
         blendSample.letterbox = 0;
+        blendSample.postFade = 0F;
     }
 
     /** @return se o último quadro da cena é uma tela preta */
@@ -887,6 +891,8 @@ public final class ClientDirector {
                 }
             }
             if (active != playback || playback.review != null && !playback.review.effects) return;
+            // Sob shaderpack Iris/OptiFine, o céu deferred sobrescreveria depth==1; desenhamos em RenderWorldLastEvent.
+            if (GraphicsCompat.isShaderPackActive()) return;
             try {
                 actors.drawBeyond(minecraft, playback.scene, time(partialTicks), animation(partialTicks),
                         playback.effortAt(partialTicks), playback.camera, playback.x, playback.y, playback.z,
@@ -997,6 +1003,11 @@ public final class ClientDirector {
     public void onRenderGround(RenderWorldLastEvent event) {
         if (active == null) return;
         try {
+            if (active.stageSky != null && GraphicsCompat.isShaderPackActive()
+                    && (active.review == null || active.review.effects)) {
+                actors.drawBeyondShaderPack(mc, active.scene, time(event.partialTicks), animation(event.partialTicks),
+                        active.effortAt(event.partialTicks), active.camera, active.x, active.y, active.z, active.yaw);
+            }
             actors.drawArena(mc, time(event.partialTicks), event.partialTicks);
         } catch (RuntimeException e) {
             fail(e);
@@ -1075,6 +1086,11 @@ public final class ClientDirector {
         if (posingCaptive != null) finishCapture();
         modelMod.restore();
         if (active == null) {
+            if (cameraBlend.active() && event.entityPlayer == mc.thePlayer) {
+                // Esconde o próprio corpo enquanto a câmera pousa nos olhos, evitando atravessar o interior da cabeça.
+                event.setCanceled(true);
+                return;
+            }
             EntityPlayer player = event.entityPlayer;
             EntityOrathionLimb hand = captures.get(player);
             if (hand == null || hand.worldObj != mc.theWorld || player.worldObj != mc.theWorld
@@ -1205,6 +1221,7 @@ public final class ClientDirector {
         if (event.phase == TickEvent.Phase.END && posingCaptive != null) finishCapture();
         if (active == null) {
             returnLook();
+            returnHideGui();
             if (event.phase == TickEvent.Phase.START && cameraBlend.active()) {
                 if (cameraBlend.apply(mc, event.renderTickTime, blendSample)) {
                     setRoll(blendSample.roll);
@@ -1231,6 +1248,8 @@ public final class ClientDirector {
                     emitCaptureTicks(active, capture);
                 }
                 mc.gameSettings.thirdPersonView = 0;
+                if (mc.currentScreen == null) borrowHideGui();
+                else returnHideGui();
                 active.partial = capture != null && active.review.clock.capturing()
                         ? active.review.clock.capturePartial() : event.renderTickTime;
                 pose(active, time(active.partial));
@@ -1240,6 +1259,7 @@ public final class ClientDirector {
                 borrowLook(active.camera);
             } else {
                 returnLook();
+                returnHideGui();
                 // Rede de segurança caso o evento Post do jogador não tenha vindo.
                 performer.restore();
                 modelMod.restore();
@@ -1614,7 +1634,14 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onHud(RenderGameOverlayEvent.Pre event) {
-        if (active == null || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (active == null) {
+            if (cameraBlend.active() && blendSample.postFade > 0.01F && cameraBlend.scene() != null) {
+                ScreenPass.draw(mc, cameraBlend.scene(), cameraBlend.endTick(), cameraBlend.endTick(), blendSample.postFade);
+                mc.entityRenderer.setupOverlayRendering();
+            }
+            return;
+        }
         event.setCanceled(true);
         // É o HUD que prepara a projeção 2D. Sem isto, o menu aberto com Esc seria
         // desenhado na projeção 3D e apareceria só como uma mancha preta.
@@ -1628,11 +1655,25 @@ public final class ClientDirector {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onBlockOutline(DrawBlockHighlightEvent event) {
-        if (active != null) event.setCanceled(true);
+        if (active != null || cameraBlend.active()) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onNameTag(RenderLivingEvent.Specials.Pre event) {
-        if (active != null) event.setCanceled(true);
+        if (active != null || cameraBlend.active()) event.setCanceled(true);
+    }
+
+    /** Esconde a mão/HUD no pipeline de mundo (incl. Iris HandRenderer) sem alterar a preferência do jogador. */
+    private void borrowHideGui() {
+        if (hideGuiBorrowed || mc.gameSettings == null) return;
+        savedHideGui = mc.gameSettings.hideGUI;
+        mc.gameSettings.hideGUI = true;
+        hideGuiBorrowed = true;
+    }
+
+    private void returnHideGui() {
+        if (!hideGuiBorrowed) return;
+        hideGuiBorrowed = false;
+        if (mc.gameSettings != null) mc.gameSettings.hideGUI = savedHideGui;
     }
 }
