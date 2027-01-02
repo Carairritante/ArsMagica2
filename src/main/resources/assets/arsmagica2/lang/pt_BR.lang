@@ -1629,6 +1629,7 @@ am2.orathion.phase.3.banner=FASE III — A Página em Branco
 am2.orathion.phase.3.hint=Quebre as Leis com magia e sustente o Mana Shield na queda do planeta
 am2.orathion.prompt.shield=MANA SHIELD
 am2.orathion.prompt.shield.text=Mantenha o Mana Shield ativo: só ele bloqueia os golpes que drenam toda a sua vida
+am2.orathion.prompt.manaLow=Mana baixa — Mana Shield em risco!
 am2.orathion.magicOnly=Use magia contra Orathion. Espadas só ajudam contra os Guardiões invocados.
 am2.orathion.counter.core=Lance magia no núcleo
 am2.orathion.counter.fall=A mão está descendo

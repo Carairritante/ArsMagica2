@@ -8,6 +8,12 @@ import am2.bosses.orathion.fight.CounterWindow;
 import am2.bosses.orathion.fight.EntityOrathionLimb;
 import am2.bosses.orathion.fight.OrathionRules;
 import am2.bosses.orathion.fight.OrathionShow;
+import am2.bosses.orathion.fight.OrathionStrike;
+import am2.buffs.BuffList;
+import am2.cinematics.client.CombatImpactPass;
+import am2.cinematics.client.CombatImpactState;
+import am2.playerextensions.ExtendedProperties;
+import am2.spell.flight.FlightClient;
 import am2.worldgen.orathion.OrathionRealm;
 import am2.worldgen.orathion.OrathionSky;
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -23,8 +29,10 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 /** What the fight against Orathion does on the screen: the pictures its server asks for (OrathionShow), his bar and the colour of the sky. */
@@ -35,7 +43,11 @@ public final class OrathionEffects {
 	private static World world;
 	private static EntityOrathion boss;
 	private static final Set<Integer> LIMBS = new HashSet<Integer>();
-	private static double shownHealth = 1D, spentSince = -1D;
+	private static final List<OrathionBossHud.Target> RADAR_TARGETS = new ArrayList<OrathionBossHud.Target>();
+	private static double shownHealth = 1D, lastHealthShare = 1D, spentSince = -1D;
+	private static final double[] NOTCH_BROKEN_AT = {-10D, -10D};
+	private static int lawGoal = LAW_BREAKS, lawHits;
+	private static double lawHitAt = -10D;
 	private static int phase;
 
 	/** Seconds between two blows that may turn the picture to ink, and what the others may do at most. */
@@ -169,6 +181,10 @@ public final class OrathionEffects {
 				EarthEffects.add(new ArcaneScenes.Shards(x, y, z, .5D * v[3], (int)(26 * v[3]), 4D + 2.2D * v[3], .16D + .09D * v[3], 1.3D, GOLD));
 				EarthEffects.add(new EarthScenes.Blow(x, y - 1D, z, .22D * v[3], GOLD));
 				for (int i = GuardianBits.many((int)(18 * v[3])); i > 0; i--) GuardianBits.mote(x + GuardianBits.jitter(v[3]), y + GuardianBits.jitter(v[3]), z + GuardianBits.jitter(v[3]), GuardianBits.jitter(3), 2.5D, GuardianBits.jitter(3), 1.6D, .10D, GOLD);
+				if (v[3] >= 3D) {
+					FlightClient.shake(0.30D);
+					CombatImpactPass.trigger(GuardianDraw.now(), CombatImpactState.Kind.LAW_BREAK, 1.0F, 0.5D, 0.5D, VIOLET);
+				}
 				break;
 			case OrathionShow.STOP:
 				EarthEffects.add(new OrathionScenes.Stop(x, y, z, v[3] / 20D));
@@ -222,11 +238,17 @@ public final class OrathionEffects {
 			world = mc.theWorld;
 			boss = null;
 			spentSince = -1D;
+			lastHealthShare = 1D;
+			NOTCH_BROKEN_AT[0] = NOTCH_BROKEN_AT[1] = -10D;
+			lawGoal = LAW_BREAKS;
+			lawHits = 0;
+			lawHitAt = -10D;
 			phase = 0;
 			pendingPhaseBanner = 0;
 			lastPhaseBannerShown = 0;
 			inCutscene = false;
 			LIMBS.clear();
+			RADAR_TARGETS.clear();
 		}
 		if (world == null || !OrathionRealm.isRealm(world)) return;
 		if (boss != null && boss.isDead) boss = null;
@@ -248,6 +270,7 @@ public final class OrathionEffects {
 			if (kind == EntityOrathionLimb.Kind.RUNE) EarthEffects.add(new OrathionScenes.Rune(limb));
 			else if (kind.hand() && kind != EntityOrathionLimb.Kind.RISE) EarthEffects.add(new OrathionScenes.Tear(limb));
 		}
+		updateRadarAndLawProgress();
 		int now = boss == null ? 0 : boss.getFightPhase();
 		if (now != phase) {
 			if (phase > 0 && now == 0) {
@@ -256,11 +279,16 @@ public final class OrathionEffects {
 				shieldPromptAt = -10D;
 				pendingPhaseBanner = 0;
 				lastPhaseBannerShown = 0;
+				lastHealthShare = 1D;
+				NOTCH_BROKEN_AT[0] = NOTCH_BROKEN_AT[1] = -10D;
+				lawHits = 0;
 			}
 			int previous = phase;
 			phase = now;
 			if (now == 1) {
 				shownHealth = 0D;
+				lastHealthShare = 1D;
+				NOTCH_BROKEN_AT[0] = NOTCH_BROKEN_AT[1] = -10D;
 				if (!inCutscene && mc.renderViewEntity == mc.thePlayer) shieldPromptAt = GuardianDraw.now();
 			}
 			if (now >= 1 && now <= 3 && now != previous) {
@@ -269,6 +297,10 @@ public final class OrathionEffects {
 					pendingPhaseBanner = now;
 				} else {
 					showPhaseBannerNow(now);
+					if (previous > 0 && now > previous) {
+						float[] phaseTint = now == 2 ? GOLD : CYAN;
+						CombatImpactPass.trigger(GuardianDraw.now(), CombatImpactState.Kind.PHASE, 0.92F, 0.5D, 0.5D, phaseTint);
+					}
 				}
 			}
 		}
@@ -276,11 +308,74 @@ public final class OrathionEffects {
 		if (now > 0) OrathionSky.setMood(now == 1 ? .2F : now == 2 ? .5F : 1F);
 		if (boss == null) return;
 		double share = boss.getHealth() / Math.max(1F, boss.getMaxHealth());
+		double clock = GuardianDraw.now();
+		for (int i = 0; i < 2; i++) {
+			double cut = OrathionRules.end(i + 1);
+			if (lastHealthShare > cut && share <= cut) {
+				NOTCH_BROKEN_AT[i] = clock;
+			}
+		}
+		lastHealthShare = share;
 		shownHealth += Math.max(-.004D, Math.min(.02D, share - shownHealth));
 		if (!boss.isSpent()) spentSince = -1D;
 		else if (spentSince < 0) {
-			spentSince = GuardianDraw.now();
+			spentSince = clock;
 			OrathionSounds.confirm();
+			CombatImpactPass.trigger(clock, CombatImpactState.Kind.COUNTER, 0.78F, 0.5D, 0.5D, GOLD);
+		}
+	}
+
+	private static void updateRadarAndLawProgress() {
+		RADAR_TARGETS.clear();
+		if (world == null || boss == null || boss.getFightPhase() == 0) {
+			lawHits = 0;
+			lawGoal = LAW_BREAKS;
+			return;
+		}
+		boolean sawRune = false;
+		for (Integer id : LIMBS) {
+			Entity e = world.getEntityByID(id);
+			if (!(e instanceof EntityOrathionLimb) || e.isDead) continue;
+			EntityOrathionLimb limb = (EntityOrathionLimb) e;
+			EntityOrathionLimb.Kind kind = limb.getKind();
+			switch (kind) {
+				case REST:
+					if (boss.isSpent()) {
+						RADAR_TARGETS.add(new OrathionBossHud.Target(limb.posX, limb.posZ, OrathionBossHud.MarkerRole.COUNTER));
+					}
+					break;
+				case STOP:
+				case GRASP:
+					RADAR_TARGETS.add(new OrathionBossHud.Target(limb.posX, limb.posZ, OrathionBossHud.MarkerRole.CRITICAL));
+					break;
+				case FIST:
+				case SWEEP:
+				case RISE:
+					RADAR_TARGETS.add(new OrathionBossHud.Target(limb.posX, limb.posZ, OrathionBossHud.MarkerRole.STRIKE));
+					break;
+				case RUNE:
+					if (boss.getLaw() > 0) {
+						sawRune = true;
+						RADAR_TARGETS.add(new OrathionBossHud.Target(limb.posX, limb.posZ, OrathionBossHud.MarkerRole.LAW_RUNE));
+						int g = limb.gauge();
+						int goal = OrathionStrike.goal(g);
+						if (goal > 0) {
+							int earned = Math.max(0, Math.min(goal, (int) Math.round(OrathionStrike.earned(g))));
+							if (earned > lawHits) {
+								lawHitAt = GuardianDraw.now();
+							}
+							lawGoal = goal;
+							lawHits = earned;
+						}
+					}
+					break;
+				default:
+					break;
+			}
+		}
+		if (!sawRune || boss.getLaw() == 0) {
+			lawGoal = LAW_BREAKS;
+			lawHits = 0;
 		}
 	}
 
@@ -295,7 +390,21 @@ public final class OrathionEffects {
 	}
 
 	private static void draw(Minecraft mc, int width, int height) {
-		double half = Math.min(150D, width * .32D), x0 = width / 2D - half, x1 = width / 2D + half, share = boss.getHealth() / Math.max(1F, boss.getMaxHealth()), now = GuardianDraw.now();
+		int fightPhase = boss.getFightPhase();
+		double half = Math.min(156D, width * .33D), x0 = width / 2D - half, x1 = width / 2D + half;
+		double share = Math.max(0D, Math.min(1D, boss.getHealth() / Math.max(1F, boss.getMaxHealth())));
+		double now = GuardianDraw.now();
+		boolean spent = boss.isSpent();
+		int counterState = spent ? boss.counterState() : 0;
+		boolean counterUrgent = spent && OrathionBossHud.isCounterUrgent(CounterWindow.left(counterState));
+		boolean crisis = fightPhase == 3 && share <= OrathionRules.LAST_CALL;
+		double beat = spent ? .5D + .5D * Math.sin((now - spentSince) * (counterUrgent ? 20D : 12D)) : 0D;
+		double shimmer = crisis ? .5D + .5D * Math.sin(now * 9.5D) : 0D;
+		OrathionBossHud.BarPalette pal = OrathionBossHud.barPalette(fightPhase, spent, beat, crisis, shimmer);
+		double jitterX = crisis ? Math.sin(now * 47D) * 0.65D : 0D;
+		double bx0 = x0 + jitterX, bx1 = x1 + jitterX;
+		double mid = width * 0.5D + jitterX;
+
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
 		try {
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -303,57 +412,224 @@ public final class OrathionEffects {
 			GL11.glEnable(GL11.GL_BLEND);
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			GuardianDraw.normal();
-			fill(x0 - 2, 15, x1 + 2, 24, .05, .02, .10, .85, .05, .02, .10, .85);
-			fill(x0, 17, x0 + (x1 - x0) * shownHealth, 22, 1, 1, 1, .55, 1, 1, 1, .55);
-			boolean spent = boss.isSpent();
-			double beat = spent ? .5D + .5D * Math.sin((now - spentSince) * 12D) : 0;
-			fill(x0, 17, x0 + (x1 - x0) * share, 22, .45 + .5 * beat, .16 + .7 * beat, .85, 1, 1, .74 + .2 * beat, .26 + .6 * beat, 1);
-			// Shrink towards the centre. The server snapshot also works for a late observer.
+
+			// Halo externo suave quando vulnerável ou na crise da Fase III
+			if (spent || crisis) {
+				double haloAlpha = spent ? 0.24D + 0.16D * beat : 0.14D + 0.10D * shimmer;
+				fill(bx0 - 6, 12, mid, 27, pal.trimR, pal.trimG, pal.trimB, 0, pal.trimR, pal.trimG, pal.trimB, haloAlpha);
+				fill(mid, 12, bx1 + 6, 27, pal.trimR, pal.trimG, pal.trimB, haloAlpha, pal.trimR, pal.trimG, pal.trimB, 0);
+			}
+
+			// Moldura escura de alto contraste
+			fill(bx0 - 3, 14, bx1 + 3, 25, .04, .02, .09, .88, .04, .02, .09, .88);
+			fill(bx0 - 1, 16, bx1 + 1, 23, .08, .04, .16, .75, .08, .04, .16, .75);
+
+			// Rastro branco de dano recente
+			double fillW = bx1 - bx0;
+			fill(bx0, 17, bx0 + fillW * Math.max(0D, Math.min(1D, shownHealth)), 22, 1, .97, .92, .60, 1, .97, .92, .60);
+
+			// Preenchimento principal com paleta da fase + brilho especular no topo
+			double lifeEnd = bx0 + fillW * share;
+			fill(bx0, 17, lifeEnd, 22, pal.leftR, pal.leftG, pal.leftB, 1, pal.rightR, pal.rightG, pal.rightB, 1);
+			fill(bx0, 17, lifeEnd, 18.4, 1, 1, 1, .28, 1, 1, 1, .38);
+
+			// Barra de janela de contra-ataque (encolhe ao centro; pulsa nos últimos 1,2s)
 			if (spent) {
-				double middle = width / 2D, reach = half * CounterWindow.fraction(boss.counterState());
-				fill(x0, 25, x1, 27, .05, .02, .10, .88, .05, .02, .10, .88);
-				fill(middle - reach, 25, middle + reach, 27, 1, .64, .16, 1, 1, .96, .58, 1);
+				double reach = half * CounterWindow.fraction(counterState);
+				fill(bx0, 26, bx1, 29, .05, .02, .10, .90, .05, .02, .10, .90);
+				double cR = counterUrgent ? 1.0 : 1.0;
+				double cG = counterUrgent ? (0.34 + 0.56 * beat) : 0.68;
+				double cB = counterUrgent ? (0.14 + 0.42 * beat) : 0.20;
+				fill(mid - reach, 26, mid + reach, 29, cR, cG, cB, 1, 1, .96, .62, 1);
 			}
-			// where each part of the fight ends
+
+			// Marcadores de quebra de fase com diamante e explosão luminosa ao cruzar
 			for (int i = 1; i <= 2; i++) {
-				double x = x0 + (x1 - x0) * OrathionRules.end(i);
-				fill(x - .5, 15, x + .5, 24, 1, .85, .4, 1, 1, .85, .4, 1);
+				double cut = OrathionRules.end(i);
+				double x = bx0 + fillW * cut;
+				boolean intact = share > cut + 0.001D;
+				double breakAge = now - NOTCH_BROKEN_AT[i - 1];
+				double alpha = intact ? 0.95D : 0.35D;
+				fill(x - 0.6, 15, x + 0.6, 24, pal.trimR, pal.trimG, pal.trimB, alpha, pal.trimR, pal.trimG, pal.trimB, alpha);
+				diamond(x, 14.5, intact ? 2.6 : 1.8, pal.trimR, pal.trimG, pal.trimB, alpha);
+				if (breakAge >= 0D && breakAge < 0.65D) {
+					double k = 1D - breakAge / 0.65D;
+					double r = 3.5D + 11D * (1D - k);
+					diamond(x, 19.5, r, 1.0, 0.94, 0.72, 0.72D * k * k);
+					fill(x - 1.2, 11 - 4 * (1 - k), x + 1.2, 28 + 4 * (1 - k), 1, .95, .75, .75 * k * k, 1, .95, .75, .75 * k * k);
+				}
 			}
+
+			// Frisos luminosos superior/inferior + terminais arcanos nas pontas
 			for (int side = 0; side < 2; side++) {
-				double y = side == 0 ? 14 : 24;
-				fill(x0 - 10, y, width / 2D, y + 1, 1, .78, .3, 0, 1, .78, .3, 1);
-				fill(width / 2D, y, x1 + 10, y + 1, 1, .78, .3, 1, 1, .78, .3, 0);
+				double y = side == 0 ? 14 : 24.2;
+				fill(bx0 - 12, y, mid, y + 0.9, pal.trimR, pal.trimG, pal.trimB, 0, pal.trimR, pal.trimG, pal.trimB, .95);
+				fill(mid, y, bx1 + 12, y + 0.9, pal.trimR, pal.trimG, pal.trimB, .95, pal.trimR, pal.trimG, pal.trimB, 0);
 			}
+			double capSize = spent ? 4.4D + 0.8D * beat : 4.2D;
+			diamond(bx0 - 3.5, 19.5, capSize, .04, .02, .09, .92);
+			diamond(bx1 + 3.5, 19.5, capSize, .04, .02, .09, .92);
+			diamond(bx0 - 3.5, 19.5, capSize * 0.62D, pal.trimR, pal.trimG, pal.trimB, .95);
+			diamond(bx1 + 3.5, 19.5, capSize * 0.62D, pal.trimR, pal.trimG, pal.trimB, .95);
 		} finally {
 			GL11.glPopAttrib();
 			GL11.glColor4f(1, 1, 1, 1);
 		}
+
 		GL11.glEnable(GL11.GL_BLEND);
 		FontRenderer font = mc.fontRenderer;
-		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + boss.getFightPhase()), width, 3, 0xFFD76A);
-		int y = 30;
-		if (boss.isSpent()) {
-			int state = boss.counterState();
-			String cue = !CounterWindow.present(state) ? "core" : CounterWindow.ready(state) ? "ready" : "fall";
+		centre(font, StatCollector.translateToLocal("entity.arsmagica2.Orathion.name") + " §7" + say("phase." + fightPhase), width, 3, pal.titleColor);
+		int y = spent ? 33 : 30;
+		if (spent) {
+			String cue = !CounterWindow.present(counterState) ? "core" : CounterWindow.ready(counterState) ? "ready" : "fall";
 			if (boss.getLaw() == 3 && !"fall".equals(cue)) cue = "mirror";
-			int tenths = (CounterWindow.left(state) + 1) / 2;
+			int tenths = (CounterWindow.left(counterState) + 1) / 2;
 			String seconds = tenths / 10 + ("pt".equals(OrathionSounds.language()) ? "," : ".") + tenths % 10;
-			pill(font, say("counter." + cue) + "  §6" + seconds + " s", width, y, 0xFFF5DC, GOLD);
+			float[] counterAccent = counterUrgent ? new float[]{1F, (float) (0.35 + 0.45 * beat), 0.18F} : GOLD;
+			pill(font, say("counter." + cue) + (counterUrgent ? "  §c" : "  §6") + seconds + " s", width, y, 0xFFF5DC, counterAccent);
 			y += 14;
 		}
 		if (boss.getLaw() > 0) {
 			int law = boss.getLaw();
-			pill(font, say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement()))
-					+ "  §6(" + say("law.break", LAW_BREAKS) + ")", width, y, 0xD5B4FF, VIOLET);
-			y += 14;
+			int goal = Math.max(1, lawGoal);
+			int hits = Math.max(0, Math.min(goal, lawHits));
+			String lawLine = say("law." + law) + ": §f" + say("law." + law + ".text", element(boss.getLawElement()))
+					+ "  §6[" + hits + "/" + goal + "]";
+			pill(font, lawLine, width, y, 0xD5B4FF, VIOLET);
+			drawLawPips(width * 0.5D, y + 12.5D, goal, hits, now);
+			y += 20;
 		}
 		if (boss.getGuardians() > 0) {
 			pill(font, say("guardians", boss.getGuardians()), width, y, 0xD6E4FF, CYAN);
 			y += 14;
 		}
 		name(font, width, y + 6);
-		shieldPrompt(font, width, height);
+		boolean promptShown = shieldPrompt(font, width, height);
+		drawRadar(mc, width, height, now);
+		drawLowManaEdge(mc, font, width, height, now, promptShown);
 		mc.getTextureManager().bindTexture(net.minecraft.client.gui.Gui.icons);
+	}
+
+	/** Segmentos rúnicos acesos mostrando quantos golpes já atingiram a runa da Lei ativa. */
+	private static void drawLawPips(double midX, double y, int goal, int hits, double now) {
+		int count = Math.max(1, Math.min(10, goal));
+		double spacing = 10D;
+		double startX = midX - (count - 1) * spacing * 0.5D;
+		double hitPulse = now - lawHitAt >= 0D && now - lawHitAt < 0.36D ? 1D - (now - lawHitAt) / 0.36D : 0D;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GuardianDraw.normal();
+			for (int i = 0; i < count; i++) {
+				double px = startX + i * spacing;
+				boolean lit = i < hits;
+				boolean newest = lit && i == hits - 1 && hitPulse > 0D;
+				double size = lit ? (newest ? 3.2D + 1.6D * hitPulse : 3.0D) : 2.6D;
+				diamond(px, y, size + 1.0D, .05, .02, .12, .85);
+				if (lit) {
+					diamond(px, y, size, 1.0, 0.84 + 0.14 * hitPulse, 0.32 + 0.55 * hitPulse, .98);
+				} else {
+					diamond(px, y, size * 0.72D, VIOLET[0], VIOLET[1], VIOLET[2], .42);
+				}
+			}
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+	}
+
+	/** Radar direcional discreto para mãos/ameaças e oportunidades fora do campo de visão do jogador. */
+	private static void drawRadar(Minecraft mc, int width, int height, double now) {
+		if (inCutscene || mc.thePlayer == null || RADAR_TARGETS.isEmpty()) return;
+		List<OrathionBossHud.Indicator> list = OrathionBossHud.computeIndicators(
+				mc.thePlayer.posX, mc.thePlayer.posZ, mc.thePlayer.rotationYaw, width, height, RADAR_TARGETS);
+		if (list.isEmpty()) return;
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glShadeModel(GL11.GL_SMOOTH);
+			GuardianDraw.normal();
+			Tessellator t = Tessellator.instance;
+			for (OrathionBossHud.Indicator ind : list) {
+				double speed = ind.role == OrathionBossHud.MarkerRole.CRITICAL ? 13D : ind.role.opportunity ? 7.5D : 9.5D;
+				double pulse = 0.55D + 0.45D * Math.sin(now * speed);
+				double alpha = Math.min(0.95D, (0.45D + 0.45D * ind.urgency) * (0.72D + 0.28D * pulse));
+				double dx = ind.dirX, dy = ind.dirY;
+				double px = -dy, py = dx;
+				double scale = ind.role == OrathionBossHud.MarkerRole.COUNTER ? 1.18D : 1.0D;
+				double tip = 7.5D * scale, back = -4.2D * scale, wing = 5.4D * scale, notch = -1.6D * scale;
+				// Contorno escuro para leitura sobre céu claro
+				t.startDrawing(GL11.GL_TRIANGLES);
+				t.setColorRGBA_F(0.04F, 0.02F, 0.09F, (float) (alpha * 0.85D));
+				t.addVertex(ind.screenX + dx * (tip + 1.5), ind.screenY + dy * (tip + 1.5), 0);
+				t.addVertex(ind.screenX + dx * (back - 1.0) + px * (wing + 1.5), ind.screenY + dy * (back - 1.0) + py * (wing + 1.5), 0);
+				t.addVertex(ind.screenX + dx * (back - 1.0) - px * (wing + 1.5), ind.screenY + dy * (back - 1.0) - py * (wing + 1.5), 0);
+				t.draw();
+				// Seta principal (duas asas formando chevron nítido)
+				t.startDrawing(GL11.GL_TRIANGLES);
+				t.setColorRGBA_F(ind.role.r, ind.role.g, ind.role.b, (float) alpha);
+				t.addVertex(ind.screenX + dx * tip, ind.screenY + dy * tip, 0);
+				t.addVertex(ind.screenX + dx * back + px * wing, ind.screenY + dy * back + py * wing, 0);
+				t.addVertex(ind.screenX + dx * notch, ind.screenY + dy * notch, 0);
+				t.addVertex(ind.screenX + dx * tip, ind.screenY + dy * tip, 0);
+				t.addVertex(ind.screenX + dx * notch, ind.screenY + dy * notch, 0);
+				t.addVertex(ind.screenX + dx * back - px * wing, ind.screenY + dy * back - py * wing, 0);
+				t.draw();
+				// Núcleo branco em oportunidades (contra-ataque / runa)
+				if (ind.role.opportunity) {
+					diamond(ind.screenX - dx * 2.5D, ind.screenY - dy * 2.5D, 2.0D, 1, .97, .85, alpha * 0.9D);
+				}
+			}
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+	}
+
+	/** Vinheta sutil nas bordas laterais + aviso discreto se a mana cair abaixo de 25% com Mana Shield ativo. */
+	private static void drawLowManaEdge(Minecraft mc, FontRenderer font, int width, int height, double now, boolean shieldPromptVisible) {
+		if (inCutscene || mc.thePlayer == null || BuffList.manaShield == null) return;
+		if (!mc.thePlayer.isPotionActive(BuffList.manaShield)) return;
+		ExtendedProperties props = ExtendedProperties.For(mc.thePlayer);
+		if (props == null) return;
+		double strength = OrathionBossHud.lowManaAlertStrength(true, props.getCurrentMana(), props.getMaxMana());
+		if (strength <= 0.02D) return;
+		double pulse = 0.55D + 0.45D * Math.sin(now * 8.5D);
+		double alpha = strength * pulse * 0.28D;
+		double edgeW = Math.min(34D, width * 0.075D);
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		try {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glShadeModel(GL11.GL_SMOOTH);
+			GuardianDraw.normal();
+			fill(0, 0, edgeW, height, CYAN[0], CYAN[1] * 0.72, 1.0, alpha, CYAN[0], CYAN[1] * 0.72, 1.0, 0);
+			fill(width - edgeW, 0, width, height, CYAN[0], CYAN[1] * 0.72, 1.0, 0, CYAN[0], CYAN[1] * 0.72, 1.0, alpha);
+		} finally {
+			GL11.glPopAttrib();
+			GL11.glColor4f(1, 1, 1, 1);
+		}
+		if (!shieldPromptVisible) {
+			GL11.glEnable(GL11.GL_BLEND);
+			pill(font, say("prompt.manaLow"), width, Math.max((int) (height * 0.68), height - 56), 0x8CEBFF, CYAN);
+		}
+	}
+
+	private static void diamond(double cx, double cy, double r, double cr, double cg, double cb, double ca) {
+		if (r <= 0D || ca <= 0.01D) return;
+		Tessellator t = Tessellator.instance;
+		t.startDrawingQuads();
+		t.setColorRGBA_F((float) cr, (float) cg, (float) cb, (float) ca);
+		t.addVertex(cx, cy - r, 0);
+		t.addVertex(cx - r, cy, 0);
+		t.addVertex(cx, cy + r, 0);
+		t.addVertex(cx + r, cy, 0);
+		t.draw();
 	}
 
 	/** Cartão compacto escuro com borda luminosa para manter leitura dos avisos táticos sobre o céu. */
@@ -388,11 +664,11 @@ public final class OrathionEffects {
 	}
 
 	/** Prompt tático de Mana Shield logo acima da hotbar na saída da cutscene para o combate. */
-	private static void shieldPrompt(FontRenderer font, int width, int height) {
+	private static boolean shieldPrompt(FontRenderer font, int width, int height) {
 		double age = GuardianDraw.now() - shieldPromptAt;
-		if (age < 0 || age > SHIELD_PROMPT_SECONDS) return;
+		if (age < 0 || age > SHIELD_PROMPT_SECONDS) return false;
 		double k = GuardianShapes.hold(age / SHIELD_PROMPT_SECONDS, .07D, .18D);
-		if (k <= .04D) return;
+		if (k <= .04D) return false;
 		String title = say("prompt.shield");
 		String hint = say("prompt.shield.text");
 		float hintScale = Math.min(0.95F, (width - 36F) / Math.max(1, font.getStringWidth(hint)));
@@ -426,6 +702,7 @@ public final class OrathionEffects {
 		GL11.glScalef(hintScale, hintScale, 1F);
 		font.drawStringWithShadow(hint, 0, 0, alpha | 0xF2F6FF);
 		GL11.glPopMatrix();
+		return true;
 	}
 
 	/** The name of what comes, large and short, where the floor is not. */

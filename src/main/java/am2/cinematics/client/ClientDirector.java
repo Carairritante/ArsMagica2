@@ -92,6 +92,17 @@ public final class ClientDirector {
     private static final int VEIL_TICKS = 24, WAKE_TICKS = 30;
     private static final Object DISCONNECTED = new Object();
 
+    private static ClientDirector current;
+
+    ClientDirector() {
+        current = this;
+    }
+
+    /** Verdadeiro enquanto uma cena ou blend-out de câmera está controlando a tela. */
+    static boolean isScreenControlled() {
+        return current != null && (current.active != null || current.cameraBlend.active());
+    }
+
     final KeyBinding skipKey = new KeyBinding("key.amcinematics.skip", Keyboard.KEY_BACK, "key.categories.amcinematics");
 
     /** O último mundo visto, e os ticks de tela preta que faltam. */

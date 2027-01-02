@@ -60,7 +60,13 @@ public class ManaShieldRenderer {
 			effect.shatter = true;
 			effect.born = Minecraft.getSystemTime();
 			EFFECTS.add(effect);
-			if (isSelf(entityId)) show("am2.shield.hud.broken");
+			if (isSelf(entityId)) {
+				show("am2.shield.hud.broken");
+				am2.cinematics.client.CombatImpactPass.trigger(
+						System.nanoTime() * 1e-9D,
+						am2.cinematics.client.CombatImpactState.Kind.SHIELD_BREAK,
+						0.95F, 0.5D, 0.5D, new float[]{0.38F, 0.88F, 1.0F});
+			}
 		}else if (kind == ManaShieldWard.HIT_FULL){
 			long now = Minecraft.getSystemTime();
 			Shell shell = SHELLS.get(entityId);

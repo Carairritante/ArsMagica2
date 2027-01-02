@@ -799,7 +799,8 @@ final class OrathionAttacks {
 			if (age == 0) {
 				f.beginLaw(law, law == OrathionFight.Law.SILENCE ? ELEMENTS[f.random.nextInt(ELEMENTS.length)] : SpellElement.NONE);
 				double a = Math.PI * 2 * f.random.nextDouble();
-				f.limb(this, EntityOrathionLimb.Kind.RUNE, f.cx + Math.cos(a) * 30D, FLOOR + 1.5D, Math.sin(a) * 30D, 20, 0);
+				EntityOrathionLimb rune = f.limb(this, EntityOrathionLimb.Kind.RUNE, f.cx + Math.cos(a) * 30D, FLOOR + 1.5D, Math.sin(a) * 30D, 20, 0);
+				if (rune != null) rune.signal(OrathionRules.LAW_BLOWS, 0);
 			}
 			if (law == OrathionFight.Law.WEIGHT && age % 4 == 0) for (EntityPlayerMP p : f.standing()) {
 				if (p.capabilities.isCreativeMode || p.onGround || p.posY < FLOOR + 3D && p.posY > FLOOR) continue;
@@ -815,9 +816,12 @@ final class OrathionAttacks {
 		@Override
 		boolean struck(EntityOrathionLimb limb, EntityPlayer by, SpellElement element) {
 			if (++blows >= OrathionRules.LAW_BLOWS && !over) {
+				if (limb != null) limb.signal(OrathionRules.LAW_BLOWS, blows);
 				OrathionShow.at(f.world, 0, OrathionShow.BREAK, limb.posX, limb.posY + 2D, limb.posZ, 4D);
 				stop();
 				f.answered();
+			} else if (!over && limb != null) {
+				limb.signal(OrathionRules.LAW_BLOWS, blows);
 			}
 			return true;
 		}

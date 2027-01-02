@@ -398,15 +398,89 @@ final class ScreenPass {
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
     }
 
+    private static int fullWidth, fullHeight;
+
+    /**
+     * Passe leve de micro-impacto de combate (uMode == 8): apenas 1 cópia de cor + 1 quad
+     * direto no framebuffer ativo, sem alocar FBOs de bloom/DoF e com restauração total de estado.
+     */
+    static void drawCombatImpact(Minecraft mc, CombatImpactState.Sample sample) {
+        if (sample == null || !sample.active) return;
+        GraphicsCompat.PostPolicy policy = GraphicsCompat.postPolicy();
+        if (policy == GraphicsCompat.PostPolicy.OFF || GraphicsCompat.isShadowPass()) return;
+        if (!load()) return;
+
+        int w = mc.displayWidth, h = mc.displayHeight;
+        if (w <= 0 || h <= 0) return;
+
+        int prevFbo = GraphicsCompat.currentFramebuffer();
+        viewportBuf.clear();
+        GL11.glGetInteger(GL11.GL_VIEWPORT, viewportBuf);
+        int vpX = viewportBuf.get(0), vpY = viewportBuf.get(1), vpW = viewportBuf.get(2), vpH = viewportBuf.get(3);
+        int program0 = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int[] prevBlend = GraphicsCompat.saveBlend();
+        GraphicsCompat.activeTexture(GL13.GL_TEXTURE0 + FULL);
+        int boundFull = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_VIEWPORT_BIT | GL11.GL_CURRENT_BIT);
+        try {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDepthMask(false);
+            GL11.glColorMask(true, true, true, false);
+            ensureFullTexture(w, h);
+            copy(FULL, w, h);
+            GL20.glUseProgram(program);
+            GL20.glUniform1i(at("uTex0"), FULL);
+            GL20.glUniform1f(at("uAspect"), (float) (w / (double) Math.max(1, h)));
+            GL20.glUniform2f(at("uTexel"), 1f / w, 1f / h);
+            // OpenGL UV tem origem embaixo; GuardianScreen usa v=0 no topo.
+            GL20.glUniform2f(at("uFocus"), sample.u, 1f - sample.v);
+            GL20.glUniform3f(at("uFlash"), sample.r, sample.g, sample.b);
+            GL20.glUniform3f(at("uShock"), sample.radius, sample.thickness, sample.warp);
+            GL20.glUniform3f(at("uPulse"), sample.chroma, sample.flash, sample.vignette);
+            GL20.glUniform1f(at("uTime"), sample.clock);
+            GL11.glViewport(vpX, vpY, vpW > 0 ? vpW : w, vpH > 0 ? vpH : h);
+            drawQuad(8, 0, 0);
+        } finally {
+            GraphicsCompat.bindFramebuffer(prevFbo);
+            GL20.glUseProgram(program0);
+            GraphicsCompat.activeTexture(GL13.GL_TEXTURE0 + FULL);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, boundFull);
+            GraphicsCompat.activeTexture(unit);
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDepthMask(true);
+            GL11.glViewport(vpX, vpY, vpW > 0 ? vpW : w, vpH > 0 ? vpH : h);
+            GL11.glPopAttrib();
+            GraphicsCompat.restoreBlend(prevBlend);
+        }
+    }
+
+    private static void ensureFullTexture(int w, int h) {
+        GraphicsCompat.activeTexture(GL13.GL_TEXTURE0 + FULL);
+        boolean fresh = textures[FULL] == 0 || w != fullWidth || h != fullHeight;
+        if (textures[FULL] == 0) textures[FULL] = GL11.glGenTextures();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[FULL]);
+        if (fresh) {
+            configureColorTexture(w, h);
+            fullWidth = w;
+            fullHeight = h;
+        }
+    }
+
     private static void size(int w, int h) {
         boolean fresh = w != width || h != height;
-        for (int i = 0; i < COUNT; i++) {
+        ensureFullTexture(w, h);
+        for (int i = 1; i < COUNT; i++) {
             GraphicsCompat.activeTexture(GL13.GL_TEXTURE0 + i);
             if (textures[i] == 0) textures[i] = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
             if (!fresh || i == DEPTH) continue;
-            int tw = i == FULL ? w : i == WIDE ? quarter(quarter(w)) : quarter(w);
-            int th = i == FULL ? h : i == WIDE ? quarter(quarter(h)) : quarter(h);
+            int tw = i == WIDE ? quarter(quarter(w)) : quarter(w);
+            int th = i == WIDE ? quarter(quarter(h)) : quarter(h);
             configureColorTexture(tw, th);
         }
         if (tempTexture == 0 || fresh) {

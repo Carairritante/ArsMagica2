@@ -1,6 +1,8 @@
 package am2.client.guardian;
 
 import am2.AMCore;
+import am2.cinematics.client.CombatImpactPass;
+import am2.cinematics.client.CombatImpactState;
 import am2.spell.flight.FlightClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -38,6 +40,7 @@ final class GuardianScreen {
 	static void clear(){
 		start = nameStart = -1.0D;
 		dark = darkBefore = darkWanted = 0;
+		CombatImpactPass.clear();
 	}
 
 	private static boolean allowed(){
@@ -59,6 +62,9 @@ final class GuardianScreen {
 		point = new double[]{x, y, z};
 		tint = colour;
 		u = v = 0.5D;
+		if (howStrong >= 0.32D) {
+			CombatImpactPass.trigger(now, CombatImpactState.Kind.BLOW, (float) Math.min(1.2D, howStrong), u, v, colour);
+		}
 	}
 
 	static void name(String who, String what, float[] colour){
@@ -95,6 +101,7 @@ final class GuardianScreen {
 		if (clip[3] < 0.05D) return;
 		u = Math.max(-0.3D, Math.min(1.3D, (clip[0] / clip[3] + 1.0D) / 2.0D));
 		v = Math.max(-0.3D, Math.min(1.3D, (1.0D - clip[1] / clip[3]) / 2.0D));
+		CombatImpactPass.updateFocus(u, v);
 	}
 
 	private static double[] times(FloatBuffer m, double x, double y, double z, double w){
@@ -107,6 +114,10 @@ final class GuardianScreen {
 		double now = GuardianDraw.now(), age = start < 0 ? 9.0D : now - start, shade = GuardianShapes.lerp(darkBefore, dark, partial);
 		if (age > LINES) start = -1.0D;
 		if (nameStart >= 0 && now - nameStart > NAME) nameStart = -1.0D;
+		boolean impactActive = CombatImpactPass.isActive(now);
+		if (impactActive) {
+			CombatImpactPass.draw(mc, now);
+		}
 		if (start < 0 && nameStart < 0 && shade < 0.01D) return;
 		mc.entityRenderer.setupOverlayRendering();
 		double w = resolution.getScaledWidth_double(), h = resolution.getScaledHeight_double();

@@ -9,6 +9,8 @@ uniform vec2 uTone;  // palette, vignette
 uniform vec3 uShadow, uBright;
 uniform vec3 uBlow;  // ink frame (0 none, 1, 2 reversed), flash, smear
 uniform vec3 uFlash;
+uniform vec3 uShock; // combat micro-impact: ring radius, ring width, refraction strength
+uniform vec3 uPulse; // combat micro-impact: chromatic split, rim flash, edge vignette
 uniform float uAspect, uTime, uLens, uShutter;
 uniform vec2 uDepth; // two terms of the projection, to turn depth into blocks
 uniform vec2 uFocal; // blur at infinity in screen heights, distance in focus
@@ -117,6 +119,36 @@ vec3 ink(vec3 c, vec2 away) {
     return mix(uShadow * .25, vec3(1.), tone);
 }
 
+// Micro-impacto de combate: onda de choque radial, aberração cromática direcional e pulso nas bordas.
+vec3 combatImpact() {
+    vec2 to = vAt - uFocus;
+    vec2 scaled = to * vec2(uAspect, 1.);
+    float dist = length(scaled);
+    vec2 dir = dist > 1e-4 ? (to / dist) : vec2(0.);
+
+    float ringDelta = dist - uShock.x;
+    float band = exp(-(ringDelta * ringDelta) / max(1e-4, uShock.y * uShock.y));
+    float envelope = smoothstep(0., .08, dist);
+    float disp = band * uShock.z * envelope;
+
+    vec2 sampleUv = clamp(vAt - dir * disp, vec2(.001), vec2(.999));
+    float edgeDist = length((vAt - .5) * vec2(uAspect, 1.));
+    float chroma = uPulse.x * (.35 * smoothstep(.18, .95, edgeDist) + 1.15 * band);
+    vec2 cShift = dir * chroma;
+
+    vec3 c;
+    c.r = texture2D(uTex0, clamp(sampleUv + cShift, vec2(.001), vec2(.999))).r;
+    c.g = texture2D(uTex0, sampleUv).g;
+    c.b = texture2D(uTex0, clamp(sampleUv - cShift, vec2(.001), vec2(.999))).b;
+
+    float rimGlow = band * uPulse.y * .65;
+    float edgeFlash = smoothstep(.28, .98, edgeDist) * uPulse.y * .32;
+    c = 1. - (1. - c) * (1. - clamp(uFlash * (rimGlow + edgeFlash), 0., .75));
+    c *= 1. - uPulse.z * smoothstep(.38, 1.05, edgeDist * 1.18);
+    c += (hash(gl_FragCoord.xy + uTime) - .5) / 255.;
+    return clamp(c, 0., 1.);
+}
+
 void main() {
     vec3 c;
     if (uMode == 0) {
@@ -135,6 +167,8 @@ void main() {
         c = motion();
     } else if (uMode == 7) {
         c = streak();
+    } else if (uMode == 8) {
+        c = combatImpact();
     } else {
         vec2 away = (vAt - uFocus) * vec2(uAspect, 1.);
         if (uBlow.z > .004) {

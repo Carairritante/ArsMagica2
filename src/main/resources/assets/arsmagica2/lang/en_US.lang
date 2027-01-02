@@ -1961,6 +1961,7 @@ am2.orathion.phase.3.banner=PHASE III — The Blank Page
 am2.orathion.phase.3.hint=Break the Laws with spells and hold Mana Shield when the planet falls
 am2.orathion.prompt.shield=MANA SHIELD
 am2.orathion.prompt.shield.text=Keep Mana Shield ready: only it blocks strikes that drain your full health
+am2.orathion.prompt.manaLow=Low mana — Mana Shield at risk!
 am2.orathion.magicOnly=Cast spells against Orathion. Swords only assist against summoned Guardians.
 am2.orathion.counter.core=Cast at the core
 am2.orathion.counter.fall=Hand descending
